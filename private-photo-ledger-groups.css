@@ -82,3 +82,42 @@ body.rr-group-photo-embed #redlineReceiverMenuOverlay .owner-review-heading .eye
 body.rr-group-photo-embed #redlineReceiverMenuOverlay .owner-review-heading h2{font-size:13px!important}
 body.rr-group-photo-embed #redlineReceiverMenuOverlay[data-panel="review"] .photo-entry{grid-template-columns:minmax(0,1fr)!important}
 body.rr-group-photo-embed #redlineReceiverMenuOverlay .photo-entry{min-width:0!important}
+
+/* Sender-only broadcast canvas. Owner's three-column workspace is untouched. */
+.rg-dialog.rg-sender-room{width:min(98vw,1000px);height:96dvh;max-height:96dvh;padding:6px;background:#070708}
+.rg-sender-room .rg-live-tabs{display:none!important}
+.rg-sender-room .rg-live-workspace{display:block!important;position:relative;flex:1;min-height:0;overflow:hidden;border-radius:11px;background:#080809;isolation:isolate}
+.rg-sender-room .rg-live-column{position:absolute;inset:0;display:flex!important;border:0;padding:0;background:transparent}
+.rg-sender-room .rg-sender-live{position:relative;flex:1;min-height:0;gap:0}
+.rg-sender-room .rg-live-grid{position:absolute;inset:0;display:block!important;overflow:hidden}
+.rg-sender-room .rg-live-card{position:absolute;inset:0;background:#0b0b0d;padding:0;border:0;border-radius:0;display:block}
+.rg-sender-room .rg-live-card>strong,.rg-sender-room .rg-camera-actions{display:none}
+.rg-sender-room .rg-camera-stage{position:absolute;inset:0;display:grid;place-items:center;border:0;border-radius:0}
+.rg-sender-room .rg-camera-stage .rg-live-video{object-fit:contain}
+.rg-sender-room .rg-camera-active .rg-camera-stage .rg-camera-caption{top:45px;left:10px;bottom:auto;z-index:1;background:#101012c9;color:#a0f4b6}
+.rg-sender-room .rg-live-card .rg-tip-total{position:absolute;right:8px;top:46px;z-index:2;background:#101012cc;color:#9cf5b5;padding:6px;border-radius:6px;font-size:11px}
+.rg-sender-room .rg-sender-live>.rg-section-head{position:absolute;z-index:3;top:8px;left:8px;right:8px;padding:8px;background:#0b0b0bb3;border-radius:9px}
+.rg-sender-room .rg-sender-live>.rg-status{position:absolute;top:77px;left:10px;right:10px;z-index:3;text-shadow:0 1px 3px #000;color:#eee}
+.rg-sender-room .rg-sender-live>.rg-live-duration{display:none}
+.rg-sender-room .rg-sender-live>.rg-live-controls{position:absolute;bottom:0;left:0;right:0;z-index:5;justify-content:center;align-items:center;padding:10px 6px max(10px,env(safe-area-inset-bottom));gap:7px;background:linear-gradient(transparent,#000d)}
+.rg-sender-room .rg-live-controls .rg-button{flex:0 1 auto;min-height:42px;padding:8px 11px;font-size:11px;background:#1e1e23e6;border-radius:22px}
+.rg-sender-room .rg-stop-broadcast{background:#c80f29!important;border-color:#ff5b70!important;min-width:70px}
+.rg-sender-room .rg-sender-live>.rg-tip-alert{position:absolute;bottom:60px;left:10px;right:10px;z-index:5;padding:6px 8px;background:#152d20eb;border-radius:8px}
+.rg-sender-room .rg-sender-top{position:absolute;z-index:4;top:110px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rg-sender-room .rg-sender-top .rg-button{font-size:12px;padding:9px 10px;background:#17171ce0;min-height:36px}
+.rg-sender-room .rg-sender-top .rg-primary{background:#a41235e8}
+.rg-sender-room .rg-sender-balance,.rg-sender-room .rg-sender-pending{flex-basis:100%;font:650 11px system-ui;text-shadow:0 1px 3px #000}
+.rg-sender-room .rg-sender-balance{color:#a0f4b6}
+.rg-sender-room .rg-chat-column{position:absolute;z-index:4;left:8px;right:8px;bottom:96px;height:min(33%,280px);display:flex!important;padding:0;border:0;background:transparent;gap:4px;pointer-events:none}
+.rg-sender-room .rg-chat-column .rg-feed{background:transparent;padding:4px;gap:4px;pointer-events:auto;scrollbar-width:none}
+.rg-sender-room .rg-chat-column .rg-section-head{display:none}
+.rg-sender-room .rg-chat-column .rg-message{max-width:90%;background:#16161bc9;border:1px solid #ffffff24;padding:5px 8px}
+.rg-sender-room .rg-chat-column .rg-message.mine{background:#8d1736ce}
+.rg-sender-room .rg-chat-column .rg-composer,.rg-sender-room .rg-chat-column .rg-status{pointer-events:auto}
+.rg-sender-room .rg-chat-column .rg-composer textarea{background:#15151bdc;border-radius:20px;font-size:16px}
+.rg-sender-room .rg-chat-column .rg-composer .rg-button{border-radius:20px}
+.rg-sender-room .rg-photo-column{display:none!important;position:absolute;z-index:8;left:0;right:0;bottom:0;height:min(80%,700px);border:1px solid #62414d;border-radius:15px 15px 0 0;background:#111014;box-shadow:0 -12px 40px #0009}
+.rg-sender-room .rg-live-workspace[data-photo-open=true]>.rg-photo-column{display:flex!important}
+.rg-sender-room .rg-photo-column .rg-photo-roster,.rg-sender-room .rg-photo-column .rg-photo-nav,.rg-sender-room .rg-photo-column .rg-live-controls:empty{display:none!important}
+.rg-sender-room .rg-photo-host{flex:1;min-height:0}
+@media(max-height:560px){.rg-sender-room .rg-sender-top{top:85px}.rg-sender-room .rg-sender-live>.rg-status{display:none}.rg-sender-room .rg-chat-column{height:30%;bottom:88px}}
