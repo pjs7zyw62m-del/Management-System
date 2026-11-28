@@ -1137,6 +1137,14 @@ function renderVisibleSenderRecords(snap,force=false){
  else if(currentTab==='five-star')renderFiveStarPhotos(snap);
  else if(currentTab==='viewing')renderCurrentlyViewing(snap);
 }
+const groupSenderParams=new URLSearchParams(location.search);
+const groupSenderEmbed=groupSenderParams.get('rdGroupEmbed')==='1'&&window.parent!==window;
+let groupSenderInitial=false;
+if(groupSenderEmbed)window.BLACKCELL_REDLINE_GROUP_SENDER_VIEW=(mode,expectedRoom)=>{
+ const snap=roomSnapshot();
+ if(!isSender(snap)||snap.roomId!==expectedRoom||expectedRoom!==groupSenderParams.get('room')||!['upload','history'].includes(mode))return false;
+ switchTab(mode);return true;
+};
 function sync(){
  const snap=currentTab==='upload'?roomSnapshot():snapshot(),sender=isSender(snap);
  if(home.hidden!==!sender)home.hidden=!sender;
@@ -1176,6 +1184,7 @@ function sync(){
    renderChat();
   }
   if(!roomReady){roomReady=true;senderRecordKey='';switchTab('upload')}
+  if(groupSenderEmbed&&!groupSenderInitial&&snap.roomId===groupSenderParams.get('room')){groupSenderInitial=true;window.BLACKCELL_REDLINE_GROUP_SENDER_VIEW(groupSenderParams.get('rdGroupSenderView')==='history'?'history':'upload',snap.roomId)}
   if(currentTab==='upload'){renderChat();void pollSenderTimers();void pollChatStatus()}
  }else{roomReady=false;syncOwnerChat(snap)}
  reflectRecordNavigation();
