@@ -25,3 +25,39 @@
 .rg-card-wrap{display:flex;align-items:stretch;gap:8px;min-width:0}.rg-card-wrap .rg-card{flex:1;min-width:0}.rg-delete{color:#ff818f;border-color:#733447;flex:none;font-size:11px}.rg-delete:hover{background:#471924}@media(max-width:500px){.rg-card-wrap{flex-direction:column}.rg-delete{align-self:flex-end}}
 
 .rg-tip-dialog{color:#f5f5f5;background:#171317;border:1px solid #85334b;border-radius:12px;padding:14px;max-width:min(420px,90vw);max-height:85dvh;overflow:auto}.rg-tip-dialog::backdrop{background:#000b}.rg-tip-dialog h3{margin:0 0 8px;font:700 16px system-ui}.rg-tip-dialog>p{font-size:12px}.rg-tip-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px 0}.rg-tip-presets .rg-button{font-size:11px;padding:7px 4px}.rg-tip-field{display:grid;gap:5px;font-size:12px;margin:10px 0}.rg-tip-field input,.rg-tip-select{width:100%;box-sizing:border-box;background:#201d22;border:1px solid #49404b;border-radius:7px;padding:9px;color:#fff;font:13px system-ui}.rg-tip-dialog>.rg-button{margin:5px 4px 0 0}.rg-tip-total{font-size:10px;color:#a5dfb5}.rg-tip-alert{font:600 11px system-ui;color:#b2eac1;margin:0}.rg-tip-alert:empty{display:none}.rg-tip-history-row{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid #373037;font-size:12px}.rg-tip-history-row small{color:#aaa}.rg-tip-flash{animation:rgTipFlash .7s ease-out}@keyframes rgTipFlash{0%{opacity:0;transform:scale(.95)}100%{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.rg-tip-flash{animation:none}}
+
+/* Camera-first REDLINE: reserve the existing chat width; expand photos only during review. */
+@media(min-width:1051px){
+ .rg-live-workspace{grid-template-columns:minmax(0,2.30fr) minmax(145px,.70fr) minmax(230px,1fr)}
+ .rg-live-workspace[data-photo-open=true]{grid-template-columns:minmax(0,1.60fr) minmax(0,1.40fr) minmax(230px,1fr)}
+ .rg-live-workspace[data-photo-open=false] .rg-photo-column{align-self:start;max-height:100%;overflow:auto;scrollbar-width:none}
+ .rg-live-workspace[data-photo-open=false] .rg-photo-roster{max-height:none}
+ .rg-live-workspace[data-photo-open=false] .rg-photo-person{flex-wrap:wrap;padding:7px 0}
+ .rg-live-workspace[data-photo-open=false] .rg-photo-person .rg-button{width:100%;text-align:center}
+}
+.rg-photo-host:empty,.rg-photo-column .rg-live-controls:empty{display:none}
+.rg-live-panel>.rg-live-grid{flex:1;grid-auto-rows:minmax(150px,1fr);align-content:stretch;min-height:0;gap:8px}
+.rg-live-grid[data-camera-count="1"],.rg-live-grid.rg-focus{grid-template-columns:minmax(0,1fr)}
+.rg-live-grid[data-camera-count="2"]:not(.rg-focus){grid-template-rows:minmax(150px,1fr)}
+.rg-live-grid[data-camera-count="3"]:not(.rg-focus),.rg-live-grid[data-camera-count="4"]:not(.rg-focus){grid-template-rows:repeat(2,minmax(150px,1fr))}
+.rg-live-grid[data-camera-count="3"]:not(.rg-focus) .rg-live-card:last-child{grid-column:1/-1}
+.rg-live-grid.rg-focus{grid-template-rows:minmax(150px,1fr)}
+.rg-live-card{padding:8px;gap:6px;min-height:0}
+.rg-live-card>strong{font-size:12px}
+.rg-camera-stage{position:relative;flex:1;min-height:70px;background:#050506;border:1px solid #302c32;border-radius:7px;overflow:hidden;display:grid;place-items:center}
+.rg-camera-stage .rg-live-video{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:contain;border-radius:0}
+.rg-camera-stage .rg-camera-caption{position:relative;min-height:0;max-width:100%;background:transparent;font-size:12px;text-align:center;pointer-events:none}
+.rg-camera-active .rg-camera-stage .rg-camera-caption{position:absolute;left:5px;bottom:5px;background:#08080bd9;border-radius:5px;padding:5px 7px;font-size:10px;text-align:left}
+.rg-camera-actions{flex:none}
+.rg-camera-actions .rg-button{min-height:25px}
+@media(min-width:701px) and (max-width:1050px){
+ .rg-live-workspace{grid-template-columns:minmax(0,2.5fr) minmax(145px,1fr)}
+ .rg-live-workspace[data-photo-open=true]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .rg-live-workspace[data-photo-open=false] .rg-photo-column{align-self:start;max-height:100%;overflow:auto;scrollbar-width:none}
+ .rg-live-workspace[data-photo-open=false] .rg-photo-person{flex-wrap:wrap}
+}
+@media(max-width:700px){
+ .rg-live-panel>.rg-live-grid{grid-auto-rows:minmax(170px,1fr)}
+ .rg-live-grid[data-camera-count="3"]:not(.rg-focus),.rg-live-grid[data-camera-count="4"]:not(.rg-focus){grid-template-rows:repeat(2,minmax(170px,1fr))}
+ .rg-camera-actions .rg-button{min-height:30px}
+}
