@@ -1,4 +1,4 @@
-import {mountRedlineGroupLive} from './private-photo-ledger-group-live.js?v=4-recorded-tips';
+import {mountRedlineGroupLive} from './private-photo-ledger-group-live.js?v=5-camera-first';
 // Separate group chat; no access to individual photo ledgers or balances.
 export function mountGroupRooms(db,{isOwner,section}){
  if(section.querySelector('#redlineGroupRooms'))return;
@@ -53,7 +53,7 @@ export function mountGroupRooms(db,{isOwner,section}){
   const chatHeader=make('header','rg-section-head');chatHeader.append(make('h3','','Group Chat'),make('span','rg-live-free','Private room'));chat.append(chatHeader,feed,feedback,form);
   const photoHead=make('header','rg-section-head');photoHead.append(make('h3','','Photos & sender balances'));
   const rosterBox=make('div','rg-photo-roster'),photoNotice=make('p','rg-status','Choose a participant to open their private REDLINE photo room.'),photoHost=make('div','rg-photo-host'),photoTools=make('div','rg-live-controls');
-  photo.append(photoHead,rosterBox,photoTools,photoNotice,photoHost);workspace.append(webcams,photo,chat);
+  photo.append(photoHead,rosterBox,photoTools,photoNotice,photoHost);workspace.append(webcams,photo,chat);workspace.dataset.photoOpen='false';
   const tabs=make('nav','rg-live-tabs');for(const [key,label] of [['live','Webcams'],['photos','Photos'],['chat','Chat']]){const b=button(label,()=>{workspace.dataset.view=key;for(const n of tabs.children)n.setAttribute('aria-pressed',String(n===b))});b.setAttribute('aria-pressed',String(key==='live'));tabs.append(b)}workspace.dataset.view='live';dialog.append(tabs,workspace);
   const validId=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
   const stillOpen=()=>token===epoch&&dialog.open&&visible();
@@ -71,8 +71,8 @@ export function mountGroupRooms(db,{isOwner,section}){
    if(selectedRoom===member.room_id&&photoFrame)return;photoBusy=true;
    try{if(!await safePhotoClose()||!stillOpen())return;
     const url=new URL('private-photo-ledger.html',location.href);url.searchParams.set('room',member.room_id);url.searchParams.set('rdGroupEmbed','1');url.searchParams.set('_bc_release',String(Date.now()));
-    const frame=make('iframe','rg-photo-frame');frame.title=member.name+' · Private REDLINE photo room';frame.setAttribute('allow','fullscreen');frame.src=url.href;photoHost.replaceChildren(frame);photoFrame=frame;selectedRoom=member.room_id;
-    photoTools.replaceChildren(button('Open full photo room ↗',()=>window.open(url.href,'_blank','noopener,noreferrer')),button('Close photo panel',async()=>{if(await safePhotoClose()&&stillOpen()){photoHost.replaceChildren();photoFrame=null;selectedRoom=null;photoTools.replaceChildren();photoNotice.textContent='Choose a participant to open their private photo room.'}}));
+    const frame=make('iframe','rg-photo-frame');frame.title=member.name+' · Private REDLINE photo room';frame.setAttribute('allow','fullscreen');frame.src=url.href;photoHost.replaceChildren(frame);photoFrame=frame;selectedRoom=member.room_id;workspace.dataset.photoOpen='true';
+    photoTools.replaceChildren(button('Open full photo room ↗',()=>window.open(url.href,'_blank','noopener,noreferrer')),button('Close photo panel',async()=>{if(await safePhotoClose()&&stillOpen()){photoHost.replaceChildren();photoFrame=null;selectedRoom=null;workspace.dataset.photoOpen='false';photoTools.replaceChildren();photoNotice.textContent='Choose a participant to open their private photo room.'}}));
     photoNotice.textContent=member.name+' · Existing private photo review and earnings';
     workspace.dataset.view='photos';for(const [i,b] of Array.from(tabs.children).entries())b.setAttribute('aria-pressed',String(i===1));
    }finally{photoBusy=false}
