@@ -121,3 +121,5 @@ body.rr-group-photo-embed #redlineReceiverMenuOverlay .photo-entry{min-width:0!i
 .rg-sender-room .rg-photo-column .rg-photo-roster,.rg-sender-room .rg-photo-column .rg-photo-nav,.rg-sender-room .rg-photo-column .rg-live-controls:empty{display:none!important}
 .rg-sender-room .rg-photo-host{flex:1;min-height:0}
 @media(max-height:560px){.rg-sender-room .rg-sender-top{top:85px}.rg-sender-room .rg-sender-live>.rg-status{display:none}.rg-sender-room .rg-chat-column{height:30%;bottom:88px}}
+
+.rg-sender-room .rg-sender-upload-progress{flex-basis:100%;font:650 11px system-ui;color:#b5f6c7;background:#102018d9;border-radius:6px;padding:5px 7px}.rg-sender-room .rg-sender-upload-progress:empty{display:none}.rg-sender-room .rg-sender-pending{overflow-wrap:anywhere}
