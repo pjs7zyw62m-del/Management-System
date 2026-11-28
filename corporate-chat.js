@@ -340,6 +340,16 @@ function startDirectChat(){if(!ready||inboxEditing||inboxComposing)return;closeN
 inboxCompose.addEventListener('click',e=>toggleNewChatMenu(e.currentTarget));
 $('bcDirectCreate').addEventListener('click',startDirectChat);
 $('bcGroupCreate').addEventListener('click',()=>closeNewChatMenu());
+function openRedlineFromChat(){
+ if(!ready||sessionEnded||mediaPanelMode)return;
+ closeNewChatMenu();
+ let parentOS=false;try{parentOS=window.parent!==window&&window.parent.location.origin===location.origin&&/\/blackcell-os(?:-preview)?\.html$/.test(window.parent.location.pathname)}catch(_){}
+ if(parentOS){window.parent.postMessage({type:'blackcell-chat-open-redline'},location.origin);return;}
+ // Use a fresh tab so existing chat drafts, uploads and the shared auth session stay intact.
+ window.open(new URL('private-photo-ledger.html?rdHome=1',location.href).href,'_blank','noopener');
+}
+$('bcOpenRedline')?.addEventListener('click',openRedlineFromChat);
+$('chatRedlineLink')?.addEventListener('click',e=>{e.preventDefault();openRedlineFromChat()});
 document.addEventListener('pointerdown',e=>{if(!newChatMenu.hidden&&!newChatMenu.contains(e.target)&&!newChatAnchor?.contains(e.target))closeNewChatMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!newChatMenu.hidden){e.preventDefault();closeNewChatMenu(true)}});
 window.addEventListener('resize',()=>closeNewChatMenu());
