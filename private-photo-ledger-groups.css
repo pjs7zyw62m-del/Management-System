@@ -61,3 +61,24 @@
  .rg-live-grid[data-camera-count="3"]:not(.rg-focus),.rg-live-grid[data-camera-count="4"]:not(.rg-focus){grid-template-rows:repeat(2,minmax(170px,1fr))}
  .rg-camera-actions .rg-button{min-height:30px}
 }
+
+/* Embedded owner review: original verified controls, inside the middle column. */
+.rg-photo-nav,.rg-photo-row-actions{display:flex;gap:5px;flex-wrap:wrap;flex:none}
+.rg-photo-nav .rg-button{font-size:11px;padding:8px;flex:1}
+.rg-photo-row-actions{justify-content:flex-end}
+.rg-photo-row-actions .rg-button{font-size:10px;padding:6px}
+.rg-live-workspace[data-photo-open=true] .rg-photo-roster{max-height:104px;flex-shrink:0}
+.rg-live-workspace[data-photo-open=true] .rg-photo-column{gap:5px}
+.rg-photo-row-actions{min-width:0}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay:not([hidden]){padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:#09090a!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay .rr-menu-panel{width:100%!important;max-width:100%!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay .rr-menu-panel-header{padding:7px 9px!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay .rr-menu-panel-header h2{font-size:13px!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay .rr-menu-panel-content{padding:6px!important;gap:6px!important;flex:1;overflow:auto!important;scrollbar-width:none}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay[data-panel="history"] .rr-menu-panel-content{display:flex!important;flex-direction:column!important;overflow:auto!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay[data-panel="history"] .rr-menu-panel-content>.timeline-column{height:auto!important;overflow:visible!important;border:0!important;padding:5px!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay[data-panel="history"] .rr-menu-panel-content>.rr-history-desktop{flex:none!important;height:auto!important;overflow:visible!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay .owner-review-heading .eyebrow,body.rr-group-photo-embed #redlineReceiverMenuOverlay .owner-review-heading p{display:none!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay .owner-review-heading h2{font-size:13px!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay[data-panel="review"] .photo-entry{grid-template-columns:minmax(0,1fr)!important}
+body.rr-group-photo-embed #redlineReceiverMenuOverlay .photo-entry{min-width:0!important}
