@@ -63,6 +63,9 @@
   outputs.set(source,value);stats.append(card);
  }
  const nav=make('nav','rr-nav');nav.setAttribute('aria-label','Receiver quick actions');
+ const groupParams=new URLSearchParams(location.search);
+ const groupEmbed=groupParams.get('rdGroupEmbed')==='1'&&window.parent!==window;
+ let groupInitialOpened=false;
  const popupMode=location.href!=='about:srcdoc'||window.REDLINE_DEV_CONFIG?.role==='receiver';
  const goTo=(selector)=>{
   if(popupMode){openReceiverPanel(selector.includes('photoEntries')?'history':selector.includes('ownerReviewQueue')?'review':selector.includes('ownerSetup')?'access':'tools');return}
@@ -1043,11 +1046,11 @@
   historyDesktop.scrollTop=scrollTop;
   if(focusKey){[...historyDesktop.querySelectorAll('[data-history-focus]')].find(el=>el.dataset.historyFocus===focusKey)?.focus({preventScroll:true})}
  }
- function openReceiverPanel(kind){
+ function openReceiverPanel(kind,pricedOnly=false){
   const s=window.BLACKCELL_REDLINE_API?.snapshot?.();
   if(!popupMode||app.hidden||room.hidden||!s?.isOwner||!s.roomId)return;
   if(!['review','history','access','tools','earnings','duplicates'].includes(kind))return;
-  if(!receiverPanel.hidden&&panelKind===kind)return;
+  if(!receiverPanel.hidden&&panelKind===kind&&!pricedOnly)return;
   const priorFocus=receiverPanel.hidden?document.activeElement:panelReturnFocus;
   closeReceiverPanel(false);panelReturnFocus=priorFocus;
   panelKind=kind;panelRoomId=s.roomId;receiverPanel.dataset.panel=kind;
@@ -1056,7 +1059,7 @@
    // Reset the legacy financial filter on every menu entry. The star filter
    // is scoped only to this popup and never edits the photo rating.
    moveIntoPanel(timeline);
-   const targetFilter=kind==='review'?'pending':'all';
+   const targetFilter=kind==='review'?'pending':pricedOnly?'priced':'all';
    timeline?.querySelector('[data-photo-filter="'+targetFilter+'"]')?.click();
    if(kind==='history'){
     const filter=make('div','rr-history-star-filter');filter.setAttribute('aria-label','Filter photo history by star rating');
@@ -1077,12 +1080,13 @@
     },'rr-history-star-button rr-history-bonus-toggle');
     bonusButton.setAttribute('aria-pressed','false');
     receiverPanel.dataset.historyBonus='false';filter.append(bonusButton);
+    if(pricedOnly){historyStatus='accepted';panelHeading.textContent='Priced Photos'}
     buildDesktopHistory(s);
    }else{
-    senderGallery=make('section','rr-sender-gallery');senderGallery.setAttribute('aria-label','Photos received from the selected sender');
+    if(!groupEmbed){senderGallery=make('section','rr-sender-gallery');senderGallery.setAttribute('aria-label','Photos received from the selected sender');
     panelContent.append(senderGallery);renderSenderGallery(s);
     const queueHeading=make('h3','rr-gallery-review-heading','Next photo awaiting review');
-    if(!s.archiveMode&&timeline)timeline.before(queueHeading);
+    if(!s.archiveMode&&timeline)timeline.before(queueHeading)}
    }
    if(kind==='review'&&s.archiveMode)panelContent.prepend(make('p','rr-menu-panel-note','Archived records are read-only. Return to the current session in Room Tools to review incoming photos.'));
    if(kind==='review'&&!timeline)panelContent.append(make('p','rr-menu-panel-note','Photo review is unavailable.'));
@@ -1096,6 +1100,16 @@
    tools.setAttribute('aria-expanded','true');
   }else moveIntoPanel(legacyMetrics);
   setMenuOpen(false);receiverPanel.hidden=false;document.body.classList.add('rr-menu-overlay-open');panelContent.scrollTop=0;panelClose.focus({preventScroll:true});
+ }
+ // Embedded group review uses the same verified queue, pricing, ratings and timer.
+ if(groupEmbed){
+  document.body.classList.add('rr-group-photo-embed');
+  window.BLACKCELL_REDLINE_GROUP_OPEN_PHOTOS=(mode,expectedRoom)=>{
+   const current=window.BLACKCELL_REDLINE_API?.snapshot?.({light:true});
+   if(!current?.isOwner||current.roomId!==expectedRoom||expectedRoom!==groupParams.get('room')||app.hidden||room.hidden)return false;
+   if(!['review','priced'].includes(mode))return false;
+   openReceiverPanel(mode==='priced'?'history':'review',mode==='priced');return true;
+  };
  }
  receiverPanel.addEventListener('click',e=>{if(e.target===receiverPanel)closeReceiverPanel()});
  document.addEventListener('keydown',e=>{
@@ -1176,6 +1190,7 @@
   const session=window.BLACKCELL_REDLINE_API?.snapshot?.();
   const popupActive=popupMode&&visible&&!room.hidden&&session?.isOwner===true&&Boolean(session.roomId);
   document.body.classList.toggle('rr-popup-menu-mode',popupActive);
+  if(groupEmbed&&popupActive&&!groupInitialOpened&&session?.roomId===groupParams.get('room')){groupInitialOpened=true;window.BLACKCELL_REDLINE_GROUP_OPEN_PHOTOS(groupParams.get('rdGroupPhotoView')==='priced'?'priced':'review',session.roomId)}
   if(!receiverPanel.hidden&&(!popupActive||panelRoomId!==session?.roomId))closeReceiverPanel(false);
   allRooms.hidden=!(session?.isOwner&&session.roomId&&typeof window.BLACKCELL_REDLINE_API?.returnToRooms==='function');roomsHome.hidden=allRooms.hidden;
   if(verifiedDot){
