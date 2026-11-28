@@ -54,3 +54,5 @@ test('iMessage launchers request the fresh release and allow safe manual refresh
  assert.match(os,/child\.BLACKCELL_OS_BEFORE_CLOSE\?\.\(\)\?\.retain/);
  assert.match(dock,/navmenu-20261128-v2/);assert.match(dock,/url\.searchParams\.set\('_bc_release'/);
 });
+
+test('REDLINE and iMessage switch apps without ending the authenticated session',()=>{const js=read('corporate-chat.js'),html=read('corporate-chat.html'),os=read('blackcell-os.js');assert.match(html,/id="bcOpenRedline"/);const action=js.slice(js.indexOf('function openRedlineFromChat()'),js.indexOf("document.addEventListener('pointerdown',e=>{if(!newChatMenu.hidden"));assert.match(action,/!ready\|\|sessionEnded\|\|mediaPanelMode/);assert.match(action,/blackcell-chat-open-redline/);assert.match(action,/private-photo-ledger.html\?rdHome=1/);assert.doesNotMatch(action,/signOut|clearStorage|end_session/);assert.match(os,/installedApp\('photoledger'\)\)showApp\('photoledger'\)/);assert.match(os,/id==='chat'\?'photoledger':'chat'/);assert.match(os,/if\(installedApp\(target\)\|\|preview\)showApp\(target\)/)});
