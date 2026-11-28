@@ -1145,6 +1145,14 @@ if(groupSenderEmbed)window.BLACKCELL_REDLINE_GROUP_SENDER_VIEW=(mode,expectedRoo
  if(!isSender(snap)||snap.roomId!==expectedRoom||expectedRoom!==groupSenderParams.get('room')||!['upload','history'].includes(mode))return false;
  switchTab(mode);return true;
 };
+if(groupSenderEmbed)window.BLACKCELL_REDLINE_GROUP_SENDER_UPLOAD=expectedRoom=>{
+ const snap=roomSnapshot();
+ if(!isSender(snap)||snap.roomId!==expectedRoom||expectedRoom!==groupSenderParams.get('room'))return {ok:false,reason:'Photo room is still verifying.'};
+ if(!snap.roomActive||snap.archiveMode)return {ok:false,reason:'The photo room is closed or archived.'};
+ if(snap.photoSendingPaused)return {ok:false,reason:'The receiver has paused photo sending.'};
+ if(typeof window.BLACKCELL_REDLINE_UPLOAD_UI?.open!=='function')return {ok:false,reason:'Photo chooser is still loading.'};
+ switchTab('upload');window.BLACKCELL_REDLINE_UPLOAD_UI.open();return {ok:true};
+};
 function sync(){
  const snap=currentTab==='upload'?roomSnapshot():snapshot(),sender=isSender(snap);
  if(home.hidden!==!sender)home.hidden=!sender;

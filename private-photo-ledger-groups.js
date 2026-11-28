@@ -58,15 +58,37 @@ export function mountGroupRooms(db,{isOwner,section}){
   const validId=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
   const stillOpen=()=>token===epoch&&dialog.open&&visible();
   live=mountRedlineGroupLive({db,roomId:id,isOwner,container:webcams,visible:stillOpen,notice:t=>{feedback.textContent=t}});
-  let selectedRoom=null,selectedMode='review',roster=[],rosterSignature='',rosterRefresh=0,balanceAt=0,photoBusy=false;
+  let selectedRoom=null,selectedMode='review',senderUploadRequested=false,roster=[],rosterSignature='',rosterRefresh=0,balanceAt=0,photoBusy=false;
   const senderTop=make('div','rg-sender-top'),senderBalance=make('span','rg-sender-balance','Photo balance —'),senderPending=make('span','rg-sender-pending','Connecting to photo room…');
-  const senderPhotos=button('＋ Send photos',()=>void openSenderPhoto('upload')),senderHistory=button('Photo History',()=>void openSenderPhoto('history'));
-  if(!isOwner){senderPhotos.classList.add('rg-primary');senderPhotos.disabled=senderHistory.disabled=true;senderTop.append(senderBalance,senderPhotos,senderHistory,senderPending);workspace.append(senderTop);photoHead.replaceChildren(make('h3','','Private photo tools'),button('Back to webcam',()=>{workspace.dataset.photoOpen='false'}));photoNotice.textContent='Your camera remains in the broadcast workspace.'}
+  const senderProgress=make('span','rg-sender-upload-progress');senderProgress.setAttribute('role','status');const senderPhotos=button('＋ Send photos',()=>void openSenderPhoto('upload')),senderHistory=button('Photo History',()=>void openSenderPhoto('history'));
+  if(!isOwner){senderPhotos.classList.add('rg-primary');senderHistory.disabled=true;senderTop.append(senderBalance,senderPhotos,senderHistory,senderPending,senderProgress);workspace.append(senderTop);photoHead.replaceChildren(make('h3','','Private photo tools'),button('Back to webcam',()=>{senderUploadRequested=false;workspace.dataset.photoOpen='false'}));photoNotice.textContent='Your camera remains in the broadcast workspace.'}
   async function openSenderPhoto(mode){
    if(isOwner||!stillOpen())return;
-   const member=roster.find(m=>m.mine&&validId(m.room_id));if(!member){senderPending.textContent='Ask the owner to create your private photo room.';return}
-   if(photoFrame&&selectedRoom===member.room_id){workspace.dataset.photoOpen='true';try{if(photoFrame.contentWindow.BLACKCELL_REDLINE_GROUP_SENDER_VIEW?.(mode,member.room_id)){selectedMode=mode;return}}catch(_){}photoNotice.textContent='Photo tools are still loading. Use the available sender controls.';return}
+   const member=roster.find(m=>m.mine&&validId(m.room_id));
+   if(!member){senderPending.textContent='Photo access is not set up. Ask the owner to select Enable photos for all in this group.';void loadRoster();return}
+   if(mode==='upload'&&!member.room_active){senderPending.textContent='Your private photo room is closed. Ask the owner to reopen it.';return}
+   senderUploadRequested=mode==='upload';
+   if(photoFrame&&selectedRoom===member.room_id){workspace.dataset.photoOpen='true';selectedMode=mode;if(mode==='upload')trySenderUpload();else{try{photoFrame.contentWindow.BLACKCELL_REDLINE_GROUP_SENDER_VIEW?.(mode,member.room_id)}catch(_){}}return}
    await openPhoto(member,mode);
+  }
+  function trySenderUpload(){
+   if(isOwner||!stillOpen()||!senderUploadRequested||workspace.dataset.photoOpen!=='true'||!photoFrame)return;
+   try{
+    const api=photoFrame.contentWindow.BLACKCELL_REDLINE_GROUP_SENDER_UPLOAD;
+    if(typeof api!=='function'){photoNotice.textContent='Connecting to your private photo uploader…';return}
+    const result=api(selectedRoom);
+    if(result?.ok){senderUploadRequested=false;photoNotice.textContent='Choose Camera Roll or BLACKCELL Photos. Return to the webcam after selection.';return}
+    photoNotice.textContent=result?.reason||'Photo uploader unavailable.';
+    if(/paused|closed|archived/i.test(photoNotice.textContent))senderUploadRequested=false;
+   }catch(_){photoNotice.textContent='Connecting to your private photo uploader…'}
+  }
+  function updateSenderUpload(){
+   if(isOwner||!stillOpen()||!photoFrame)return;
+   try{
+    const w=photoFrame.contentWindow,p=w.BLACKCELL_REDLINE_UPLOAD_UI?.progress;
+    if(p?.roomId===selectedRoom&&p.message)senderProgress.textContent=p.message;
+   }catch(_){}
+   trySenderUpload();
   }
   async function safePhotoClose(){
    if(!photoFrame)return true;
@@ -91,6 +113,7 @@ export function mountGroupRooms(db,{isOwner,section}){
     }else if(selectedRoom===member.room_id&&photoFrame)return;
     const url=new URL('private-photo-ledger.html',location.href);url.searchParams.set('room',member.room_id);url.searchParams.set('rdGroupEmbed','1');if(isOwner)url.searchParams.set('rdGroupPhotoView',mode);else url.searchParams.set('rdGroupSenderView',mode==='history'?'history':'upload');url.searchParams.set('_bc_release',String(Date.now()));
     const frame=make('iframe','rg-photo-frame');frame.title=member.name+' · Private REDLINE photo room';frame.setAttribute('allow','fullscreen');frame.src=url.href;photoHost.replaceChildren(frame);photoFrame=frame;selectedRoom=member.room_id;selectedMode=mode;workspace.dataset.photoOpen='true';
+    if(!isOwner)frame.addEventListener('load',()=>{if(photoFrame===frame)trySenderUpload()});
     if(isOwner)photoTools.replaceChildren(button('Open full photo room ↗',()=>window.open(url.href,'_blank','noopener,noreferrer')),button('Close photo panel',async()=>{if(await safePhotoClose()&&stillOpen()){photoHost.replaceChildren();photoFrame=null;selectedRoom=null;workspace.dataset.photoOpen='false';photoTools.replaceChildren();photoNotice.textContent='Choose a participant to open their private photo room.'}}));
     photoNotice.textContent=member.name+' · '+(isOwner?(mode==='priced'?'Priced Photos':'Incoming photo review'):'Private photo upload and earnings');
     if(isOwner){workspace.dataset.view='photos';for(const [i,b] of Array.from(tabs.children).entries())b.setAttribute('aria-pressed',String(i===1))}
@@ -117,9 +140,26 @@ export function mountGroupRooms(db,{isOwner,section}){
     actions.append(submit,button('Cancel',()=>picker.close()));picker.append(title,choices,status,actions);picker.addEventListener('close',()=>picker.remove());dialog.append(picker);picker.showModal()
    }catch(e){feedback.textContent=errorText(e)}
   }
-  if(isOwner)photoHead.append(button('＋ Add participant',()=>void invite()));
+  if(isOwner){
+   const enablePhotos=button('Enable photos for all',async()=>{
+    if(photoBusy||!stillOpen())return;
+    const missing=roster.filter(m=>validId(m.id)&&!validId(m.room_id));
+    if(!missing.length){photoNotice.textContent='Every current sender already has a linked photo room. Closed rooms must be reopened individually.';return}
+    if(!confirm('Create private photo rooms for '+missing.length+' invited sender(s)? No payments or timers will be started.'))return;
+    photoBusy=true;enablePhotos.disabled=true;let created=0,failed=0;
+    try{
+     const {data:user,error}=await db.auth.getUser();if(error||!user?.user?.id||!stillOpen())throw Error('Verify owner access again.');
+     for(const m of missing){if(!stillOpen())break;
+      try{const existing=await db.from('corp_private_photo_rooms').select('id').eq('owner_id',user.user.id).eq('member_id',m.id).limit(1);if(existing.error)throw existing.error;
+       if(!existing.data?.length){const result=await db.from('corp_private_photo_rooms').insert({owner_id:user.user.id,member_id:m.id,title:(m.name+' · REDLINE').slice(0,90),active:true}).select('id').single();if(result.error)throw result.error;created++}
+      }catch(_){failed++}
+     }
+     if(stillOpen()){rosterSignature='';await loadRoster();photoNotice.textContent=created+' photo rooms created'+(failed?' · '+failed+' unavailable; try individually':'')+'.'}
+    }catch(e){if(stillOpen())photoNotice.textContent=errorText(e)}finally{photoBusy=false;enablePhotos.disabled=false}
+   });photoHead.append(button('＋ Add participant',()=>void invite()),enablePhotos);
+  }
   async function loadRoster(){
-   if(!stillOpen()||!live)return;try{const rows=await live.refreshRoster();if(!stillOpen())return;roster=rows;if(!isOwner){const mine=rows.find(m=>m.mine);senderPhotos.disabled=!mine?.room_active||!validId(mine?.room_id);senderHistory.disabled=!validId(mine?.room_id);senderPending.textContent=mine?.room_id?(mine.room_active?String(mine.pending??0)+' photos awaiting review':'Photo room closed'):'No linked photo room — ask the owner';}const sig=JSON.stringify(rows);if(sig===rosterSignature&&Date.now()-balanceAt<60000)return;rosterSignature=sig;balanceAt=Date.now();
+   if(!stillOpen()||!live)return;try{const rows=await live.refreshRoster();if(!stillOpen())return;roster=rows;if(!isOwner){const mine=rows.find(m=>m.mine);senderPhotos.disabled=false;senderHistory.disabled=!validId(mine?.room_id);senderPending.textContent=mine?.room_id?(mine.room_active?String(mine.pending??0)+' photos awaiting review':'Photo room closed'):'No linked photo room — ask the owner';}const sig=JSON.stringify(rows);if(sig===rosterSignature&&Date.now()-balanceAt<60000)return;rosterSignature=sig;balanceAt=Date.now();
     rosterBox.replaceChildren();for(const [index,m] of rows.entries()){const row=make('div','rg-photo-person');const copy=make('div','rg-person-copy');copy.append(make('strong','',m.name+(m.mine?' · You':'')),make('small','',''+(m.room_id?(m.room_active?String(m.pending??0)+' awaiting review':'Photo records available'):'No linked photo room')));row.append(copy);
      if(validId(m.room_id)&&(isOwner||m.mine)){const actions=make('div','rg-photo-row-actions');actions.append(button(isOwner?'Review photos':'Send photos',()=>void openPhoto(m,'review')));if(isOwner)actions.append(button('Priced',()=>void openPhoto(m,'priced')));row.append(actions)}else if(isOwner)row.append(button('Create photo room',()=>void createPhoto(m)));rosterBox.append(row);
      if(validId(m.room_id)&&(isOwner||m.mine)&&(!isOwner||index<4)){const balance=make('small','','Checking balance…');copy.append(balance);void db.rpc('corp_redline_room_payment_status',{p_room_id:m.room_id,p_archive:false}).then(({data,error})=>{if(!stillOpen()||!balance.isConnected)return;const amount=Number(data?.remaining_cents);balance.textContent=!error&&data?.ok===true&&Number.isSafeInteger(amount)?'Outstanding '+(amount/100).toLocaleString('en-US',{style:'currency',currency:'USD'}):'Balance unavailable';if(!isOwner&&m.mine)senderBalance.textContent=balance.textContent}).catch(()=>{if(stillOpen())balance.textContent='Balance unavailable'})}
@@ -135,7 +175,7 @@ export function mountGroupRooms(db,{isOwner,section}){
    }catch(e){feed.replaceChildren();signature='';send.disabled=true;feedback.textContent='Group unavailable: '+errorText(e)}finally{reading=false}
   };
   form.addEventListener('submit',async e=>{e.preventDefault();if(posting||send.disabled||!entry.value.trim()||token!==epoch)return;posting=true;send.disabled=true;try{await call('send',{p_room:id,p_body:entry.value});entry.value='';await read()}catch(e){feedback.textContent=errorText(e)}finally{posting=false;await read()}});
-  await read();if(token===epoch&&dialog.open)poll=setInterval(()=>{void read();if(Date.now()-rosterRefresh>20000){rosterRefresh=Date.now();void loadRoster()}},4000);
+  await read();if(token===epoch&&dialog.open)poll=setInterval(()=>{void read();updateSenderUpload();if(Date.now()-rosterRefresh>20000){rosterRefresh=Date.now();void loadRoster()}},4000);
  }
  void load();
 }
