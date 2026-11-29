@@ -27,7 +27,7 @@ async function access(){
  try{
   const {data,error}=await client.auth.getUser();
   if(seq!==revision)return;
-  if(error||!data?.user){identity=null;owner=false;settingPassword=false;resetPanel();message('Sign in with your existing account or an approved email address.');return}
+  if(error||!data?.user){identity=null;owner=false;settingPassword=false;resetPanel();message('');return}
   const u=data.user;
   const [corp,approval,verified]=await Promise.all([corporateAuthorize(client),client.from('blackcell_community_approvals').select('email').eq('email',(u.email||'').toLowerCase()).maybeSingle(),client.rpc('corp_owner_validated')]);
   if(seq!==revision)return;
@@ -63,8 +63,9 @@ try{
  residentClient=createClient(config.url,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'blackcell-community-login'}});
  client=residentClient;
  $('communityContinueCorporate').onclick=continueCorporate;
+ $('communityShowPassword').onclick=()=>{const p=$('communityPassword'),b=$('communityShowPassword'),show=p.type==='password';p.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Hide password':'Show password')};
  form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;message('Signing in…');try{client=residentClient;const {error}=await residentClient.auth.signInWithPassword({email:$('communityEmail').value.trim(),password:$('communityPassword').value});$('communityPassword').value='';if(error){message('Email or password was not accepted.');return}settingPassword=false;setExited(false);await access()}catch(_){message('Sign-in unavailable.')}finally{busy=false}};
- $('communityRecovery').onclick=async()=>{const email=$('communityEmail').value.trim();if(!$('communityEmail').checkValidity()){message('Enter your registered or approved email address first.');return}if(busy)return;busy=true;try{const {error}=await residentClient.auth.resetPasswordForEmail(email,{redirectTo:'https://blackcellcorp.com/blackcell-community.html?setup=1'});message(error?'Unable to request a link right now.':'If an eligible account exists, a secure password setup link has been requested. Check your email.')}catch(_){message('Could not request the link.')}finally{busy=false}};
+ $('communityForgotPassword').onclick=$('communityRecovery').onclick=async()=>{const email=$('communityEmail').value.trim();if(!$('communityEmail').checkValidity()){message('Enter your registered or approved email address first.');$('communityEmail').focus();return}if(busy)return;busy=true;try{const {error}=await residentClient.auth.resetPasswordForEmail(email,{redirectTo:'https://blackcellcorp.com/blackcell-community.html?setup=1'});message(error?'Unable to request a link right now.':'If an eligible account exists, a secure password setup link has been requested. Check your email.')}catch(_){message('Could not request the link.')}finally{busy=false}};
  passwordForm.onsubmit=async e=>{e.preventDefault();if(busy||!identity)return;const p=$('communityNewPassword').value;if(p.length<12||p!==$('communityConfirmPassword').value){message('Use at least 12 characters and matching passwords.');return}busy=true;try{const {error}=await client.auth.updateUser({password:p});if(error){message('Unable to save password. Please try again.');return}$('communityNewPassword').value=$('communityConfirmPassword').value='';settingPassword=false;history.replaceState(null,'',location.pathname);resetPanel();await access()}catch(_){message('Password update unavailable.')}finally{busy=false}};
  $('communityCancelPassword').onclick=()=>{settingPassword=false;resetPanel();void access()};
  $('communityChangePassword').onclick=()=>{if(!identity)return;settingPassword=true;gate('Choose your new BLACKCELL account password. This also changes your existing corporate password if you use the same account.');resetPanel()};
