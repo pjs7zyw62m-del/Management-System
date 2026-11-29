@@ -49,8 +49,8 @@
  html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-mac-app-art{width:clamp(46px,4vw,62px);height:clamp(46px,4vw,62px);border-radius:14px}
  html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-mac-launch-grid{grid-auto-rows:minmax(76px,auto)}
  /* Default window bounds only; inline saved or dragged geometry wins. */
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window{--bc-window-width:min(68%,960px);--bc-window-height:min(69%,740px)}
  html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not(.os-chat-popout):not(.is-max):not(.bc-os-fullscreen){
-  --bc-window-width:min(68%,960px);--bc-window-height:min(69%,740px);
   width:var(--bc-window-width);height:var(--bc-window-height);
   left:calc((100% - var(--bc-window-width))/2);
   top:max(36px,calc((100% - var(--bc-window-height) - var(--bc-desktop-dock-height) + var(--bc-desktop-menu-height))/2));
