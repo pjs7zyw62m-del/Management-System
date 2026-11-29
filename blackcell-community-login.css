@@ -66,3 +66,11 @@ body[data-community-auth="ready"]>#communityGate{display:none!important}
 #communityGate .community-login-header,#communityGate .community-login-card small,#communityGate .community-field input{ text-shadow:0 1px 6px #000b }
 #communityGate #communityLoginStatus:not(:empty){text-shadow:0 1px 5px #000}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#communityGate .community-login-card{background:rgba(19,21,27,.55)}}
+
+/* Distinguish the resident and corporate entry paths without changing the glass design. */
+#communityGate .community-access-label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;font-weight:650;letter-spacing:.09em;color:#d4d4db;text-align:left;text-shadow:0 1px 4px #000}
+#communityGate .community-access-label span{font-weight:450;letter-spacing:0;color:#bfc1ca;font-size:11px}
+#communityGate .community-corp-label{border-top:1px solid #ffffff24;padding-top:12px;margin-top:4px}
+#communityGate .community-signin{padding-right:36px;padding-left:16px;font-size:clamp(12px,2.5vw,16px)}
+#communityGate .community-signin svg{right:10px;width:18px;height:18px}
+#communityChangePassword[hidden]{display:none!important}

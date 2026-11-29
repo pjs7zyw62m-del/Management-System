@@ -27,16 +27,33 @@ async function access(){
  try{
   const {data,error}=await client.auth.getUser();
   if(seq!==revision)return;
-  if(error||!data?.user){identity=null;owner=false;settingPassword=false;resetPanel();message('');return}
+  if(error||!data?.user){identity=null;owner=false;settingPassword=false;resetPanel();message(client===sharedClient?'No verified corporate session found. Sign in through Corporate Access (Levels 1–7), then return here.':'');return}
   const u=data.user;
-  const [corp,approval,verified]=await Promise.all([corporateAuthorize(client),client.from('blackcell_community_approvals').select('email').eq('email',(u.email||'').toLowerCase()).maybeSingle(),client.rpc('corp_owner_validated')]);
+  const corporateRoute=client===sharedClient;
+  let admin=false,member=false,invited=false;
+  if(corporateRoute){
+   // Corporate credentials alone are insufficient: require an active corporate
+   // membership, a permitted clearance and the existing verified session.
+   const corp=await corporateAuthorize(client,{allowLedgerOnly:false});
+   if(seq!==revision)return;
+   const level=Number(corp.member?.clearance_level);
+   if(corp.ok&&Number.isInteger(level)&&level>=1&&level<=7&&corp.member.access_scope!=='ledger_only'){
+    if(corp.member.role==='owner'&&level===7){
+     const verified=await client.rpc('corp_owner_validated');admin=verified.data===true&&!verified.error;
+    }else if(corp.member.role==='employee'&&corp.member.password_activated_at){
+     const verified=await client.rpc('corp_employee_code_status');member=!verified.error&&verified.data?.ok===true&&verified.data?.verified===true;
+    }
+   }
+  }else{
+   // Community passwords are an isolated sign-in route and grant resident
+   // access only through an owner-approved, verified email.
+   const approval=await client.from('blackcell_community_approvals').select('email').eq('email',(u.email||'').toLowerCase()).maybeSingle();
+   invited=!approval.error&&!!approval.data&&!!u.email_confirmed_at;
+  }
   if(seq!==revision)return;
-  const admin=corp.ok&&corp.member.role==='owner'&&verified.data===true&&!verified.error;
-  const member=corp.ok&&corp.member.role==='employee'&&!!corp.member.password_activated_at;
-  const invited=!approval.error&&!!approval.data&&!!u.email_confirmed_at;
   if(!admin&&!member&&!invited){
    identity=null;owner=false;settingPassword=false;resetPanel();
-   message(corp.ok&&corp.member.role==='owner'?'Verify your administrator session through Corporate Access first.':'This email is not approved for Residential Community access, or verification is unavailable. Contact the owner.');
+   message(corporateRoute?'Corporate session requires verified Level 1–7 access. Sign in through Corporate Access and complete verification. Level 0 and restricted accounts cannot use this option.':'This email is not approved for Residential Community. If you have corporate clearance, use the Level 1–7 corporate session option instead.');
    return;
   }
   identity=u;owner=admin;
@@ -44,6 +61,7 @@ async function access(){
   // The preview role switch is available only to the independently verified owner.
   $('role').disabled=!owner;$('role').value=owner?'Manager':'Resident';$('role').dispatchEvent(new Event('change'));
   $('communityApprovals').hidden=!owner;
+  $('communityChangePassword').hidden=corporateRoute;
   document.body.dataset.communityAuth='ready';message('');
  }catch(_){if(seq===revision){identity=null;owner=false;settingPassword=false;resetPanel();message('Unable to verify access. Check your connection and try again.');}}
 }
@@ -66,9 +84,9 @@ try{
  $('communityShowPassword').onclick=()=>{const p=$('communityPassword'),b=$('communityShowPassword'),show=p.type==='password';p.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Hide password':'Show password')};
  form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;message('Signing in…');try{client=residentClient;const {error}=await residentClient.auth.signInWithPassword({email:$('communityEmail').value.trim(),password:$('communityPassword').value});$('communityPassword').value='';if(error){message('Email or password was not accepted.');return}settingPassword=false;setExited(false);await access()}catch(_){message('Sign-in unavailable.')}finally{busy=false}};
  $('communityForgotPassword').onclick=$('communityRecovery').onclick=async()=>{const email=$('communityEmail').value.trim();if(!$('communityEmail').checkValidity()){message('Enter your registered or approved email address first.');$('communityEmail').focus();return}if(busy)return;busy=true;try{const {error}=await residentClient.auth.resetPasswordForEmail(email,{redirectTo:'https://blackcellcorp.com/blackcell-community.html?setup=1'});message(error?'Unable to request a link right now.':'If an eligible account exists, a secure password setup link has been requested. Check your email.')}catch(_){message('Could not request the link.')}finally{busy=false}};
- passwordForm.onsubmit=async e=>{e.preventDefault();if(busy||!identity)return;const p=$('communityNewPassword').value;if(p.length<12||p!==$('communityConfirmPassword').value){message('Use at least 12 characters and matching passwords.');return}busy=true;try{const {error}=await client.auth.updateUser({password:p});if(error){message('Unable to save password. Please try again.');return}$('communityNewPassword').value=$('communityConfirmPassword').value='';settingPassword=false;history.replaceState(null,'',location.pathname);resetPanel();await access()}catch(_){message('Password update unavailable.')}finally{busy=false}};
+ passwordForm.onsubmit=async e=>{e.preventDefault();if(busy||!identity||client!==residentClient)return;const p=$('communityNewPassword').value;if(p.length<12||p!==$('communityConfirmPassword').value){message('Use at least 12 characters and matching passwords.');return}busy=true;try{const {error}=await client.auth.updateUser({password:p});if(error){message('Unable to save password. Please try again.');return}$('communityNewPassword').value=$('communityConfirmPassword').value='';settingPassword=false;history.replaceState(null,'',location.pathname);resetPanel();await access()}catch(_){message('Password update unavailable.')}finally{busy=false}};
  $('communityCancelPassword').onclick=()=>{settingPassword=false;resetPanel();void access()};
- $('communityChangePassword').onclick=()=>{if(!identity)return;settingPassword=true;gate('Choose your new BLACKCELL account password. This also changes your existing corporate password if you use the same account.');resetPanel()};
+ $('communityChangePassword').onclick=()=>{if(!identity||client!==residentClient)return;settingPassword=true;gate('Choose your new BLACKCELL account password. This also changes your existing corporate password if you use the same account.');resetPanel()};
  $('communitySignOut').onclick=async()=>{
   if(busy)return;busy=true;
   // A corporate SSO grant is borrowed, not owned by this application.
@@ -89,7 +107,7 @@ try{
   if(recoveryHint){setExited(false);await access();return}
   if(exited){gate('Signed out of Residential Community. Sign in to continue.');return}
   const {data}=await residentClient.auth.getSession();
-  if(data?.session){await access();return}
+  if(data?.session){await access();if(identity)return;}
   // Reuse the existing corporate login only after verifying its actual session.
   // No copying tokens, changing credentials or revoking corporate sessions.
   client=getSharedClient();await access();
