@@ -1487,6 +1487,7 @@ function defaultMemberHomePins(home,{eligible}){
  return home.pins;
 }
 window.BLACKCELL_OS_UNIFIED_LAYOUT=Object.freeze({
+ searchAllowed:()=>contextAllowed()&&!!storeProfile&&!storeError&&storeLevel!==null&&Number(storeLevel)>0,
  account:()=>storeProfile,
  ready:()=>((preview&&!$('desktop').hidden)||contextAllowed())&&!!storeProfile,
  available:()=>[...document.querySelectorAll('#desktop .workspace .apps .app[data-app]')]
