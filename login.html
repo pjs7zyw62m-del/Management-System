@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="corp-device-layout.js?v=20261109-device1"></script>
 <meta name="theme-color" content="#000000">
-<meta name="blackcell-login-entry-build" content="20261129-login-center2">
+<meta name="blackcell-login-entry-build" content="20261129-approved-email1">
 <script>(()=>{try{const u=new URL(location.href);if(u.searchParams.get('entrance')==='glass'){if(u.searchParams.get('embedded')==='glass3'){document.documentElement.classList.add('bc-glass-embedded');window.addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('bc-glass-arrival'))),{once:true})}else document.documentElement.classList.add('bc-glass-arrival');document.documentElement.dataset.bcWelcomePending=u.searchParams.get('welcome')==='done'?'0':'1';u.searchParams.delete('entrance');u.searchParams.delete('welcome');u.searchParams.delete('embedded');history.replaceState(history.state,'',u.href)}}catch{}})();</script>
 <title>BLACKCELL CORPORATION | Sign In</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico">
 <style>
@@ -552,7 +552,7 @@ footer{height:36px;line-height:36px;padding:0;align-self:stretch;margin:0;white-
 </style>
 <link rel="stylesheet" href="corp-login-roles.css?v=20261109-roles1">
 <script src="corp-config.js" defer></script>
-<script type="module" src="corp-login.js?v=20261129-login-center2"></script>
+<script type="module" src="corp-login.js?v=20261129-approved-email1"></script>
 <link rel="stylesheet" href="corp-adaptive-access.css?v=20261111-single-card2">
 <style>
 /* Neutral black surfaces; retain selected-tab and authorization state colors. */
@@ -613,7 +613,14 @@ html.bc-glass-arrival body:after{content:"";position:fixed;left:0;right:0;top:0;
 .login-card .links #portalLoginToggle[aria-pressed="true"]{color:#fff;border-color:#a52b2b;background:#310808}
 .login-card .links #portalLoginToggle:focus-visible{outline:2px solid #d87979;outline-offset:2px}
 </style>
-</head>
+<style>
+.bc-approved-email-access{margin-top:12px;padding:12px 0 0;border-top:1px solid #ffffff18;text-align:center}
+.bc-approved-email-access p{font-size:10px;letter-spacing:.12em;color:#ada7b0;margin:0 0 6px;font-weight:650}
+.bc-approved-email-access a{display:flex;align-items:center;justify-content:center;min-height:42px;border:1px solid #ffffff40;border-radius:7px;background:#141417;color:#f2eef2;text-decoration:none;font-size:13px;font-weight:650;padding:7px 10px}
+.bc-approved-email-access a:hover,.bc-approved-email-access a:focus-visible{border-color:#dd697b;background:#251419}
+.bc-approved-email-access small{display:block;color:#b7afb9;font-size:11px;line-height:1.45;margin-top:7px}
+.bc-approved-email-access[hidden],.login-card.signed-in .bc-approved-email-access{display:none!important}
+</style></head>
 <body>
 <header>
 <div><strong>BLACKCELL CORPORATION</strong><small>EXECUTIVE SYSTEMS DIVISION</small></div>
@@ -640,6 +647,11 @@ html.bc-glass-arrival body:after{content:"";position:fixed;left:0;right:0;top:0;
 <button id="submit" class="primary" type="submit">SIGN IN</button>
 <button id="bcQrLaunch" type="button" class="bc-qr-launch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v7h-7M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6z"/></svg>SIGN IN WITH QR CODE</button>
 </form>
+<section id="bcApprovedEmailAccess" class="bc-approved-email-access" aria-label="Approved email account activation">
+  <p>NEW TO BLACKCELL?</p>
+  <a href="employee.html?access=activation" target="_top">Activate an approved email account</a>
+  <small>Already approved by the administrator? Verify your email and create your own password. Otherwise, contact the administrator for an invitation.</small>
+</section>
 <section id="inlineAccessStep" class="inline-access-step" aria-label="Level 7 access pass verification" hidden>
 
 <div class="eyebrow">BLACKCELL / CLEARANCE VERIFICATION</div>

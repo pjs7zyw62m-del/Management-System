@@ -50,7 +50,8 @@ function renderPortalChoice(){
   if(portalLoginToggle){
     portalLoginToggle.textContent=admin?'User Network Login':'Administrator Login';
     portalLoginToggle.setAttribute('aria-pressed',String(admin));
-    loginHeading.textContent=admin?'Administrator Login':'User Network Sign In';
+    loginHeading.textContent=admin?'Administrator Login':'BLACKCELL Sign In';
+    const activate=document.getElementById('bcApprovedEmailAccess');if(activate)activate.hidden=admin;
   }
 }
 
@@ -400,6 +401,7 @@ changeAccount.addEventListener('click',async()=>{
 });
 
 document.getElementById('reset').addEventListener('click',async()=>{
+  if(selectedPortal==='employee'){navigateAuthorizedWorkspace('employee.html?access=reset');return;}
   const email=document.getElementById('email').value.trim();
   if(!email){message(status,'Enter your email address first.');return;}
   try{
