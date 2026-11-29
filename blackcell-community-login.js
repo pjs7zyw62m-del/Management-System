@@ -1,13 +1,29 @@
 import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261114-transport-classification';
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
 const $=id=>document.getElementById(id);
 const status=$('communityLoginStatus'),form=$('communitySignIn'),passwordForm=$('communitySetPassword');
 const recoveryHint=['invite','recovery'].includes(new URLSearchParams(location.hash.slice(1)).get('type'))||new URLSearchParams(location.search).get('setup')==='1';
-let client,identity=null,owner=false,busy=false,revision=0,settingPassword=recoveryHint;
+let client,residentClient,sharedClient,identity=null,owner=false,busy=false,revision=0,settingPassword=recoveryHint;
+const exitKey='blackcell-community-signed-out-v1';
+let exited=false;try{exited=localStorage.getItem(exitKey)==='1'}catch(_){}
+function setExited(value){exited=value;try{if(value)localStorage.setItem(exitKey,'1');else localStorage.removeItem(exitKey)}catch(_){}}
+function clearIdentity(){++revision;identity=null;owner=false;settingPassword=false;$('communityPassword').value='';$('communityNewPassword').value='';$('communityConfirmPassword').value='';$('communityApprovalList').replaceChildren();resetPanel()}
+function getSharedClient(){
+ if(!sharedClient){
+  sharedClient=corporateClient();
+  sharedClient.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&client===sharedClient){setExited(true);clearIdentity();client=residentClient;gate('Corporate session ended. Sign in to Residential Community.')}});
+ }
+ return sharedClient;
+}
+async function continueCorporate(){
+ if(busy)return;busy=true;
+ try{client=getSharedClient();settingPassword=false;setExited(false);await access();if(!identity){client=residentClient;setExited(true)}}catch(_){client=residentClient;setExited(true);message('Corporate session unavailable. Sign in or verify Corporate Access first.')}finally{busy=false}
+}
 const message=t=>status.textContent=t;
 function gate(text){document.body.dataset.communityAuth='pending';$('role').disabled=true; $('communityApprovals').hidden=true;for(const d of document.querySelectorAll('dialog[open]'))d.close();window.BLACKCELL_OS_PAUSE_MEDIA?.();message(text)}
 function resetPanel(){form.hidden=settingPassword;passwordForm.hidden=!settingPassword}
 async function access(){
- const seq=++revision;gate('Checking secure access…');
+ const seq=++revision;if(exited&&!settingPassword){gate('Signed out of Residential Community. Sign in to continue.');return}gate('Checking secure access…');
  try{
   const {data,error}=await client.auth.getUser();
   if(seq!==revision)return;
@@ -43,18 +59,43 @@ async function refreshApprovals(){
  }
 }
 try{
- client=corporateClient();
- form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;message('Signing in…');try{const {error}=await client.auth.signInWithPassword({email:$('communityEmail').value.trim(),password:$('communityPassword').value});$('communityPassword').value='';if(error){message('Email or password was not accepted.');return}settingPassword=false;await access()}catch(_){message('Sign-in unavailable.')}finally{busy=false}};
- $('communityRecovery').onclick=async()=>{const email=$('communityEmail').value.trim();if(!$('communityEmail').checkValidity()){message('Enter your registered or approved email address first.');return}if(busy)return;busy=true;try{const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://blackcellcorp.com/blackcell-community.html?setup=1'});message(error?'Unable to request a link right now.':'If an eligible account exists, a secure password setup link has been requested. Check your email.')}catch(_){message('Could not request the link.')}finally{busy=false}};
+ const config=window.BLACKCELL_CORP_CONFIG;
+ residentClient=createClient(config.url,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'blackcell-community-login'}});
+ client=residentClient;
+ $('communityContinueCorporate').onclick=continueCorporate;
+ form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;message('Signing in…');try{client=residentClient;const {error}=await residentClient.auth.signInWithPassword({email:$('communityEmail').value.trim(),password:$('communityPassword').value});$('communityPassword').value='';if(error){message('Email or password was not accepted.');return}settingPassword=false;setExited(false);await access()}catch(_){message('Sign-in unavailable.')}finally{busy=false}};
+ $('communityRecovery').onclick=async()=>{const email=$('communityEmail').value.trim();if(!$('communityEmail').checkValidity()){message('Enter your registered or approved email address first.');return}if(busy)return;busy=true;try{const {error}=await residentClient.auth.resetPasswordForEmail(email,{redirectTo:'https://blackcellcorp.com/blackcell-community.html?setup=1'});message(error?'Unable to request a link right now.':'If an eligible account exists, a secure password setup link has been requested. Check your email.')}catch(_){message('Could not request the link.')}finally{busy=false}};
  passwordForm.onsubmit=async e=>{e.preventDefault();if(busy||!identity)return;const p=$('communityNewPassword').value;if(p.length<12||p!==$('communityConfirmPassword').value){message('Use at least 12 characters and matching passwords.');return}busy=true;try{const {error}=await client.auth.updateUser({password:p});if(error){message('Unable to save password. Please try again.');return}$('communityNewPassword').value=$('communityConfirmPassword').value='';settingPassword=false;history.replaceState(null,'',location.pathname);resetPanel();await access()}catch(_){message('Password update unavailable.')}finally{busy=false}};
  $('communityCancelPassword').onclick=()=>{settingPassword=false;resetPanel();void access()};
  $('communityChangePassword').onclick=()=>{if(!identity)return;settingPassword=true;gate('Choose your new BLACKCELL account password. This also changes your existing corporate password if you use the same account.');resetPanel()};
- $('communitySignOut').onclick=async()=>{++revision;identity=null;owner=false;settingPassword=false;gate('Signing out of BLACKCELL…');resetPanel();await client.auth.signOut({scope:'local'});message('Signed out.')};
+ $('communitySignOut').onclick=async()=>{
+  if(busy)return;busy=true;
+  // A corporate SSO grant is borrowed, not owned by this application.
+  // Never call signOut on that client, or remove its storage.
+  const independent=client===residentClient;
+  setExited(true);clearIdentity();client=residentClient;
+  gate('Signed out of Residential Community. Your corporate session is unchanged.');
+  try{if(independent){const {error}=await residentClient.auth.signOut({scope:'local'});if(error)message('Community access closed locally. Session revocation could not be confirmed; retry when connected.')}}catch(_){message('Community access closed locally. Session revocation could not be confirmed.')}finally{busy=false}
+ };
  $('communityApprovals').onclick=async()=>{if(!owner)return;$('communityApprovalDialog').showModal();await refreshApprovals()};
  $('communityCloseApprovals').onclick=()=>$('communityApprovalDialog').close();
  $('communityApproveForm').onsubmit=async e=>{e.preventDefault();if(!owner||busy)return;busy=true;$('communityApprovalStatus').textContent='Approving email…';try{const {data,error}=await client.functions.invoke('blackcell-community-invite',{body:{email:$('communityApproveEmail').value.trim()}});$('communityApprovalStatus').textContent=error?'Approval failed. Verify your administrator session.':data?.message||'Approval response received.';if(data?.approved)$('communityApproveEmail').value='';await refreshApprovals()}catch(_){$('communityApprovalStatus').textContent='Approval unavailable.'}finally{busy=false}};
- client.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){settingPassword=true;setTimeout(()=>void access(),0)}else if(event==='SIGNED_OUT'){identity=null;owner=false;settingPassword=false;gate('Sign in to Residential Community.');resetPanel()}});
- void access();
+ residentClient.auth.onAuthStateChange(event=>{
+  if(event==='PASSWORD_RECOVERY'){client=residentClient;settingPassword=true;setExited(false);setTimeout(()=>void access(),0)}
+  else if(event==='SIGNED_OUT'&&client===residentClient){setExited(true);clearIdentity();gate('Sign in to Residential Community.')}
+ });
+ async function start(){
+  if(recoveryHint){setExited(false);await access();return}
+  if(exited){gate('Signed out of Residential Community. Sign in to continue.');return}
+  const {data}=await residentClient.auth.getSession();
+  if(data?.session){await access();return}
+  // Reuse the existing corporate login only after verifying its actual session.
+  // No copying tokens, changing credentials or revoking corporate sessions.
+  client=getSharedClient();await access();
+  if(!identity)client=residentClient;
+ }
+ void start().catch(()=>{client=residentClient;gate('Secure login could not initialize. Sign in to continue.')});
+ window.addEventListener('storage',e=>{if(e.key===exitKey&&e.newValue==='1'){exited=true;clearIdentity();client=residentClient;gate('Signed out of Residential Community. Sign in to continue.')}});
  // Recheck server-side grants on return; no actual private resident data is stored by the prototype.
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&identity&&!busy&&!settingPassword)void access()});
 }catch(_){message('Secure login could not initialize. Reload the page.')}
