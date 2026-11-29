@@ -135,7 +135,7 @@ async function load(reveal=false){
  try{
   await client.auth.getSession();
   const result=await corporateAuthorize(client,{allowLedgerOnly:true});
-  if(!result.ok){verified=false;showPanel('employeeLogin');const mode=new URLSearchParams(location.search).get('access');if(!recoveryFlow&&(mode==='activation'||mode==='reset'))showRecovery(mode);return;}
+  if(!result.ok){verified=false;showPanel('employeeLogin');return;}
   const member=result.member;
   if(member.role==='owner'){location.replace('login.html');return;}
   if(member.role!=='employee'){
