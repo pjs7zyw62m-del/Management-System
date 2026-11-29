@@ -98,3 +98,42 @@
 
 /* Single row of summary cards doubles as the guest status filter. */
 .event-counts{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.event-counts>button{min-width:0;display:block;text-align:left;padding:10px 14px;background:#ffffff08;border:1px solid transparent;border-radius:8px;color:inherit;cursor:pointer;transition:background .15s,border-color .15s}.event-counts>button:hover{background:#ffffff10}.event-counts>button[aria-pressed=true]{border-color:#bb3b53;background:#ffffff0c}.event-counts>button:focus-visible{outline:2px solid #f07b90;outline-offset:2px}.event-counts>button strong{display:block;margin-top:3px;font-size:23px}.event-counts>button small{display:block;color:#a8acb7;font-size:11px;letter-spacing:0}@media(max-width:650px){.event-counts{grid-template-columns:repeat(auto-fit,minmax(85px,1fr))}.event-counts>button{padding:8px}.event-counts>button strong{font-size:20px}}
+
+/* Golden Gate-inspired macOS glass, scoped to Quick Authorizations. */
+.qa-shortcut i svg{width:18px;height:18px;vertical-align:middle}.qa-shortcut.active{color:#fff;background:#522332;box-shadow:inset 3px 0 #f45370}
+.qa-golden-workspace{background:radial-gradient(ellipse at 86% 8%,#54222680,transparent 46%),radial-gradient(ellipse at 40% 90%,#5b222840,transparent 58%),#090a10}
+.qa-golden-workspace .top{background:#100d15c9;backdrop-filter:blur(24px)}
+.qa-golden-workspace .auth-heading h1{font-size:32px;font-weight:650;letter-spacing:-.04em}
+.qa-golden-workspace .auth-tabs{border:1px solid #ffffff18;background:#ffffff07;padding:4px;border-radius:12px;gap:3px}
+.qa-golden-workspace .auth-tabs button{border:1px solid transparent;border-radius:8px;padding:11px 14px;font-size:12px}
+.qa-golden-workspace .auth-tabs button.selected{color:#fff;background:linear-gradient(145deg,#92374caa,#7e1d38aa);border:1px solid #f45d7d80;box-shadow:inset 0 1px #ffffff25,0 4px 12px #ef355322}
+.qa-golden-workspace .qa-workspace{gap:16px;margin-top:22px;grid-template-columns:minmax(270px,1.08fr) minmax(300px,1.13fr) minmax(230px,.85fr);align-items:start}
+.qa-golden-workspace .qa-workspace.qa-form-closed{grid-template-columns:minmax(280px,1.4fr) minmax(240px,1fr)}
+.qa-golden-workspace .qa-panel,.qa-golden-workspace .qa-notification{border-radius:18px;background:linear-gradient(142deg,#53464b45,#19141dbe 60%,#4c252b66);border:1px solid #df9e9540;box-shadow:inset 0 1px #ffffff13,0 14px 35px #0005;backdrop-filter:blur(24px) saturate(135%);padding:18px}
+.qa-golden-workspace .qa-glass-head{display:flex;gap:12px;align-items:center;padding-bottom:14px;margin-bottom:16px;border-color:#ffffff18}
+.qa-heading-icon,.qa-notification-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border:1px solid #ff9caa38;border-radius:12px;background:linear-gradient(150deg,#a83352a8,#4b1c34);color:#ffabbc;box-shadow:inset 0 1px #ffffff20}
+.qa-heading-icon svg,.qa-notification-icon svg{width:25px;height:25px}.qa-icon-bell{background:linear-gradient(145deg,#9d542f,#522b20);color:#ffd0a9}.qa-icon-log{background:linear-gradient(145deg,#405966,#25333d);color:#c4e0ee;border-color:#b8d5e12b}
+.qa-golden-workspace .qa-panel h2{font-size:19px;font-weight:650;line-height:1.25}.qa-golden-workspace .qa-panel header p{font-size:12px;color:#bdbac6;margin-top:4px}
+.qa-golden-workspace #quickAuthForm{gap:15px}
+.qa-golden-workspace #quickAuthForm label,.qa-golden-workspace #quickAuthForm legend{font-size:13px;color:#f1edf0}
+.qa-golden-workspace #quickAuthForm input:not([type=radio]),.qa-golden-workspace #quickAuthForm select{background:#ffffff08;border-color:#ffffff22;border-radius:10px;min-height:43px;font-size:13px;box-shadow:inset 0 1px 4px #0002}
+.qa-field-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.qa-field-pair label{min-width:0}.qa-field-pair select{width:100%;min-width:0;padding:8px}
+.qa-golden-workspace .qa-transport{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qa-golden-workspace .qa-choice span{flex-direction:column;gap:5px;min-height:59px;background:linear-gradient(#ffffff0c,#ffffff05);border-radius:11px;border-color:#ffffff20;font-size:11px;line-height:1.25;padding:7px}
+.qa-choice svg{width:20px;height:20px}
+.qa-golden-workspace .qa-choice input:checked+span{background:linear-gradient(145deg,#9c324e80,#601d32a0);border-color:#ff6f8b90;box-shadow:inset 0 1px #ffffff12,0 0 12px #ff345522;color:#fff}
+.qa-golden-workspace .qa-submit{border-radius:11px;min-height:44px;background:linear-gradient(#b82546,#85162f)!important;border:1px solid #f75b7580;box-shadow:inset 0 1px #ffffff22,0 5px 16px #c8193a25;font-size:14px}
+.qa-golden-workspace .qa-visitor{border:1px solid #ed88994a;border-radius:14px;padding:16px;background:linear-gradient(155deg,#1a111bc9,#131118a8);box-shadow:inset 0 1px #ffffff0d}
+.qa-guest-identity{display:flex;align-items:center;gap:12px;min-width:0}.qa-guest-avatar{width:49px;height:49px;flex:0 0 49px;display:grid;place-items:center;background:linear-gradient(135deg,#a52e49,#5c172c);border:1px solid #fd839947;border-radius:13px;color:#fff;font-size:24px;font-weight:600}
+.qa-golden-workspace .qa-visitor h3{font-size:23px;font-weight:650;margin:0 0 4px}.qa-golden-workspace .qa-visitor p{font-size:12px}.qa-golden-workspace .qa-visitor dl{font-size:13px;margin:18px 0 14px}.qa-golden-workspace .qa-visitor dt,.qa-golden-workspace .qa-visitor dd{padding:11px 0}
+.qa-golden-workspace .qa-visitor-actions{gap:7px;display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr))}
+.qa-golden-workspace .qa-visitor-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:60px;padding:8px 4px;font-size:11px;border-radius:11px;background:linear-gradient(150deg,#ffffff12,#ffffff07);border:1px solid #ffffff20}
+.qa-visitor-actions svg{width:21px;height:21px}
+.qa-golden-workspace .qa-visitor-actions button[data-action^="guest-in:"]{background:linear-gradient(150deg,#25794f,#164b35);border-color:#4cba81a0;box-shadow:inset 0 1px #ffffff1c}
+.qa-golden-workspace .qa-notification{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#75405266,#26242b88 65%,#69412e55)}.qa-golden-workspace .qa-notification strong{font-size:17px;margin-top:5px}.qa-golden-workspace .qa-notification small{font-size:10px;letter-spacing:.04em}
+.qa-golden-workspace .qa-timeline ol{margin:5px 0 0 8px}.qa-golden-workspace .qa-timeline li{padding:0 0 23px 22px}.qa-golden-workspace .qa-timeline li:last-child{padding-bottom:4px}.qa-golden-workspace .qa-timeline li strong{font-size:13px}.qa-golden-workspace .qa-timeline li small{font-size:12px;margin-top:5px}.qa-golden-workspace .qa-timeline li.complete:before{background:#239d64;border-color:#74e2ad;box-shadow:0 0 7px #50c99060}
+.qa-golden-workspace .qa-other{padding:11px;border-radius:10px;background:#ffffff08;border:1px solid #ffffff16}
+@media(min-width:1550px){.qa-golden-workspace .qa-transport{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:1250px){.qa-golden-workspace .qa-workspace{grid-template-columns:repeat(2,minmax(0,1fr))}.qa-golden-workspace .qa-workspace.qa-form-closed{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+@media(max-width:850px){.qa-golden-workspace .qa-workspace,.qa-golden-workspace .qa-workspace.qa-form-closed{grid-template-columns:minmax(0,1fr)}.qa-golden-workspace .qa-right{grid-column:auto;grid-template-columns:minmax(0,1fr)}.qa-golden-workspace .qa-panel,.qa-golden-workspace .qa-notification{padding:14px}.qa-golden-workspace .auth-heading h1{font-size:27px}}
+@media(max-width:420px){.qa-field-pair{grid-template-columns:minmax(0,1fr)}.qa-golden-workspace .qa-visitor-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
