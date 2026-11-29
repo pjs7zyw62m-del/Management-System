@@ -49,4 +49,27 @@ test('Real Chromium checks phone window geometry and recent-app actions',async()
  }finally{await new Promise(ok=>server.close(ok))}
 });
 
-test('Compact desktop proportions load last and do not change tablet or phone layout',()=>{const css=readFileSync('blackcell-os-desktop-scale.css','utf8'),html=readFileSync('blackcell-os.html','utf8'),os=readFileSync('blackcell-os.js','utf8');assert.match(css,/html:not\(\.bc-os-phone\):not\(\.bc-os-tablet\) #desktop\.shell/);assert.match(css,/--bc-desktop-menu-height:28px/);assert.match(css,/--bc-desktop-dock-height:62px/);assert.match(html,/blackcell-os-desktop-scale.css\?v=20261129-2/);assert.match(os,/if\(id==='photoledger'\)\{if\(touchOS\(\)\)w.classList.add\('is-max'\)/);assert.match(os,/r.el.classList.toggle\('is-max',saved.maximized===true\)/)});
+test('Compact desktop proportions load last and do not change tablet or phone layout',()=>{const css=readFileSync('blackcell-os-desktop-scale.css','utf8'),html=readFileSync('blackcell-os.html','utf8'),os=readFileSync('blackcell-os.js','utf8');assert.match(css,/html:not\(\.bc-os-phone\):not\(\.bc-os-tablet\) #desktop\.shell/);assert.match(css,/--bc-desktop-menu-height:28px/);assert.match(css,/--bc-desktop-dock-height:62px/);assert.match(html,/blackcell-os-desktop-scale.css\?v=20261129-3/);assert.match(os,/if\(id==='photoledger'\)\{if\(touchOS\(\)\)w.classList.add\('is-max'\)/);assert.match(os,/r.el.classList.toggle\('is-max',saved.maximized===true\)/)});
+
+import {genieFrames,animateGenie} from '../blackcell-os-genie.js';
+test('Genie animation targets the dock and reverses without duplicating the window',()=>{
+ const from={left:100,top:60,width:800,height:500},to={left:920,top:820,width:40,height:40};
+ const frames=genieFrames(from,to),reverse=genieFrames(from,to,true);
+ assert.equal(frames.length,17);assert.equal(frames[0].offset,0);assert.equal(frames.at(-1).offset,1);
+ assert.match(frames[0].transform,/translate\(0px,0px\) scale\(1,1\)/);
+ assert.equal(reverse[0].transform,frames.at(-1).transform);assert.equal(reverse.at(-1).transform,frames[0].transform);
+ assert.notEqual(frames[8].clipPath,frames[0].clipPath);
+ assert.equal(genieFrames({...from,width:0},to).length,0);
+ const el={getBoundingClientRect:()=>from,animate:(frames,opts)=>({frames,opts})};
+ assert.equal(animateGenie(el,to).opts.duration,450);
+});
+test('Desktop Genie preserves the existing window and respects reduced motion and lock',()=>{
+ const os=readFileSync('blackcell-os.js','utf8');
+ assert.match(os,/desktopPrefs.reduceMotion/);
+ assert.match(os,/prefers-reduced-motion: reduce/);
+ assert.match(os,/onLock:\(\)=>\{finishGenieTransitions\(\)/);
+ assert.match(os,/\['Minimize','−',\(\)=>minimizeWindow\(r\)\]/);
+ assert.match(os,/startGenie\(r,target,false,\(\)=>suspend\(r\)\)/);
+ assert.match(os,/startGenie\(r,restoreTarget,true\)/);
+ assert.match(os,/function suspend\(r\)\{cancelGenie\(r\);r.el.hidden=true/);
+});
