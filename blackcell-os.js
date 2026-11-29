@@ -1379,7 +1379,8 @@ function contextSource(target){
    Neither operation uninstalls apps, grants access, nor deletes user data. */
 const HOMES_WIDGET_IDS=['clock','calendar','applications','session'];
 const homeClamp=n=>Math.max(0,Math.min(1,n));
-const emptyUnifiedHome=()=>({version:1,pins:[],widgets:[{id:'clock',x:.04,y:.12,size:'medium'},{id:'calendar',x:.04,y:.37,size:'medium'}],changedAt:0});
+const defaultDesktopFolder=()=>({visible:true,x:.85,y:.14});
+const emptyUnifiedHome=()=>({version:1,pins:[],desktopFolder:defaultDesktopFolder(),widgets:[{id:'clock',x:.04,y:.12,size:'medium'},{id:'calendar',x:.04,y:.37,size:'medium'}],changedAt:0});
 function normalizeUnifiedHome(input){
  if(!input||typeof input!=='object'||Array.isArray(input))return emptyUnifiedHome();
  const raw=input;
@@ -1395,7 +1396,8 @@ function normalizeUnifiedHome(input){
   if(!Number.isFinite(w.x)||!Number.isFinite(w.y))continue;
   added.add(w.id);widgets.push({id:w.id,x:homeClamp(w.x),y:homeClamp(w.y),size:['small','medium','large'].includes(w.size)?w.size:'medium'});
  }
- return {version:1,pins,widgets,changedAt:Number.isSafeInteger(raw.changedAt)&&raw.changedAt>0?raw.changedAt:0};
+ const f=raw.desktopFolder,d=defaultDesktopFolder();const desktopFolder={visible:f?.visible!==false,x:Number.isFinite(f?.x)?homeClamp(f.x):d.x,y:Number.isFinite(f?.y)?homeClamp(f.y):d.y};
+ return {version:1,pins,widgets,desktopFolder,changedAt:Number.isSafeInteger(raw.changedAt)&&raw.changedAt>0?raw.changedAt:0};
 }
 let unifiedHome=emptyUnifiedHome(),unifiedHomeSaving=false;
 let appLayout=[],appPositions=new Map(),recycledApps=new Set(),recyclePosition=null,appRearranging=false,appDrag=null,appEditBar=null,appLayoutRelease=null,recycleButton=null,recyclePanel=null,layoutFrame=0,layoutObserver=null,layoutObserved=false,canvasGeometry=null;
@@ -1507,7 +1509,7 @@ window.BLACKCELL_OS_UNIFIED_LAYOUT=Object.freeze({
  available:()=>[...document.querySelectorAll('#desktop .workspace .apps .app[data-app]')]
   .filter(t=>!t.hidden&&!t.disabled&&installedApp(t.dataset.app)&&!recycledApps.has(t.dataset.app))
   .map(t=>({id:t.dataset.app,title:t.dataset.title||t.dataset.app})),
- read:()=>({version:1,pins:defaultMemberHomePins(unifiedHome,{eligible:active&&!preview&&!owner&&storeLevel!==null&&Number(storeLevel)>0&&!storeError&&installedApp('store')&&!recycledApps.has('store')}).map(p=>({...p})),widgets:unifiedHome.widgets.map(w=>({...w})),changedAt:unifiedHome.changedAt}),
+ read:()=>({version:1,pins:defaultMemberHomePins(unifiedHome,{eligible:active&&!preview&&!owner&&storeLevel!==null&&Number(storeLevel)>0&&!storeError&&installedApp('store')&&!recycledApps.has('store')}).map(p=>({...p})),widgets:unifiedHome.widgets.map(w=>({...w})),desktopFolder:{...unifiedHome.desktopFolder},changedAt:unifiedHome.changedAt}),
  save:value=>{
   if((!preview&&!contextAllowed())||!storeProfile)return {ok:false,message:'Sign in and unlock your workspace to edit the desktop.'};
   const next=normalizeUnifiedHome(value);

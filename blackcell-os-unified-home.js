@@ -28,7 +28,7 @@
  const snap=()=>service()?.read()||{pins:[],widgets:[],changedAt:0};
  const available=()=>service()?.available()||[];
  const readApp=id=>document.querySelector('#desktop .workspace .apps .app[data-app="'+id+'"]');
- function titleFor(id){return available().find(x=>x.id===id)?.title||id}
+ function titleFor(id){return id==='desktop-folder'?'Desktop':available().find(x=>x.id===id)?.title||id}
  function iconFor(id){
   const original=readApp(id)?.querySelector('.app-icon');
   const icon=create('span','bc-home-app-icon');
@@ -73,6 +73,9 @@
   const data=snap();data.pins=data.pins.filter(x=>x.id!==id);
   write(data,titleFor(id)+' removed from Desktop. App data remains safe. Synchronizing…');
  }
+ const canShowFolder=()=>!document.documentElement.matches('.bc-os-phone,.bc-os-tablet')&&available().some(a=>a.id==='files');
+ function setFolderVisible(visible){if(!accountReady()||!canShowFolder())return;const data=snap();data.desktopFolder={...(data.desktopFolder||{x:.85,y:.14}),visible};write(data,visible?'Desktop folder shortcut added.':'Desktop shortcut removed. Your folder and files are unchanged.')}
+ function layoutItem(data,id,type){return type==='folder'?data.desktopFolder:data[type==='widget'?'widgets':'pins'].find(p=>p.id===id)}
  function addWidget(id){
   if(!accountReady()||!Object.hasOwn(widgets,id))return;
   const data=snap();if(data.widgets.some(x=>x.id===id))return showNotice('This widget is already on your desktop.');
@@ -106,7 +109,7 @@
   if(!apps.length){showNotice('Add applications to your desktop first.');return}
   if(!width||!height)return;
   const byId=new Map(apps.map(node=>[node.dataset.id,node]));
-  const items=data.pins.filter(p=>byId.has(p.id));
+  const items=data.pins.filter(p=>byId.has(p.id));if(byId.has('desktop-folder')&&data.desktopFolder?.visible!==false)items.push({...data.desktopFolder,id:'desktop-folder'});
   const name=(a,b)=>titleFor(a.id).localeCompare(titleFor(b.id),undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id);
   if(kind==='az'||kind==='za')items.sort((a,b)=>kind==='za'?-name(a,b):name(a,b));
   else items.sort((a,b)=>b.x-a.x||a.y-b.y||name(a,b));
@@ -124,7 +127,7 @@
   const positions=new Map(items.map((p,i)=>{const n=byId.get(p.id),s=slots[i];return [p.id,{...p,x:clamp((s.x+(iw-n.offsetWidth)/2)/Math.max(1,width-n.offsetWidth)),y:clamp(s.y/Math.max(1,height-n.offsetHeight))}]}));
   // Preserve any currently unavailable shortcut and all widget positions.
   // Array order is preserved so a desktop tidy-up does not reorder the phone.
-  data.pins=data.pins.map(p=>positions.get(p.id)||p);
+  data.pins=data.pins.map(p=>positions.get(p.id)||p);if(positions.has('desktop-folder')){const p=positions.get('desktop-folder');data.desktopFolder={visible:true,x:p.x,y:p.y}}
   write(data,kind==='az'?'Desktop apps sorted A–Z.':kind==='za'?'Desktop apps sorted Z–A.':'Desktop apps organized.');
  }
  function desktopMenuChoices(){
@@ -133,7 +136,8 @@
    ['Sort by Name (A–Z)',()=>arrangeDesktopApps('az')],
    ['Sort by Name (Z–A)',()=>arrangeDesktopApps('za')],
    ['Add Applications…',()=>showGallery('apps')],
-   ['Add Widgets…',()=>showGallery('widgets')]
+   ['Add Widgets…',()=>showGallery('widgets')],
+   ...(canShowFolder()&&snap().desktopFolder?.visible===false?[['Show Desktop Folder',()=>setFolderVisible(true)]]:[])
   ];
  }
  function closeMenu(){menu?.remove();menu=null}
@@ -244,7 +248,7 @@
    // Desktop app shortcuts ARE buttons; only ignore nested widget controls.
    // The previous unconditional closest('button') rejected every app drag.
    if(e.button!==0||(type==='widget'&&e.target.closest('button'))||!accountReady()||!!gallery)return;
-   const item=snap()[type==='widget'?'widgets':'pins'].find(p=>p.id===id);
+   const item=layoutItem(snap(),id,type);
    if(!item)return;
    const rect=element.getBoundingClientRect(),host=layer.getBoundingClientRect();
    origin={pointer:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left-host.left,top:rect.top-host.top,moved:false,host};
@@ -269,7 +273,7 @@
    element.classList.remove('bc-home-dragging');
    if(!moved)return;
    suppressClickUntil=Date.now()+300;
-   const data=snap(),item=data[type==='widget'?'widgets':'pins'].find(p=>p.id===id);
+   const data=snap(),item=layoutItem(data,id,type);
    if(!item)return;
    item.x=clamp((parseFloat(element.style.left)||0)/Math.max(1,layer.clientWidth-element.offsetWidth));
    item.y=clamp((parseFloat(element.style.top)||0)/Math.max(1,layer.clientHeight-element.offsetHeight));
@@ -278,7 +282,7 @@
   handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
   handle.addEventListener('keydown',e=>{
    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!e.altKey)return;
-   e.preventDefault();const data=snap(),item=data[type==='widget'?'widgets':'pins'].find(p=>p.id===id);
+   e.preventDefault();const data=snap(),item=layoutItem(data,id,type);
    if(!item)return;
    const step=e.shiftKey?.08:.02;
    item.x=clamp(item.x+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0));
@@ -314,6 +318,13 @@
      ['Remove from Desktop',()=>removeApp(p.id)],
      ...desktopMenuChoices()]);});
    layer.append(b);visiblePinCount++;desktopItemPosition(b,p);attachDrag(b,p.id,'pin');
+  }
+  if(canShowFolder()&&data.desktopFolder?.visible!==false){
+   const f=data.desktopFolder||{x:.85,y:.14};const shortcut=makeButton('',()=>{if(Date.now()>=suppressClickUntil&&accountReady()&&canShowFolder())window.BLACKCELL_MAC_BRIDGE?.openDesktopFiles()},'bc-home-desktop-app bc-home-desktop-folder');
+   shortcut.dataset.id='desktop-folder';shortcut.title='Desktop folder';shortcut.setAttribute('aria-label','Open Desktop folder');const art=create('span','bc-home-app-icon','▣');shortcut.append(art,create('span','bc-home-desktop-label','Desktop'));
+   const context=(x,y)=>popupAt(x,y,[['Open Desktop',()=>window.BLACKCELL_MAC_BRIDGE?.openDesktopFiles()],['Remove from Desktop',()=>setFolderVisible(false)]]);
+   shortcut.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();context(e.clientX,e.clientY)});shortcut.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){e.preventDefault();const r=shortcut.getBoundingClientRect();context(r.left,r.bottom)}else if(e.key==='Delete'){e.preventDefault();setFolderVisible(false)}});
+   layer.append(shortcut);desktopItemPosition(shortcut,f);attachDrag(shortcut,'desktop-folder','folder');visiblePinCount++;
   }
   for(const w of data.widgets){
    if(!widgets[w.id])continue;

@@ -254,3 +254,10 @@ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-result-add:disabled{opacit
  html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-home-menu-choice:focus-visible{background:#356eb3}
 }
 #desktop .bc-home-menu-divider{height:1px;margin:4px;background:#ffffff20;pointer-events:none}
+
+/* Desktop folder shortcut shares movable app geometry; no fixed DESKTOP heading. */
+@media(min-width:621px){
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-mac-desktop-canvas.bc-mac-empty-desktop-files{display:none!important}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-mac-desktop-caption{display:none!important}
+ #desktop .bc-home-desktop-folder .bc-home-app-icon{background:linear-gradient(145deg,#416e8e,#142331);font-size:32px;color:#f0f7ff}
+}
