@@ -61,6 +61,17 @@ export function mountSettings(host,api){
    row(p,'Dock position',dockPosition,'Place the Dock at the bottom, left or right on desktop and tablet. Phones keep the bottom Dock.');
       row(p,'Glass appearance','BLACKCELL Midnight','Dark translucent windows, a floating Dock, and silver typography.');
    p.append(savedStatus);
+   const windowsPanel=panel('Windows','Customize the red, yellow and green controls on desktop. All desktop title bars stay slim; phone and tablet keep their larger touch targets.');
+   const controlSize=el('select','bc-settings-button');controlSize.setAttribute('aria-label','Window control size');
+   const sizes=[['small','Small (12 px)'],['medium','Medium (15 px)'],['large','Large (19 px)']];
+   for(const [value,label] of sizes){const o=el('option','',label);o.value=value;controlSize.append(o)}
+   controlSize.value=sizes.some(x=>x[0]===prefs.windowControlSize)?prefs.windowControlSize:'small';
+   const sample=el('div','bc-window-control-sample');sample.setAttribute('role','img');sample.setAttribute('aria-label','Preview of red, yellow and green window controls');
+   for(const name of ['red','yellow','green'])sample.append(el('i',name));
+   const sizeNotice=el('p','bc-settings-muted');sizeNotice.setAttribute('role','status');
+   const updateSample=()=>{sample.dataset.size=controlSize.value;sample.setAttribute('aria-label','Window controls preview: '+controlSize.value)};
+   controlSize.onchange=()=>{const result=api.setPreference('windowControlSize',controlSize.value);controlSize.value=api.preferences().windowControlSize||'small';updateSample();sizeNotice.textContent=result?.message||'Window control size updated.';sizeNotice.style.color=result?.ok===false?'#ef9aa8':'#8bd6ad'};
+   updateSample();row(windowsPanel,'Window control size',controlSize,'Applies immediately to open desktop windows and new windows.');row(windowsPanel,'Preview',sample);windowsPanel.append(sizeNotice);
    const wallpapers=panel('Wallpaper Studio','Choose a BLACKCELL wallpaper or use your own photograph. Pictures remain private to your account.');
    mountWallpaperControls(wallpapers,{api,prefs,el,btn,row});
    }else if(section==='sound'){

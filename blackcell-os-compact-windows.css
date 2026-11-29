@@ -1,0 +1,56 @@
+/* Desktop-only native-style 32px titlebars. Account-controlled dot size.
+   The actual buttons, window actions, resize and drag handlers are unchanged. */
+#desktop{--bc-window-dot:12px}
+#desktop[data-bc-window-control-size="medium"]{--bc-window-dot:15px}
+#desktop[data-bc-window-control-size="large"]{--bc-window-dot:19px}
+.bc-window-control-sample{display:flex;align-items:center;justify-content:center;gap:8px;min-width:92px;height:30px;background:#202126;border:1px solid #ffffff16;border-radius:8px;padding:0 9px;--sample-dot:12px}
+.bc-window-control-sample[data-size="medium"]{--sample-dot:15px}
+.bc-window-control-sample[data-size="large"]{--sample-dot:19px}
+.bc-window-control-sample i{width:var(--sample-dot);height:var(--sample-dot);border-radius:50%;display:block;box-shadow:inset 0 1px 1px #ffffff45}
+.bc-window-control-sample .red{background:#ff655d}
+.bc-window-control-sample .yellow{background:#ffbe41}
+.bc-window-control-sample .green{background:#31c965}
+@media(min-width:621px){
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not([hidden]){
+  grid-template-rows:32px minmax(0,1fr)!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not([hidden]):not([data-os-app="personalphotos"])>.os-window-head{
+  box-sizing:border-box;grid-row:1;height:32px!important;min-height:0!important;max-height:32px!important;
+  background:#202126!important;border-bottom:1px solid #ffffff0d!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  font-size:12px!important;line-height:1.2!important;display:flex!important;align-items:center!important;gap:5px;
+  padding:0 8px 0 84px!important;overflow:visible;z-index:61;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not([hidden]):not([data-os-app="personalphotos"]):not(.os-chat-popout)>.os-window-head>span{
+  position:static;flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:12px!important;line-height:1.2!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not([hidden]):not([data-os-app="personalphotos"])>.os-window-head>:is(a,button):not([hidden]){
+  position:static!important;flex:none;max-width:35%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:10px!important;line-height:1.2!important;padding:3px 5px!important;max-height:26px;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not([hidden]):not([data-os-app="personalphotos"])>.os-window-body{
+  grid-row:2;min-width:0;min-height:0;overflow:hidden;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not([hidden]):not([data-os-app="personalphotos"])>.os-window-head>.traffic{
+  position:absolute!important;left:6px!important;top:50%!important;transform:translateY(-50%)!important;
+  display:flex!important;align-items:center!important;gap:1px!important;height:28px!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window.os-chat-popout:not(.is-max):not([hidden])>.os-window-head{
+  padding:0!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window.os-chat-popout:not(.is-max):not([hidden])>.os-window-head>.traffic{
+  left:50%!important;transform:translate(-50%,-50%)!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window.os-chat-popout.is-max:not([hidden])>.os-window-head{
+  padding-left:108px!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not([hidden])>.os-window-head>.traffic>button:is(.os-traffic-control,.os-chat-park-button){
+  box-sizing:border-box!important;flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;
+  height:28px!important;min-height:28px!important;max-height:28px!important;padding:0!important;margin:0!important;
+  display:grid!important;place-items:center!important;border-radius:7px!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not([hidden])>.os-window-head>.traffic>button:is(.os-traffic-control,.os-chat-park-button)::before{
+  width:var(--bc-window-dot,12px)!important;height:var(--bc-window-dot,12px)!important;box-shadow:inset 0 1px 1px #ffffff45!important;
+ }
+}
