@@ -226,3 +226,18 @@ html.bc-os-phone #desktop.bc-springboard-ready .bc-macos-actions{display:none!im
  #desktop.bc-macos-desktop .workspace>.side.bc-system-panel,
  #desktop .bc-macos-action{transition:none!important}
 }
+
+/* Computer home always uses the wallpaper-first desktop. Keep the underlying
+   authorized app catalog mounted for Dock, Launchpad, search and shortcut APIs. */
+@media(min-width:621px){
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .workspace .bc-exec-stage,
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .workspace>.side.bc-system-panel{
+  display:none!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .workspace>section:first-of-type:not(.bc-unified-home-layer):not(.bc-mac-desktop-canvas){
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .workspace>section:first-of-type:not(.bc-unified-home-layer):not(.bc-mac-desktop-canvas) *{
+  visibility:hidden!important;pointer-events:none!important;
+ }
+}

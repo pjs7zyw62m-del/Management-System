@@ -189,7 +189,7 @@
   };
   control.append(title,status);
   toggle('Automatically hide Dock','dockAutoHide',prefs.dockAutoHide);
-  toggle('Clean Desktop','desktopClean',prefs.desktopClean);
+  if(!prefs.cleanDesktopFixed)toggle('Clean Desktop','desktopClean',prefs.desktopClean);
   const stage=action('Stage Manager',()=>{toggleStage();closeControl();showControl()},'bc-mac-switch');stage.setAttribute('aria-pressed',String(stageEnabled));control.append(stage);
   control.append(action('Wallpaper & Appearance',()=>{closeControl();bridge()?.openSettings('appearance')},'bc-mac-control-link'));
   control.append(action('Lock Workspace',()=>{closeControl();bridge()?.lock()},'bc-mac-control-link'));
