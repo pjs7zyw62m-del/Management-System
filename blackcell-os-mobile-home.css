@@ -1,0 +1,32 @@
+/* Phone-only clean home. */
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb{background:transparent!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb:before,html.bc-os-phone #desktop.bc-springboard-ready .bc-sb:after{display:none!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-identity,html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-apps-heading{display:none!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status{padding-left:max(12px,env(safe-area-inset-left,0px))!important;padding-right:max(12px,env(safe-area-inset-right,0px))!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status-brand{font-size:9px!important;letter-spacing:.04em!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status-actions{gap:3px}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-home{padding:8px max(12px,env(safe-area-inset-right,0px)) max(7px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custom-phone-widgets){display:block!important;min-height:0!important;margin:5px 0 12px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custom-phone-widgets) .bc-sb-date{height:clamp(88px,15vh,142px)!important;padding:10px 15px!important;gap:2px;border-radius:20px!important;background:linear-gradient(145deg,#25262ce8,#131418dc)!important;display:flex;justify-content:center}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-system,html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-date .bc-sb-day,html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-date .bc-sb-month{display:none!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-weekday{color:#b7b7bf!important;font-size:10px!important;letter-spacing:.06em}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-clock-big{font-size:clamp(30px,10vw,52px);font-weight:320;line-height:1.05;letter-spacing:-.04em;color:#fafafa}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-clock-status{display:flex;align-items:center;gap:6px;font-size:10px;color:#b9b9c0}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-clock-status:before{content:"";width:6px;height:6px;border-radius:50%;background:#38d78c}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-grid{align-content:start!important;grid-template-rows:repeat(3,minmax(0,1fr))!important;gap:clamp(4px,1vh,11px) 8px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-art{width:clamp(43px,15vw,61px)!important;height:clamp(43px,15vw,61px)!important;border-radius:15px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-label{font-size:11px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-search-pill{min-height:36px!important;border-radius:22px!important;align-self:center;max-width:200px;width:100%;font-size:12px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dock{background:linear-gradient(145deg,#4a4a5266,#202126bb)!important;border-radius:25px!important;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dock-icon .bc-sb-app-art{width:clamp(43px,14vw,58px)!important;height:clamp(43px,14vw,58px)!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-menu{position:absolute;z-index:22;width:min(246px,calc(100% - 16px));padding:6px;background:#28292ef5;border:1px solid #ffffff35;border-radius:15px;box-shadow:0 15px 40px #0009;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-menu button{display:block;text-align:left;padding:10px 12px;width:100%;min-height:43px;background:transparent;color:#f3f3f6;border:0;border-bottom:1px solid #ffffff12;font-size:14px}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-menu button:last-child{border-bottom:0}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-ask-result{width:100%;min-height:44px;padding:10px;color:#eee;background:#292a31;border:1px solid #ffffff25;border-radius:12px;text-align:left}
+@media(orientation:landscape) and (max-height:600px){
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-grid{grid-template-rows:repeat(2,minmax(0,1fr))!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custom-phone-widgets){margin:0!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custom-phone-widgets) .bc-sb-date{height:100%!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-art,html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dock-icon .bc-sb-app-art{width:43px!important;height:43px!important;border-radius:12px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-search-pill{min-height:28px!important}
+}

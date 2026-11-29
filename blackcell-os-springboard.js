@@ -20,7 +20,7 @@ function start(){
  const root=E('section','bc-sb');root.setAttribute('aria-label','BLACKCELL Mobile Home Screen');
  const status=E('header','bc-sb-status');
  const time=E('time','bc-sb-time');
- const brand=E('span','bc-sb-status-brand','BLACKCELL OS');
+ const brand=E('span','bc-sb-status-brand','BLACKCELL OS MOBILE');
  const actions=E('div','bc-sb-status-actions');
  const searchTop=E('button','bc-sb-status-button');searchTop.type='button';searchTop.setAttribute('aria-label','Search apps');searchTop.innerHTML=S(GLYPHS.search);
  const lock=E('button','bc-sb-status-button');lock.type='button';lock.setAttribute('aria-label','Lock BLACKCELL');lock.innerHTML=S(GLYPHS.lock);
@@ -29,7 +29,7 @@ function start(){
  const widgets=E('section','bc-sb-widgets');widgets.setAttribute('aria-label','BLACKCELL widgets');
  const dateWidget=E('div','bc-sb-widget bc-sb-date');
  const weekday=E('span','bc-sb-weekday'),dateNum=E('strong','bc-sb-day'),month=E('span','bc-sb-month');
- dateWidget.append(weekday,dateNum,month);
+ const clockBig=E('strong','bc-sb-clock-big'),clockStatus=E('span','bc-sb-clock-status','Secure session');dateWidget.append(weekday,clockBig,clockStatus,dateNum,month);
  const systemWidget=E('div','bc-sb-widget bc-sb-system');
  const sysTiny=E('span','bc-sb-widget-label','YOUR PRIVATE OS');
  const sysBig=E('strong','bc-sb-widget-big','OS');
@@ -54,7 +54,7 @@ function start(){
  const library=E('button','bc-sb-library-link');library.type='button';
  library.innerHTML=S(GLYPHS.grid)+'<span>App Library</span>';
  pageControls.append(dots,library);
- const searchPill=E('button','bc-sb-search-pill');searchPill.type='button';searchPill.innerHTML=S(GLYPHS.search)+'<span>Search</span>';
+ const searchPill=E('button','bc-sb-search-pill');searchPill.type='button';searchPill.innerHTML=S(GLYPHS.search)+'<span>Search or Ask</span>';
  const dock=E('nav','bc-sb-dock');dock.setAttribute('aria-label','Favorite apps');
  const dockItems=E('div','bc-sb-dock-icons');dock.append(dockItems);
  const dockHandle=E('button','bc-sb-dock-handle','Show Dock');
@@ -78,7 +78,7 @@ function start(){
  root.append(status,editButton,home,modal);shell.append(root);
  shell.classList.add('bc-springboard-ready');
  let pageIndex=0,edit=false,picked=null,pressed=null,longTimer=0,suppressUntil=0,modalOpen=false,returnFocus=null,knownAccount=null,order=[];
- let renderedIds=[],dockIdleTimer=0;
+ let renderedIds=[],dockIdleTimer=0,phoneMenu=null,customDock=[],hiddenHome=[],modalKind='library';
  const dockAuto=()=>shell.classList.contains('os-dock-auto-hide');
  function stopDockIdle(){clearTimeout(dockIdleTimer);dockIdleTimer=0}
  function hideDock(){
@@ -137,11 +137,13 @@ function start(){
  const storageKey=()=>{const id=account();return id&&id!=='preview'?'bc.os.iphone-springboard.v1:'+id:null};
  function readOrder(){
   const id=account();if(id===knownAccount)return;
-  knownAccount=id;order=[];
+  knownAccount=id;order=[];customDock=[];hiddenHome=[];closePhoneMenu();
   const key=storageKey();if(!key)return;
-  try{const x=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(x))order=x.filter(v=>typeof v==='string'&&/^[a-z][a-z0-9_-]{0,60}$/.test(v)).slice(0,160)}catch(_){}
+  try{const x=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(x))order=x.filter(v=>typeof v==='string'&&/^[a-z][a-z0-9_-]{0,60}$/.test(v)).slice(0,160);const p=JSON.parse(localStorage.getItem(key+':home')||'null');if(p){customDock=Array.isArray(p.dock)?p.dock.filter(v=>typeof v==='string').slice(0,4):[];hiddenHome=Array.isArray(p.hidden)?p.hidden.filter(v=>typeof v==='string').slice(0,160):[]}}catch(_){}
  }
  function saveOrder(){const key=storageKey();if(!key||shell.hidden)return;try{localStorage.setItem(key,JSON.stringify(order))}catch(_){}}
+ function savePhoneHome(){const key=storageKey();if(!key||shell.hidden)return;try{localStorage.setItem(key+':home',JSON.stringify({dock:customDock,hidden:hiddenHome}))}catch(_){}}
+ const phoneAllowed=()=>!shell.hidden&&unified()?.ready?.()===true;
  function available(){
   return $$('.app[data-app]',src).filter(t=>!t.hidden&&!t.disabled&&!t.classList.contains('bc-recycled-shortcut')).map(t=>({
    id:t.dataset.app,label:$('.app-name',t)?.textContent?.trim()||t.dataset.title||t.dataset.app,tile:t
@@ -153,7 +155,7 @@ function start(){
    return [...synced,...order,...priority,...found.map(x=>x.id)].filter((id,i,all)=>all.indexOf(id)===i&&map.has(id)).map(id=>map.get(id));
  }
  function safeLaunch(id){
-  if(shell.hidden)return;
+  if(!phoneAllowed())return;
   const tile=$('.app[data-app="'+id+'"]',src);
   if(!tile||tile.hidden||tile.disabled||tile.classList.contains('bc-recycled-shortcut'))return;
   closeModal();tile.click();
@@ -161,7 +163,7 @@ function start(){
  function clock(){
   const now=new Date();
   time.textContent=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(now);
-  weekday.textContent=new Intl.DateTimeFormat(undefined,{weekday:'long'}).format(now).toUpperCase();
+  weekday.textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(now).toUpperCase();clockBig.textContent=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(now).replace(/\s?(AM|PM)$/i,'');
   dateNum.textContent=String(now.getDate());
   month.textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(now).toUpperCase();
  }
@@ -184,6 +186,21 @@ function start(){
   if(a<0||b<0||a===b)return;
   all.splice(b,0,all.splice(a,1)[0]);order=all;saveOrder();render();
  }
+ function closePhoneMenu(){phoneMenu?.remove();phoneMenu=null}
+ function phoneAppMenu(x,location,anchor){
+  if(!phoneAllowed()||!available().some(a=>a.id===x.id))return;
+  closePhoneMenu();phoneMenu=E('div','bc-sb-app-menu');phoneMenu.setAttribute('role','menu');
+  const menu=phoneMenu;
+  const add=(label,fn)=>{const b=E('button','',label);b.type='button';b.setAttribute('role','menuitem');b.onclick=()=>{closePhoneMenu();if(phoneAllowed())fn()};menu.append(b)};
+  add('Open Application',()=>safeLaunch(x.id));
+  add('Edit Home Screen',enterEdit);
+  add('Clean Up Apps',()=>{const data=unified()?.read?.();if(data?.pins?.length){data.pins.sort((a,b)=>(available().find(v=>v.id===a.id)?.label||a.id).localeCompare(available().find(v=>v.id===b.id)?.label||b.id));unified()?.save?.(data)}order=available().slice().sort((a,b)=>a.label.localeCompare(b.label)).map(a=>a.id);saveOrder();render()});
+  if(location!=='dock')add('Add to Dock',()=>{const current=phoneHomePlacement(ordered(),homePinned().map(p=>p.id),true).dockAll.map(a=>a.id);customDock=[x.id,...current.filter(id=>id!==x.id)].slice(0,4);hiddenHome=hiddenHome.filter(id=>id!==x.id);savePhoneHome();render()});
+  else add('Remove from Dock',()=>{const current=phoneHomePlacement(ordered(),homePinned().map(p=>p.id),true).dockAll.map(a=>a.id);customDock=current.filter(id=>id!==x.id);const substitute=ordered().find(a=>a.id!==x.id&&!customDock.includes(a.id));if(substitute&&customDock.length<4)customDock.push(substitute.id);savePhoneHome();render()});
+  if(location!=='dock')add('Remove from Home Screen',()=>{hiddenHome=[...new Set([...hiddenHome,x.id])];savePhoneHome();render()});
+  root.append(menu);const rect=anchor.getBoundingClientRect(),host=root.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(rect.left-host.left,host.width-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom-host.top+6,host.height-menu.offsetHeight-8))+'px';
+ }
+ document.addEventListener('pointerdown',e=>{if(phoneMenu&&!phoneMenu.contains(e.target))closePhoneMenu()},{passive:true});
  function iconFor(x,location){
   const b=E('button',location==='dock'?'bc-sb-icon bc-sb-dock-icon':'bc-sb-icon');
   b.type='button';b.dataset.id=x.id;b.setAttribute('aria-label',x.label);b.title=x.label;
@@ -194,12 +211,13 @@ function start(){
   const label=E('span','bc-sb-app-label',x.label);
   b.append(icon,label);
   if(location==='dock')label.setAttribute('aria-hidden','true');
-  if(location!=='dock'){
+  {
+   b.addEventListener('contextmenu',e=>{if(!document.documentElement.classList.contains('bc-os-phone'))return;e.preventDefault();if(!edit){suppressUntil=Date.now()+1000;phoneAppMenu(x,location,b)}});
    b.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;
     pressed={id:x.id,x:e.clientX,y:e.clientY,moved:false,at:Date.now()};
     clearTimeout(longTimer);
-    longTimer=setTimeout(()=>{if(pressed?.id===x.id&&!pressed.moved){suppressUntil=Date.now()+900;enterEdit()}},550);
+    longTimer=setTimeout(()=>{if(pressed?.id===x.id&&!pressed.moved){suppressUntil=Date.now()+900;if(!edit)phoneAppMenu(x,location,b)}},550);
    });
    b.addEventListener('pointermove',e=>{
     if(!pressed||pressed.id!==x.id)return;
@@ -220,13 +238,13 @@ function start(){
  }
  // A pinned App Store belongs on the actual home screen, never only in the Dock.
  function phoneHomePlacement(all,savedPins,customized){
-  const preferred=['chat','browser','personalphotos','files'];
+  const preferred=customDock.length?customDock:['chat','browser','photoledger','personalphotos'];
   const storeOnHome=savedPins.includes('store');
   const dockAll=preferred.map(id=>all.find(x=>x.id===id)).filter(Boolean);
   for(const x of all){if(dockAll.length>=4)break;if(storeOnHome&&x.id==='store')continue;if(!dockAll.some(y=>y.id===x.id))dockAll.push(x)}
   const exclude=new Set(dockAll.map(x=>x.id));
   const allowedHomes=savedPins.length&&customized?new Set(savedPins):null;
-  const homes=all.filter(x=>!exclude.has(x.id)&&(!allowedHomes||allowedHomes.has(x.id)));
+  const homes=all.filter(x=>!exclude.has(x.id)&&!hiddenHome.includes(x.id)&&(!allowedHomes||allowedHomes.has(x.id)));
   return {dockAll,homes};
  }
  function render(){
@@ -261,7 +279,7 @@ function start(){
   const q=search.value.trim().toLocaleLowerCase();
   resultList.replaceChildren();
   const matches=all.filter(x=>!q||x.label.toLocaleLowerCase().includes(q));
-  if(!matches.length){resultList.append(E('p','bc-sb-no-results','No installed applications match that search.'));return}
+  if(!matches.length)resultList.append(E('p','bc-sb-no-results','No installed applications match that search.'));
   for(const x of matches){
    const b=E('button','bc-sb-result');b.type='button';b.dataset.id=x.id;
    const art=E('span','bc-sb-result-icon'),copy=E('span','bc-sb-result-title',x.label),chev=E('span','bc-sb-result-chevron');
@@ -269,25 +287,28 @@ function start(){
    chev.innerHTML=S(GLYPHS.chevron);b.append(art,copy,chev);
    b.addEventListener('click',()=>safeLaunch(x.id));
     const resultRow=E('div','bc-sb-result-row');resultRow.append(b);
-    const added=pins().some(p=>p.id===x.id);
+    const added=pins().some(p=>p.id===x.id)&&!hiddenHome.includes(x.id);
     const place=E('button','bc-sb-result-add',added?'On Home':'+ Home');
     place.type='button';place.disabled=added;
     place.setAttribute('aria-label',added?x.label+' is on your desktop':'Add '+x.label+' to your desktop on all devices');
     place.addEventListener('click',e=>{
      e.stopPropagation();
      if(added)return;
-     window.dispatchEvent(new CustomEvent('blackcell:desktop-add-app',{detail:{id:x.id}}));
+     hiddenHome=hiddenHome.filter(id=>id!==x.id);savePhoneHome();if(!pins().some(p=>p.id===x.id))window.dispatchEvent(new CustomEvent('blackcell:desktop-add-app',{detail:{id:x.id}}));render();
      drawResults();
     });
     resultRow.append(place);resultList.append(resultRow);
   }
+  if(q&&modalKind==='search'&&unified()?.searchAllowed?.()===true){
+   const ask=E('button','bc-sb-ask-result','Ask ChatGPT ↗');ask.type='button';ask.onclick=()=>{if(!phoneAllowed()||unified()?.searchAllowed?.()!==true)return;const question=search.value.trim();if(!question)return;window.open('https://chatgpt.com/','_blank','noopener,noreferrer');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(question).then(()=>{ask.textContent='Question copied — paste into ChatGPT'},()=>{ask.textContent='Copy question manually into ChatGPT'});else ask.textContent='Copy question manually into ChatGPT'};resultList.append(ask);
+  }
  }
  function openModal(kind){
-  if(shell.hidden)return;
-  if(edit)leaveEdit();
+  if(!phoneAllowed())return;
+  closePhoneMenu();if(edit)leaveEdit();
   modalOpen=true;modal.hidden=false;root.classList.add('bc-sb-modal-open');
   returnFocus=document.activeElement;
-  modalTitle.textContent=kind==='search'?'Search':'App Library';
+  modalKind=kind;modalTitle.textContent=kind==='search'?'Search or Ask':'App Library';search.placeholder=kind==='search'?'Search or Ask':'Search apps';
   search.value='';drawResults();search.focus({preventScroll:true});
  }
  function closeModal(){
@@ -297,7 +318,7 @@ function start(){
  let touch=null;
  function swipeStart(e){if(edit||modalOpen||e.touches.length!==1)return;const p=e.touches[0];touch={x:p.clientX,y:p.clientY}}
  function swipeEnd(e){
-  if(!touch||edit||modalOpen)return;
+  if(!touch||edit||modalOpen||phoneMenu){touch=null;return}
   const p=e.changedTouches[0],dx=p.clientX-touch.x,dy=p.clientY-touch.y;touch=null;
   if(dy>80&&Math.abs(dx)<Math.abs(dy)*.55){openModal('search');return}
   if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)setPage(pageIndex+(dx<0?1:-1));
@@ -313,7 +334,7 @@ function start(){
  modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
  search.addEventListener('input',drawResults);
  root.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(modalOpen)closeModal();else if(edit)leaveEdit()}
+  if(e.key==='Escape'){if(phoneMenu)closePhoneMenu();else if(modalOpen)closeModal();else if(edit)leaveEdit()}
   if(e.key==='Tab'&&modalOpen){
    const choices=$$('button:not(:disabled),input',modal).filter(x=>x.getClientRects().length);
    const first=choices[0],last=choices.at(-1);
