@@ -1,0 +1,30 @@
+/* Resident directory — screenshot layout, BLACKCELL obsidian palette. */
+.resident-directory{display:grid;gap:15px;min-width:0}
+.resident-directory-tabs{display:flex;align-items:center;gap:4px;border-bottom:1px solid #ffffff19;margin:-8px 0 0}
+.resident-directory-tabs button{display:flex;align-items:center;gap:8px;padding:14px 21px;border:0;border-radius:0;background:transparent;border-bottom:2px solid transparent;color:#a9aab3;font-size:13px;font-weight:650}
+.resident-directory-tabs button.selected{color:#f37589;border-bottom-color:#ed3455}
+.resident-directory-heading,.resident-directory-filter,.resident-directory-list{background:linear-gradient(145deg,#1c1e23,#131418);border:1px solid #ffffff16;border-radius:10px;box-shadow:0 4px 15px #0003}
+.resident-directory-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 23px}
+.resident-directory-heading h1{font-size:24px;letter-spacing:-.035em;line-height:1.2;margin:0 0 3px}
+.resident-directory-heading p{font-size:13px;color:#b3b6c0;margin:0}
+.resident-directory-actions{display:flex;align-items:center;gap:10px;flex:none}
+.resident-directory-actions button{min-height:40px;border-radius:7px;font-weight:600;white-space:nowrap}
+.resident-directory-actions button:first-child{font-size:19px;min-width:40px;padding:3px 9px}
+.resident-directory-filter{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:15px}
+.resident-directory-filter label{font-size:13px;font-weight:600;white-space:nowrap}
+.resident-directory-filter input,.resident-directory-filter select{height:40px;margin:0;border-radius:6px;border:1px solid #ffffff24;background:#0c0d10;padding:8px 12px;color:#e8e9ee;font-size:13px;width:min(280px,100%)}
+.resident-directory-filter select{width:min(240px,100%)}
+.resident-directory-filter strong{margin-left:auto;font-size:13px;white-space:nowrap;font-weight:600}
+.resident-directory-list{padding:15px 20px 20px}
+.resident-directory-sort{background:none;border:0;padding:0 0 15px;color:#f07588;font-size:14px;font-weight:600}
+#residentDirectoryRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.resident-directory-card{display:flex;align-items:flex-start;gap:14px;padding:15px;background:#17191f;border:1px solid #ffffff19;border-radius:10px;min-width:0}
+.resident-directory-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(140deg,#41434c,#23252d);display:grid;place-items:center;color:#f0f1f5;font-size:16px;font-weight:650;flex:none}
+.resident-directory-copy{min-width:0;flex:1;overflow-wrap:anywhere}
+.resident-directory-copy h3{font-size:15px;margin:0 0 5px;line-height:1.3}
+.resident-directory-copy p{font-size:12px;color:#b4b7c0;margin:3px 0}
+.resident-directory-copy small{font-size:10px;color:#969aa4}
+.resident-directory-card>button{font-size:11px;flex:none;padding:7px 10px}
+.resident-empty{grid-column:1/-1;color:#a9aab3;text-align:center;padding:20px}
+@media(max-width:950px){#residentDirectoryRows{grid-template-columns:1fr}}
+@media(max-width:620px){.resident-directory{gap:10px}.resident-directory-heading{padding:12px;flex-wrap:wrap}.resident-directory-heading h1{font-size:21px}.resident-directory-filter{gap:8px;padding:12px}.resident-directory-filter label{width:100%}.resident-directory-filter input{width:100%;flex:1 1 100%}.resident-directory-filter select{flex:1;min-width:0}.resident-directory-list{padding:12px}.resident-directory-card{padding:10px;gap:9px}.resident-directory-avatar{width:36px;height:36px}.resident-directory-actions button{min-height:38px}.resident-directory-tabs button{padding:12px 16px}}

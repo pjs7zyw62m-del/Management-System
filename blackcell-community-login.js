@@ -63,8 +63,17 @@ async function access(){
   $('communityApprovals').hidden=!owner;
   $('communityChangePassword').hidden=corporateRoute;
   document.body.dataset.communityAuth='ready';message('');
+  $('role').dispatchEvent(new Event('change'));
  }catch(_){if(seq===revision){identity=null;owner=false;settingPassword=false;resetPanel();message('Unable to verify access. Check your connection and try again.');}}
 }
+window.BLACKCELL_COMMUNITY_RESIDENTS=Object.freeze({
+ async approvedEmails(){
+  if(!owner||!identity||document.body.dataset.communityAuth!=='ready')return {rows:[],error:'Owner access required.'};
+  const {data,error}=await client.from('blackcell_community_approvals').select('email,approved_at').order('approved_at',{ascending:false});
+  if(!owner||!identity)return {rows:[],error:'Owner access required.'};
+  return {rows:error?[]:data||[],error:error?'Unable to load approved email addresses.':''};
+ }
+});
 async function refreshApprovals(){
  const host=$('communityApprovalList');host.replaceChildren();
  if(!owner)return;
@@ -75,6 +84,7 @@ async function refreshApprovals(){
   revoke.onclick=async()=>{if(!owner||!confirm('Remove community-only approval for '+row.email+'?'))return;const {error}=await client.from('blackcell_community_approvals').delete().eq('email',row.email);$('communityApprovalStatus').textContent=error?'Revocation failed.':'Community approval removed. Existing corporate member access is unchanged.';await refreshApprovals()};
   line.append(label,revoke);host.append(line);
  }
+ window.dispatchEvent(new Event('blackcell:community-approvals-updated'));
 }
 try{
  const config=window.BLACKCELL_CORP_CONFIG;
