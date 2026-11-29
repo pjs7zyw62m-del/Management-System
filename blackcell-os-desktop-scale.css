@@ -1,0 +1,76 @@
+/* Desktop scale only. No browser zoom, transform scaling, or touch-layout overrides.
+   Keep user wallpaper, saved window geometry, dock position and auto-hide preferences. */
+@media(min-width:621px){
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.shell{
+  --bc-desktop-menu-height:28px;
+  --bc-desktop-dock-height:58px;
+  --bc-desktop-dock-icon:clamp(32px,2.65vw,42px);
+  width:100%;max-width:none;height:100dvh;min-height:0;margin:0;
+  grid-template-rows:var(--bc-desktop-menu-height) minmax(0,1fr) var(--bc-desktop-dock-height);
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.shell.os-dock-auto-hide,
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.shell:is([data-bc-dock-position="left"],[data-bc-dock-position="right"]){
+  grid-template-rows:var(--bc-desktop-menu-height) minmax(0,1fr) 0!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.topbar{
+  height:var(--bc-desktop-menu-height);min-height:0;padding:0 12px;gap:9px;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-macos-desktop .menubar{gap:2px!important}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .menubar>button{
+  font-size:11px!important;min-height:24px;height:24px;padding:2px 5px;line-height:1.2;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .menubar>.bc-topbrand{font-size:11px!important;padding:2px 7px 2px 2px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .topright{gap:5px;font-size:10px;min-height:0}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .topright>button{
+  min-height:22px;height:22px;min-width:22px;padding:2px 5px;font-size:10px;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .topright svg{width:14px;height:14px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .clock[role="button"]{padding:2px 4px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .os-menu{top:var(--bc-desktop-menu-height)}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop:not([data-bc-dock-position="left"]):not([data-bc-dock-position="right"])>.dockwrap{
+  height:var(--bc-desktop-dock-height);padding:3px 8px 4px;align-items:flex-end;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .dock{
+  gap:5px;padding:5px 7px 8px;border-radius:13px!important;
+  max-width:calc(100vw - 12px);min-width:0;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .dock>button{
+  flex:0 0 var(--bc-desktop-dock-icon);width:var(--bc-desktop-dock-icon);height:var(--bc-desktop-dock-icon);
+  min-width:0;min-height:0;border-radius:9px;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .dock>button svg{width:55%;height:55%}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .dock button.is-running:after{bottom:-6px;width:3px;height:3px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .dock button span{bottom:calc(var(--bc-desktop-dock-icon) + 13px)}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .dock>.bc-mac-dock-launchpad{font-size:21px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-home-desktop-app{width:86px;min-height:96px;padding:5px 3px;gap:5px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-home-app-icon{width:49px;height:49px;border-radius:12px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-home-app-icon svg{width:29px;height:29px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-home-desktop-label{font-size:11px;min-height:0}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-mac-app-art{width:clamp(46px,4vw,62px);height:clamp(46px,4vw,62px);border-radius:14px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-mac-launch-grid{grid-auto-rows:minmax(76px,auto)}
+ /* Default window bounds only; inline saved or dragged geometry wins. */
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not(.os-chat-popout):not(.is-max):not(.bc-os-fullscreen){
+  --bc-window-width:min(68%,960px);--bc-window-height:min(69%,740px);
+  width:var(--bc-window-width);height:var(--bc-window-height);
+  left:calc((100% - var(--bc-window-width))/2);
+  top:max(36px,calc((100% - var(--bc-window-height) - var(--bc-desktop-dock-height) + var(--bc-desktop-menu-height))/2));
+  max-width:calc(100% - 12px);max-height:calc(100% - 40px);
+  border-radius:12px!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="chat"]:not(.os-chat-popout){--bc-window-width:clamp(360px,42%,800px);--bc-window-height:min(76%,850px)}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="files"]{--bc-window-width:min(72%,1100px)}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="photoledger"]{--bc-window-width:min(80%,1500px);--bc-window-height:min(79%,1000px)}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="administration"]{--bc-window-width:min(82%,1500px);--bc-window-height:min(79%,1000px)}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="store"]{--bc-window-width:min(67%,1180px);--bc-window-height:min(75%,820px)}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="settings"]{--bc-window-width:min(60%,1000px);--bc-window-height:min(72%,780px)}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not(.os-chat-popout){grid-template-rows:32px minmax(0,1fr)}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window:not(.os-chat-popout)>.os-window-head{height:32px;min-height:0;font-size:11px}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window.is-max:not(.bc-os-fullscreen){
+  left:0!important;top:var(--bc-desktop-menu-height)!important;width:100%!important;
+  height:calc(100% - var(--bc-desktop-menu-height) - var(--bc-desktop-dock-height))!important;
+  max-width:none;max-height:none;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop:is(.os-dock-auto-hide,[data-bc-dock-position="left"],[data-bc-dock-position="right"])>.os-window.is-max:not(.bc-os-fullscreen){
+  height:calc(100% - var(--bc-desktop-menu-height))!important;
+ }
+}
