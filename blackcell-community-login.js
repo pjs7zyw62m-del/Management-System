@@ -53,7 +53,7 @@ async function access(){
   if(seq!==revision)return;
   if(!admin&&!member&&!invited){
    identity=null;owner=false;settingPassword=false;resetPanel();
-   message(corporateRoute?'Corporate session requires verified Level 1–7 access. Sign in through Corporate Access and complete verification. Level 0 and restricted accounts cannot use this option.':'This email is not approved for Residential Community. If you have corporate clearance, use the Level 1–7 corporate session option instead.');
+   message(corporateRoute?'Corporate session requires verified Level 1–7 access. Sign in through Corporate Access and complete verification. Level 0 and restricted accounts cannot use this option.':'Community access is not approved or your lease is not currently active. Contact management. Corporate members may use the Level 1–7 option.');
    return;
   }
   identity=u;owner=admin;
@@ -68,24 +68,24 @@ async function access(){
 }
 const createDialog=$('communityCreateUser'),createForm=$('communityCreateForm'),createSubmit=$('communityCreateSubmit'),createStatus=$('communityCreateStatus');
 let creatingResident=false;
-function updateCreateSubmit(){createSubmit.disabled=creatingResident||!createForm.checkValidity()}
+function updateCreateSubmit(){const renter=$('communityResidentType').value==='renter',a=createForm.elements.lease_start,b=createForm.elements.lease_end;$('communityLeaseFields').hidden=!renter;for(const input of [a,b]){input.disabled=!renter;input.required=renter}b.min=a.value||'';b.setCustomValidity(renter&&a.value&&b.value&&b.value<a.value?'Lease expiration must be on or after the start date.':'');createSubmit.disabled=creatingResident||!createForm.checkValidity()}
 function addResidentInput(kind){
- const host=$(kind==='phone'?'communityCreatePhones':'communityCreateVehicles');if(host.children.length>=10)return;
+ const host=$('communityCreatePhones');if(host.children.length>=10)return;
  const row=document.createElement('div');row.className='resident-create-repeat';
  if(kind==='phone'){const prefix=document.createElement('select');prefix.setAttribute('aria-label','Country calling code');for(const [code,label] of [['+1','🇺🇸 +1'],['+44','+44'],['+61','+61'],['+33','+33'],['+49','+49'],['+52','+52'],['+234','+234'],['+233','+233'],['','Other']]){const o=document.createElement('option');o.value=code;o.textContent=label;prefix.append(o)}prefix.className='resident-phone-prefix';row.append(prefix)}
  const input=document.createElement('input');input.type=kind==='phone'?'tel':'text';input.placeholder=kind==='phone'?'(000) 000-0000':'1ABC234';input.maxLength=kind==='phone'?52:200;input.setAttribute('aria-label',kind==='phone'?'Phone number':'Vehicle description');row.append(input);
  if(host.children.length){const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+kind);remove.onclick=()=>row.remove();row.append(remove)}host.append(row)
 }
-function openCreateUser(){if(!owner||!identity||document.body.dataset.communityAuth!=='ready'||creatingResident)return;createForm.reset();createStatus.textContent='';$('communityCreatePhones').replaceChildren();$('communityCreateVehicles').replaceChildren();addResidentInput('phone');addResidentInput('vehicle');updateCreateSubmit();createDialog.showModal()}
+function openCreateUser(){if(!owner||!identity||document.body.dataset.communityAuth!=='ready'||creatingResident)return;createForm.reset();createStatus.textContent='';$('communityCreatePhones').replaceChildren();addResidentInput('phone');updateCreateSubmit();createDialog.showModal()}
 for(const id of ['communityCreateClose','communityCreateCancel'])$(id).onclick=()=>{if(!creatingResident)createDialog.close()};
 createDialog.addEventListener('cancel',e=>{if(creatingResident)e.preventDefault()});
-$('communityAddPhone').onclick=()=>addResidentInput('phone');$('communityAddVehicle').onclick=()=>addResidentInput('vehicle');createForm.addEventListener('input',updateCreateSubmit);createForm.addEventListener('change',updateCreateSubmit);
+$('communityAddPhone').onclick=()=>addResidentInput('phone');createForm.addEventListener('input',updateCreateSubmit);createForm.addEventListener('change',updateCreateSubmit);
 createForm.onsubmit=async e=>{
  e.preventDefault();if(!owner||!identity||client!==sharedClient||creatingResident||busy||!createForm.reportValidity())return;
- const data=Object.fromEntries(new FormData(createForm)),email=String(data.email||'').trim();const phones=[...$('communityCreatePhones').children].map(r=>{const value=r.querySelector('input').value.trim();return value?[r.querySelector('select').value,value].filter(Boolean).join(' '):''}).filter(Boolean);const vehicles=[...$('communityCreateVehicles').querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean);
- const profile={first_name:data.first_name,last_name:data.last_name,preferred_name:data.preferred_name,document_number:data.document_number,billing_document:data.billing_document,phones,vehicles};
+ const data=Object.fromEntries(new FormData(createForm)),email=String(data.email||'').trim();const phones=[...$('communityCreatePhones').children].map(r=>{const value=r.querySelector('input').value.trim();return value?[r.querySelector('select').value,value].filter(Boolean).join(' '):''}).filter(Boolean);
+ const profile={first_name:data.first_name,last_name:data.last_name,preferred_name:data.preferred_name,phones,resident_type:data.resident_type,property_address:data.property_address,lease_start:data.lease_start||null,lease_end:data.lease_end||null,guest_permissions:{visitors:data.visitors==='on',service_providers:data.service_providers==='on',recurring:data.recurring==='on'}};
  creatingResident=true;busy=true;updateCreateSubmit();createSubmit.textContent='Creating…';createStatus.textContent='Saving resident profile and requesting invitation…';
- try{const {data:result,error}=await client.functions.invoke('blackcell-community-invite',{body:{email,profile}});if(error||!result?.approved){createStatus.textContent='Could not create user. Verify your administrator session and try again.';return}createStatus.textContent=result.message||'Community account approved.';createForm.reset();$('communityCreatePhones').replaceChildren();$('communityCreateVehicles').replaceChildren();addResidentInput('phone');addResidentInput('vehicle');window.dispatchEvent(new Event('blackcell:community-approvals-updated'))}
+ try{const {data:result,error}=await client.functions.invoke('blackcell-community-invite',{body:{email,profile}});if(error||!result?.approved){createStatus.textContent='Could not create user. Verify your administrator session and try again.';return}createStatus.textContent=result.message||'Community account approved.';createForm.reset();$('communityCreatePhones').replaceChildren();addResidentInput('phone');window.dispatchEvent(new Event('blackcell:community-approvals-updated'))}
  catch(_){createStatus.textContent='Unable to create user. Please try again.'}
  finally{creatingResident=false;busy=false;createSubmit.textContent='Create user';updateCreateSubmit()}
 };
@@ -93,7 +93,7 @@ window.BLACKCELL_COMMUNITY_RESIDENTS=Object.freeze({
  createUser:openCreateUser,
  async approvedEmails(){
   if(!owner||!identity||document.body.dataset.communityAuth!=='ready')return {rows:[],error:'Owner access required.'};
-  const {data,error}=await client.from('blackcell_community_approvals').select('email,approved_at,first_name:resident_profile->>first_name,last_name:resident_profile->>last_name,preferred_name:resident_profile->>preferred_name').order('approved_at',{ascending:false});
+  const {data,error}=await client.from('blackcell_community_approvals').select('email,approved_at,resident_type,property_address,lease_start,lease_end,first_name:resident_profile->>first_name,last_name:resident_profile->>last_name,preferred_name:resident_profile->>preferred_name').order('approved_at',{ascending:false});
   if(!owner||!identity)return {rows:[],error:'Owner access required.'};
   return {rows:error?[]:data||[],error:error?'Unable to load approved email addresses.':''};
  }
@@ -101,12 +101,12 @@ window.BLACKCELL_COMMUNITY_RESIDENTS=Object.freeze({
 async function refreshApprovals(){
  const host=$('communityApprovalList');host.replaceChildren();
  if(!owner)return;
- const {data,error}=await client.from('blackcell_community_approvals').select('email,approved_at').order('approved_at',{ascending:false});
+ const {data,error}=await client.from('blackcell_community_approvals').select('email,approved_at,resident_type,property_address,lease_start,lease_end').order('approved_at',{ascending:false});
  if(error){$('communityApprovalStatus').textContent='Unable to load approved emails.';return}
  for(const row of data||[]){
   const line=document.createElement('div'),label=document.createElement('span'),revoke=document.createElement('button');label.textContent=row.email;revoke.type='button';revoke.textContent='Revoke';
   revoke.onclick=async()=>{if(!owner||!confirm('Remove community-only approval for '+row.email+'?'))return;const {error}=await client.from('blackcell_community_approvals').delete().eq('email',row.email);$('communityApprovalStatus').textContent=error?'Revocation failed.':'Community approval removed. Existing corporate member access is unchanged.';await refreshApprovals()};
-  line.append(label,revoke);host.append(line);
+  line.append(label,revoke);if(row.resident_type==='renter'){const end=document.createElement('input');end.type='date';end.value=row.lease_end;end.min=row.lease_start;end.setAttribute('aria-label','Lease expiration for '+row.email);const save=document.createElement('button');save.type='button';save.textContent='Update lease';save.onclick=async()=>{if(!owner||!end.reportValidity()||!end.value||!confirm('Change lease expiration for '+row.email+'?'))return;const {data,error}=await client.from('blackcell_community_approvals').update({lease_end:end.value}).eq('email',row.email).eq('resident_type','renter').select('email');$('communityApprovalStatus').textContent=error||!data?.length?'Lease update failed.':'Lease expiration updated.';await refreshApprovals()};line.append(end,save)}host.append(line);
  }
  window.dispatchEvent(new Event('blackcell:community-approvals-updated'));
 }
@@ -151,4 +151,5 @@ try{
  window.addEventListener('storage',e=>{if(e.key===exitKey&&e.newValue==='1'){exited=true;clearIdentity();client=residentClient;gate('Signed out of Residential Community. Sign in to continue.')}});
  // Recheck server-side grants on return; no actual private resident data is stored by the prototype.
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&identity&&!busy&&!settingPassword)void access()});
+ setInterval(()=>{if(identity&&client===residentClient&&!busy&&!settingPassword&&document.body.dataset.communityAuth==='ready')void access()},300000);
 }catch(_){message('Secure login could not initialize. Reload the page.')}

@@ -63,3 +63,5 @@
 #communityCreateStatus{font-size:12px;color:#f4b4c1;overflow-wrap:anywhere;margin:0}
 #communityCreateStatus:empty{display:none}
 @media(max-width:360px){.resident-create-grid{gap:8px}#communityCreateUser .resident-phone-prefix{width:62px}.resident-create-body{padding:14px 10px}.resident-create-label small{font-size:8px}}
+
+.resident-assignment{border-top:1px solid #ffffff24;padding-top:14px;display:grid;gap:12px}.resident-assignment h3,.resident-assignment h4{font-size:14px;margin:0}.resident-assignment #communityLeaseFields{display:grid;gap:14px}.resident-assignment #communityLeaseFields[hidden]{display:none!important}.resident-assignment .resident-create-help{margin:0}.resident-guest-permissions{display:grid;gap:8px}.resident-guest-permissions label{display:flex;flex-direction:row;align-items:center;gap:8px}#communityCreateUser .resident-guest-permissions input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:#bd2846}#communityApprovalList>div{flex-wrap:wrap}#communityApprovalList input[type=date]{max-width:150px}
