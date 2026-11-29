@@ -7,7 +7,7 @@ let client,residentClient,sharedClient,identity=null,owner=false,busy=false,revi
 const exitKey='blackcell-community-signed-out-v1';
 let exited=false;try{exited=localStorage.getItem(exitKey)==='1'}catch(_){}
 function setExited(value){exited=value;try{if(value)localStorage.setItem(exitKey,'1');else localStorage.removeItem(exitKey)}catch(_){}}
-function clearIdentity(){++revision;identity=null;owner=false;settingPassword=false;$('communityPassword').value='';$('communityNewPassword').value='';$('communityConfirmPassword').value='';$('communityApprovalList').replaceChildren();resetPanel()}
+function clearIdentity(){window.dispatchEvent(new Event('blackcell:community-view-ended'));++revision;identity=null;owner=false;settingPassword=false;$('communityPassword').value='';$('communityNewPassword').value='';$('communityConfirmPassword').value='';$('communityApprovalList').replaceChildren();resetPanel()}
 function getSharedClient(){
  if(!sharedClient){
   sharedClient=corporateClient();
@@ -64,6 +64,7 @@ async function access(){
   $('communityChangePassword').hidden=corporateRoute;
   document.body.dataset.communityAuth='ready';message('');
   $('role').dispatchEvent(new Event('change'));
+  window.dispatchEvent(new CustomEvent('blackcell:community-view-ready',{detail:{id:u.id,route:corporateRoute?'corporate':'resident'}}));
  }catch(_){if(seq===revision){identity=null;owner=false;settingPassword=false;resetPanel();message('Unable to verify access. Check your connection and try again.');}}
 }
 const createDialog=$('communityCreateUser'),createForm=$('communityCreateForm'),createSubmit=$('communityCreateSubmit'),createStatus=$('communityCreateStatus');
