@@ -15,6 +15,18 @@
  html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.topbar{
   height:var(--bc-desktop-menu-height);min-height:0;padding:0 12px;gap:9px;
  }
+ /* Extend the wallpaper behind the menu; tint only the glass, not the controls. */
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.wallpaper{inset:0!important}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.shell>.topbar{
+  background:rgba(0,0,0,.26)!important;
+  backdrop-filter:blur(8px) saturate(125%)!important;
+  -webkit-backdrop-filter:blur(8px) saturate(125%)!important;
+  border-bottom:1px solid rgba(255,255,255,.10)!important;
+  box-shadow:none!important;
+  color:#fff;text-shadow:0 1px 3px #000,0 0 4px #000a;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.topbar button{ text-shadow:0 1px 3px #000,0 0 4px #000a }
+
  html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-macos-desktop .menubar{gap:2px!important}
  html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .menubar>button{
   font-size:11px!important;min-height:24px;height:24px;padding:2px 5px;line-height:1.2;
