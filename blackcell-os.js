@@ -14,10 +14,13 @@ const BASE_OS_PREFS={reduceMotion:false,dockLabels:true,dockAutoHide:true,dockPo
 let settingsModule,desktopPrefs={...BASE_OS_PREFS},wallpaperManager=null;
 function prefKey(){return 'bc.os.preferences.v1:'+String(storeProfile||'preview')}
 let dockHideTimer=null,dockIdleTimer=null;
+function desktopMaximizedDock(){const shell=$('desktop');return !!shell&&innerWidth>620&&!document.documentElement.matches('.bc-os-phone,.bc-os-tablet')&&!!shell.querySelector(':scope > .os-window.is-max:not([hidden])');}
+function dockAutoHideActive(){return desktopPrefs.dockAutoHide||desktopMaximizedDock();}
+function syncMaximizedDock(){const shell=$('desktop');if(!shell)return;const forced=desktopMaximizedDock(),changed=shell.classList.contains('bc-maximized-dock')!==forced;shell.classList.toggle('bc-maximized-dock',forced);shell.classList.toggle('os-dock-auto-hide',dockAutoHideActive());if(changed)dockReveal(false);}
 function dockReveal(show){
  const shell=$('desktop');if(!shell)return;
  clearTimeout(dockHideTimer);clearTimeout(dockIdleTimer);
- const revealed=!!show&&desktopPrefs.dockAutoHide;
+ const revealed=!!show&&dockAutoHideActive();
  shell.classList.toggle('os-dock-revealed',revealed);
  const edge=shell.querySelector('.os-dock-edge');
  edge?.setAttribute('aria-expanded',String(revealed));
@@ -31,20 +34,22 @@ function dockReveal(show){
 }
 function setupAutoHideDock(){
  const shell=$('desktop'),wrap=shell?.querySelector('.dockwrap'),dock=wrap?.querySelector('.dock');if(!dock||shell.querySelector('.os-dock-edge'))return;
+ window.addEventListener('resize',syncMaximizedDock,{passive:true});
+ const dockDeviceObserver=new MutationObserver(syncMaximizedDock);dockDeviceObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  const edge=document.createElement('button');edge.type='button';edge.className='os-dock-edge';edge.setAttribute('aria-label','Show application dock');edge.setAttribute('aria-expanded','false');dock.id='osApplicationDock';edge.setAttribute('aria-controls',dock.id);wrap.before(edge);
  const hideSoon=()=>{clearTimeout(dockHideTimer);dockHideTimer=setTimeout(()=>{if(!edge.matches(':hover')&&!dock.matches(':hover')&&!dock.querySelector(':focus-visible')&&!edge.matches(':focus-visible'))dockReveal(false)},260)};
- edge.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'&&desktopPrefs.dockAutoHide)dockReveal(true)});
+ edge.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'&&dockAutoHideActive())dockReveal(true)});
  edge.addEventListener('pointerleave',hideSoon);
- edge.addEventListener('click',()=>{if(desktopPrefs.dockAutoHide)dockReveal(true)});
+ edge.addEventListener('click',()=>{if(dockAutoHideActive())dockReveal(true)});
  edge.addEventListener('focus',()=>{if(edge.matches(':focus-visible'))dockReveal(true)});
  edge.addEventListener('focusout',hideSoon);
- dock.addEventListener('pointerenter',()=>{if(desktopPrefs.dockAutoHide)dockReveal(true)});
+ dock.addEventListener('pointerenter',()=>{if(dockAutoHideActive())dockReveal(true)});
  dock.addEventListener('pointerleave',hideSoon);
- dock.addEventListener('focusin',()=>{if(desktopPrefs.dockAutoHide)dockReveal(true)});
+ dock.addEventListener('focusin',()=>{if(dockAutoHideActive())dockReveal(true)});
  dock.addEventListener('focusout',hideSoon);
- dock.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!desktopPrefs.dockAutoHide)return;if(e.detail>0)b.blur();dockReveal(false)});
- document.addEventListener('pointerdown',e=>{if(desktopPrefs.dockAutoHide&&!wrap.contains(e.target)&&e.target!==edge)dockReveal(false)},{capture:true,passive:true});
- window.addEventListener('blur',()=>{if(desktopPrefs.dockAutoHide)dockReveal(false)});
+ dock.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!dockAutoHideActive())return;if(e.detail>0)b.blur();dockReveal(false)});
+ document.addEventListener('pointerdown',e=>{if(dockAutoHideActive()&&!wrap.contains(e.target)&&e.target!==edge)dockReveal(false)},{capture:true,passive:true});
+ window.addEventListener('blur',()=>{if(dockAutoHideActive())dockReveal(false)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&shell.classList.contains('os-dock-revealed')){dockReveal(false);if(dock.contains(document.activeElement)||document.activeElement===edge)shell.querySelector('.menubar button')?.focus({preventScroll:true})}});
 }
 function applyDesktopPrefs(){
@@ -52,7 +57,7 @@ function applyDesktopPrefs(){
  shell.dataset.bcWallpaper=['midnight','obsidian','skyline','custom'].includes(desktopPrefs.wallpaper)?desktopPrefs.wallpaper:'midnight';
  shell.classList.toggle('os-reduce-motion',desktopPrefs.reduceMotion);
  shell.classList.toggle('os-hide-dock-labels',!desktopPrefs.dockLabels);
- shell.classList.toggle('os-dock-auto-hide',desktopPrefs.dockAutoHide);shell.dataset.bcDockPosition=desktopPrefs.dockPosition||'bottom';
+ syncMaximizedDock();shell.dataset.bcDockPosition=desktopPrefs.dockPosition||'bottom';
  shell.classList.toggle('bc-macos-desktop',desktopPrefs.desktopClean!==false);
  shell.dataset.bcWindowControlSize=desktopPrefs.windowControlSize||'small';
  dockReveal(false);void wallpaperManager?.sync();
@@ -520,7 +525,7 @@ function spaceMove(id,dest){
  if(!r||r.chatPopout||!spaceValid(dest))return false;
  r.spaceId=dest;r.spaceShown=true;spaceVisibility();saveWorkspace();return true;
 }
-function syncFullscreenShell(){const activeFull=[...windows.values()].some(r=>r.el.classList.contains('bc-os-fullscreen')&&!r.el.hidden&&!r.suspended);$('desktop').classList.toggle('bc-os-fullscreen-active',activeFull);if(!activeFull)$('desktop').classList.remove('bc-os-menu-edge-open','bc-os-dock-edge-open')}
+function syncFullscreenShell(){syncMaximizedDock();const activeFull=[...windows.values()].some(r=>r.el.classList.contains('bc-os-fullscreen')&&!r.el.hidden&&!r.suspended);$('desktop').classList.toggle('bc-os-fullscreen-active',activeFull);if(!activeFull)$('desktop').classList.remove('bc-os-menu-edge-open','bc-os-dock-edge-open')}
 function fullscreenWindow(id){
  const r=windows.get(id);if(!r||touchOS())return false;
  const expand=!r.el.classList.contains('bc-os-fullscreen');

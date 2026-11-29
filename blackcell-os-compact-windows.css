@@ -54,3 +54,35 @@
   width:var(--bc-window-dot,12px)!important;height:var(--bc-window-dot,12px)!important;box-shadow:inset 0 1px 1px #ffffff45!important;
  }
 }
+
+/* Maximized desktop windows reserve only the menu bar, never a Dock strip.
+   Dock visibility is temporary and does not change the user's saved preference. */
+@media(min-width:621px){
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window.is-max:not(.bc-os-fullscreen){
+  top:var(--bc-desktop-menu-height,28px)!important;left:0!important;right:0!important;bottom:0!important;
+  width:100%!important;height:calc(100% - var(--bc-desktop-menu-height,28px))!important;
+  max-height:none!important;max-width:none!important;border-radius:0!important;resize:none!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock>.dockwrap{
+  position:absolute!important;z-index:2147481799!important;pointer-events:none!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock:not(.os-dock-revealed)>.dockwrap{
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock:not(.os-dock-revealed)>.dockwrap .dock{pointer-events:none!important}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock.os-dock-revealed>.dockwrap{
+  opacity:1!important;visibility:visible!important;pointer-events:none!important;transition-delay:0s!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock.os-dock-revealed>.dockwrap .dock{pointer-events:auto!important}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock:not([data-bc-dock-position="left"]):not([data-bc-dock-position="right"])>.dockwrap{
+  bottom:0!important;left:0!important;right:0!important;top:auto!important;
+  transform:translate3d(0,calc(100% + 25px),0)!important;
+ }
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock.os-dock-revealed:not([data-bc-dock-position="left"]):not([data-bc-dock-position="right"])>.dockwrap{transform:translate3d(0,0,0)!important}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock[data-bc-dock-position="left"]:not(.os-dock-revealed)>.dockwrap{transform:translate3d(calc(-100% - 18px),-50%,0)!important}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock[data-bc-dock-position="right"]:not(.os-dock-revealed)>.dockwrap{transform:translate3d(calc(100% + 18px),-50%,0)!important}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock.os-dock-revealed:is([data-bc-dock-position="left"],[data-bc-dock-position="right"])>.dockwrap{transform:translate3d(0,-50%,0)!important}
+ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.bc-maximized-dock>.os-dock-edge{
+  display:block!important;z-index:2147481798!important;
+ }
+}
