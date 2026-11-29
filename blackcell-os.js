@@ -1,3 +1,4 @@
+import {animateGenie} from './blackcell-os-genie.js?v=1';
 import {mountBlackcellConnect} from './blackcell-connect.js?v=turn1-history1';
 import {createChatUnreadMonitor} from './blackcell-chat-unread.js?v=1';
 import {mountPhoneNavigation} from './blackcell-os-phone-navigation.js?v=1';
@@ -164,7 +165,7 @@ async function finishBoot(){
  if(!preview&&(!active||leaving||$('gate').dataset.state!=='boot'))return false;
  bootComplete=true;$('gate').hidden=true;if(!workspaceLock?.isLocked())$('desktop').hidden=false;applyAppLayout();window.dispatchEvent(new Event('blackcell:desktop-ready'));return true;
 }
-function setupWorkspaceLock(){if(workspaceLock)return;workspaceLock=createWorkspaceLock({host:$('desktop'),preview,account:()=>({id:storeProfile,name:$('memberName').textContent,initials:$('initials').textContent}),usable:()=>!leaving&&(active||preview),verify:async secret=>{const verified=await verifyWorkspacePassword(client,storeProfile,secret);if(!verified.ok)return verified;const result=await corporateAuthorize(client,{allowLedgerOnly:true});if(!result.ok||result.user.id!==storeProfile||!memberAllowed(result.member)||(!owner&&result.member.access_scope==='ledger_only'))return {ok:false,message:'Corporate session has expired. Sign Out and authenticate again.'};const {data,error}=await client.rpc(owner?'corp_code_status':'corp_employee_code_status');if(error||data?.ok!==true||data?.verified!==true)return {ok:false,message:'Corporate security verification expired. Sign Out and authenticate again.'};return {ok:true}},onLock:()=>{phoneNavigation.dismiss();if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('lock');closeAppPasswordPrompt();hideProtectedWindows();const parked=$('osParkedChatRail');if(parked){parked.hidden=true;parked.replaceChildren();}securityNotifications?.pause();chatUnreadMonitor?.reset();connectController?.stop();closeRecycleBin();finishAppRearrange();cancelAppHold();closeAppContext();closeMenu();dockReveal(false);saveWorkspace();for(const r of windows.values()){if(r.frame)pauseFrameMedia(r.frame);for(const media of r.el.querySelectorAll('video,audio'))try{media.pause()}catch(_){}}},onUnlock:()=>{if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('unlock');syncParkedChatBubbles();last=Date.now();if(bootComplete)$('desktop').hidden=false;applyAppLayout();void activity();void recheck();void securityNotifications?.refresh();void chatUnreadMonitor?.refresh()},onSignOut:()=>void signOut()});}
+function setupWorkspaceLock(){if(workspaceLock)return;workspaceLock=createWorkspaceLock({host:$('desktop'),preview,account:()=>({id:storeProfile,name:$('memberName').textContent,initials:$('initials').textContent}),usable:()=>!leaving&&(active||preview),verify:async secret=>{const verified=await verifyWorkspacePassword(client,storeProfile,secret);if(!verified.ok)return verified;const result=await corporateAuthorize(client,{allowLedgerOnly:true});if(!result.ok||result.user.id!==storeProfile||!memberAllowed(result.member)||(!owner&&result.member.access_scope==='ledger_only'))return {ok:false,message:'Corporate session has expired. Sign Out and authenticate again.'};const {data,error}=await client.rpc(owner?'corp_code_status':'corp_employee_code_status');if(error||data?.ok!==true||data?.verified!==true)return {ok:false,message:'Corporate security verification expired. Sign Out and authenticate again.'};return {ok:true}},onLock:()=>{finishGenieTransitions();phoneNavigation.dismiss();if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('lock');closeAppPasswordPrompt();hideProtectedWindows();const parked=$('osParkedChatRail');if(parked){parked.hidden=true;parked.replaceChildren();}securityNotifications?.pause();chatUnreadMonitor?.reset();connectController?.stop();closeRecycleBin();finishAppRearrange();cancelAppHold();closeAppContext();closeMenu();dockReveal(false);saveWorkspace();for(const r of windows.values()){if(r.frame)pauseFrameMedia(r.frame);for(const media of r.el.querySelectorAll('video,audio'))try{media.pause()}catch(_){}}},onUnlock:()=>{if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('unlock');syncParkedChatBubbles();last=Date.now();if(bootComplete)$('desktop').hidden=false;applyAppLayout();void activity();void recheck();void securityNotifications?.refresh();void chatUnreadMonitor?.refresh()},onSignOut:()=>void signOut()});}
 function lockWorkspace(mode='lock'){if(!workspaceLock||workspaceLock.isLocked())return;workspaceLock.lock(mode);}
 
 function restartWorkspace(){
@@ -880,7 +881,7 @@ function menu(name,trigger){
  }else if(name==='application'){
   if(activeWindow){
    menuAction(activeWindow.title||'Application',()=>raise(activeWindow));menuDivider();
-   menuAction('Minimize '+(activeWindow.title||'Window'),()=>suspend(activeWindow));
+   menuAction('Minimize '+(activeWindow.title||'Window'),()=>minimizeWindow(activeWindow));
    menuAction('Close '+(activeWindow.title||'Window'),()=>void requestClose(activeWindow));
   }else{
    menuAction('About BLACKCELL OS',()=>menuOpenApp('settings','about'));
@@ -918,7 +919,7 @@ function menu(name,trigger){
   menuDivider();
   for(const tile of document.querySelectorAll('.app[data-app]'))if(!tile.hidden&&!tile.disabled&&!['files','personalphotos','person','store'].includes(tile.dataset.app))menuAction(tile.dataset.title||tile.dataset.app,()=>showApp(tile.dataset.app));
  }else if(name==='window'){
-  if(activeWindow){menuAction('Minimize '+(activeWindow.title||'Window'),()=>suspend(activeWindow));menuAction('Close Active Window',()=>void requestClose(activeWindow));menuDivider()}
+  if(activeWindow){menuAction('Minimize '+(activeWindow.title||'Window'),()=>minimizeWindow(activeWindow));menuAction('Close Active Window',()=>void requestClose(activeWindow));menuDivider()}
   menuAction('Show Desktop',showDesktop);
   for(const sp of bcSpaces)menuAction((sp.id===bcSpace?'✓ ':'')+sp.name,()=>spaceSwitch(sp.id));
   menuDivider();
@@ -1032,9 +1033,47 @@ function parkChat(r){
  r.chatParked=true;r.el.hidden=true;if(selectedWindow===r)selectedWindow=null;
  pauseFrameMedia(r.frame);syncParkedChatBubbles();syncChatVisibility();saveWorkspace();
 }
-function raise(r){if(!r.chatPopout&&r.spaceId&&r.spaceId!==bcSpace)spaceSwitch(r.spaceId);r.spaceShown=true;if(r.chatParked){applyParkedGeometry(r,r.parkedGeometry);r.parkedGeometry=null;}r.chatParked=false;syncParkedChatBubbles();if(r.closing)r.reopened=true;r.suspended=false;r.el.hidden=false;r.el.style.zIndex=String(++layer);r.el.style.setProperty('--bc-phone-window-layer',r.el.style.zIndex);selectedWindow=r;markDock(r.id,true);updateActiveAppMenu();syncFullscreenShell();syncStoreUpdateHold();syncChatVisibility();saveWorkspace()}
-function showDesktop(){closeRecycleBin();for(const r of windows.values()){if(r.spaceId===bcSpace)r.spaceShown=false;r.el.hidden=true}selectedWindow=null;updateActiveAppMenu();syncFullscreenShell();syncStoreUpdateHold();syncChatVisibility();saveWorkspace()}
-function dispose(r,force=false){if(r?.el?.classList?.contains('bc-os-fullscreen'))$('desktop').classList.remove('bc-os-fullscreen-active','bc-os-menu-edge-open');if(!force){void requestClose(r);return;}r.updateHold?.();r.updateHold=null;r.cleanup?.();r.frame?.remove();r.el.remove();r.release?.();windows.delete(r.id);syncParkedChatBubbles();markDock(r.id,false);if(selectedWindow===r)selectedWindow=null;updateActiveAppMenu();syncFullscreenShell();syncChatVisibility();saveWorkspace()}
+// Desktop-only minimize animation, independent of the app's save/close lifecycle.
+function cancelGenie(r){const a=r?.genieAnimation;if(!a)return;r.genieAnimation=null;r.genieDirection=null;a.onfinish=null;a.oncancel=null;a.cancel();r.el.classList.remove('bc-genie-moving')}
+function clearMinimizedDock(r){r?.minimizedDock?.remove();if(r)r.minimizedDock=null}
+function finishGenieTransitions(){for(const r of windows.values()){if(r.genieDirection==='minimize')suspend(r);else cancelGenie(r)}}
+function genieEnabled(r){return !touchOS()&&innerWidth>620&&!desktopPrefs.reduceMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden&&!workspaceLock?.isLocked()&&!r.el.classList.contains('bc-os-fullscreen')}
+function minimizedDockTarget(r){
+ const dock=$('desktop').querySelector('.dock');if(!dock)return null;
+ if(!r.minimizedDock){
+  const b=document.createElement('button');b.type='button';b.className='bc-minimized-window';
+  const label=appProtected(r.id)?'Protected application':r.title;
+  b.title='Restore '+label;b.setAttribute('aria-label',b.title);
+  const icon=document.querySelector('.app[data-app="'+(r.chatPopout?'chat':r.id)+'"] .app-icon svg');
+  const miniature=document.createElement('i');miniature.className='bc-minimized-art';miniature.setAttribute('aria-hidden','true');
+  if(icon)miniature.append(icon.cloneNode(true));else miniature.textContent='▣';
+  const tip=document.createElement('span');tip.textContent=label;b.append(miniature,tip);
+  b.addEventListener('click',()=>showApp(r.id,r.chatPopout?{peerId:r.id.slice(8),name:r.title}:null));
+  dock.append(b);r.minimizedDock=b;
+ }
+ return r.minimizedDock;
+}
+function startGenie(r,target,reverse,onDone){
+ if(!genieEnabled(r)||!target)return false;
+ cancelGenie(r);
+ const a=animateGenie(r.el,target,reverse);if(!a)return false;
+ r.genieAnimation=a;r.genieDirection=reverse?'restore':'minimize';r.el.classList.add('bc-genie-moving');
+ a.onfinish=()=>{if(r.genieAnimation!==a)return;r.genieAnimation=null;r.genieDirection=null;r.el.classList.remove('bc-genie-moving');if(windows.get(r.id)===r)onDone?.()};
+ return true;
+}
+function minimizeWindow(r){
+ if(!r||windows.get(r.id)!==r||r.el.hidden||r.genieDirection==='minimize')return;
+ if(touchOS()||innerWidth<=620){suspend(r);return}
+ const chip=minimizedDockTarget(r),shell=$('desktop');
+ shell.classList.add('bc-genie-dock-target');dockReveal(true);
+ const target=chip?.getBoundingClientRect();shell.classList.remove('bc-genie-dock-target');
+ if(!startGenie(r,target,false,()=>suspend(r)))suspend(r);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finishGenieTransitions()});
+window.addEventListener('resize',finishGenieTransitions,{passive:true});
+function raise(r){const restoreTarget=r.suspended?r.minimizedDock?.getBoundingClientRect():null;cancelGenie(r);clearMinimizedDock(r);if(!r.chatPopout&&r.spaceId&&r.spaceId!==bcSpace)spaceSwitch(r.spaceId);r.spaceShown=true;if(r.chatParked){applyParkedGeometry(r,r.parkedGeometry);r.parkedGeometry=null;}r.chatParked=false;syncParkedChatBubbles();if(r.closing)r.reopened=true;r.suspended=false;r.el.hidden=false;r.el.style.zIndex=String(++layer);r.el.style.setProperty('--bc-phone-window-layer',r.el.style.zIndex);selectedWindow=r;markDock(r.id,true);updateActiveAppMenu();syncFullscreenShell();syncStoreUpdateHold();syncChatVisibility();saveWorkspace();if(restoreTarget&&restoreTarget.bottom>0&&restoreTarget.top<innerHeight&&restoreTarget.right>0&&restoreTarget.left<innerWidth)startGenie(r,restoreTarget,true)}
+function showDesktop(){finishGenieTransitions();closeRecycleBin();for(const r of windows.values()){if(r.spaceId===bcSpace)r.spaceShown=false;r.el.hidden=true}selectedWindow=null;updateActiveAppMenu();syncFullscreenShell();syncStoreUpdateHold();syncChatVisibility();saveWorkspace()}
+function dispose(r,force=false){cancelGenie(r);if(force)clearMinimizedDock(r);if(r?.el?.classList?.contains('bc-os-fullscreen'))$('desktop').classList.remove('bc-os-fullscreen-active','bc-os-menu-edge-open');if(!force){void requestClose(r);return;}r.updateHold?.();r.updateHold=null;r.cleanup?.();r.frame?.remove();r.el.remove();r.release?.();windows.delete(r.id);syncParkedChatBubbles();markDock(r.id,false);if(selectedWindow===r)selectedWindow=null;updateActiveAppMenu();syncFullscreenShell();syncChatVisibility();saveWorkspace()}
 // Server unread counts are independent of open, minimized, or parked chat windows.
 let connectController=null;
 let chatUnreadMonitor=null,chatUnreadSnapshot={total:0,byPeer:new Map()};
@@ -1060,7 +1099,7 @@ function osNotice(message,sound='notice'){
  osNoticeHistory=[{message:String(message||'').slice(0,250),at:Date.now()},...osNoticeHistory].slice(0,35);
  window.dispatchEvent(new Event('blackcell:notification'));
  let n=$('osCloseNotice');if(!n){n=document.createElement('div');n.id='osCloseNotice';n.className='os-close-notice';n.setAttribute('role','status');$('desktop').append(n)}n.textContent=message;n.hidden=false;clearTimeout(osNotice.timer);osNotice.timer=setTimeout(()=>{n.hidden=true},6000)}
-function suspend(r){r.el.hidden=true;r.spaceShown=false;r.suspended=true;markDock(r.id,false);if(selectedWindow===r)selectedWindow=null;updateActiveAppMenu();syncFullscreenShell();syncStoreUpdateHold();syncChatVisibility();saveWorkspace()}
+function suspend(r){cancelGenie(r);r.el.hidden=true;r.spaceShown=false;r.suspended=true;markDock(r.id,false);if(selectedWindow===r)selectedWindow=null;updateActiveAppMenu();syncFullscreenShell();syncStoreUpdateHold();syncChatVisibility();saveWorkspace()}
 window.addEventListener('message',event=>{if(event.origin!==location.origin)return;const r=windows.get('administration');if(!r?.frame||event.source!==r.frame.contentWindow)return;if(event.data?.type==='blackcell-admin-app-return'){void requestClose(r)}else if(event.data?.type==='blackcell-admin-app-activity'){void activity()}else if(event.data?.type==='blackcell-admin-app-signed-out'){blocked('Your corporate session has ended.');window.top.location.replace('login.html')}});
 function pauseFrameMedia(frame){try{frame.contentWindow?.BLACKCELL_OS_PAUSE_MEDIA?.();for(const m of frame.contentDocument?.querySelectorAll('video,audio')||[])if(!m.paused)m.pause()}catch(_){}}
 async function requestClose(r){
@@ -1199,7 +1238,7 @@ function showApp(id,initialState=null,passwordVerified=null){
  // Prevent pointerdown titlebar capture from swallowing touch and mouse clicks.
  const commands=[
   ['Close','×',()=>void requestClose(r)],
-  ['Minimize','−',()=>suspend(r)],
+  ['Minimize','−',()=>minimizeWindow(r)],
   ['Maximize or restore','+',()=>toggleOSWindowSize(r)]
  ];
  for(const [index,[label,symbol,fn]] of commands.entries()){
