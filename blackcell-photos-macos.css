@@ -8,7 +8,7 @@
 html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]{--bc-window-width:clamp(min(620px,96vw),53%,1100px);--bc-window-height:clamp(min(365px,80vh),59%,820px);grid-template-rows:26px minmax(0,1fr)}
 html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]>.os-window-head{height:26px;min-height:0;background:#202126;border-bottom:0;color:#d1d1d6;font-size:10px}
 html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"] .traffic{left:10px;gap:6px}
-html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos{--ap-mac-side:clamp(110px,16cqw,180px);grid-template-columns:var(--ap-mac-side) minmax(0,1fr);background:#202126}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos{--ap-mac-side:clamp(110px,8.4vw,180px);grid-template-columns:var(--ap-mac-side) minmax(0,1fr);background:#202126}
 html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos.ap-side-closed{--ap-mac-side:0px;grid-template-columns:0 minmax(0,1fr)}
 html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-side{background:linear-gradient(165deg,#292e36,#23262d 65%);padding:5px 6px;border-right:1px solid #ffffff09}
 html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-side-title{display:none}
@@ -45,3 +45,14 @@ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-are
 html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-info{width:min(190px,36%);padding:10px;background:#292b31}
 }
 @container (max-width:650px){.ap-view-toolbar .ap-view-date{font-size:9px!important}.ap-view-toolbar .ap-view-zoom-slider{width:32px!important}.ap-view-toolbar .bc-pm-view-actions{gap:0!important}}
+
+/* One continuous title/toolbar strip in full-photo view, just like the Mac reference.
+   The original OS traffic-light controls remain on the real, draggable titlebar. */
+@media(min-width:621px){
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]:has(>.bc-apple-photos:not(.ap-side-closed)>.ap-viewer){--ap-mac-side:clamp(110px,8.4vw,180px)}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]:has(>.bc-apple-photos:not(.ap-side-closed)>.ap-viewer)>.os-window-head{position:absolute;inset:0 auto auto 0;width:var(--ap-mac-side);height:30px;z-index:60;background:transparent}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]:has(>.bc-apple-photos:not(.ap-side-closed)>.ap-viewer)>.os-window-head>span{visibility:hidden}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]:has(>.bc-apple-photos:not(.ap-side-closed)>.ap-viewer)>.os-window-body{position:absolute;inset:0}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos:not(.ap-side-closed):has(>.ap-viewer)>.ap-side{padding-top:29px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos:not(.ap-side-closed):has(>.ap-viewer) .ap-sidemenu>.ap-section-label:first-child{display:none}
+}
