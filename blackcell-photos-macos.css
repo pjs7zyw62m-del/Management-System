@@ -1,0 +1,47 @@
+/* Desktop Photos, modeled on the compact native Mac viewer.
+   Keep the phone/tablet geometry, private-media data model and account permissions. */
+.ap-view-left{display:flex;align-items:center;gap:5px;flex:none}
+.ap-view-meta{min-width:0;display:grid;justify-items:center;gap:1px;text-align:center;flex:1}
+.ap-view-meta>strong{max-width:100%}
+.ap-view-date,.ap-view-counter,.ap-view-zoom-slider,.ap-view-sidebar{display:none}
+@media(min-width:621px){
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]{--bc-window-width:clamp(min(620px,96vw),53%,1100px);--bc-window-height:clamp(min(365px,80vh),59%,820px);grid-template-rows:26px minmax(0,1fr)}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]>.os-window-head{height:26px;min-height:0;background:#202126;border-bottom:0;color:#d1d1d6;font-size:10px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"] .traffic{left:10px;gap:6px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos{--ap-mac-side:clamp(110px,16cqw,180px);grid-template-columns:var(--ap-mac-side) minmax(0,1fr);background:#202126}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos.ap-side-closed{--ap-mac-side:0px;grid-template-columns:0 minmax(0,1fr)}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-side{background:linear-gradient(165deg,#292e36,#23262d 65%);padding:5px 6px;border-right:1px solid #ffffff09}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-side-title{display:none}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-nav-item{font-size:11px;min-height:19px;padding:3px 5px;gap:5px;border-radius:4px;line-height:1.2}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-nav-icon{font-size:13px;flex-basis:14px;color:#419de8}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-nav-item.selected{background:#404650}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-section-label{margin:9px 4px 3px;font-size:9px;color:#a0a1ab}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-org-note{font-size:9px;padding:5px;line-height:1.4}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-main{background:#202126}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-toolbar{background:#202126;min-height:32px;padding:4px 6px;gap:5px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-toolbar .bc-pm-button{padding:3px 6px;font-size:10px;border-radius:10px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-search{font-size:10px;padding:4px 6px;min-width:58px;flex-basis:88px;width:88px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-zoom{gap:2px;font-size:10px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-zoom input{width:48px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-heading{padding:10px 12px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-heading h2{font-size:21px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-grid{padding-inline:6px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-viewer{inset:0 0 0 var(--ap-mac-side);background:#202126;outline:0}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-toolbar{min-height:32px;padding:3px 5px;background:#202126;border:0;gap:4px;flex-wrap:nowrap}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-left{gap:3px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-sidebar{display:inline-grid;place-items:center}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-back{font-size:0!important}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-back::after{content:'‹';font-size:17px;line-height:1}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-zoom-slider{display:block;width:44px;accent-color:#b5b5ba;cursor:pointer}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-meta>strong{display:none}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-date{display:block;font-size:10px;font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-counter{display:block;font-size:8px;color:#a6a6af;line-height:1}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-toolbar .bc-pm-view-actions{gap:1px;flex-wrap:nowrap;flex-shrink:0;border-radius:14px;background:#ffffff09;padding:2px}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-toolbar .bc-pm-button{padding:2px 4px;min-width:19px;min-height:21px;border:0;border-radius:10px;background:transparent;font-size:10px;line-height:1}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-toolbar .bc-pm-button:hover:not(:disabled){background:#ffffff20}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-toolbar .ap-ai-toggle{color:#ddd}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-area:not(.ap-ai-split) .bc-pm-view-body:not(.ap-photo-zoomed){padding:0;background:#202126}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-view-area:not(.ap-ai-split) .bc-pm-view-body:not(.ap-photo-zoomed) :is(img,video){width:100%;height:100%;object-fit:contain}
+html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-info{width:min(190px,36%);padding:10px;background:#292b31}
+}
+@container (max-width:650px){.ap-view-toolbar .ap-view-date{font-size:9px!important}.ap-view-toolbar .ap-view-zoom-slider{width:32px!important}.ap-view-toolbar .bc-pm-view-actions{gap:0!important}}
