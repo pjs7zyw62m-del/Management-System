@@ -66,10 +66,34 @@ async function access(){
   $('role').dispatchEvent(new Event('change'));
  }catch(_){if(seq===revision){identity=null;owner=false;settingPassword=false;resetPanel();message('Unable to verify access. Check your connection and try again.');}}
 }
+const createDialog=$('communityCreateUser'),createForm=$('communityCreateForm'),createSubmit=$('communityCreateSubmit'),createStatus=$('communityCreateStatus');
+let creatingResident=false;
+function updateCreateSubmit(){createSubmit.disabled=creatingResident||!createForm.checkValidity()}
+function addResidentInput(kind){
+ const host=$(kind==='phone'?'communityCreatePhones':'communityCreateVehicles');if(host.children.length>=10)return;
+ const row=document.createElement('div');row.className='resident-create-repeat';
+ if(kind==='phone'){const prefix=document.createElement('select');prefix.setAttribute('aria-label','Country calling code');for(const [code,label] of [['+1','🇺🇸 +1'],['+44','+44'],['+61','+61'],['+33','+33'],['+49','+49'],['+52','+52'],['+234','+234'],['+233','+233'],['','Other']]){const o=document.createElement('option');o.value=code;o.textContent=label;prefix.append(o)}prefix.className='resident-phone-prefix';row.append(prefix)}
+ const input=document.createElement('input');input.type=kind==='phone'?'tel':'text';input.placeholder=kind==='phone'?'(000) 000-0000':'1ABC234';input.maxLength=kind==='phone'?52:200;input.setAttribute('aria-label',kind==='phone'?'Phone number':'Vehicle description');row.append(input);
+ if(host.children.length){const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+kind);remove.onclick=()=>row.remove();row.append(remove)}host.append(row)
+}
+function openCreateUser(){if(!owner||!identity||document.body.dataset.communityAuth!=='ready'||creatingResident)return;createForm.reset();createStatus.textContent='';$('communityCreatePhones').replaceChildren();$('communityCreateVehicles').replaceChildren();addResidentInput('phone');addResidentInput('vehicle');updateCreateSubmit();createDialog.showModal()}
+for(const id of ['communityCreateClose','communityCreateCancel'])$(id).onclick=()=>{if(!creatingResident)createDialog.close()};
+createDialog.addEventListener('cancel',e=>{if(creatingResident)e.preventDefault()});
+$('communityAddPhone').onclick=()=>addResidentInput('phone');$('communityAddVehicle').onclick=()=>addResidentInput('vehicle');createForm.addEventListener('input',updateCreateSubmit);createForm.addEventListener('change',updateCreateSubmit);
+createForm.onsubmit=async e=>{
+ e.preventDefault();if(!owner||!identity||client!==sharedClient||creatingResident||busy||!createForm.reportValidity())return;
+ const data=Object.fromEntries(new FormData(createForm)),email=String(data.email||'').trim();const phones=[...$('communityCreatePhones').children].map(r=>{const value=r.querySelector('input').value.trim();return value?[r.querySelector('select').value,value].filter(Boolean).join(' '):''}).filter(Boolean);const vehicles=[...$('communityCreateVehicles').querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean);
+ const profile={first_name:data.first_name,last_name:data.last_name,preferred_name:data.preferred_name,document_number:data.document_number,billing_document:data.billing_document,phones,vehicles};
+ creatingResident=true;busy=true;updateCreateSubmit();createSubmit.textContent='Creating…';createStatus.textContent='Saving resident profile and requesting invitation…';
+ try{const {data:result,error}=await client.functions.invoke('blackcell-community-invite',{body:{email,profile}});if(error||!result?.approved){createStatus.textContent='Could not create user. Verify your administrator session and try again.';return}createStatus.textContent=result.message||'Community account approved.';createForm.reset();$('communityCreatePhones').replaceChildren();$('communityCreateVehicles').replaceChildren();addResidentInput('phone');addResidentInput('vehicle');window.dispatchEvent(new Event('blackcell:community-approvals-updated'))}
+ catch(_){createStatus.textContent='Unable to create user. Please try again.'}
+ finally{creatingResident=false;busy=false;createSubmit.textContent='Create user';updateCreateSubmit()}
+};
 window.BLACKCELL_COMMUNITY_RESIDENTS=Object.freeze({
+ createUser:openCreateUser,
  async approvedEmails(){
   if(!owner||!identity||document.body.dataset.communityAuth!=='ready')return {rows:[],error:'Owner access required.'};
-  const {data,error}=await client.from('blackcell_community_approvals').select('email,approved_at').order('approved_at',{ascending:false});
+  const {data,error}=await client.from('blackcell_community_approvals').select('email,approved_at,first_name:resident_profile->>first_name,last_name:resident_profile->>last_name,preferred_name:resident_profile->>preferred_name').order('approved_at',{ascending:false});
   if(!owner||!identity)return {rows:[],error:'Owner access required.'};
   return {rows:error?[]:data||[],error:error?'Unable to load approved email addresses.':''};
  }
