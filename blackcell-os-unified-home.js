@@ -99,13 +99,51 @@
   arr.forEach((v,n)=>{v.x=originalSlots[n].x;v.y=originalSlots[n].y});
   write(data);
  }
+ // One-time organization only: no continuous grid or changes to installed apps.
+ function arrangeDesktopApps(kind='clean'){
+  if(!accountReady()||!shell.classList.contains('bc-macos-desktop')||!layer||layer.hidden)return;
+  const data=snap(),apps=[...layer.querySelectorAll('.bc-home-desktop-app')],box=layer.getBoundingClientRect(),width=layer.clientWidth,height=layer.clientHeight;
+  if(!apps.length){showNotice('Add applications to your desktop first.');return}
+  if(!width||!height)return;
+  const byId=new Map(apps.map(node=>[node.dataset.id,node]));
+  const items=data.pins.filter(p=>byId.has(p.id));
+  const name=(a,b)=>titleFor(a.id).localeCompare(titleFor(b.id),undefined,{sensitivity:'base',numeric:true})||a.id.localeCompare(b.id);
+  if(kind==='az'||kind==='za')items.sort((a,b)=>kind==='za'?-name(a,b):name(a,b));
+  else items.sort((a,b)=>b.x-a.x||a.y-b.y||name(a,b));
+  const iw=Math.max(...apps.map(n=>n.offsetWidth)),ih=Math.max(...apps.map(n=>n.offsetHeight));
+  const pad=8,gap=8,stepX=iw+gap,stepY=ih+gap;
+  const obstacles=[...layer.querySelectorAll('.bc-home-widget'),...shell.querySelectorAll('.bc-mac-desktop-canvas .bc-mac-desktop-item,.workspace .bc-macos-actions button,.workspace .bc-system-panel:not([hidden]) .glass')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden').map(n=>{const r=n.getBoundingClientRect();return {x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height}});
+  const slots=[];
+  for(let x=width-iw-pad;x>=pad;x-=stepX){
+   for(let y=pad;y+ih<=height-pad;y+=stepY){
+    if(obstacles.some(r=>x<r.x+r.w+gap&&x+iw+gap>r.x&&y<r.y+r.h+gap&&y+ih+gap>r.y))continue;
+    slots.push({x,y});
+   }
+  }
+  if(slots.length<items.length){showNotice('Not enough clear desktop space. Move or resize a widget, or remove an app shortcut and retry.');return}
+  const positions=new Map(items.map((p,i)=>{const n=byId.get(p.id),s=slots[i];return [p.id,{...p,x:clamp((s.x+(iw-n.offsetWidth)/2)/Math.max(1,width-n.offsetWidth)),y:clamp(s.y/Math.max(1,height-n.offsetHeight))}]}));
+  // Preserve any currently unavailable shortcut and all widget positions.
+  // Array order is preserved so a desktop tidy-up does not reorder the phone.
+  data.pins=data.pins.map(p=>positions.get(p.id)||p);
+  write(data,kind==='az'?'Desktop apps sorted A–Z.':kind==='za'?'Desktop apps sorted Z–A.':'Desktop apps organized.');
+ }
+ function desktopMenuChoices(){
+  return [
+   ['Clean Up',()=>arrangeDesktopApps('clean')],
+   ['Sort by Name (A–Z)',()=>arrangeDesktopApps('az')],
+   ['Sort by Name (Z–A)',()=>arrangeDesktopApps('za')],
+   ['Add Applications…',()=>showGallery('apps')],
+   ['Add Widgets…',()=>showGallery('widgets')]
+  ];
+ }
  function closeMenu(){menu?.remove();menu=null}
  function popupAt(x,y,choices){
   closeMenu();
   menu=create('div','bc-home-context-menu');
   menu.setAttribute('role','menu');
   for(const [name,fn] of choices){
-   const b=makeButton(name,()=>{closeMenu();fn()},'bc-home-menu-choice');
+   if(name==='Add Applications…'&&choices.some(([label])=>label==='Clean Up'))menu.append(create('div','bc-home-menu-divider'));
+   const b=makeButton(name,()=>{closeMenu();if(accountReady())fn()},'bc-home-menu-choice');
    b.setAttribute('role','menuitem');menu.append(b);
   }
   shell.append(menu);
@@ -274,7 +312,7 @@
     e.preventDefault();popupAt(e.clientX,e.clientY,[
      ['Open '+titleFor(p.id),()=>service()?.launch?.(p.id)],
      ['Remove from Desktop',()=>removeApp(p.id)],
-     ['Add Applications…',()=>showGallery('apps')]]);});
+     ...desktopMenuChoices()]);});
    layer.append(b);visiblePinCount++;desktopItemPosition(b,p);attachDrag(b,p.id,'pin');
   }
   for(const w of data.widgets){
@@ -382,12 +420,17 @@
  });
  // Desktop context-menu entries are visible even when the classic wallpaper canvas is quiet.
  shell.querySelector('.workspace')?.addEventListener('contextmenu',e=>{
-  if(!accountReady()||document.documentElement.classList.contains('bc-os-phone')||e.target.closest('.bc-unified-home-layer,.bc-mac-desktop-canvas,.os-window,.app,.dock,.bc-system-panel'))return;
+  if(!accountReady()||document.documentElement.classList.contains('bc-os-phone')||e.target.closest('.bc-home-desktop-app,.bc-home-widget,.bc-mac-desktop-item,.os-window,.app,.dock,.bc-system-panel,button,a,input,textarea,select'))return;
+  if(shell.classList.contains('bc-macos-desktop')){
+   // Capture blank canvas clicks before the older desktop-folder stack toggle.
+   e.preventDefault();e.stopPropagation();popupAt(e.clientX,e.clientY,desktopMenuChoices());return;
+  }
+  if(e.target.closest('.bc-mac-desktop-canvas'))return;
   e.preventDefault();popupAt(e.clientX,e.clientY,[
    ['Add Applications…',()=>showGallery('apps')],
    ['Add Widgets…',()=>showGallery('widgets')]
   ]);
- });
+ },true);
  clockTimer=setInterval(()=>{
   if(!shell.hidden&&document.visibilityState==='visible')updateLiveValues(shell);
  },30000);
