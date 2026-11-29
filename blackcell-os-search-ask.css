@@ -17,8 +17,8 @@
 #bcSearchAsk .bc-search-ask-words strong{font-size:12px;font-weight:550}
 #bcSearchAsk .bc-search-ask-words small{font-size:10px;color:#aaaab2}
 #bcSearchAsk .bc-search-ask-status{padding:9px 12px;font-size:11px;color:#ccc}
-html:is(.bc-os-phone,.bc-os-tablet) #bcSearchAsk,html:is(.bc-os-phone,.bc-os-tablet) #bcSearchAskToggle{display:none!important}
-@media(max-width:620px){#bcSearchAsk,#bcSearchAskToggle{display:none!important}}
+html.bc-os-phone #bcSearchAsk,html.bc-os-phone #bcSearchAskToggle{display:none!important}
+@media(max-width:620px){html:not(.bc-os-tablet) #bcSearchAsk,html:not(.bc-os-tablet) #bcSearchAskToggle{display:none!important}}
 @media(prefers-reduced-transparency:reduce){#bcSearchAsk .bc-search-ask-bar{background:#151518}}
 
 /* One compact desktop search, separate from the retired executive dashboard. */
@@ -29,5 +29,5 @@ html:is(.bc-os-phone,.bc-os-tablet) #bcSearchAsk,html:is(.bc-os-phone,.bc-os-tab
 #desktop #bcSearchAskToggle:not([hidden]):hover{background:#ffffff20}
 #desktop #bcSearchAskToggle svg{width:15px;height:15px}
 #desktop.bc-search-ask-ready .bc-mac-spotlight-button{display:none!important}
-html:is(.bc-os-phone,.bc-os-tablet) #bcSearchAskIdle{display:none!important}
-@media(max-width:620px){#bcSearchAskIdle{display:none!important}}
+html.bc-os-phone #bcSearchAskIdle{display:none!important}
+@media(max-width:620px){html:not(.bc-os-tablet) #bcSearchAskIdle{display:none!important}}

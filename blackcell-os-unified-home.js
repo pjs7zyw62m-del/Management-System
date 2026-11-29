@@ -73,7 +73,7 @@
   const data=snap();data.pins=data.pins.filter(x=>x.id!==id);
   write(data,titleFor(id)+' removed from Desktop. App data remains safe. Synchronizing…');
  }
- const canShowFolder=()=>!document.documentElement.matches('.bc-os-phone,.bc-os-tablet')&&available().some(a=>a.id==='files');
+ const canShowFolder=()=>!document.documentElement.classList.contains('bc-os-phone')&&available().some(a=>a.id==='files');
  function setFolderVisible(visible){if(!accountReady()||!canShowFolder())return;const data=snap();data.desktopFolder={...(data.desktopFolder||{x:.85,y:.14}),visible};write(data,visible?'Desktop folder shortcut added.':'Desktop shortcut removed. Your folder and files are unchanged.')}
  function layoutItem(data,id,type){return type==='folder'?data.desktopFolder:data[type==='widget'?'widgets':'pins'].find(p=>p.id===id)}
  function addWidget(id){
@@ -243,7 +243,8 @@
  function attachDrag(element,id,type){
   const handle=type==='widget'?element.querySelector('.bc-home-widget-header'):element;
   if(!handle)return;
-  let origin=null;
+  let origin=null,holdTimer=null;
+  const cancelHold=()=>{clearTimeout(holdTimer);holdTimer=null};
   handle.addEventListener('pointerdown',e=>{
    // Desktop app shortcuts ARE buttons; only ignore nested widget controls.
    // The previous unconditional closest('button') rejected every app drag.
@@ -253,12 +254,13 @@
    const rect=element.getBoundingClientRect(),host=layer.getBoundingClientRect();
    origin={pointer:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left-host.left,top:rect.top-host.top,moved:false,host};
    try{handle.setPointerCapture(e.pointerId)}catch(_){}
+   if(e.pointerType==='touch'&&type!=='widget'&&document.documentElement.classList.contains('bc-os-tablet')){cancelHold();holdTimer=setTimeout(()=>{if(!origin||origin.moved)return;const p=origin;origin=null;suppressClickUntil=Date.now()+1800;try{handle.releasePointerCapture(p.pointer)}catch(_){}element.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:p.x,clientY:p.y}))},500)}
   });
   handle.addEventListener('pointermove',e=>{
    if(!origin||e.pointerId!==origin.pointer)return;
    const dx=e.clientX-origin.x,dy=e.clientY-origin.y;
    if(!origin.moved&&Math.hypot(dx,dy)<7)return;
-   origin.moved=true;
+   cancelHold();origin.moved=true;
    element.classList.add('bc-home-dragging');
    const maxX=Math.max(0,origin.host.width-element.offsetWidth);
    const maxY=Math.max(0,origin.host.height-element.offsetHeight);
@@ -267,7 +269,7 @@
    e.preventDefault();
   });
   function end(e){
-   if(!origin||e.pointerId!==origin.pointer)return;
+   cancelHold();if(!origin||e.pointerId!==origin.pointer)return;
    const moved=origin.moved;origin=null;
    try{handle.releasePointerCapture(e.pointerId)}catch(_){}
    element.classList.remove('bc-home-dragging');
@@ -442,6 +444,12 @@
    ['Add Widgets…',()=>showGallery('widgets')]
   ]);
  },true);
+ let blankHold=null;
+ const clearBlank=()=>{if(blankHold)clearTimeout(blankHold.timer);blankHold=null};
+ const work=shell.querySelector('.workspace');
+ work?.addEventListener('pointerdown',e=>{if(!accountReady()||!document.documentElement.classList.contains('bc-os-tablet')||e.pointerType!=='touch'||e.target.closest('button,a,input,.bc-home-widget,.bc-mac-desktop-item'))return;clearBlank();const p={id:e.pointerId,x:e.clientX,y:e.clientY,timer:null};p.timer=setTimeout(()=>{if(blankHold!==p)return;blankHold=null;popupAt(p.x,p.y,desktopMenuChoices())},500);blankHold=p});
+ work?.addEventListener('pointermove',e=>{if(blankHold?.id===e.pointerId&&Math.hypot(e.clientX-blankHold.x,e.clientY-blankHold.y)>8)clearBlank()});
+ for(const event of ['pointerup','pointercancel','pointerleave'])work?.addEventListener(event,clearBlank);
  clockTimer=setInterval(()=>{
   if(!shell.hidden&&document.visibilityState==='visible')updateLiveValues(shell);
  },30000);

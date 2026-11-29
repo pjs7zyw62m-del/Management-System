@@ -1,4 +1,4 @@
 ---
 layout: null
 ---
-{"revision":"{{ site.github.build_revision }}","built":"{{ site.time | date: '%Y%m%d%H%M%S' }}","fallback":"20261127-editorial-store1-gesture1-desktop1-windowdrag1-inbox1-memberpreview1-storehome1-glassmessage6-mobilechat1-mail1-discover1-mailicon1-retirebattle1-uniform2-generalfiles1-chatunread1-msgsound1-voice1-camera1-connect4-turn1-scroll1-personnel1-groups1-calls1-navmenu2-redlinelivepreview1-livegroup8-appswitch1-logincenter2-desktopscale3-genie1-searchask1-macphotos3-compactwindows1-maxdock1-desktopsort1-cleanonly1-searchvisible1-folder1"}
+{"revision":"{{ site.github.build_revision }}","built":"{{ site.time | date: '%Y%m%d%H%M%S' }}","fallback":"20261127-editorial-store1-gesture1-desktop1-windowdrag1-inbox1-memberpreview1-storehome1-glassmessage6-mobilechat1-mail1-discover1-mailicon1-retirebattle1-uniform2-generalfiles1-chatunread1-msgsound1-voice1-camera1-connect4-turn1-scroll1-personnel1-groups1-calls1-navmenu2-redlinelivepreview1-livegroup8-appswitch1-logincenter2-desktopscale3-genie1-searchask1-macphotos3-compactwindows1-maxdock1-desktopsort1-cleanonly1-searchvisible1-folder1-tablethome1"}

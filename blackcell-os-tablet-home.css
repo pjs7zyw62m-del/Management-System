@@ -1,0 +1,33 @@
+/* Tablet home: wallpaper-first, touch-sized shortcuts, responsive portrait and landscape. */
+html.bc-os-tablet #desktop>.workspace{position:relative!important;display:block!important;min-width:0;min-height:0;padding:0!important;overflow:hidden!important;touch-action:none}
+html.bc-os-tablet #desktop .workspace .bc-exec-stage,html.bc-os-tablet #desktop .workspace>.side.bc-system-panel{display:none!important}
+html.bc-os-tablet #desktop .workspace>section:first-of-type:not(.bc-unified-home-layer):not(.bc-mac-desktop-canvas),html.bc-os-tablet #desktop .workspace>section:first-of-type:not(.bc-unified-home-layer):not(.bc-mac-desktop-canvas) *{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important}
+html.bc-os-tablet #desktop .workspace>.bc-unified-home-layer{position:absolute!important;inset:8px max(12px,env(safe-area-inset-right,0px)) 16px max(12px,env(safe-area-inset-left,0px));width:auto!important;height:auto!important;max-height:none!important;overflow:hidden!important}
+html.bc-os-tablet #desktop .bc-mac-desktop-canvas.bc-mac-empty-desktop-files,html.bc-os-tablet #desktop .bc-mac-desktop-caption{display:none!important}
+html.bc-os-tablet #desktop .bc-home-desktop-app{width:90px;min-height:98px;gap:6px}
+html.bc-os-tablet #desktop .bc-home-app-icon{width:58px;height:58px;border-radius:15px}
+html.bc-os-tablet #desktop .bc-home-desktop-label{font-size:12px}
+html.bc-os-tablet #desktop .bc-home-desktop-folder .bc-home-app-icon{background:linear-gradient(145deg,#416e8e,#142331);font-size:30px}
+html.bc-os-tablet #desktop .bc-home-menu-choice{min-height:44px;font-size:14px}
+html.bc-os-tablet #desktop #bcSearchAskToggle:not([hidden]){width:40px;height:40px;min-width:40px;min-height:40px}
+html.bc-os-tablet #desktop #bcSearchAskToggle svg{width:20px;height:20px}
+html.bc-os-tablet #desktop #bcSearchAsk,html.bc-os-tablet #desktop #bcSearchAskIdle{width:min(340px,72vw);top:24%;z-index:2147481750}
+html.bc-os-tablet #desktop #bcSearchAskIdle{z-index:13;height:48px}
+html.bc-os-tablet #desktop #bcSearchAsk .bc-search-ask-bar{height:48px}
+html.bc-os-tablet #desktop #bcSearchAsk input{font-size:16px}
+html.bc-os-tablet #desktop #bcSearchAsk .bc-search-ask-mic{height:40px;flex-basis:40px}
+html.bc-os-tablet #desktop #bcSearchAsk .bc-search-ask-row{min-height:44px}
+html.bc-os-tablet #desktop #bcSearchAsk .bc-search-ask-results{max-height:40dvh}
+html.bc-os-tablet #desktop #bcSearchAskIdle[hidden],html.bc-os-tablet #desktop #bcSearchAsk[hidden]{display:none!important}
+html.bc-os-tablet #desktop>.topbar{background:rgba(10,10,13,.45)!important;box-shadow:none!important}
+html.bc-os-tablet #desktop>.dockwrap{padding:5px 10px calc(7px + env(safe-area-inset-bottom,0px));justify-content:center}
+html.bc-os-tablet #desktop .dock{gap:7px;padding:7px 9px;border-radius:20px!important;max-width:calc(100vw - 24px)}
+html.bc-os-tablet #desktop .dock button{width:46px;height:46px;flex-basis:46px;min-width:46px}
+html.bc-os-tablet #desktop.bc-maximized-dock>.os-window:not(.bc-os-window-compact):not(.bc-os-fullscreen){bottom:0!important;height:auto!important;border-radius:0!important}
+html.bc-os-tablet #desktop.bc-maximized-dock:not(.os-dock-revealed)>.dockwrap{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+html.bc-os-tablet #desktop.bc-maximized-dock.os-dock-revealed>.dockwrap{opacity:1!important;visibility:visible!important}
+html.bc-os-tablet #desktop.bc-maximized-dock.os-dock-revealed>.dockwrap .dock{pointer-events:auto!important}
+html.bc-os-tablet #desktop.os-dock-auto-hide>.os-dock-edge{touch-action:none;z-index:2147481798!important}
+html.bc-os-tablet #desktop>.os-window{grid-template-rows:46px minmax(0,1fr)!important}
+html.bc-os-tablet #desktop>.os-window>.os-window-head{height:46px!important;min-height:0!important;max-height:46px!important}
+@media(orientation:portrait){html.bc-os-tablet #desktop #bcSearchAsk,html.bc-os-tablet #desktop #bcSearchAskIdle{top:13%}html.bc-os-tablet #desktop .bc-home-desktop-app{width:88px;min-height:102px}html.bc-os-tablet #desktop .dock button{width:44px;height:44px;min-width:44px;flex-basis:44px}}

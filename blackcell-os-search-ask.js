@@ -4,7 +4,7 @@
 const shell=document.getElementById('desktop'),top=shell?.querySelector('.topright');
 if(!shell||!top||document.getElementById('bcSearchAskToggle'))return;
 const service=()=>window.BLACKCELL_OS_UNIFIED_LAYOUT;
-const desktop=()=>innerWidth>620&&!document.documentElement.matches('.bc-os-phone,.bc-os-tablet');
+const desktop=()=>!document.documentElement.classList.contains('bc-os-phone')&&(innerWidth>620||document.documentElement.classList.contains('bc-os-tablet'));
 const allowed=()=>desktop()&&!shell.hidden&&service()?.searchAllowed?.()===true;
 const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el};
 const svg=(kind)=>{const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('fill','none');el.setAttribute('stroke','currentColor');el.setAttribute('stroke-width','1.7');el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');el.setAttribute('aria-hidden','true');const p=document.createElementNS(el.namespaceURI,'path');p.setAttribute('d',kind==='mic'?'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6':'M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM16 16l5 5');el.append(p);return el};
