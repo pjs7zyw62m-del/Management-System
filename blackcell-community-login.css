@@ -1,0 +1,17 @@
+/* Residential Community-only login. The existing workspace is a fictional prototype. */
+body:not([data-community-auth="ready"])>.shell,body:not([data-community-auth="ready"])>.mobile{display:none!important}
+body[data-community-auth="ready"]>#communityGate{display:none!important}
+#communityGate{min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 15%,#1b2029,#08090b 65%);color:#f5f6f8}
+.community-login-card{width:min(100%,440px);padding:clamp(22px,5vw,36px);background:#141519;border:1px solid #ffffff22;border-radius:19px;box-shadow:0 24px 80px #0007}
+.community-login-brand{font-size:10px;letter-spacing:.22em;color:#a8b3c6;font-weight:700}
+.community-login-card h1{font-size:clamp(26px,6vw,35px);line-height:1.1;margin:12px 0 6px;letter-spacing:-.035em}
+.community-login-card p,.community-login-card small{color:#aeb3bf}
+.community-login-card form,#communityApproveForm{display:grid;gap:9px;margin:18px 0}
+.community-login-card input,#communityApproveForm input{width:100%;min-height:45px;border:1px solid #ffffff2a;border-radius:9px;background:#0c0d10;padding:10px;font-size:16px}
+.community-login-card button{min-height:44px}
+.community-login-card a{display:block;color:#b3c6e0;margin-top:16px;font-size:12px}
+#communityLoginStatus{min-height:22px;overflow-wrap:anywhere}
+#communityGate [hidden],#communityApprovals[hidden]{display:none!important}
+#communityApprovalDialog{width:min(540px,94vw);max-height:85dvh;overflow:auto;padding:22px;background:#141519;color:#eee;border:1px solid #ffffff30;border-radius:14px}
+#communityApprovalList>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff15;overflow-wrap:anywhere}
+@media(max-width:620px){.account{flex-wrap:wrap;justify-content:flex-end;gap:4px}.account>button{font-size:10px;padding:6px}.account .avatar{display:none}.community-login-card{padding:20px}}
