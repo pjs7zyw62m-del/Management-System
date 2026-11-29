@@ -15,7 +15,7 @@ test('Gesture rail delegates to existing lifecycle and remains phone scoped',()=
  const os=readFileSync('blackcell-os.js','utf8'),css=readFileSync('blackcell-os-phone-navigation.css','utf8');
  assert.match(os,/home:\(\)=>\{closeMenu\(\);showDesktop\(\)\}/);
  assert.match(os,/close:id=>requestClose\(windows.get\(id\)\)/);
- assert.match(os,/onLock:\(\)=>\{phoneNavigation.dismiss\(\)/);
+ assert.match(os,/onLock:\(\)=>\{finishGenieTransitions\(\);phoneNavigation.dismiss\(\)/);
  assert.match(css,/html\.bc-os-phone #desktop>\.os-window\[data-os-app\]:not\(\[hidden\]\)>\.os-window-head>\.traffic\{display:none!important\}/);
  assert.match(css,/safe-area-inset-left/);
  assert.match(css,/safe-area-inset-right/);
