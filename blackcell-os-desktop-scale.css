@@ -3,7 +3,7 @@
 @media(min-width:621px){
  html:not(.bc-os-phone):not(.bc-os-tablet) #desktop.shell{
   --bc-desktop-menu-height:28px;
-  --bc-desktop-dock-height:58px;
+  --bc-desktop-dock-height:62px;
   --bc-desktop-dock-icon:clamp(32px,2.65vw,42px);
   width:100%;max-width:none;height:100dvh;min-height:0;margin:0;
   grid-template-rows:var(--bc-desktop-menu-height) minmax(0,1fr) var(--bc-desktop-dock-height);
