@@ -52,6 +52,11 @@ export function mountSettings(host,api){
    clear.onchange=()=>{const r=api.setPreference('desktopClean',clear.checked);clear.checked=api.preferences().desktopClean!==false;savedStatus.textContent=r.message||'Desktop appearance updated.'};
    if(innerWidth>620&&!document.documentElement.matches('.bc-os-phone,.bc-os-tablet'))row(p,'Desktop layout','Clean Desktop','Your computer always uses the wallpaper-first desktop with movable shortcuts, widgets and the Dock.');
    else row(p,'Clean macOS-style desktop',clear,'Show a quiet wallpaper-first desktop; open apps from the Dock, search or Applications.');
+   if(innerWidth>620&&!document.documentElement.matches('.bc-os-phone,.bc-os-tablet')){
+    const searchVisible=el('input','bc-settings-toggle');searchVisible.type='checkbox';searchVisible.checked=prefs.desktopSearchVisible!==false;searchVisible.setAttribute('aria-label','Show Search or Ask on desktop');
+    searchVisible.onchange=()=>{const result=api.setPreference('desktopSearchVisible',searchVisible.checked);searchVisible.checked=api.preferences().desktopSearchVisible!==false;savedStatus.textContent=result?.message||'Search appearance updated.'};
+    row(p,'Show Search or Ask on desktop',searchVisible,'Keep the small floating search bar visible when the desktop is clear. Turn off to use the menu-bar search icon or Ctrl / Command + Space.');
+   }
    const dockPosition=el('select','bc-settings-button');dockPosition.setAttribute('aria-label','Dock position');
    for(const [value,label] of [['bottom','Bottom'],['left','Left side'],['right','Right side']]){const o=el('option','',label);o.value=value;dockPosition.append(o)}
    dockPosition.value=['bottom','left','right'].includes(prefs.dockPosition)?prefs.dockPosition:'bottom';

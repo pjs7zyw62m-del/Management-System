@@ -280,6 +280,7 @@
  }
  function openSpotlight(){
   if(!allowed()||bridge()?.isPhone())return;
+  if(shell.classList.contains('bc-search-ask-ready')){window.dispatchEvent(new Event('blackcell:search-ask-open'));return}
   if(spotlight){spotlightInput?.focus();return}
   dismiss();closeControl();spotlight=el('section','bc-mac-spotlight');
   spotlight.setAttribute('role','dialog');spotlight.setAttribute('aria-modal','true');

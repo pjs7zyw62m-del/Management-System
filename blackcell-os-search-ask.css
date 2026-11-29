@@ -20,3 +20,14 @@
 html:is(.bc-os-phone,.bc-os-tablet) #bcSearchAsk,html:is(.bc-os-phone,.bc-os-tablet) #bcSearchAskToggle{display:none!important}
 @media(max-width:620px){#bcSearchAsk,#bcSearchAskToggle{display:none!important}}
 @media(prefers-reduced-transparency:reduce){#bcSearchAsk .bc-search-ask-bar{background:#151518}}
+
+/* One compact desktop search, separate from the retired executive dashboard. */
+#bcSearchAskIdle[hidden]{display:none!important}
+#bcSearchAskIdle{position:absolute;top:29%;left:50%;transform:translateX(-50%);width:clamp(270px,21vw,360px);height:44px;z-index:13;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 15px 0 16px;border-radius:24px;border:1px solid #ffffff26;background:linear-gradient(175deg,rgba(12,12,14,.91),rgba(22,22,24,.68));box-shadow:inset 0 1px 1px #ffffff12,0 10px 28px #0007;backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);color:#c9c9d0;font:400 13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:text;text-align:left}
+#bcSearchAskIdle svg{width:16px;height:16px;color:#aaa}
+#desktop #bcSearchAskToggle:not([hidden]){display:grid!important;place-items:center;flex:none;width:25px;height:22px;padding:3px;color:#e8e8eb;background:transparent;border:0;border-radius:5px;cursor:pointer}
+#desktop #bcSearchAskToggle:not([hidden]):hover{background:#ffffff20}
+#desktop #bcSearchAskToggle svg{width:15px;height:15px}
+#desktop.bc-search-ask-ready .bc-mac-spotlight-button{display:none!important}
+html:is(.bc-os-phone,.bc-os-tablet) #bcSearchAskIdle{display:none!important}
+@media(max-width:620px){#bcSearchAskIdle{display:none!important}}
