@@ -157,3 +157,37 @@
 
 /* Incremental property lookup, using only known addresses. */
 .qa-property-picker{position:relative;min-width:0}.qa-property-input{position:relative}.qa-property-picker input[type=text]{width:100%;padding-right:10px}.qa-property-results{position:absolute;top:calc(100% - 17px);left:0;right:0;z-index:9;max-height:270px;overflow:auto;padding:5px;background:#242129;border:1px solid #c58a9b65;border-radius:12px;box-shadow:0 16px 35px #0009}.qa-property-results[hidden]{display:none!important}.qa-property-results button{display:block;text-align:left;width:100%;padding:10px 12px;background:transparent;border:1px solid transparent;border-radius:7px}.qa-property-results button:hover,.qa-property-results button[aria-selected=true]{background:#6f2e4666;border-color:#df6f8a77}.qa-property-results strong,.qa-property-results small{display:block;overflow-wrap:anywhere}.qa-property-results strong{font-size:13px;color:#f5f1f4}.qa-property-results small{font-size:11px;color:#b6b0bf;margin-top:3px}.qa-property-empty{padding:7px 10px;color:#b7b3bd;font-size:12px}.qa-property-picker #qaPropertyHint{padding-top:5px;font-size:11px;color:#b9b3c0}
+
+/* Quick Access creation takes place in a modal instead of occupying the workspace. */
+#quickAuthDialog{width:min(540px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:calc(100dvh - 36px);overflow:auto;margin:auto;padding:16px 18px 0;border:1px solid #d29ba05c;border-radius:19px;background:linear-gradient(150deg,#302832fa,#18151efa 55%,#2b1c25fa);box-shadow:inset 0 1px #ffffff16,0 24px 100px #000b;color:#f5f1f5;overscroll-behavior:contain}
+#quickAuthDialog::backdrop{background:#060509a8;backdrop-filter:blur(7px)}
+#quickAuthDialog:not([open]){display:none}
+#quickAuthDialog.qa-modal-delivery{width:min(620px,calc(100vw - 28px))}
+.qa-modal-header{display:flex;align-items:center;gap:10px;padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid #ffffff1a}
+.qa-modal-header>div{flex:1;min-width:0}.qa-modal-header h2{font-size:18px;letter-spacing:-.02em;margin:0}.qa-modal-header p{font-size:11px;color:#b9b4c0;margin:2px 0 0}
+.qa-modal-header .qa-heading-icon{flex-basis:36px;height:36px;border-radius:10px}.qa-modal-header .qa-heading-icon svg{width:21px;height:21px}
+.qa-modal-close{width:30px;height:30px;flex:0 0 30px;padding:0;border-radius:50%;font-size:19px;line-height:1;background:#ffffff0b}
+.qa-golden-workspace #quickAuthDialog #quickAuthForm{gap:10px}
+.qa-golden-workspace #quickAuthDialog #quickAuthForm label,.qa-golden-workspace #quickAuthDialog #quickAuthForm legend{font-size:12px}
+.qa-golden-workspace #quickAuthDialog #quickAuthForm input:not([type=radio]):not([type=checkbox]):not([type=hidden]),.qa-golden-workspace #quickAuthDialog #quickAuthForm select{min-height:35px;font-size:12px;padding:7px 9px;margin-top:4px}
+#quickAuthDialog .qa-mode span{padding:7px 5px}
+#quickAuthDialog .qa-transport{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#quickAuthDialog .qa-choice span{min-height:49px;font-size:10px;padding:4px;gap:4px}
+#quickAuthDialog .qa-choice svg{width:18px;height:18px}
+.qa-golden-workspace #quickAuthDialog #qaDeliveryFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#quickAuthDialog .qa-delivery-picker,#quickAuthDialog #qaCustomProvider,#quickAuthDialog .qa-delivery-confirm,#quickAuthDialog #qaDeliveryFields p,#quickAuthDialog #qaDeliveryFields label:has(input[name=deliveryNote]){grid-column:1/-1}
+#quickAuthDialog .qa-delivery-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#quickAuthDialog .qa-delivery-tile-body{min-height:62px;padding:5px 3px;gap:4px;border-radius:9px}
+#quickAuthDialog .qa-delivery-icon{width:30px;height:30px;border-radius:8px;font-size:12px}
+#quickAuthDialog .qa-delivery-name{font-size:10px}
+#quickAuthDialog .qa-delivery-other{grid-column:auto}
+#quickAuthDialog .qa-delivery-other .qa-delivery-tile-body{flex-direction:column;min-height:62px}
+#quickAuthDialog .qa-delivery-other .qa-delivery-icon{width:30px;height:30px}
+#quickAuthDialog #qaDeliveryFields[hidden],#quickAuthDialog #qaCustomProvider[hidden]{display:none!important}
+#quickAuthDialog .qa-property-results{top:calc(100% - 14px)}
+#quickAuthDialog .fine{font-size:10px;line-height:1.4}
+.qa-modal-footer{position:sticky;bottom:0;z-index:10;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:10px 0 14px;margin-top:0;background:#211a24f5;border-top:1px solid #ffffff17}
+.qa-modal-footer .qa-example{margin-right:auto;font-size:11px;padding:4px}
+.qa-modal-footer button{font-size:12px;padding:8px 10px;min-height:34px}
+.qa-golden-workspace #quickAuthDialog .qa-submit{min-height:36px;font-size:12px;padding:8px 12px}
+@media(max-width:480px){#quickAuthDialog{padding:12px 12px 0;max-height:calc(100dvh - 20px)}#quickAuthDialog .qa-transport{grid-template-columns:repeat(3,minmax(0,1fr))}#quickAuthDialog .qa-delivery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#quickAuthDialog .qa-delivery-other{grid-column:1/-1}#quickAuthDialog .qa-delivery-other .qa-delivery-tile-body{flex-direction:row;min-height:35px}#quickAuthDialog .qa-delivery-other .qa-delivery-icon{width:23px;height:23px} .qa-golden-workspace #quickAuthDialog #qaDeliveryFields{grid-template-columns:1fr}.qa-modal-footer{flex-wrap:wrap}.qa-modal-footer .qa-example{flex:1 0 100%;text-align:left}}
