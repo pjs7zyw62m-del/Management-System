@@ -1,6 +1,6 @@
 import {createClient} from "npm:@supabase/supabase-js@2.119.0";
 const origins=new Set(["https://blackcellcorp.com","https://www.blackcellcorp.com","https://pjs7zyw62m-del.github.io"]);
-const viewUntil=Date.parse("2027-01-31T00:00:00-08:00"),deadline=Date.parse("2027-01-02T00:00:00-08:00"),hex=(a:Uint8Array)=>Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");
+const deadline=Date.parse("2027-01-02T00:00:00-08:00"),hex=(a:Uint8Array)=>Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");
 const hash=async(t:string)=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))));
 const uuid=(x:unknown)=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 Deno.serve(async req=>{
@@ -20,7 +20,6 @@ Deno.serve(async req=>{
  const uid=data.user.id;const member=await db.from("corp_access_members").select("active,access_scope").eq("user_id",uid).maybeSingle();
  if(member.error||!member.data?.active||member.data.access_scope==="ledger_only")return fail("Access denied.",403);
  if(b.action==="portrait_upload"){
- if(Date.now()>=viewUntil)return fail("Invitation viewing period has ended.",410);
  if(!["coryn","levonne"].includes(b.driver)||!Number.isInteger(b.size)||b.size<1000||b.size>1048576)return fail("Choose a driver JPEG under 1 MB.");
  const bucket="blackcell-private-race-portraits";
  let check=await db.storage.getBucket(bucket);
@@ -32,7 +31,6 @@ Deno.serve(async req=>{
  return send({ok:true,bucket,path,uploadToken:signed.data.token});
  }
  if(b.action==="intro_upload"){
- if(Date.now()>=viewUntil)return fail("Invitation viewing period has ended.",410);
  if(!Number.isInteger(b.size)||b.size<1000||b.size>15728640)return fail("Choose an MP4 video under 15 MB.");
  const bucket="blackcell-private-race-intros";
  let check=await db.storage.getBucket(bucket);
@@ -44,7 +42,6 @@ Deno.serve(async req=>{
  return send({ok:true,bucket,path,uploadToken:signed.data.token});
  }
  if(b.action==="replace_artwork"){
- if(Date.now()>=viewUntil)return fail("Invitation viewing period has ended.",410);
  const pic=b.artwork;
  if(typeof pic!=="string"||pic.length<100||pic.length>400000||!/^[A-Za-z0-9+/]+={0,2}$/.test(pic))return fail("Choose the approved AVIF banner under 300 KB.");
  let bytes:Uint8Array;try{bytes=Uint8Array.from(atob(pic),c=>c.charCodeAt(0))}catch{return fail("Invalid banner.")}
@@ -59,13 +56,11 @@ Deno.serve(async req=>{
  }
  if(b.action==="link_status"){const x=await db.from("blackcell_work_guest_links").select("created_at").eq("user_id",uid).maybeSingle();if(x.error)return fail("Link unavailable.",503);return send({ok:true,active:!!x.data,closed:Date.now()>=deadline});}
  if(b.action==="revoke_link"){const x=await db.from("blackcell_work_guest_links").delete().eq("user_id",uid);if(x.error)return fail("Could not revoke link.",503);return send({ok:true});}
- if(Date.now()>=deadline)return fail("Competition is closed.",409);
  const token=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,""),x=await db.from("blackcell_work_guest_links").upsert({user_id:uid,token_hash:await hash(token),created_at:new Date().toISOString()},{onConflict:"user_id"});
  if(x.error)return fail("Could not create invitation.",503);
  return send({ok:true,link:"https://blackcellcorp.com/race/#"+token});
  }
  if(typeof b.token!=="string"||!/(?:^[a-f0-9]{64}$|^[A-Za-z0-9_-]{22}$)/.test(b.token)||!["view","add","edit","delete"].includes(b.action))return fail("Invalid invitation.",403);
- if(Date.now()>=viewUntil)return fail("Invitation viewing period has ended.",410);
  const a=b.action;if(a!=="view"&&Date.now()>=deadline)return fail("Competition is closed.",409);
  if(["add","edit","delete"].includes(a)&&!uuid(b.id))return fail("Invalid entry identifier.");
  if(a==="add"||a==="edit"){if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isInteger(b.minutes)||b.minutes<1||!Number.isInteger(b.breakMinutes)||b.breakMinutes<0||b.minutes+b.breakMinutes>1440)return fail("Enter a valid work date and hours.");}
@@ -76,7 +71,7 @@ Deno.serve(async req=>{
  if(a==="view"&&b.includeArtwork===true){
   artwork=null;
   const link=await db.from("blackcell_work_guest_links").select("user_id").eq("token_hash",tokenHash).maybeSingle();
-  if(!link.error&&link.data&&Date.now()<viewUntil){
+  if(!link.error&&link.data){
    const pic=await db.from("blackcell_work_race_artwork").select("hero_base64").eq("user_id",link.data.user_id).maybeSingle();
    if(!pic.error&&pic.data)artwork=pic.data.hero_base64;
   }
@@ -85,7 +80,7 @@ Deno.serve(async req=>{
  if(a==="view"&&b.includeIntro===true){
   introUrl=null;
   const link=await db.from("blackcell_work_guest_links").select("user_id").eq("token_hash",tokenHash).maybeSingle();
-  const ttl=Math.min(300,Math.floor((viewUntil-Date.now())/1000));
+  const ttl=300;
   if(!link.error&&link.data&&ttl>0){
    const signed=await db.storage.from("blackcell-private-race-intros").createSignedUrl(link.data.user_id+"/intro.mp4",ttl);
    if(!signed.error&&signed.data)introUrl=signed.data.signedUrl;
@@ -95,12 +90,12 @@ Deno.serve(async req=>{
  if(a==="view"&&b.includeArtwork===true){
   portraits={};
   const link=await db.from("blackcell_work_guest_links").select("user_id").eq("token_hash",tokenHash).maybeSingle();
-  const ttl=Math.min(300,Math.floor((viewUntil-Date.now())/1000));
+  const ttl=300;
   if(!link.error&&link.data&&ttl>0)for(const driver of ["levonne","coryn"]){
    const signed=await db.storage.from("blackcell-private-race-portraits").createSignedUrl(link.data.user_id+"/"+driver+".jpg",ttl);
    if(!signed.error&&signed.data)portraits[driver]=signed.data.signedUrl;
   }
  }
- return send({ok:true,...res.data,viewUntil:new Date(viewUntil).toISOString(),...(artwork===undefined?{}:{artwork}),...(introUrl===undefined?{}:{introUrl}),...(portraits===undefined?{}:{portraits})});
+ return send({ok:true,...res.data,viewUntil:null,...(artwork===undefined?{}:{artwork}),...(introUrl===undefined?{}:{introUrl}),...(portraits===undefined?{}:{portraits})});
  }catch{return fail("Unable to process request.",400);}
 });
