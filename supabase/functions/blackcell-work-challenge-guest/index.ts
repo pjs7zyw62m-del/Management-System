@@ -13,12 +13,24 @@ Deno.serve(async req=>{
  const raw=await req.text();if(raw.length>402000)return fail("Request too large.",413);
  const b=JSON.parse(raw);if(raw.length>4096&&b.action!=="replace_artwork")return fail("Request too large.",413);const url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,pub=Deno.env.get("SUPABASE_ANON_KEY")!;
  const opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}},db=createClient(url,key,opt);
- if(["create_link","revoke_link","link_status","replace_artwork","intro_upload"].includes(b.action)){
+ if(["create_link","revoke_link","link_status","replace_artwork","intro_upload","portrait_upload"].includes(b.action)){
  const jwt=req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];if(!jwt)return fail("Sign in required.",401);
  const userClient=createClient(url,pub,opt),{data,error}=await userClient.auth.getUser(jwt);
  if(error||!data.user)return fail("Sign in required.",401);
  const uid=data.user.id;const member=await db.from("corp_access_members").select("active,access_scope").eq("user_id",uid).maybeSingle();
  if(member.error||!member.data?.active||member.data.access_scope==="ledger_only")return fail("Access denied.",403);
+ if(b.action==="portrait_upload"){
+ if(Date.now()>=viewUntil)return fail("Invitation viewing period has ended.",410);
+ if(!["coryn","levonne"].includes(b.driver)||!Number.isInteger(b.size)||b.size<1000||b.size>1048576)return fail("Choose a driver JPEG under 1 MB.");
+ const bucket="blackcell-private-race-portraits";
+ let check=await db.storage.getBucket(bucket);
+ if(check.error){await db.storage.createBucket(bucket,{public:false,fileSizeLimit:1048576,allowedMimeTypes:["image/jpeg"]});check=await db.storage.getBucket(bucket);}
+ if(check.error||!check.data||check.data.public)return fail("Private portrait storage is unavailable.",503);
+ const path=uid+"/"+b.driver+".jpg";
+ const signed=await db.storage.from(bucket).createSignedUploadUrl(path,{upsert:true});
+ if(signed.error||!signed.data)return fail("Could not prepare private portrait upload.",503);
+ return send({ok:true,bucket,path,uploadToken:signed.data.token});
+ }
  if(b.action==="intro_upload"){
  if(Date.now()>=viewUntil)return fail("Invitation viewing period has ended.",410);
  if(!Number.isInteger(b.size)||b.size<1000||b.size>15728640)return fail("Choose an MP4 video under 15 MB.");
@@ -79,6 +91,16 @@ Deno.serve(async req=>{
    if(!signed.error&&signed.data)introUrl=signed.data.signedUrl;
   }
  }
- return send({ok:true,...res.data,viewUntil:new Date(viewUntil).toISOString(),...(artwork===undefined?{}:{artwork}),...(introUrl===undefined?{}:{introUrl})});
+ let portraits:Record<string,string>|undefined;
+ if(a==="view"&&b.includeArtwork===true){
+  portraits={};
+  const link=await db.from("blackcell_work_guest_links").select("user_id").eq("token_hash",tokenHash).maybeSingle();
+  const ttl=Math.min(300,Math.floor((viewUntil-Date.now())/1000));
+  if(!link.error&&link.data&&ttl>0)for(const driver of ["levonne","coryn"]){
+   const signed=await db.storage.from("blackcell-private-race-portraits").createSignedUrl(link.data.user_id+"/"+driver+".jpg",ttl);
+   if(!signed.error&&signed.data)portraits[driver]=signed.data.signedUrl;
+  }
+ }
+ return send({ok:true,...res.data,viewUntil:new Date(viewUntil).toISOString(),...(artwork===undefined?{}:{artwork}),...(introUrl===undefined?{}:{introUrl}),...(portraits===undefined?{}:{portraits})});
  }catch{return fail("Unable to process request.",400);}
 });
