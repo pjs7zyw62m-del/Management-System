@@ -22,11 +22,11 @@ Deno.serve(async req=>{
  if(b.action==="link_status"){const x=await db.from("blackcell_work_guest_links").select("created_at").eq("user_id",uid).maybeSingle();if(x.error)return fail("Link unavailable.",503);return send({ok:true,active:!!x.data,closed:Date.now()>=deadline});}
  if(b.action==="revoke_link"){const x=await db.from("blackcell_work_guest_links").delete().eq("user_id",uid);if(x.error)return fail("Could not revoke link.",503);return send({ok:true});}
  if(Date.now()>=deadline)return fail("Competition is closed.",409);
- const token=hex(crypto.getRandomValues(new Uint8Array(32))),x=await db.from("blackcell_work_guest_links").upsert({user_id:uid,token_hash:await hash(token),created_at:new Date().toISOString()},{onConflict:"user_id"});
+ const token=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,""),x=await db.from("blackcell_work_guest_links").upsert({user_id:uid,token_hash:await hash(token),created_at:new Date().toISOString()},{onConflict:"user_id"});
  if(x.error)return fail("Could not create invitation.",503);
- return send({ok:true,link:"https://blackcellcorp.com/work-challenge.html#"+token});
+ return send({ok:true,link:"https://blackcellcorp.com/race/#"+token});
  }
- if(typeof b.token!=="string"||!/^[a-f0-9]{64}$/.test(b.token)||!["view","add","edit","delete"].includes(b.action))return fail("Invalid invitation.",403);
+ if(typeof b.token!=="string"||!/(?:^[a-f0-9]{64}$|^[A-Za-z0-9_-]{22}$)/.test(b.token)||!["view","add","edit","delete"].includes(b.action))return fail("Invalid invitation.",403);
  if(Date.now()>=viewUntil)return fail("Invitation viewing period has ended.",410);
  const a=b.action;if(a!=="view"&&Date.now()>=deadline)return fail("Competition is closed.",409);
  if(["add","edit","delete"].includes(a)&&!uuid(b.id))return fail("Invalid entry identifier.");
