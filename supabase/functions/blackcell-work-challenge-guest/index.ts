@@ -1,0 +1,37 @@
+import {createClient} from "npm:@supabase/supabase-js@2.119.0";
+const origins=new Set(["https://blackcellcorp.com","https://www.blackcellcorp.com","https://pjs7zyw62m-del.github.io"]);
+const deadline=Date.parse("2027-01-02T00:00:00-08:00"),hex=(a:Uint8Array)=>Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");
+const hash=async(t:string)=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))));
+const uuid=(x:unknown)=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+Deno.serve(async req=>{
+ const origin=req.headers.get("origin")||"";
+ const headers={"Access-Control-Allow-Origin":origins.has(origin)?origin:"https://blackcellcorp.com","Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type","Cache-Control":"no-store, private","Vary":"Origin","Content-Type":"application/json","X-Content-Type-Options":"nosniff"};
+ const send=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers}),fail=(error:string,status=400)=>send({ok:false,error},status);
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(req.method!=="POST"||(origin&&!origins.has(origin)))return fail("Not allowed.",403);
+ try{
+ const raw=await req.text();if(raw.length>4096)return fail("Request too large.",413);
+ const b=JSON.parse(raw),url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,pub=Deno.env.get("SUPABASE_ANON_KEY")!;
+ const opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}},db=createClient(url,key,opt);
+ if(["create_link","revoke_link","link_status"].includes(b.action)){
+ const jwt=req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];if(!jwt)return fail("Sign in required.",401);
+ const userClient=createClient(url,pub,opt),{data,error}=await userClient.auth.getUser(jwt);
+ if(error||!data.user)return fail("Sign in required.",401);
+ const uid=data.user.id;const member=await db.from("corp_access_members").select("active,access_scope").eq("user_id",uid).maybeSingle();
+ if(member.error||!member.data?.active||member.data.access_scope==="ledger_only")return fail("Access denied.",403);
+ if(b.action==="link_status"){const x=await db.from("blackcell_work_guest_links").select("created_at").eq("user_id",uid).maybeSingle();if(x.error)return fail("Link unavailable.",503);return send({ok:true,active:!!x.data,closed:Date.now()>=deadline});}
+ if(b.action==="revoke_link"){const x=await db.from("blackcell_work_guest_links").delete().eq("user_id",uid);if(x.error)return fail("Could not revoke link.",503);return send({ok:true});}
+ if(Date.now()>=deadline)return fail("Competition is closed.",409);
+ const token=hex(crypto.getRandomValues(new Uint8Array(32))),x=await db.from("blackcell_work_guest_links").upsert({user_id:uid,token_hash:await hash(token),created_at:new Date().toISOString()},{onConflict:"user_id"});
+ if(x.error)return fail("Could not create invitation.",503);
+ return send({ok:true,link:"https://blackcellcorp.com/work-challenge.html#"+token});
+ }
+ if(typeof b.token!=="string"||!/^[a-f0-9]{64}$/.test(b.token)||!["view","add","edit","delete"].includes(b.action))return fail("Invalid invitation.",403);
+ const a=b.action;if(a!=="view"&&Date.now()>=deadline)return fail("Competition is closed.",409);
+ if(["add","edit","delete"].includes(a)&&!uuid(b.id))return fail("Invalid entry identifier.");
+ if(a==="add"||a==="edit"){if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isInteger(b.minutes)||b.minutes<1||!Number.isInteger(b.breakMinutes)||b.breakMinutes<0||b.minutes+b.breakMinutes>1440)return fail("Enter a valid work date and hours.");}
+ const res=await db.rpc("blackcell_work_guest_access",{p_hash:await hash(b.token),p_action:a,p_date:["add","edit"].includes(a)?b.date:null,p_minutes:["add","edit"].includes(a)?b.minutes:null,p_break:["add","edit"].includes(a)?b.breakMinutes:0,p_id:a==="view"?null:b.id});
+ if(res.error){const msg=res.error.message||"";if(/Invalid or revoked invitation|Invalid invitation/.test(msg))return fail("Invitation invalid or revoked.",403);if(/closed/i.test(msg))return fail("Competition is closed.",409);if(/Daily hours|Invalid work|Entry not found|already submitted|changed|Record limit/i.test(msg))return fail(msg,400);return fail("Unable to load or save. Try refreshing.",503);}
+ return send({ok:true,...res.data});
+ }catch{return fail("Unable to process request.",400);}
+});
