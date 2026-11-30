@@ -10,15 +10,29 @@ Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST"||(origin&&!origins.has(origin)))return fail("Not allowed.",403);
  try{
- const raw=await req.text();if(raw.length>4096)return fail("Request too large.",413);
- const b=JSON.parse(raw),url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,pub=Deno.env.get("SUPABASE_ANON_KEY")!;
+ const raw=await req.text();if(raw.length>402000)return fail("Request too large.",413);
+ const b=JSON.parse(raw);if(raw.length>4096&&b.action!=="replace_artwork")return fail("Request too large.",413);const url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,pub=Deno.env.get("SUPABASE_ANON_KEY")!;
  const opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}},db=createClient(url,key,opt);
- if(["create_link","revoke_link","link_status"].includes(b.action)){
+ if(["create_link","revoke_link","link_status","replace_artwork"].includes(b.action)){
  const jwt=req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];if(!jwt)return fail("Sign in required.",401);
  const userClient=createClient(url,pub,opt),{data,error}=await userClient.auth.getUser(jwt);
  if(error||!data.user)return fail("Sign in required.",401);
  const uid=data.user.id;const member=await db.from("corp_access_members").select("active,access_scope").eq("user_id",uid).maybeSingle();
  if(member.error||!member.data?.active||member.data.access_scope==="ledger_only")return fail("Access denied.",403);
+ if(b.action==="replace_artwork"){
+ if(Date.now()>=viewUntil)return fail("Invitation viewing period has ended.",410);
+ const pic=b.artwork;
+ if(typeof pic!=="string"||pic.length<100||pic.length>400000||!/^[A-Za-z0-9+/]+={0,2}$/.test(pic))return fail("Choose the approved AVIF banner under 300 KB.");
+ let bytes:Uint8Array;try{bytes=Uint8Array.from(atob(pic),c=>c.charCodeAt(0))}catch{return fail("Invalid banner.")}
+ const four=(at:number)=>String.fromCharCode(...bytes.slice(at,at+4));
+ if(four(4)!=="ftyp"||!["avif","avis"].includes(four(8)))return fail("Only AVIF banner files are accepted.");
+ let validDimensions=false;const dv=new DataView(bytes.buffer);
+ for(let i=4;i<Math.min(bytes.length-16,4096);i++)if(four(i)==="ispe"&&dv.getUint32(i+8)===1254&&dv.getUint32(i+12)===430){validDimensions=true;break}
+ if(!validDimensions)return fail("Use the prepared 1254 × 430 banner.");
+ const result=await db.from("blackcell_work_race_artwork").update({hero_base64:pic,updated_at:new Date().toISOString()}).eq("user_id",uid).select("user_id").maybeSingle();
+ if(result.error||!result.data)return fail("Could not replace existing race artwork.",503);
+ return send({ok:true,bytes:bytes.length});
+ }
  if(b.action==="link_status"){const x=await db.from("blackcell_work_guest_links").select("created_at").eq("user_id",uid).maybeSingle();if(x.error)return fail("Link unavailable.",503);return send({ok:true,active:!!x.data,closed:Date.now()>=deadline});}
  if(b.action==="revoke_link"){const x=await db.from("blackcell_work_guest_links").delete().eq("user_id",uid);if(x.error)return fail("Could not revoke link.",503);return send({ok:true});}
  if(Date.now()>=deadline)return fail("Competition is closed.",409);
