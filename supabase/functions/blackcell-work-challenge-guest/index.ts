@@ -1,6 +1,6 @@
 import {createClient} from "npm:@supabase/supabase-js@2.119.0";
 const origins=new Set(["https://blackcellcorp.com","https://www.blackcellcorp.com","https://pjs7zyw62m-del.github.io"]);
-const deadline=Date.parse("2027-01-02T00:00:00-08:00"),hex=(a:Uint8Array)=>Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");
+const viewUntil=Date.parse("2027-01-31T00:00:00-08:00"),deadline=Date.parse("2027-01-02T00:00:00-08:00"),hex=(a:Uint8Array)=>Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");
 const hash=async(t:string)=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))));
 const uuid=(x:unknown)=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 Deno.serve(async req=>{
@@ -27,11 +27,12 @@ Deno.serve(async req=>{
  return send({ok:true,link:"https://blackcellcorp.com/work-challenge.html#"+token});
  }
  if(typeof b.token!=="string"||!/^[a-f0-9]{64}$/.test(b.token)||!["view","add","edit","delete"].includes(b.action))return fail("Invalid invitation.",403);
+ if(Date.now()>=viewUntil)return fail("Invitation viewing period has ended.",410);
  const a=b.action;if(a!=="view"&&Date.now()>=deadline)return fail("Competition is closed.",409);
  if(["add","edit","delete"].includes(a)&&!uuid(b.id))return fail("Invalid entry identifier.");
  if(a==="add"||a==="edit"){if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isInteger(b.minutes)||b.minutes<1||!Number.isInteger(b.breakMinutes)||b.breakMinutes<0||b.minutes+b.breakMinutes>1440)return fail("Enter a valid work date and hours.");}
  const res=await db.rpc("blackcell_work_guest_access",{p_hash:await hash(b.token),p_action:a,p_date:["add","edit"].includes(a)?b.date:null,p_minutes:["add","edit"].includes(a)?b.minutes:null,p_break:["add","edit"].includes(a)?b.breakMinutes:0,p_id:a==="view"?null:b.id});
  if(res.error){const msg=res.error.message||"";if(/Invalid or revoked invitation|Invalid invitation/.test(msg))return fail("Invitation invalid or revoked.",403);if(/closed/i.test(msg))return fail("Competition is closed.",409);if(/Daily hours|Invalid work|Entry not found|already submitted|changed|Record limit/i.test(msg))return fail(msg,400);return fail("Unable to load or save. Try refreshing.",503);}
- return send({ok:true,...res.data});
+ return send({ok:true,...res.data,viewUntil:new Date(viewUntil).toISOString()});
  }catch{return fail("Unable to process request.",400);}
 });
