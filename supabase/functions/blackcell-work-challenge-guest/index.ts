@@ -20,7 +20,7 @@ Deno.serve(async req=>{
  const uid=data.user.id;const member=await db.from("corp_access_members").select("active,access_scope").eq("user_id",uid).maybeSingle();
  if(member.error||!member.data?.active||member.data.access_scope==="ledger_only")return fail("Access denied.",403);
  if(b.action==="portrait_upload"){
- if(!["coryn","levonne"].includes(b.driver)||!Number.isInteger(b.size)||b.size<1000||b.size>1048576)return fail("Choose a driver JPEG under 1 MB.");
+ if(!["coryn","levonne","combined"].includes(b.driver)||!Number.isInteger(b.size)||b.size<1000||b.size>1048576)return fail("Choose a driver JPEG under 1 MB.");
  const bucket="blackcell-private-race-portraits";
  let check=await db.storage.getBucket(bucket);
  if(check.error){await db.storage.createBucket(bucket,{public:false,fileSizeLimit:1048576,allowedMimeTypes:["image/jpeg"]});check=await db.storage.getBucket(bucket);}
@@ -99,6 +99,15 @@ Deno.serve(async req=>{
    if(!signed.error&&signed.data)portraits[driver]=signed.data.signedUrl;
   }
  }
- return send({ok:true,...res.data,viewUntil:null,driverSelection,...(artwork===undefined?{}:{artwork}),...(introUrl===undefined?{}:{introUrl}),...(portraits===undefined?{}:{portraits})});
+ let combinedPortraitUrl:string|null|undefined;
+ if(a==="view"&&b.includeCombined===true){
+  combinedPortraitUrl=null;
+  const link=await db.from("blackcell_work_guest_links").select("user_id").eq("token_hash",tokenHash).maybeSingle();
+  if(!link.error&&link.data){
+   const signed=await db.storage.from("blackcell-private-race-portraits").createSignedUrl(link.data.user_id+"/combined.jpg",300);
+   if(!signed.error&&signed.data)combinedPortraitUrl=signed.data.signedUrl;
+  }
+ }
+ return send({ok:true,...res.data,viewUntil:null,driverSelection,...(combinedPortraitUrl===undefined?{}:{combinedPortraitUrl}),...(artwork===undefined?{}:{artwork}),...(introUrl===undefined?{}:{introUrl}),...(portraits===undefined?{}:{portraits})});
  }catch{return fail("Unable to process request.",400);}
 });
