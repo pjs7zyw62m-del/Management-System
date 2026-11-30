@@ -31,8 +31,18 @@ Deno.serve(async req=>{
  const a=b.action;if(a!=="view"&&Date.now()>=deadline)return fail("Competition is closed.",409);
  if(["add","edit","delete"].includes(a)&&!uuid(b.id))return fail("Invalid entry identifier.");
  if(a==="add"||a==="edit"){if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isInteger(b.minutes)||b.minutes<1||!Number.isInteger(b.breakMinutes)||b.breakMinutes<0||b.minutes+b.breakMinutes>1440)return fail("Enter a valid work date and hours.");}
- const res=await db.rpc("blackcell_work_guest_access",{p_hash:await hash(b.token),p_action:a,p_date:["add","edit"].includes(a)?b.date:null,p_minutes:["add","edit"].includes(a)?b.minutes:null,p_break:["add","edit"].includes(a)?b.breakMinutes:0,p_id:a==="view"?null:b.id});
+ const tokenHash=await hash(b.token);
+ const res=await db.rpc("blackcell_work_guest_access",{p_hash:tokenHash,p_action:a,p_date:["add","edit"].includes(a)?b.date:null,p_minutes:["add","edit"].includes(a)?b.minutes:null,p_break:["add","edit"].includes(a)?b.breakMinutes:0,p_id:a==="view"?null:b.id});
  if(res.error){const msg=res.error.message||"";if(/Invalid or revoked invitation|Invalid invitation/.test(msg))return fail("Invitation invalid or revoked.",403);if(/closed/i.test(msg))return fail("Competition is closed.",409);if(/Daily hours|Invalid work|Entry not found|already submitted|changed|Record limit/i.test(msg))return fail(msg,400);return fail("Unable to load or save. Try refreshing.",503);}
- return send({ok:true,...res.data,viewUntil:new Date(viewUntil).toISOString()});
+ let artwork:string|null|undefined;
+ if(a==="view"&&b.includeArtwork===true){
+  artwork=null;
+  const link=await db.from("blackcell_work_guest_links").select("user_id").eq("token_hash",tokenHash).maybeSingle();
+  if(!link.error&&link.data&&Date.now()<viewUntil){
+   const pic=await db.from("blackcell_work_race_artwork").select("hero_base64").eq("user_id",link.data.user_id).maybeSingle();
+   if(!pic.error&&pic.data)artwork=pic.data.hero_base64;
+  }
+ }
+ return send({ok:true,...res.data,viewUntil:new Date(viewUntil).toISOString(),...(artwork===undefined?{}:{artwork})});
  }catch{return fail("Unable to process request.",400);}
 });
