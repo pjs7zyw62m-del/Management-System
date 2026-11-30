@@ -65,8 +65,11 @@ Deno.serve(async req=>{
  if(["add","edit","delete"].includes(a)&&!uuid(b.id))return fail("Invalid entry identifier.");
  if(a==="add"||a==="edit"){if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isInteger(b.minutes)||b.minutes<1||!Number.isInteger(b.breakMinutes)||b.breakMinutes<0||b.minutes+b.breakMinutes>1440)return fail("Enter a valid work date and hours.");}
  const tokenHash=await hash(b.token);
- const res=await db.rpc("blackcell_work_guest_access",{p_hash:tokenHash,p_action:a,p_date:["add","edit"].includes(a)?b.date:null,p_minutes:["add","edit"].includes(a)?b.minutes:null,p_break:["add","edit"].includes(a)?b.breakMinutes:0,p_id:a==="view"?null:b.id});
- if(res.error){const msg=res.error.message||"";if(/Invalid or revoked invitation|Invalid invitation/.test(msg))return fail("Invitation invalid or revoked.",403);if(/closed/i.test(msg))return fail("Competition is closed.",409);if(/Daily hours|Invalid work|Entry not found|already submitted|changed|Record limit/i.test(msg))return fail(msg,400);return fail("Unable to load or save. Try refreshing.",503);}
+ const driverSelection=b.driverSelection===true;
+ if(driverSelection&&["add","edit"].includes(a)&&!["me","friend"].includes(b.person))return fail("Select Levonne or Coryn.");
+ const args={p_hash:tokenHash,p_action:a,p_date:["add","edit"].includes(a)?b.date:null,p_minutes:["add","edit"].includes(a)?b.minutes:null,p_break:["add","edit"].includes(a)?b.breakMinutes:0,p_id:a==="view"?null:b.id};
+ const res=driverSelection?await db.rpc("blackcell_work_guest_access_v2",{...args,p_person:["add","edit"].includes(a)?b.person:"friend"}):await db.rpc("blackcell_work_guest_access",args);
+ if(res.error){const msg=res.error.message||"";if(/Invalid or revoked invitation|Invalid invitation/.test(msg))return fail("Invitation invalid or revoked.",403);if(/closed/i.test(msg))return fail("Competition is closed.",409);if(/Daily hours|Invalid work|Entry not found|already submitted|changed|Record limit|Select a valid driver|Driver cannot be changed/i.test(msg))return fail(msg,400);return fail("Unable to load or save. Try refreshing.",503);}
  let artwork:string|null|undefined;
  if(a==="view"&&b.includeArtwork===true){
   artwork=null;
@@ -96,6 +99,6 @@ Deno.serve(async req=>{
    if(!signed.error&&signed.data)portraits[driver]=signed.data.signedUrl;
   }
  }
- return send({ok:true,...res.data,viewUntil:null,...(artwork===undefined?{}:{artwork}),...(introUrl===undefined?{}:{introUrl}),...(portraits===undefined?{}:{portraits})});
+ return send({ok:true,...res.data,viewUntil:null,driverSelection,...(artwork===undefined?{}:{artwork}),...(introUrl===undefined?{}:{introUrl}),...(portraits===undefined?{}:{portraits})});
  }catch{return fail("Unable to process request.",400);}
 });
