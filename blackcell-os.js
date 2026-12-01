@@ -1112,7 +1112,7 @@ function ensureChatUnreadMonitor(){
  const observer=new MutationObserver(paintChatUnread);observer.observe($('desktop'),{childList:true,subtree:true});
  window.addEventListener('pagehide',()=>{observer.disconnect();chatUnreadMonitor?.dispose();chatUnreadMonitor=null},{once:true});
 }
-window.addEventListener('blackcell:desktop-ready',()=>{ensureChatUnreadMonitor();ensureConnect();void chatUnreadMonitor?.refresh()});
+window.addEventListener('blackcell:desktop-ready',()=>{if(trainingAllowed()){ensureReleaseTiles();syncStore()}ensureChatUnreadMonitor();ensureConnect();void chatUnreadMonitor?.refresh()});
 function osNotice(message,sound='notice'){
  if(!preview&&!workspaceRestoring&&!workspaceLock?.isLocked())window.BLACKCELL_SYSTEM_SOUNDS?.play(sound);
  osNoticeHistory=[{message:String(message||'').slice(0,250),at:Date.now()},...osNoticeHistory].slice(0,35);
@@ -1508,6 +1508,17 @@ function defaultMemberHomePins(home,{eligible}){
  if(eligible&&home.changedAt===0&&home.pins.length===0)return [{id:'store',x:.72,y:.08}];
  return home.pins;
 }
+// Owner desktop shortcut is projected into the visible home layout, independently of catalog pins.
+function visibleHomePins(){
+ const pins=defaultMemberHomePins(unifiedHome,{eligible:active&&!preview&&!owner&&storeLevel!==null&&Number(storeLevel)>0&&!storeError&&installedApp('store')&&!recycledApps.has('store')});
+ if(!trainingAllowed())return pins.filter(p=>p.id!=='trainingground');
+ if(pins.some(p=>p.id==='trainingground'))return pins;
+ const candidates=[{x:.73,y:.08},{x:.73,y:.26},{x:.73,y:.44},{x:.88,y:.44},{x:.56,y:.08},{x:.56,y:.26},{x:.88,y:.64},{x:.56,y:.64}];
+ const occupied=[...pins,...unifiedHome.widgets,...(unifiedHome.desktopFolder.visible?[unifiedHome.desktopFolder]:[])];
+ const score=c=>occupied.length?Math.min(...occupied.map(p=>Math.hypot(p.x-c.x,p.y-c.y))):1;
+ const position=candidates.reduce((best,c)=>score(c)>score(best)?c:best,candidates[0]);
+ return [...pins,{id:'trainingground',...position}];
+}
 window.BLACKCELL_OS_UNIFIED_LAYOUT=Object.freeze({
  searchAllowed:()=>contextAllowed()&&!!storeProfile&&!storeError&&(owner||storeAdmin||(storeLevel!==null&&Number(storeLevel)>0)),
  account:()=>storeProfile,
@@ -1515,7 +1526,7 @@ window.BLACKCELL_OS_UNIFIED_LAYOUT=Object.freeze({
  available:()=>[...document.querySelectorAll('#desktop .workspace .apps .app[data-app]')]
   .filter(t=>!t.hidden&&!t.disabled&&installedApp(t.dataset.app)&&!recycledApps.has(t.dataset.app))
   .map(t=>({id:t.dataset.app,title:t.dataset.title||t.dataset.app})),
- read:()=>({version:1,pins:defaultMemberHomePins(unifiedHome,{eligible:active&&!preview&&!owner&&storeLevel!==null&&Number(storeLevel)>0&&!storeError&&installedApp('store')&&!recycledApps.has('store')}).map(p=>({...p})),widgets:unifiedHome.widgets.map(w=>({...w})),desktopFolder:{...unifiedHome.desktopFolder},changedAt:unifiedHome.changedAt}),
+ read:()=>({version:1,pins:visibleHomePins().map(p=>({...p})),widgets:unifiedHome.widgets.map(w=>({...w})),desktopFolder:{...unifiedHome.desktopFolder},changedAt:unifiedHome.changedAt}),
  save:value=>{
   if((!preview&&!contextAllowed())||!storeProfile)return {ok:false,message:'Sign in and unlock your workspace to edit the desktop.'};
   const next=normalizeUnifiedHome(value);
