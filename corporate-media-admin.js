@@ -236,12 +236,19 @@ function setupIcloudTest(){
 
 /* On-demand modules ensure the command center loads without querying dormant
  * legacy providers or opening the image-heavy review and upload workers. */
-let bunnyReady=false,diagnosticReady=false,legacyReady=false;
+let bunnyReady=false,diagnosticReady=false,legacyReady=false,manualReview=null;
 let workspace=null,bootDuration=0;
 async function enterWorkspace(tab){
  if(tab==='review'){
-  // Review & Approve is now native to Uniform Intelligence.
-  location.assign('blackcell-uniform-intelligence.html?v=20261117-review-r12#review');
+  if(manualReview){await manualReview.refresh();return}
+  const [{createBlackcellUniformApproval},{setupBlackcellBunnyReview}]=await Promise.all([
+   import('./blackcell-uniform-approval.js?v=20261117-integrated-r1'),
+   import('./corporate-bunny-review.js?v=20261112-command1')
+  ]);
+  if(expires||!state.user||state.member?.role!=='owner'||Number(state.member.clearance_level)!==7)return;
+  manualReview=createBlackcellUniformApproval({client,bucket,state,refresh:refreshCounts,mediaUrl:()=>'',toast});
+  manualReview.setup();
+  setupBlackcellBunnyReview({client,state,refresh:async()=>{await refreshCounts();await manualReview.refresh()},toast});
   return;
  }
  if(tab==='bunny'){
