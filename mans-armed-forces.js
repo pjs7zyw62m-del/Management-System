@@ -346,18 +346,18 @@ async function assignQueued(category){
 }
 async function publishPending(){
  if(!owner()||!pendingOwn.length||uploading)return;
- if(!confirm('Post '+pendingOwn.length+' previously uploaded photographs to the private BLACKCELL Network? Confirm these photos are non-explicit and you have the rights and consent to share them. Unsorted photos will appear in the sorting queue.'))return;
+ if(!confirm('Post '+pendingOwn.length+' previously uploaded photos and videos to the verified BLACKCELL Network? Confirm these files are non-explicit and you have the rights and consent to share them. Unsorted photos will appear in the sorting queue.'))return;
  const ids=pendingOwn.map(a=>a.id),uid=authorized.user.id;
  $('mfPublishPending').disabled=true;
  let count=0;
  try{
   for(let i=0;i<ids.length;i+=50){
    const out=await corporate.from('corp_social_assets').update({review_status:'approved',rights_confirmed:true,adult_restricted:false})
-    .eq('owner_id',uid).eq('review_status','pending').eq('adult_restricted',false).eq('purpose','library').eq('kind','photo').in('id',ids.slice(i,i+50)).select('id');
+    .eq('owner_id',uid).eq('review_status','pending').eq('adult_restricted',false).eq('purpose','library').in('kind',['photo','video']).in('id',ids.slice(i,i+50)).select('id');
    if(out.error)throw Error(out.error.message);
    count+=out.data?.length||0;
   }
-  text($('mfQueueMessage'),count+' existing photos posted. Only unsorted ones remain in the sorting queue.');
+  text($('mfQueueMessage'),count+' existing media items posted. Only unsorted ones remain in the sorting queue.');
  }catch(e){text($('mfQueueMessage'),'Published '+count+' before stopping: '+e.message)}
  finally{$('mfPublishPending').disabled=false;await loadApproved()}
 }
@@ -412,9 +412,10 @@ async function uploadUniforms(files){
  if(!good.length){text($('mfUploadStatus'),'No supported files.');showWorldUploadFailures(rejected.map(file=>({file,reason:'Unsupported format, empty file or exceeds current 45 MB limit.'})));return}
  const category=worldScope||$('mfUploadCategory').value;
  const suppliedTitle=good.length===1&&good[0].type.startsWith('video/')?window.prompt('Optional video title — leave blank to use an automatic category title',''):null;
- const direct=false;
- if(direct&&!$('mfUploadDirect').checked){text($('mfUploadStatus'),'Confirm the batch is non-explicit and you have permission to share it, then select photos again. Sorting is not an approval requirement.');return}
- let useAI=direct&&category==='auto'&&$('mfUploadAi').checked;
+ const direct=owner()&&$('mfUploadDirect').checked;
+ // Upload all supported media directly to private storage. Sharing is an explicit owner batch declaration, never AI-gated.
+ $('mfUploadDirect').checked=false;
+ let useAI=false;
  if(useAI&&!confirm('Use the paid visual AI service for up to 60 photos in this batch, subject to your remaining daily allowance? The rest will use filenames or remain Unsorted. Original files are preserved.'))useAI=false;
  let aiRemaining=useAI?60:0,aiSkipped=0,aiFailures=0,done=0,saved=0,duplicates=0,failed=0,posted=0,unsorted=0;
  const aiJobs=[];
@@ -438,15 +439,18 @@ async function uploadUniforms(files){
     const asset={id,owner_id:uid,purpose:'library',kind:isVideo?'video':'photo',mime_type:file.type,filename:file.name.slice(0,180),storage_path:path,bytes:file.size,
       military_category:target==='unsorted'?'Unsorted':'Uniforms',military_branch:target==='military'?filenameBranch(file.name):'Unspecified',military_tags:['maf:'+target]};
     if(isVideo){asset.video_category='standard';asset.military_tags.push('bc-video-orientation:'+await worldVideoOrientation(file));}
-    if(direct&&!isVideo)Object.assign(asset,{review_status:'approved',rights_confirmed:true,adult_restricted:false});
     const response=await worldRequest('upload',file,{'Content-Type':file.type,'x-bc-name':encodeURIComponent(file.name),'x-bc-category':target,'x-bc-branch':encodeURIComponent(asset.military_branch),'x-bc-orientation':isVideo?(asset.military_tags[1]||'').split(':').pop():'unknown'});
     const result=await response.json();
     if(!result.ok)throw Error(result.code||'Cloud upload was not confirmed');
     if(result.duplicate){duplicates++;continue}
     Object.assign(asset,result.record);
     if(isVideo&&suppliedTitle?.trim()){const caption=suppliedTitle.trim().slice(0,180);const update=await corporate.from('corp_social_assets').update({caption}).eq('id',asset.id).eq('owner_id',uid).select('id,caption').maybeSingle();if(update.data)asset.caption=update.data.caption;else console.warn('Video title not saved',update.error?.message)}
-    const added={data:result.record};
     saved++;
+    // Existing owner-only database approval guard remains authoritative. A failed approval never loses the uploaded file.
+    if(direct&&owner()&&asset.review_status==='pending'&&asset.adult_restricted===false){
+     try{const published=await corporate.from('corp_social_assets').update({review_status:'approved',rights_confirmed:true}).eq('id',asset.id).eq('owner_id',uid).eq('purpose','library').eq('review_status','pending').eq('adult_restricted',false).select('id,review_status,rights_confirmed').maybeSingle();if(published.error||published.data?.review_status!=='approved')throw Error(published.error?.message||'Approval not confirmed');Object.assign(asset,published.data);}catch(e){console.warn('Upload saved privately; sharing not confirmed:',e?.message)}
+    }
+    const added={data:asset};
     asset.review_status=added.data?.review_status;asset.created_at=new Date().toISOString();
     uploadState.assets.push(asset);
     if(['approved','pending'].includes(asset.review_status)){
@@ -501,7 +505,7 @@ async function uploadUniforms(files){
 
   }
   try{await loadApproved()}catch(e){console.warn('Library refresh failed',e?.message)}
-  text($('mfUploadStatus'),posted+' posted · '+saved+' saved · '+duplicates+' duplicates skipped · '+failed+' failed · '+unsorted+' unsorted'+(useAI?' · '+aiFailures+' AI errors · '+aiSkipped+' not visually analyzed':'')+(selected.length>picked.length?' · '+(selected.length-picked.length)+' over batch limit':'')+(picked.length>good.length?' · '+(picked.length-good.length)+' unsupported':'')+(direct?' · sorting is separate from posting':' · private uploads saved; sharing pending review')+'.');
+  text($('mfUploadStatus'),posted+' posted · '+saved+' saved · '+duplicates+' duplicates skipped · '+failed+' failed · '+unsorted+' unsorted'+(useAI?' · '+aiFailures+' AI errors · '+aiSkipped+' not visually analyzed':'')+(selected.length>picked.length?' · '+(selected.length-picked.length)+' over batch limit':'')+(picked.length>good.length?' · '+(picked.length-good.length)+' unsupported':'')+(direct?' · confirmed sharing attempted; unshared uploads remain private':' · saved to your private collection; sharing not requested')+'.');
  }finally{
   showWorldUploadFailures(worldFailedFiles.concat(rejected.map(file=>({file,reason:'Unsupported format, empty file or exceeds current 45 MB limit.'}))));
   uploading=false;queuePaused=false;$('mfUploadChoose').disabled=false;$('mfUploadClose').disabled=false;$('mfUploadCategory').disabled=false;$('mfUploadAi').disabled=false;$('mfUploadDirect').disabled=false;$('mfUploadPause').hidden=true;
@@ -692,7 +696,7 @@ async function loadApproved(){
   if(owner()){
    // Do not publish previously pending files without a fresh rights declaration.
    for(let offset=0;offset<10000;offset+=500){
-    const out=await corporate.from('corp_social_assets').select('id,military_tags').eq('owner_id',authorized.user.id).eq('review_status','pending').eq('adult_restricted',false).eq('purpose','library').eq('kind','photo').order('id').range(offset,offset+499);
+    const out=await corporate.from('corp_social_assets').select('id,military_tags').eq('owner_id',authorized.user.id).eq('review_status','pending').eq('adult_restricted',false).eq('purpose','library').in('kind',['photo','video']).order('id').range(offset,offset+499);
     if(out.error)break;
     pendingOwn.push(...(out.data||[]).filter(a=>(a.military_tags||[]).some(t=>/^maf:(military|police|fire|medical|security|professional|unsorted)$/.test(t))));
     if(!out.data||out.data.length<500)break;
@@ -725,7 +729,7 @@ async function boot(){
  if(!worldId){startPortraitRotation();queryWorldOS();}
  $('mfPortal').href=authorized.member.role==='owner'?'dashboard.html':'employee.html';
  uploadState.user=authorized.user;
- $('mfAiOption').hidden=!!worldScope||!owner();$('mfDirectOption').hidden=!owner();
+ $('mfAiOption').hidden=true;$('mfDirectOption').hidden=!owner();
  await Promise.all([loadApproved(),worldAlgorithm.load()]);
  if(worldAlgorithm.enabled())await render();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void securityCheck()});
