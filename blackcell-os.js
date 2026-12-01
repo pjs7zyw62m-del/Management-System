@@ -200,7 +200,7 @@ function restartWorkspace(){
  if(!d.open){d.showModal();d.querySelector('.bc-restart-cancel').focus()}
 }
 const dockDefaults=new Set([...document.querySelectorAll('.dock [data-open]')].map(b=>b.dataset.open));
-dockDefaults.add('uploadqueue');
+// Uniform Intelligence retired from the OS catalog; existing media is retained.
 let dockOverrides=new Map();
 let storeModule,storeProfile=null,widgetState=null,storeInstalled=new Set(),storeRules=new Map(),storeAdmin=false,storeLevel=null,storeError='',storeSequence=0,storeMutating=false,catalogPending=null;
 // Catalog metadata for recently released apps. Permissions always come from corp_app_store.
@@ -208,7 +208,6 @@ const releasedApps={
  omega:{title:'OMEGA // THE HUNT',sub:'Explore · Worlds · Dossiers · Operations',url:'blackcell-omega.html?v=20261117-unified-r1',
   desc:'One combined discovery app for photos and videos, connected catalog clues, visual dossiers, seven worlds and verified collection missions. Original media and research are preserved; vision-model identification remains pending.',
   path:'M12 2l8 4v12l-8 4-8-4V6z M12 6l5 2.8v6.4L12 18l-5-2.8V8.8z M8 12h8 M12 8v8'},
- uploadqueue:{title:'Uniform Intelligence',sub:'Global uniform recognition & AI Training',url:'blackcell-uniform-intelligence.html?v=20261117-review-r12',desc:'Site-wide media inventory, private AI teaching and corrections, international camouflage references, lookalike-country comparison, and original Upload Queue. Verified examples remain private; public publishing requires separate approval.',path:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h-3z M19 14h2v7h-7v-2'},
  community:{title:'Community',sub:'Community management & Concierge · Preview',url:'blackcell-community.html?v=8-resident-details',desc:'Optional administrator preview: Explore concierge authorizations, access control, demo guest logs and invitation scanning, plus announcements, maintenance requests and resident workspaces with fictional sample data. No live residents, payments, cloud saving or messaging. Changes reset when reloaded.',path:'M3 21V8l9-5 9 5v13H3z M8 21v-6h8v6 M8 9h2 M14 9h2 M8 12h2 M14 12h2'},
  notes:{"title":"Notes","sub":"Notes & notebooks · Beta","url":"blackcell-os-app-suite.html?app=notes","desc":"Optional beta: Notes, notebooks, search, text/JSON export. Still pending: Account storage, import. Export before restarting or uninstalling; no automatic cloud saving.","path":"M4 3h16v18H4z M8 3v18 M11 7h6 M11 11h6 M11 15h6"},
  calendar:{"title":"Calendar","sub":"Private calendar · Work schedules","url":"blackcell-os-app-suite.html?app=calendar&v=private10-combined-profiles","desc":"Private account calendar with recurring schedules, overnight shifts, event editing and JSON export. Saves to your BLACKCELL account; external integrations and background reminders are not enabled.","path":"M3 5h18v16H3z M3 10h18 M7 2v6 M17 2v6 M7 14h2 M15 14h2"},
@@ -345,7 +344,7 @@ function saveWorldInstalls(next){
  try{const serialized=JSON.stringify([...next].filter(id=>worldAppIds.has(id)));cloudDesktopCache.set(worldInstallKey(),serialized);try{localStorage.setItem(worldInstallKey(),serialized)}catch(_){}worldInstalled=new Set(JSON.parse(serialized));return true}catch(_){return false}
 }
 function trainingAllowed(){return !preview&&active&&owner&&!leaving&&computerDesktop()}
-function authorizedApp(id){if(id==='trainingground')return trainingAllowed();if(id==='developerpreview')return !preview&&active&&owner&&!leaving;return id==='store'||(worldAppIds.has(id)?!!storeRules.get('forces')?.allowed:!!storeRules.get(id)?.allowed)}
+function authorizedApp(id){if(id==='uploadqueue')return false;if(id==='trainingground')return trainingAllowed();if(id==='developerpreview')return !preview&&active&&owner&&!leaving;return id==='store'||(worldAppIds.has(id)?!!storeRules.get('forces')?.allowed:!!storeRules.get(id)?.allowed)}
 function installedApp(id){if(id==='trainingground'||id==='developerpreview')return authorizedApp(id);return id==='store'||authorizedApp(id)&&(worldAppIds.has(id)?worldInstalled.has(id):storeInstalled.has(id))}
 function worldStatus(){return Object.fromEntries(Object.entries(worldApps).map(([category,id])=>[category,installedApp(id)]))}
 function worldGatewayFrame(record){
@@ -429,7 +428,7 @@ function syncStore(){
  $('adminReturn').hidden=!installedApp('administration');
  renderFolderPins();refreshAppLockBadges();windows.get('settings')?.refreshSettings?.();broadcastWorldStatus();
 }
-function storeCatalog(){if(preview)return [];return [...document.querySelectorAll('.app[data-app]')].filter(t=>t.dataset.app!=='store'&&!worldAppIds.has(t.dataset.app)&&!t.disabled&&storeRules.has(t.dataset.app)).map(t=>{const r=storeRules.get(t.dataset.app),optional=t.dataset.optional==='true';return {id:t.dataset.app,title:t.dataset.title,sub:t.dataset.sub,desc:t.dataset.desc,url:t.dataset.url,icon:t.querySelector('svg'),optional,removable:true,installed:storeInstalled.has(t.dataset.app),allowed:r.allowed,minLevel:r.minLevel,enabled:r.enabled}})}
+function storeCatalog(){if(preview)return [];return [...document.querySelectorAll('.app[data-app]')].filter(t=>t.dataset.app!=='store'&&t.dataset.app!=='uploadqueue'&&!worldAppIds.has(t.dataset.app)&&!t.disabled&&storeRules.has(t.dataset.app)).map(t=>{const r=storeRules.get(t.dataset.app),optional=t.dataset.optional==='true';return {id:t.dataset.app,title:t.dataset.title,sub:t.dataset.sub,desc:t.dataset.desc,url:t.dataset.url,icon:t.querySelector('svg'),optional,removable:true,installed:storeInstalled.has(t.dataset.app),allowed:r.allowed,minLevel:r.minLevel,enabled:r.enabled}})}
 function storeInfo(){return {owner:storeAdmin,level:storeLevel,error:preview?'Design preview only. Sign in to see your approved app catalog.':storeError,missingLedger:owner&&!preview&&!storeRules.has('photoledger'),release:'2026.11.17 · Application maintenance',registered:storeRules.size,ledger:storeRules.has('photoledger')?(storeInstalled.has('photoledger')?'Installed':storeRules.get('photoledger').allowed?'Available':'Restricted'):'Not returned',sessionRequired:!preview&&/session|verify corporate access|sign in|clearance required/i.test(storeError)}}
 function appBusy(r){if(!r)return false;if(r.closing||r.filesBusy||r.storeBusy)return true;try{return !!r.frame?.contentDocument?.querySelector('[aria-busy=true],.is-uploading,[data-busy=true],progress:not([value])')}catch{return true}}
 async function closeForUninstall(id){const r=windows.get(id);if(!r)return {ok:true};if(appBusy(r))return {ok:false,error:r.title+' is busy. Finish your current operation before removing it.'};await requestClose(r);if(r.closing||windows.get(id)===r&&!r.suspended)return {ok:false,error:'The application is still saving. Try again when it finishes.'};return {ok:true}}
