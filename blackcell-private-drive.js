@@ -118,5 +118,5 @@ export function createPrivateDrive(client,uid){
   const payload=new Blob([meta,frame.blob],{type:'application/octet-stream'});
   await request('preview-write',{},payload,id,payload.size);return true;
  }
- return {list,upload,download,move,remove,readPreview,writePreview,connection:()=>request('status'),invalidate:invalid}
+ return {list,upload,download,move,remove,readPreview,writePreview,connection:()=>request('status'),invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
 }
