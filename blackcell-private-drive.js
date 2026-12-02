@@ -1,11 +1,15 @@
 /* Private OS drive adapter: encrypted Bunny files and read/write access to legacy Supabase files.
    Browser receives no storage-zone credentials or encryption keys. */
 export const PRIVATE_FILE_LIMIT=256*1024*1024;
+/* Pilot is isolated to one browser tab. Never accept an arbitrary endpoint. */
+const CLOUDFLARE_MEDIA_URL='https://media.blackcellcorp.com/';
+function privateMediaPilot(){try{const u=new URL(window.location.href);if(!['https://blackcellcorp.com','https://www.blackcellcorp.com'].includes(u.origin))return false;const choice=u.searchParams.get('mediaPilot');if(choice==='1')sessionStorage.setItem('bc.private-media-pilot','1');else if(choice==='0')sessionStorage.removeItem('bc.private-media-pilot');return sessionStorage.getItem('bc.private-media-pilot')==='1'}catch{return false}}
 const BUCKET='blackcell-os-files',MARK='.blackcell-folder',CLOUD_MARK='.__blackcell_files_folder__',CHUNK=4*1024*1024;
 const ok=data=>({data,error:null}),err=e=>({data:null,error:{message:String(e?.message||e||'Private drive error').slice(0,220)}});
 export function createPrivateDrive(client,uid){
  const legacy=client?.storage.from(BUCKET);
  if(!client||!uid)return legacy;
+ const cloudflarePilot=privateMediaPilot();
  let cached=null,cacheAt=0,flight=null,legacyBucketMissing=false;
  const invalid=()=>{cached=null;cacheAt=0;flight=null};
  // Supabase's previous blackcell-os-files bucket may have been deleted after
@@ -22,7 +26,7 @@ export function createPrivateDrive(client,uid){
   const cfg=window.BLACKCELL_CORP_CONFIG;
   if(!cfg?.url||!cfg?.publishableKey)throw Error('Corporate storage configuration unavailable.');
   const {data:session,error}=await client.auth.getSession();if(error||!session?.session?.access_token||session.session.user?.id!==uid)throw Error('Verify corporate access.');
-  const u=new URL(cfg.url+'/functions/v1/blackcell-os-private-drive');u.searchParams.set('action',action);
+  const u=new URL(cloudflarePilot?CLOUDFLARE_MEDIA_URL:cfg.url+'/functions/v1/blackcell-os-private-drive');u.searchParams.set('action',action);
   const headers={Authorization:'Bearer '+session.session.access_token,apikey:cfg.publishableKey,'Content-Type':binary?'application/octet-stream':'application/json'};
   if(binary){headers['x-bc-id']=id;headers['x-bc-index']=String(index)}
   const timeout=AbortSignal.timeout(95000);const signal=abortSignal&&typeof AbortSignal.any==='function'?AbortSignal.any([timeout,abortSignal]):abortSignal||timeout;const res=await fetch(u.href,{method:'POST',headers,body:binary||JSON.stringify(data),cache:'no-store',signal});
@@ -73,7 +77,7 @@ export function createPrivateDrive(client,uid){
   }catch(e){if(id){try{await request('cancel',{id})}catch(_){/* reservation remains until an explicit cleanup */}}invalid();return err(e)}
  }
  async function download(full){
-  try{const row=await lookup(full);if(!row)return await legacy.download(full);if(row.state!=='ready')throw Error('File unavailable; retry its removal.');
+  try{const row=await lookup(full);if(!row){if(cloudflarePilot)throw Error('Legacy media is not available in the Cloudflare pilot.');return await legacy.download(full)}if(row.state!=='ready')throw Error('File unavailable; retry its removal.');
    // Bounded parallel chunk reads reduce latency while preserving byte order.
    // Private Edge Function still re-verifies the same owner/employee for EACH
    // chunk and decrypts with its original AES-GCM index AAD.
@@ -119,5 +123,5 @@ export function createPrivateDrive(client,uid){
   await request('preview-write',{},payload,id,payload.size);return true;
  }
  async function readVideoChunk(id,index,signal){if(!/^[0-9a-f-]{36}$/i.test(String(id||''))||!Number.isInteger(index)||index<0||index>=64)throw Error('Invalid private chunk');return request('read',{id,index},null,null,null,true,signal)}
- return {list,upload,download,move,remove,readPreview,writePreview,readVideoChunk,connection:()=>request('status'),invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
+ return {list,upload,download,move,remove,readPreview,writePreview,readVideoChunk,mediaGateway:cloudflarePilot?'cloudflare-pilot':'supabase',connection:()=>request('status'),invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
 }
