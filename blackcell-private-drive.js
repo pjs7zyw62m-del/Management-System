@@ -18,14 +18,14 @@ export function createPrivateDrive(client,uid){
    ||(status==='404'&&/not found|does not exist|missing|resource/.test(message));
  };
  function relative(full){if(full===uid)return '';if(typeof full!=='string'||!full.startsWith(uid+'/'))throw Error('Private path denied.');const p=full.slice(uid.length+1);if(!p||p.split('/').some(s=>!s||s==='.'||s==='..'||/[\x00-\x1f\x7f\\]/.test(s)))throw Error('Invalid private path.');return p}
- async function request(action,data={},binary=null,id=null,index=null,read=false){
+ async function request(action,data={},binary=null,id=null,index=null,read=false,abortSignal=null){
   const cfg=window.BLACKCELL_CORP_CONFIG;
   if(!cfg?.url||!cfg?.publishableKey)throw Error('Corporate storage configuration unavailable.');
   const {data:session,error}=await client.auth.getSession();if(error||!session?.session?.access_token||session.session.user?.id!==uid)throw Error('Verify corporate access.');
   const u=new URL(cfg.url+'/functions/v1/blackcell-os-private-drive');u.searchParams.set('action',action);
   const headers={Authorization:'Bearer '+session.session.access_token,apikey:cfg.publishableKey,'Content-Type':binary?'application/octet-stream':'application/json'};
   if(binary){headers['x-bc-id']=id;headers['x-bc-index']=String(index)}
-  const res=await fetch(u.href,{method:'POST',headers,body:binary||JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(95000)});
+  const timeout=AbortSignal.timeout(95000);const signal=abortSignal&&typeof AbortSignal.any==='function'?AbortSignal.any([timeout,abortSignal]):abortSignal||timeout;const res=await fetch(u.href,{method:'POST',headers,body:binary||JSON.stringify(data),cache:'no-store',signal});
   if(read&&res.ok)return await res.blob();
   if(read&&action==='preview-read'&&res.status===404){await res.body?.cancel();return null}
   const result=await res.json().catch(()=>null);
@@ -118,5 +118,6 @@ export function createPrivateDrive(client,uid){
   const payload=new Blob([meta,frame.blob],{type:'application/octet-stream'});
   await request('preview-write',{},payload,id,payload.size);return true;
  }
- return {list,upload,download,move,remove,readPreview,writePreview,connection:()=>request('status'),invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
+ async function readVideoChunk(id,index,signal){if(!/^[0-9a-f-]{36}$/i.test(String(id||''))||!Number.isInteger(index)||index<0||index>=64)throw Error('Invalid private chunk');return request('read',{id,index},null,null,null,true,signal)}
+ return {list,upload,download,move,remove,readPreview,writePreview,readVideoChunk,connection:()=>request('status'),invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
 }
