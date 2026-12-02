@@ -2,17 +2,34 @@
  * Phase 1: Supabase remains control plane only (auth/catalog/RPC).
  * Bunny binary transfers and AES-GCM operations run in this Worker.
  * No keys, account data, or plaintext media are persisted in caches. */
+// Never follow a redirect carrying credentials. Manual mode is supported by older Workers too.
+async function privateFetch(url,init={},timeout=20000){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeout);
+ try{
+  const r=await fetch(url,{...init,redirect:'manual',signal:controller.signal,headers:{...init.headers,'Cache-Control':'no-store'},cf:{cacheTtl:-1,cacheEverything:false}});
+  if(r.status>=300&&r.status<400){await r.body?.cancel();throw Object.assign(new Error('Redirect refused'),{code:'redirect'});}
+  return r;
+ }finally{clearTimeout(timer)}
+}
+function safeNetworkReason(e){
+ if(e?.code==='redirect')return 'unexpected redirect';
+ if(e?.name==='AbortError'||e?.name==='TimeoutError')return 'request timed out';
+ if(e?.name==='TypeError')return 'request runtime error';
+ return 'network failure';
+}
+
 function createClient(base,apiKey,options={}){
  const bearer=options.global?.headers?.Authorization||'Bearer '+apiKey;
  const root=base.replace(/\/+$/,'');
  const headers={apikey:apiKey,Authorization:bearer,Accept:'application/json','Content-Type':'application/json','Cache-Control':'no-store'};
  async function call(path,init={}){
   try{
-   const r=await fetch(root+path,{...init,headers:{...headers,...init.headers},redirect:'error',signal:AbortSignal.timeout(20000),cf:{cacheTtl:0,cacheEverything:false}});
+   const r=await privateFetch(root+path,{...init,headers:{...headers,...init.headers}},20000);
    const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{return {data:null,error:{message:'Invalid database response'}}}
    if(!r.ok)return {data:null,error:{status:r.status,message:String(data?.message||'Database request failed').slice(0,200)}};
    return {data,error:null}
-  }catch{return {data:null,error:{status:0,message:'Database connection unavailable'}}}
+  }catch(e){return {data:null,error:{status:0,message:safeNetworkReason(e)}}}
  }
  function from(table){
   if(!['corp_access_members','bc_os_private_objects'].includes(table))throw Error('Unsupported table');
@@ -52,7 +69,7 @@ async function bounded(req,n){
  const out=new Uint8Array(n);const reader=req.body.getReader();let offset=0;try{while(true){const {value,done}=await reader.read();if(done)break;if(offset+value.length>n){await reader.cancel();throw Error("Chunk exceeds expected size.");}out.set(value,offset);offset+=value.length}}finally{reader.releaseLock()}if(offset!==n)throw Error("Incomplete chunk.");return out;
 }
 export default {async fetch(req,env){
- if(req.method==="GET"&&new URL(req.url).pathname==="/health")return new Response(JSON.stringify({ok:true,gateway:"blackcell-private-media",version:2,mode:"staging"}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ if(req.method==="GET"&&new URL(req.url).pathname==="/health")return new Response(JSON.stringify({ok:true,gateway:"blackcell-private-media",version:3,mode:"staging"}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  const origin=req.headers.get("origin")||"";
  const headers={"Access-Control-Allow-Origin":origins.has(origin)?origin:"https://blackcellcorp.com","Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-bc-id,x-bc-index","Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","Vary":"Origin"};
  const send=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json"}});
@@ -66,7 +83,7 @@ export default {async fetch(req,env){
  const jwt=match[1],opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
  const client=createClient(url,pub,{...opt,global:{headers:{Authorization:"Bearer "+jwt}}}),db=createClient(url,service,opt);
  try{
-  const who=await client.auth.getUser(jwt);const uid=who.data.user?.id;if(who.error||!uid){const s=who.error?.status;if(s===0)return fail("Authentication service connection failed.",502);if(s===401||s===403)return fail("Supabase rejected the session (HTTP "+s+"). Sign out and sign in again.",401);return fail("Authentication verification failed (HTTP "+(s||"unknown")+").",502)}
+  const who=await client.auth.getUser(jwt);const uid=who.data.user?.id;if(who.error||!uid){const s=who.error?.status;if(s===0)return fail("Authentication service connection failed: "+who.error.message+".",502);if(s===401||s===403)return fail("Supabase rejected the session (HTTP "+s+"). Sign out and sign in again.",401);return fail("Authentication verification failed (HTTP "+(s||"unknown")+").",502)}
   const {data:m,error:me}=await db.from("corp_access_members").select("role,active,clearance_level,password_activated_at,access_scope").eq("user_id",uid).eq("active",true).maybeSingle();
   if(me)return fail("Corporate membership lookup failed (HTTP "+(me.status??"unknown")+").",502);if(!m)return fail("Corporate access denied.",403);
   const owner=m.role==="owner"&&Number(m.clearance_level)===7,employee=m.role==="employee"&&!!m.password_activated_at&&m.access_scope!=="ledger_only";
@@ -75,7 +92,7 @@ export default {async fetch(req,env){
   const action=new URL(req.url).searchParams.get("action");
   const bunny=async(method,id,index,body)=>{
    const path=id+"/"+(index===undefined?"":String(index)+".bin");
-   return fetch(ZONE+path,{method,headers:{AccessKey:secret,...(body?{"Content-Type":"application/octet-stream",Checksum:hex(new Uint8Array(await crypto.subtle.digest("SHA-256",body)))}:{})},...(body?{body}:{}),redirect:"error",cf:{cacheTtl:0,cacheEverything:false},signal:AbortSignal.timeout(45000)});
+   return privateFetch(ZONE+path,{method,headers:{AccessKey:secret,...(body?{"Content-Type":"application/octet-stream",Checksum:hex(new Uint8Array(await crypto.subtle.digest("SHA-256",body)))}:{})},...(body?{body}:{})},45000);
   };
   if(action==="list"){
    const rows=[];for(let offset=0;offset<5000;offset+=500){const {data,error}=await db.from(TABLE).select("id,path,size_bytes,updated_at,state").eq("user_id",uid).in("state",["ready","deleting"]).order("path").range(offset,offset+499);if(error)return fail("Unable to load private drive.",502);rows.push(...(data||[]));if((data||[]).length<500)break}
@@ -85,8 +102,8 @@ export default {async fetch(req,env){
    const {data:usage,error}=await db.rpc("bc_os_private_usage",{p_uid:uid});if(error||!usage)return fail("Unable to check storage usage.",502);
    if(action==="usage")return send({ok:true,...usage});
    let connected=false;try{
-    const r=await fetch(ZONE,{headers:{AccessKey:secret,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(12000)});await r.body?.cancel();connected=r.ok;
-    if(r.status===404){const root=await fetch("https://la.storage.bunnycdn.com/blackcell-media-vault/",{headers:{AccessKey:secret,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(12000)});connected=root.ok;await root.body?.cancel()}
+    const r=await privateFetch(ZONE,{headers:{AccessKey:secret,Accept:"application/json"}},12000);await r.body?.cancel();connected=r.ok;
+    if(r.status===404){const root=await privateFetch("https://la.storage.bunnycdn.com/blackcell-media-vault/",{headers:{AccessKey:secret,Accept:"application/json"}},12000);connected=root.ok;await root.body?.cancel()}
    }catch{}
    return send({ok:true,configured:true,connected,...usage,chunkBytes:CHUNK});
   }
