@@ -5,14 +5,14 @@
 function createClient(base,apiKey,options={}){
  const bearer=options.global?.headers?.Authorization||'Bearer '+apiKey;
  const root=base.replace(/\/+$/,'');
- const headers={apikey:apiKey,Authorization:bearer,Accept:'application/json','Content-Type':'application/json'};
+ const headers={apikey:apiKey,Authorization:bearer,Accept:'application/json','Content-Type':'application/json','Cache-Control':'no-store'};
  async function call(path,init={}){
   try{
-   const r=await fetch(root+path,{...init,headers:{...headers,...init.headers},redirect:'error',signal:AbortSignal.timeout(20000),cache:'no-store'});
+   const r=await fetch(root+path,{...init,headers:{...headers,...init.headers},redirect:'error',signal:AbortSignal.timeout(20000),cf:{cacheTtl:0,cacheEverything:false}});
    const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{return {data:null,error:{message:'Invalid database response'}}}
-   if(!r.ok)return {data:null,error:{message:String(data?.message||'Database request failed').slice(0,200)}};
+   if(!r.ok)return {data:null,error:{status:r.status,message:String(data?.message||'Database request failed').slice(0,200)}};
    return {data,error:null}
-  }catch{return {data:null,error:{message:'Database unavailable'}}}
+  }catch{return {data:null,error:{status:0,message:'Database connection unavailable'}}}
  }
  function from(table){
   if(!['corp_access_members','bc_os_private_objects'].includes(table))throw Error('Unsupported table');
@@ -52,29 +52,30 @@ async function bounded(req,n){
  const out=new Uint8Array(n);const reader=req.body.getReader();let offset=0;try{while(true){const {value,done}=await reader.read();if(done)break;if(offset+value.length>n){await reader.cancel();throw Error("Chunk exceeds expected size.");}out.set(value,offset);offset+=value.length}}finally{reader.releaseLock()}if(offset!==n)throw Error("Incomplete chunk.");return out;
 }
 export default {async fetch(req,env){
- if(req.method==="GET"&&new URL(req.url).pathname==="/health")return new Response(JSON.stringify({ok:true,gateway:"blackcell-private-media",version:1,mode:"staging"}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ if(req.method==="GET"&&new URL(req.url).pathname==="/health")return new Response(JSON.stringify({ok:true,gateway:"blackcell-private-media",version:2,mode:"staging"}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  const origin=req.headers.get("origin")||"";
  const headers={"Access-Control-Allow-Origin":origins.has(origin)?origin:"https://blackcellcorp.com","Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-bc-id,x-bc-index","Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","Vary":"Origin"};
  const send=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json"}});
  const fail=(error,status=400)=>send({ok:false,error},status);
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST"||(origin&&!origins.has(origin)))return fail("Request not allowed.",403);
- const url=env.SUPABASE_URL||"",pub=env.SUPABASE_ANON_KEY||"",service=env.SUPABASE_SERVICE_ROLE_KEY||"",secret=env.BLACKCELL_BUNNY_STORAGE_ACCESS_KEY?.trim()||"";
+ // Match the existing BLACKCELL frontend public API key. This is not a private credential.
+ const url=env.SUPABASE_URL?.trim()||"",pub="sb_publishable_QKh-RY2C0Ycu2G29fX7Xgw_W72OLu2-",service=env.SUPABASE_SERVICE_ROLE_KEY?.trim()||"",secret=env.BLACKCELL_BUNNY_STORAGE_ACCESS_KEY?.trim()||"";
  if(url!=="https://eeddazzwqokqlzvzjlxz.supabase.co"||!pub||!service||!secret)return fail("Cloud storage configuration unavailable.",503);
  const match=req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i);if(!match)return fail("Sign in required.",401);
  const jwt=match[1],opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
  const client=createClient(url,pub,{...opt,global:{headers:{Authorization:"Bearer "+jwt}}}),db=createClient(url,service,opt);
  try{
-  const who=await client.auth.getUser(jwt);const uid=who.data.user?.id;if(who.error||!uid)return fail("Sign in required.",401);
+  const who=await client.auth.getUser(jwt);const uid=who.data.user?.id;if(who.error||!uid){const s=who.error?.status;if(s===0)return fail("Authentication service connection failed.",502);if(s===401||s===403)return fail("Supabase rejected the session (HTTP "+s+"). Sign out and sign in again.",401);return fail("Authentication verification failed (HTTP "+(s||"unknown")+").",502)}
   const {data:m,error:me}=await db.from("corp_access_members").select("role,active,clearance_level,password_activated_at,access_scope").eq("user_id",uid).eq("active",true).maybeSingle();
-  if(me||!m)return fail("Corporate access denied.",403);
+  if(me)return fail("Corporate membership lookup failed (HTTP "+(me.status??"unknown")+").",502);if(!m)return fail("Corporate access denied.",403);
   const owner=m.role==="owner"&&Number(m.clearance_level)===7,employee=m.role==="employee"&&!!m.password_activated_at&&m.access_scope!=="ledger_only";
   if(!owner&&!employee)return fail("Corporate access denied.",403);
-  const ver=await client.rpc(owner?"corp_code_status":"corp_employee_code_status");if(ver.error||ver.data?.ok!==true||ver.data?.verified!==true)return fail("Verify corporate access.",403);
+  const ver=await client.rpc(owner?"corp_code_status":"corp_employee_code_status");if(ver.error)return fail("Corporate verification lookup failed (HTTP "+(ver.error.status??"unknown")+").",502);if(ver.data?.ok!==true||ver.data?.verified!==true)return fail("Verify corporate access.",403);
   const action=new URL(req.url).searchParams.get("action");
   const bunny=async(method,id,index,body)=>{
    const path=id+"/"+(index===undefined?"":String(index)+".bin");
-   return fetch(ZONE+path,{method,headers:{AccessKey:secret,...(body?{"Content-Type":"application/octet-stream",Checksum:hex(new Uint8Array(await crypto.subtle.digest("SHA-256",body)))}:{})},...(body?{body}:{}),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(45000)});
+   return fetch(ZONE+path,{method,headers:{AccessKey:secret,...(body?{"Content-Type":"application/octet-stream",Checksum:hex(new Uint8Array(await crypto.subtle.digest("SHA-256",body)))}:{})},...(body?{body}:{}),redirect:"error",cf:{cacheTtl:0,cacheEverything:false},signal:AbortSignal.timeout(45000)});
   };
   if(action==="list"){
    const rows=[];for(let offset=0;offset<5000;offset+=500){const {data,error}=await db.from(TABLE).select("id,path,size_bytes,updated_at,state").eq("user_id",uid).in("state",["ready","deleting"]).order("path").range(offset,offset+499);if(error)return fail("Unable to load private drive.",502);rows.push(...(data||[]));if((data||[]).length<500)break}
