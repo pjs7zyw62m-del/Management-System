@@ -1,0 +1,7 @@
+{
+  "name": "blackcell-corporate-auth",
+  "main": "../../cloudflare-corporate-auth-worker.js",
+  "compatibility_date": "2026-12-02",
+  "keep_vars": true,
+  "workers_dev": true
+}
