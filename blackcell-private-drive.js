@@ -6,10 +6,10 @@ const CLOUDFLARE_MEDIA_URL='https://media.blackcellcorp.com/';
 function privateMediaPilot(){try{const u=new URL(window.location.href);if(!['https://blackcellcorp.com','https://www.blackcellcorp.com'].includes(u.origin))return false;const choice=u.searchParams.get('mediaPilot');if(choice==='1')sessionStorage.setItem('bc.private-media-pilot','1');else if(choice==='0')sessionStorage.removeItem('bc.private-media-pilot');return sessionStorage.getItem('bc.private-media-pilot')==='1'}catch{return false}}
 const BUCKET='blackcell-os-files',MARK='.blackcell-folder',CLOUD_MARK='.__blackcell_files_folder__',CHUNK=4*1024*1024;
 const ok=data=>({data,error:null}),err=e=>({data:null,error:{message:String(e?.message||e||'Private drive error').slice(0,220)}});
-export function createPrivateDrive(client,uid){
+export function createPrivateDrive(client,uid,options={}){
  const legacy=client?.storage.from(BUCKET);
  if(!client||!uid)return legacy;
- const cloudflarePilot=privateMediaPilot();
+ const cloudflarePilot=typeof options.cloudflarePilot==='boolean'?options.cloudflarePilot:privateMediaPilot();
  let cached=null,cacheAt=0,flight=null,legacyBucketMissing=false;
  const invalid=()=>{cached=null;cacheAt=0;flight=null};
  // Supabase's previous blackcell-os-files bucket may have been deleted after
