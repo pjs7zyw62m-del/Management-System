@@ -20,14 +20,15 @@ function safeNetworkReason(e){
 }
 
 function createClient(base,apiKey,options={}){
- const bearer=options.global?.headers?.Authorization||'Bearer '+apiKey;
+ const bearer=options.global?.headers?.Authorization||(apiKey.startsWith('sb_secret_')?null:'Bearer '+apiKey);
  const root=base.replace(/\/+$/,'');
- const headers={apikey:apiKey,Authorization:bearer,Accept:'application/json','Content-Type':'application/json','Cache-Control':'no-store'};
+ const headers={apikey:apiKey,...(bearer?{Authorization:bearer}:{}),Accept:'application/json','Cache-Control':'no-store'};
  async function call(path,init={}){
   try{
-   const r=await privateFetch(root+path,{...init,headers:{...headers,...init.headers}},20000);
+   const rest=path.startsWith('/rest/v1/');const method=init.method||'GET';const profile=rest?((method==='GET'||method==='HEAD')?{'Accept-Profile':'public'}:{'Content-Profile':'public'}):{};
+   const r=await privateFetch(root+path,{...init,headers:{...headers,...profile,...(init.body?{'Content-Type':'application/json'}:{}),...init.headers}},20000);
    const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{return {data:null,error:{message:'Invalid database response'}}}
-   if(!r.ok)return {data:null,error:{status:r.status,message:String(data?.message||'Database request failed').slice(0,200)}};
+   if(!r.ok)return {data:null,error:{status:r.status,code:typeof data?.code==='string'&&/^[A-Z0-9]{3,12}$/.test(data.code)?data.code:undefined,message:String(data?.message||'Database request failed').slice(0,200)}};
    return {data,error:null}
   }catch(e){return {data:null,error:{status:0,message:safeNetworkReason(e)}}}
  }
@@ -69,7 +70,7 @@ async function bounded(req,n){
  const out=new Uint8Array(n);const reader=req.body.getReader();let offset=0;try{while(true){const {value,done}=await reader.read();if(done)break;if(offset+value.length>n){await reader.cancel();throw Error("Chunk exceeds expected size.");}out.set(value,offset);offset+=value.length}}finally{reader.releaseLock()}if(offset!==n)throw Error("Incomplete chunk.");return out;
 }
 export default {async fetch(req,env){
- if(req.method==="GET"&&new URL(req.url).pathname==="/health")return new Response(JSON.stringify({ok:true,gateway:"blackcell-private-media",version:3,mode:"staging"}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ if(req.method==="GET"&&new URL(req.url).pathname==="/health")return new Response(JSON.stringify({ok:true,gateway:"blackcell-private-media",version:4,mode:"staging"}),{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  const origin=req.headers.get("origin")||"";
  const headers={"Access-Control-Allow-Origin":origins.has(origin)?origin:"https://blackcellcorp.com","Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-bc-id,x-bc-index","Cache-Control":"no-store, private","X-Content-Type-Options":"nosniff","Vary":"Origin"};
  const send=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json"}});
@@ -85,7 +86,7 @@ export default {async fetch(req,env){
  try{
   const who=await client.auth.getUser(jwt);const uid=who.data.user?.id;if(who.error||!uid){const s=who.error?.status;if(s===0)return fail("Authentication service connection failed: "+who.error.message+".",502);if(s===401||s===403)return fail("Supabase rejected the session (HTTP "+s+"). Sign out and sign in again.",401);return fail("Authentication verification failed (HTTP "+(s||"unknown")+").",502)}
   const {data:m,error:me}=await db.from("corp_access_members").select("role,active,clearance_level,password_activated_at,access_scope").eq("user_id",uid).eq("active",true).maybeSingle();
-  if(me)return fail("Corporate membership lookup failed (HTTP "+(me.status??"unknown")+").",502);if(!m)return fail("Corporate access denied.",403);
+  if(me)return fail("Corporate membership lookup failed (HTTP "+(me.status??"unknown")+(me.code?", "+me.code:"")+").",502);if(!m)return fail("Corporate access denied.",403);
   const owner=m.role==="owner"&&Number(m.clearance_level)===7,employee=m.role==="employee"&&!!m.password_activated_at&&m.access_scope!=="ledger_only";
   if(!owner&&!employee)return fail("Corporate access denied.",403);
   const ver=await client.rpc(owner?"corp_code_status":"corp_employee_code_status");if(ver.error)return fail("Corporate verification lookup failed (HTTP "+(ver.error.status??"unknown")+").",502);if(ver.data?.ok!==true||ver.data?.verified!==true)return fail("Verify corporate access.",403);
