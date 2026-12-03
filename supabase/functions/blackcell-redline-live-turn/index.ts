@@ -14,10 +14,10 @@ Deno.serve(async(req:Request)=>{
  try{
   if(Number(req.headers.get('content-length')||0)>512)return send(400,{ok:false,code:'INVALID_REQUEST'});
   const body=await req.text();if(body.length>512)return send(400,{ok:false,code:"INVALID_REQUEST"});
-  const room=JSON.parse(body)?.room;if(typeof room!=="string"||!uuid.test(room))return send(400,{ok:false,code:"INVALID_ROOM"});
+  const payload=JSON.parse(body),room=payload?.room,kind=payload?.kind??"group";if(!["group","individual"].includes(kind)||typeof room!=="string"||!uuid.test(room))return send(400,{ok:false,code:"INVALID_ROOM"});
   const jwt=auth.replace(/^Bearer\s+/i,""),db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:"Bearer "+jwt}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const user=await db.auth.getUser(jwt);if(user.error||!user.data.user)return send(401,{ok:false,code:"SIGN_IN_REQUIRED"});
-  const permission=await db.rpc("corp_redline_group_live",{p_action:"turn",p_room:room});if(permission.error||permission.data?.ok!==true)return send(403,{ok:false,code:"RELAY_NOT_AUTHORIZED_OR_RATE_LIMITED"});
+  const permission=await db.rpc(kind==="individual"?"corp_redline_direct_live":"corp_redline_group_live",{p_action:"turn",p_room:room});if(permission.error||permission.data?.ok!==true)return send(403,{ok:false,code:"RELAY_NOT_AUTHORIZED_OR_RATE_LIMITED"});
   const res=await fetch("https://rtc.live.cloudflare.com/v1/turn/keys/"+encodeURIComponent(key)+"/credentials/generate-ice-servers",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({ttl:14400}),redirect:"error",signal:AbortSignal.timeout(7000)});
   if(!res.ok)return send(502,{ok:false,code:"RELAY_PROVIDER_ERROR"});
   const data=await res.json();
