@@ -1,3 +1,4 @@
+import {mountIndividualWebcam} from './private-photo-ledger-individual-webcam.js?v=20261203-1';
 import {mountGroupRooms} from './private-photo-ledger-groups.js?v=20261128-live-group8-upload';
 import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261112-access2';
 import {isBunnyPath,uploadBunnyPhoto,transferBunnyLibraryPhoto,readBunnyPhoto,cleanupUnpostedBunny,deleteRedlinePhotoFile} from './private-photo-ledger-bunny.js?v=20261127-server-transfer1';
@@ -91,7 +92,17 @@ function returnRestoredAndroidToOS(){
  // Navigation to BLACKCELL OS is now explicitly user initiated.
  return false;
 }
+let individualWebcam=null,individualWebcamKey='';
+function syncIndividualWebcam(room){
+ const host=$('redlineIndividualWebcam');if(!host)return;
+ const enabled=!!room?.active&&['sender','receiver','both'].includes(room.webcam_mode)&&!state.closed;
+ const key=enabled?room.id+':'+room.webcam_mode:'';
+ if(key===individualWebcamKey)return;
+ individualWebcam?.dispose();individualWebcam=null;individualWebcamKey=key;host.hidden=!enabled;
+ if(enabled)individualWebcam=mountIndividualWebcam({db,room,isOwner:state.isOwner,container:host,visible:()=>!state.closed&&state.room?.id===room.id&&state.room?.active&&state.room?.webcam_mode===room.webcam_mode});
+}
 function gate(message){
+ syncIndividualWebcam(null);
  state.closed=true;
  if(state.liveTimer)clearTimeout(state.liveTimer);
  if(state.roomChannel)void db.removeChannel(state.roomChannel);
@@ -341,7 +352,7 @@ async function refresh({initial=false,force=false}={}){
  if(state.refreshing){state.liveQueued=true;return}
  state.refreshing=true;
  try{
-  const result=await db.from(ROOMS).select('id,owner_id,member_id,title,active,photo_sending_paused,created_at,current_session_started_at')
+  const result=await db.from(ROOMS).select('id,owner_id,member_id,title,active,photo_sending_paused,created_at,current_session_started_at,webcam_mode')
    .order('created_at',{ascending:false}).limit(100);
   if(result.error)throw result.error;
   state.rooms=result.data||[];
@@ -357,6 +368,7 @@ async function refresh({initial=false,force=false}={}){
    state.timedPhotoFingerprint='';
   }
   state.room=preferred;
+  syncIndividualWebcam(preferred);
   if(state.liveStarted)subscribeEntries(preferred);
   const noRoomHidden=!!preferred||state.isOwner;
   if($('noRoom').hidden!==noRoomHidden)$('noRoom').hidden=noRoomHidden;
@@ -1803,7 +1815,7 @@ async function createRoom(event){
  try{
   await verify();
   const r=await db.from(ROOMS).insert({
-   owner_id:state.user.id,member_id:memberId,title,active:true
+   owner_id:state.user.id,member_id:memberId,title,active:true,webcam_mode:['sender','receiver','both'].includes($('redlineWebcamMode')?.value)?$('redlineWebcamMode').value:'off'
   }).select('id').single();
   if(r.error)throw r.error;
   // Navigate to a clean room document after the verified insert succeeds.
