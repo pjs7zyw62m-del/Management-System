@@ -20,7 +20,7 @@ async function serve(event,ticket){
  port.onmessage=e=>{const m=e.data||{},p=waiting.get(m.seq);if(!p)return;waiting.delete(m.seq);clearTimeout(p.timer);if(m.error)p.reject(Error(m.error));else p.resolve(m)};
  function ask(type,extra={}){return new Promise((resolve,reject)=>{if(stopped){reject(Error('Stream closed'));return}const id=++seq,timer=setTimeout(()=>{waiting.delete(id);reject(Error('Private stream timed out'));stop()},105000);waiting.set(id,{resolve,reject,timer});try{port.postMessage({type,seq:id,...extra})}catch(e){clearTimeout(timer);waiting.delete(id);reject(e)}})}
  try{client.postMessage({type:'bc-private-video-request',ticket},[channel.port2]);const meta=await ask('metadata');const size=meta.size,type=meta.mime;
- if(!Number.isSafeInteger(size)||size<=0||size>268435456||!/^video\/[a-z0-9.+-]+$/i.test(type)){stop();return new Response('Invalid private media',{status:403})}
+ if(!Number.isSafeInteger(size)||size<=0||size>10*1024*1024*1024||!/^video\/[a-z0-9.+-]+$/i.test(type)){stop();return new Response('Invalid private media',{status:403})}
  const range=parseRange(event.request.headers.get('range'),size),headers=new Headers({'Accept-Ranges':'bytes','Cache-Control':'private, no-store','Content-Type':type,'X-Content-Type-Options':'nosniff'});
  if(!range){headers.set('Content-Range','bytes */'+size);stop();return new Response(null,{status:416,headers})}
  const {start,end,partial}=range;headers.set('Content-Length',String(end-start+1));if(partial)headers.set('Content-Range','bytes '+start+'-'+end+'/'+size);
