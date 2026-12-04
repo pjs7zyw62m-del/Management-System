@@ -1,0 +1,27 @@
+name: Uniform Inbox Intelligence
+on:
+  pull_request:
+    paths:
+      - 'blackcell-uniform-inbox-*.js'
+      - 'blackcell-uniform-local-vision-worker.js'
+      - 'blackcell-global-uniform-dashboard.js'
+      - 'tests/uniform-inbox-recognition.test.mjs'
+      - '.github/workflows/uniform-inbox-intelligence.yml'
+  push:
+    branches: ['main']
+    paths:
+      - 'blackcell-uniform-inbox-*.js'
+      - 'blackcell-uniform-local-vision-worker.js'
+      - 'blackcell-global-uniform-dashboard.js'
+permissions:
+  contents: read
+jobs:
+  recognition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check blackcell-uniform-inbox-recognition.js && node --check blackcell-uniform-inbox-intelligence.js && node --check blackcell-uniform-local-vision-worker.js && node --check blackcell-global-uniform-dashboard.js
+      - run: node --test tests/uniform-inbox-recognition.test.mjs
