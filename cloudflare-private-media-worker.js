@@ -106,7 +106,7 @@ export default {async fetch(req,env){
     const r=await privateFetch(ZONE,{headers:{AccessKey:secret,Accept:"application/json"}},12000);await r.body?.cancel();connected=r.ok;
     if(r.status===404){const root=await privateFetch("https://la.storage.bunnycdn.com/blackcell-media-vault/",{headers:{AccessKey:secret,Accept:"application/json"}},12000);connected=root.ok;await root.body?.cancel()}
    }catch{}
-   return send({ok:true,configured:true,connected,...usage,uniformVideoMaxBytes:owner&&usage.uniformVideoMaxBytes===UNIFORM_VIDEO_MAX?UNIFORM_VIDEO_MAX:MAX,chunkBytes:CHUNK});
+   return send({ok:true,configured:true,connected,...usage,uniformVideoMaxBytes:owner&&usage.uniformVideoMaxBytes===UNIFORM_VIDEO_MAX?UNIFORM_VIDEO_MAX:MAX,uniformVideoLimitVersion:1,chunkBytes:CHUNK});
   }
   const raw=action==="chunk"||action==="preview-write"?null:await req.text();if(raw&&raw.length>12000)return fail("Invalid request.");
   const body=raw?JSON.parse(raw):{};
