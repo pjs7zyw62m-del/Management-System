@@ -72,7 +72,8 @@ export function suggestUniform({filename='',folder='',metadata=[],ocr='',visual=
  const matchedStyles=styleRules.filter(([style,terms])=>allowed.includes(style)&&terms.some(term=>phrase(all,term))).map(([style])=>style);
  const style=matchedStyles.length===1?matchedStyles[0]:'Unclassified';
  if(visualCategory)evidence.add('Image model: '+visualCategory+' (suggestion only)');
- const strong=!!country&&!!textCategory&&!conflict;
+ // OCR and image rankings cannot make a batch match strong on their own.
+ const strong=!!country&&!!textCategory&&!conflict&&(!ocr||(()=>{const base=suggestUniform({filename,folder,metadata,countries,allowedBranches,styles});return base.strong&&base.country===country&&base.category===textCategory})());
  return {country,category,branch,style,strong,conflict,evidence:[...evidence].slice(0,10),status:strong?'ready':country||category||conflict?'review':'unknown'};
 }
 function stringsFromExif(bytes){
