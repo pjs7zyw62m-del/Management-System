@@ -73,7 +73,14 @@ export function createPrivateDrive(client,uid,options={}){
     for(let attempt=0;attempt<3;attempt++){try{await request('chunk',{},part,id,index);problem=null;break}catch(e){problem=e;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)))}}
     if(problem)throw problem;opts.onProgress?.(Math.min(file.size,offset+part.size),file.size);
    }
-   await request('finish',{id});const savedId=id;id=null;invalid();return ok({path:full,provider:'bunny',id:savedId})
+   // Finish is idempotent; reconcile a lost response before reporting a failure.
+   let finishError=null;
+   for(let attempt=0;attempt<3;attempt++){
+    try{await request('finish',{id});finishError=null;break}
+    catch(e){finishError=e;try{const row=await lookup(full);if(row?.id===id&&row.state==='ready'){finishError=null;break}}catch(_){}if(attempt<2)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)))}
+   }
+   if(finishError)throw finishError;
+   const savedId=id;id=null;invalid();return ok({path:full,provider:'bunny',id:savedId})
   }catch(e){if(id){try{await request('cancel',{id})}catch(_){/* reservation remains until an explicit cleanup */}}invalid();return err(e)}
  }
  async function download(full){
