@@ -1,6 +1,7 @@
 /* Private OS drive adapter: encrypted Bunny files and read/write access to legacy Supabase files.
    Browser receives no storage-zone credentials or encryption keys. */
 export const PRIVATE_FILE_LIMIT=256*1024*1024;
+export const UNIFORM_VIDEO_FILE_LIMIT=10*1024*1024*1024;
 /* Pilot is isolated to one browser tab. Never accept an arbitrary endpoint. */
 const CLOUDFLARE_MEDIA_URL='https://media.blackcellcorp.com/';
 function privateMediaPilot(defaultOn=false){try{const u=new URL(window.location.href);if(!['https://blackcellcorp.com','https://www.blackcellcorp.com'].includes(u.origin))return false;const choice=u.searchParams.get('mediaPilot');if(choice==='1'||choice==='0')sessionStorage.setItem('bc.private-media-pilot',choice);if(choice==='1'||choice==='0')return choice==='1';const saved=sessionStorage.getItem('bc.private-media-pilot');return saved==='1'||(saved!=='0'&&defaultOn)}catch{return false}}
@@ -10,7 +11,9 @@ export function createPrivateDrive(client,uid,options={}){
  const legacy=client?.storage.from(BUCKET);
  if(!client||!uid)return legacy;
  const cloudflarePilot=typeof options.cloudflarePilot==='boolean'?options.cloudflarePilot:privateMediaPilot(options.productionCloudflare===true);
- let cached=null,cacheAt=0,flight=null,legacyBucketMissing=false;
+ let cached=null,cacheAt=0,flight=null,legacyBucketMissing=false,uniformVideoMax=PRIVATE_FILE_LIMIT;
+ const uniformVideoPath=p=>p.startsWith('Global Force of Uniform/')&&/\.(mp4|m4v|mov|webm)$/i.test(p);
+ async function connection(){const status=await request('status');uniformVideoMax=cloudflarePilot&&options.productionCloudflare===true&&status.uniformVideoLimitVersion===1&&status.uniformVideoMaxBytes===UNIFORM_VIDEO_FILE_LIMIT&&status.connected===true?UNIFORM_VIDEO_FILE_LIMIT:PRIVATE_FILE_LIMIT;return status}
  const invalid=()=>{cached=null;cacheAt=0;flight=null};
  // Supabase's previous blackcell-os-files bucket may have been deleted after
  // Photos moved to the private Bunny vault. A missing legacy bucket must NOT
@@ -67,17 +70,26 @@ export function createPrivateDrive(client,uid,options={}){
   try{
    let path=relative(full);
    if(path.endsWith('/'+MARK)){const existing=await list(full.slice(0,-(MARK.length+1)),{limit:2});if(existing.error)throw existing.error;if(existing.data.some(r=>r.name!==MARK))throw Error('A folder already exists here.');if(existing.data.some(r=>r.name===MARK))throw Error('A folder already exists here.');path=path.slice(0,-MARK.length)+CLOUD_MARK}
-   if(!file.size||file.size>PRIVATE_FILE_LIMIT)throw Error('Select a file from 1 byte through 256 MB.');
+   const max=uniformVideoPath(path)?uniformVideoMax:PRIVATE_FILE_LIMIT;
+   if(!file.size||file.size>max)throw Error('Select a file from 1 byte through '+(max===UNIFORM_VIDEO_FILE_LIMIT?'10 GiB':'256 MiB')+'.');
    const r=await request('start',{path,size:file.size});id=r.id;const chunkSize=r.chunkBytes;if(chunkSize!==CHUNK)throw Error('Unsupported upload chunk size.');
    for(let index=0,offset=0;offset<file.size;index++,offset+=CHUNK){const part=file.slice(offset,Math.min(file.size,offset+CHUNK));let problem;
     for(let attempt=0;attempt<3;attempt++){try{await request('chunk',{},part,id,index);problem=null;break}catch(e){problem=e;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)))}}
     if(problem)throw problem;opts.onProgress?.(Math.min(file.size,offset+part.size),file.size);
    }
-   await request('finish',{id});const savedId=id;id=null;invalid();return ok({path:full,provider:'bunny',id:savedId})
+   // Finish is idempotent; reconcile a lost response before reporting a failure.
+   let finishError=null;
+   for(let attempt=0;attempt<3;attempt++){
+    try{await request('finish',{id});finishError=null;break}
+    catch(e){finishError=e;try{const row=await lookup(full);if(row?.id===id&&row.state==='ready'){finishError=null;break}}catch(_){}if(attempt<2)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)))}
+   }
+   if(finishError)throw finishError;
+   const savedId=id;id=null;invalid();return ok({path:full,provider:'bunny',id:savedId})
   }catch(e){if(id){try{await request('cancel',{id})}catch(_){/* reservation remains until an explicit cleanup */}}invalid();return err(e)}
  }
  async function download(full){
   try{const row=await lookup(full);if(!row){if(cloudflarePilot)throw Error('Legacy media requires the emergency rollback route.');return await legacy.download(full)}if(row.state!=='ready')throw Error('File unavailable; retry its removal.');
+   if(Number(row.size_bytes)>PRIVATE_FILE_LIMIT)throw Error('Large original requires private streaming; full in-memory download disabled.');
    // Bounded parallel chunk reads reduce latency while preserving byte order.
    // Private Edge Function still re-verifies the same owner/employee for EACH
    // chunk and decrypts with its original AES-GCM index AAD.
@@ -122,6 +134,6 @@ export function createPrivateDrive(client,uid,options={}){
   const payload=new Blob([meta,frame.blob],{type:'application/octet-stream'});
   await request('preview-write',{},payload,id,payload.size);return true;
  }
- async function readVideoChunk(id,index,signal){if(!/^[0-9a-f-]{36}$/i.test(String(id||''))||!Number.isInteger(index)||index<0||index>=64)throw Error('Invalid private chunk');return request('read',{id,index},null,null,null,true,signal)}
- return {list,upload,download,move,remove,readPreview,writePreview,readVideoChunk,mediaGateway:cloudflarePilot?'cloudflare-pilot':'supabase',connection:()=>request('status'),invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
+ async function readVideoChunk(id,index,signal){if(!/^[0-9a-f-]{36}$/i.test(String(id||''))||!Number.isInteger(index)||index<0||index>=UNIFORM_VIDEO_FILE_LIMIT/CHUNK)throw Error('Invalid private chunk');return request('read',{id,index},null,null,null,true,signal)}
+ return {list,upload,download,move,remove,readPreview,writePreview,readVideoChunk,mediaGateway:cloudflarePilot?'cloudflare-pilot':'supabase',connection,uniformVideoFileLimit:()=>uniformVideoMax,invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
 }

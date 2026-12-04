@@ -57,7 +57,7 @@ function createClient(base,apiKey,options={}){
 }
 
 const ZONE="https://la.storage.bunnycdn.com/blackcell-media-vault/blackcell-os-private-v1/";
-const CHUNK=4194304,MAX=268435456,TABLE="bc_os_private_objects";
+const CHUNK=4194304,MAX=268435456,UNIFORM_VIDEO_MAX=10*1024*1024*1024,TABLE="bc_os_private_objects";
 const origins=new Set(["https://blackcellcorp.com","https://www.blackcellcorp.com","https://pjs7zyw62m-del.github.io"]);
 const uuid=(x)=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 function pathValid(x){return typeof x==="string"&&x.length<=4000&&x.split("/").length<=51&&x.split("/").every(s=>s.length>0&&s.length<=255&&s!=="."&&s!==".."&&s!==".blackcell-folder"&&!/[\x00-\x1f\x7f\\]/.test(s))}
@@ -106,7 +106,7 @@ export default {async fetch(req,env){
     const r=await privateFetch(ZONE,{headers:{AccessKey:secret,Accept:"application/json"}},12000);await r.body?.cancel();connected=r.ok;
     if(r.status===404){const root=await privateFetch("https://la.storage.bunnycdn.com/blackcell-media-vault/",{headers:{AccessKey:secret,Accept:"application/json"}},12000);connected=root.ok;await root.body?.cancel()}
    }catch{}
-   return send({ok:true,configured:true,connected,...usage,chunkBytes:CHUNK});
+   return send({ok:true,configured:true,connected,...usage,uniformVideoMaxBytes:owner&&usage.uniformVideoMaxBytes===UNIFORM_VIDEO_MAX?UNIFORM_VIDEO_MAX:MAX,uniformVideoLimitVersion:1,chunkBytes:CHUNK});
   }
   const raw=action==="chunk"||action==="preview-write"?null:await req.text();if(raw&&raw.length>12000)return fail("Invalid request.");
   const body=raw?JSON.parse(raw):{};
@@ -117,9 +117,9 @@ export default {async fetch(req,env){
    return send({ok:true,...data});
   }
   if(action==="start"){
-   const path=body.path,size=body.size;if(!pathValid(path)||!Number.isSafeInteger(size)||size<=0||size>MAX)return fail("Choose a file up to 256 MB with a valid name.");
+   const path=body.path,size=body.size;if(!pathValid(path))return fail("Invalid file path.");const max=owner&&path.startsWith("Global Force of Uniform/")&&/\.(mp4|m4v|mov|webm)$/i.test(path)?UNIFORM_VIDEO_MAX:MAX;if(!Number.isSafeInteger(size)||size<=0||size>max)return fail(max===UNIFORM_VIDEO_MAX?"Choose a video up to 10 GiB.":"Choose a file up to 256 MiB.");
    const key=hex(crypto.getRandomValues(new Uint8Array(32)));
-   const {data,error}=await db.rpc("bc_os_private_reserve",{p_uid:uid,p_path:path,p_size:size,p_key:key});if(error||!uuid(data))return fail(error?.message?.includes("quota")?"Private drive test quota reached (2 GiB).":error?.message?.includes("exists")?"A file or folder with that name already exists.":"Could not reserve private upload.",409);
+   const {data,error}=await db.rpc("bc_os_private_reserve",{p_uid:uid,p_path:path,p_size:size,p_key:key});if(error||!uuid(data))return fail(error?.message?.includes("quota")?"Private drive quota reached.":error?.message?.includes("exists")?"A file or folder with that name already exists.":"Could not reserve private upload.",409);
    return send({ok:true,id:data,chunkBytes:CHUNK});
   }
   if(action==="lookup"){
