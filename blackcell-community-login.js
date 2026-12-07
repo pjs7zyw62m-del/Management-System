@@ -30,7 +30,7 @@ async function access(){
   if(error||!data?.user){identity=null;owner=false;settingPassword=false;resetPanel();message(client===sharedClient?'No verified corporate session found. Sign in through Corporate Access (Levels 1–7), then return here.':'');return}
   const u=data.user;
   const corporateRoute=client===sharedClient;
-  let admin=false,member=false,invited=false;
+  let admin=false,member=false,invited=false,corporateName='';
   if(corporateRoute){
    // Corporate credentials alone are insufficient: require an active corporate
    // membership, a permitted clearance and the existing verified session.
@@ -38,6 +38,7 @@ async function access(){
    if(seq!==revision)return;
    const level=Number(corp.member?.clearance_level);
    if(corp.ok&&Number.isInteger(level)&&level>=1&&level<=7&&corp.member.access_scope!=='ledger_only'){
+     corporateName=corp.member.display_name||'';
     if(corp.member.role==='owner'&&level===7){
      const verified=await client.rpc('corp_owner_validated');admin=verified.data===true&&!verified.error;
     }else if(corp.member.role==='employee'&&corp.member.password_activated_at){
@@ -65,7 +66,7 @@ async function access(){
   document.body.dataset.communityAuth='ready';message('');
   $('role').dispatchEvent(new Event('change'));
   // Display identity only. Metadata never grants a role, clearance or community access.
-  const displayName=String(u.user_metadata?.display_name||u.user_metadata?.full_name||u.email||'Verified account').trim().slice(0,100)||'Verified account';
+  const displayName=[corporateName,u.user_metadata?.full_name,u.user_metadata?.display_name,[u.user_metadata?.first_name,u.user_metadata?.last_name].filter(Boolean).join(' ')].map(v=>String(v||'').trim()).find(v=>v&&!v.includes('@'))?.slice(0,100)||'Verified account';
   window.dispatchEvent(new CustomEvent('blackcell:community-view-ready',{detail:{id:u.id,route:corporateRoute?'corporate':'resident',displayName}}));
  }catch(_){if(seq===revision){identity=null;owner=false;settingPassword=false;resetPanel();message('Unable to verify access. Check your connection and try again.');}}
 }
