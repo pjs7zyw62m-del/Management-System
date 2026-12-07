@@ -72,3 +72,9 @@ html.rd-keyboard-price.rd-keyboard-open .rd-sc-pop{
 html.rd-keyboard-price.rd-keyboard-short .rd-sc-price-editor{padding:7px;gap:4px}
 html.rd-keyboard-price.rd-keyboard-short .rd-sc-price-editor .rd-sc-thumb{display:none!important}
 html.rd-keyboard-chat .rd-sc-price-editor{display:none!important}
+
+/* While chat is being edited, keep the status strip compact and the native
+   Android keyboard unobstructed. Reopen pricing deliberately from its button. */
+html.rd-keyboard-chat body.redline-sender-simple .rd-sc-panel{max-height:64px!important;overflow-y:auto!important;flex:0 0 auto!important}
+html.rd-keyboard-chat body.redline-sender-simple .rd-sc-pop{display:none!important}
+.rd-sc-price-editor .rd-sc-money{touch-action:manipulation;user-select:text;-webkit-user-select:text}

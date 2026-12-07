@@ -3,7 +3,9 @@
  'use strict';
  const agent=navigator.userAgent||'',touch=navigator.maxTouchPoints||0;
  if(!(/iPhone|iPad|iPod|Android|Windows Phone/i.test(agent)||(/Macintosh|MacIntel/i.test(agent)&&touch>1)||(touch>0&&matchMedia('(pointer:coarse)').matches)))return;
- const selector='input[inputmode="decimal"],input[data-rd-keypad]';
+ // Sender Control owns its native decimal editor. Exclude it from every
+ // automatic preparation, pointer handler, focus handler and modal path.
+ const selector='input[inputmode="decimal"]:not([data-rd-native-keyboard]),input[data-rd-keypad]:not([data-rd-native-keyboard])';
  function clean(value){
   const v=String(value??'').trim().replace(/[$,]/g,'');
   return /^(?:\d+\.?\d{0,2}|\.\d{0,2})$/.test(v)?(v.startsWith('.')?'0'+v:v):'';
@@ -36,7 +38,7 @@
   const s=window.BLACKCELL_REDLINE_API?.snapshot?.();
   return [s?.roomId||'',s?.resetAt||'',input.closest('#rdIndependentReview')?.dataset.keypadPhoto||'',input.closest('[data-redline-photo-id]')?.dataset.redlinePhotoId||''].join('|');
  }
- function usable(input){return input?.isConnected&&!input.disabled&&!input.readOnly&&input.getClientRects().length>0&&!input.closest('[hidden]')}
+ function usable(input){return input?.matches?.(selector)&&input.isConnected&&!input.disabled&&!input.readOnly&&input.getClientRects().length>0&&!input.closest('[hidden]')}
  function update(){display.textContent='$'+(draft||'0.00');feedback.textContent=''}
  function choose(key){
   if(key==='clear'){draft='';replaceOnDigit=false}

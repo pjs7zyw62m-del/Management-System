@@ -25,7 +25,7 @@ pricePop.setAttribute('role','region');pricePop.setAttribute('aria-label','Set p
 const priceTitle=make('strong','','RECEIVER IN SENDER CONTROL MODE');
 const priceLabel=make('p','rd-sc-photo-label','');
 const priceThumb=make('img','rd-sc-thumb');priceThumb.alt='Your submitted photo';priceThumb.hidden=true;
-const priceInput=moneyInput();priceInput.setAttribute('aria-label','Price for pending photograph in US dollars');
+const priceInput=moneyInput();priceInput.dataset.rdNativeKeyboard='true';priceInput.setAttribute('aria-label','Price for pending photograph in US dollars');
 const priceFeedback=make('small','rd-sc-price-feedback','');
 const priceSend=btn('Submit price',()=>{
  const value=cents(priceInput.value),id=pricePhotoId;
@@ -36,12 +36,14 @@ const priceLater=btn('Not now',()=>{
  draft='';priceInput.value='';pricePhotoId='';priceEditorDismissed=false;signature='';render();
 });
 const priceChat=btn('Back to chat',()=>{
- priceEditorDismissed=true;signature='';render();
+ priceEditorDismissed=true;chatDeferred=true;signature='';render();
 });
 pricePop.append(priceTitle,priceLabel,priceThumb,priceInput,priceFeedback,priceSend,priceLater,priceChat);
 document.body.append(pricePop);
 let pricePhotoId='',priceEditorDismissed=false,priceScope='',pricePreviewAt=0,priceThumbUrl='';
 const chatEditing=()=>Boolean(document.activeElement?.closest?.('.redline-message-composer'));
+let chatDeferred=false;
+const setHidden=(node,value)=>{if(node.hidden!==value)node.hidden=value};
 const priceEditing=()=>document.activeElement===priceInput;
 function setText(el,value){if(el.textContent!==value)el.textContent=value}
 function updatePriceInput(){
@@ -59,7 +61,7 @@ priceSend.addEventListener('pointerdown',event=>{if(priceEditing()&&!priceSend.d
 function updatePriceEditor(s,candidate,left){
  const scope=key+'|'+(data?.run_id||'');
  if(priceScope!==scope){
-  priceScope=scope;pricePhotoId='';priceEditorDismissed=false;pricePreviewAt=0;draft='';priceInput.value='';
+  priceScope=scope;pricePhotoId='';priceEditorDismissed=false;chatDeferred=chatEditing();pricePreviewAt=0;draft='';priceInput.value='';
  }
  const valid=Boolean(s&&!s.isOwner&&data?.status==='active'&&left>0&&candidate);
  if(!valid){
@@ -82,7 +84,8 @@ function updatePriceEditor(s,candidate,left){
  setText(priceLabel,'Price pending photo · '+candidate.id.slice(0,8));
  // While typing chat, the pricing card stays out of the way. A price being
  // edited survives extension requests, balance updates and image refreshes.
- pricePop.hidden=priceEditorDismissed||chatEditing();
+ if(chatEditing())chatDeferred=true;
+ setHidden(pricePop,priceEditorDismissed||chatDeferred);
  priceLater.disabled=busy;priceChat.disabled=busy;
  updatePriceInput();
 }
@@ -159,7 +162,7 @@ function remaining(){return data?.status==='active'?Math.max(0,Math.ceil((Date.p
 function duration(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function render(){
  const s=snap(),active=context(s)===key&&!!key;
- panel.hidden=!active||!attach();if(!active){receiverLayout(s,false);pop.hidden=true;pricePop.hidden=true;pricePhotoId='';priceScope='';priceThumb.removeAttribute('src');priceThumbUrl='';return}
+ panel.hidden=!active||!attach();if(!active){chatDeferred=false;receiverLayout(s,false);pop.hidden=true;pricePop.hidden=true;pricePhotoId='';priceScope='';priceThumb.removeAttribute('src');priceThumbUrl='';return}
  const left=remaining();
  const split=receiverLayout(s,data?.status==='active'&&left>0);clock.textContent=duration(left);
  status.textContent=data?.status==='active'?(left?'ACTIVE':'EXPIRED'):data?.status==='invited'?'AWAITING CONSENT':data?.status==='ended'?'ENDED':'READY';
@@ -167,7 +170,8 @@ function render(){
  const queueId=data?.photos?.[0]?.id||'';
  updatePriceEditor(s,candidate,left);
  const chatHasFocus=chatEditing();
- const fingerprint=JSON.stringify([key,data?.run_id,data?.status,data?.budget_cents,data?.spent_cents,data?.extension_id,data?.pending_prices,candidate?.id,!!left,s.isOwner,error,busy,queuedStop,budgetOpen,split,selectedRequest,queueId,chatHasFocus,priceEditorDismissed]);
+ if(chatHasFocus&&!s.isOwner){chatDeferred=true;setHidden(pop,true)}
+ const fingerprint=JSON.stringify([key,data?.run_id,data?.status,data?.budget_cents,data?.spent_cents,data?.extension_id,data?.pending_prices,candidate?.id,!!left,s.isOwner,error,busy,queuedStop,budgetOpen,split,selectedRequest,queueId,chatHasFocus,priceEditorDismissed,chatDeferred]);
  if(fingerprint===signature)return;signature=fingerprint;
  controls.replaceChildren();pop.replaceChildren();pop.hidden=true;
  notice.textContent=error;
@@ -176,7 +180,7 @@ function render(){
   if(s.isOwner){controls.append(make('span','','Waiting for sender consent'),btn('Cancel',()=>void action('stop')))}
   else{
    controls.append(btn('Accept 5 min',()=>void action('accept'),'rd-sc-primary'),btn('Decline',()=>void action('stop')));
-   pop.hidden=chatHasFocus;pop.append(make('strong','','RECEIVER REQUESTS SENDER CONTROL'),make('p','','Five minutes · Existing and new pending photos · Photo prices up to $0.50 automatically approved · Total authorized budget '+cash(data.budget_cents)+'. Either person can end at any time. Paid sender timers are not enabled yet.'),btn('Accept 5 minutes',()=>void action('accept'),'rd-sc-primary'),btn('Decline',()=>void action('stop')));
+   pop.hidden=chatHasFocus||chatDeferred;pop.append(make('strong','','RECEIVER REQUESTS SENDER CONTROL'),make('p','','Five minutes · Existing and new pending photos · Photo prices up to $0.50 automatically approved · Total authorized budget '+cash(data.budget_cents)+'. Either person can end at any time. Paid sender timers are not enabled yet.'),btn('Accept 5 minutes',()=>void action('accept'),'rd-sc-primary'),btn('Decline',()=>void action('stop')));
   }
  }else if(data.status==='active'&&left){
   controls.append(make('span','rd-sc-budget','Budget '+cash(data.budget_cents)+' · remaining '+cash(data.budget_cents-data.spent_cents)));
@@ -185,7 +189,7 @@ function render(){
    controls.append(make('small','','Extension requested: +'+Math.round(data.extension_seconds/60)+' min'));
    if(data.extension_by!==s.userId)controls.append(btn('Approve extension',()=>void action('approve_extension',{request:data.extension_id}),'rd-sc-primary'));
    controls.append(btn('Decline / cancel',()=>void action('decline_extension',{request:data.extension_id})));
-   if(data.extension_by!==s.userId&&!s.isOwner&&!candidate&&!chatHasFocus){pop.hidden=false;pop.append(make('strong','','EXTENSION REQUEST'),make('p','','+'+Math.round(data.extension_seconds/60)+' minutes · Existing budget unchanged'),btn('Approve',()=>void action('approve_extension',{request:data.extension_id}),'rd-sc-primary'),btn('Decline',()=>void action('decline_extension',{request:data.extension_id})))}
+   if(data.extension_by!==s.userId&&!s.isOwner&&!candidate&&!chatHasFocus&&!chatDeferred){pop.hidden=false;pop.append(make('strong','','EXTENSION REQUEST'),make('p','','+'+Math.round(data.extension_seconds/60)+' minutes · Existing budget unchanged'),btn('Approve',()=>void action('approve_extension',{request:data.extension_id}),'rd-sc-primary'),btn('Decline',()=>void action('decline_extension',{request:data.extension_id})))}
   }else for(const v of [60,300,600])controls.append(btn('Request +'+v/60+' min',()=>void action('extend',{value:v})));
   if(s.isOwner){
    const requests=data.pending_prices||[];
@@ -204,7 +208,7 @@ function render(){
    }
   }
   else if(candidate){
-   controls.append(btn('Price pending photo',()=>{priceEditorDismissed=false;signature='';render()},'rd-sc-primary'));
+   controls.append(btn('Price pending photo',()=>{priceEditorDismissed=false;chatDeferred=false;signature='';render()},'rd-sc-primary'));
   }
   if(!s.isOwner){controls.append(make('small','','Pending photos available: '+(data.photos||[]).length+' · Oldest first'),make('small','','Paid sender timer controls not enabled.'));if(skipped.size)controls.append(btn('Show skipped pricing prompts',()=>{skipped.clear();signature='';render()}))}
  }else if(s.isOwner){
@@ -245,8 +249,13 @@ async function sync(){
  finally{polling=false;render()}
 }
 for(const event of ['blackcell:redline:bridge','blackcell:redline:state','blackcell:redline:sender-tab','resize','blackcell:redline:keyboard-viewport'])window.addEventListener(event,()=>void sync());
-document.addEventListener('focusin',()=>{if(key)render()});
-document.addEventListener('focusout',()=>{setTimeout(()=>{if(key)render()},0)});
+// Focus changes update only visibility of the persistent editor. Do not
+// rebuild control buttons in the middle of a pointer/touch sequence.
+document.addEventListener('focusin',()=>{
+ if(key&&chatEditing()){
+  chatDeferred=true;setHidden(pricePop,true);setHidden(pop,true);
+ }
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pollAt=0;void sync()}});
 setInterval(()=>void sync(),1000);void sync();
 })();

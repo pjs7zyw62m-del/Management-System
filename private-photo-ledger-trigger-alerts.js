@@ -76,6 +76,8 @@ veil.addEventListener('click',e=>{if(e.target===veil)hide()});
 document.addEventListener('keydown',e=>{if(!veil.hidden&&e.key==='Escape'){e.preventDefault();hide()}});
 function showNext(){
  if(!veil.hidden||!queue.length||!active())return;
+ // A celebration is not a reason to interrupt chat or price entry.
+ if(document.activeElement?.matches?.('input,textarea,[contenteditable="true"]'))return;
  const event=queue.shift();shownKey=keyOf(event);
  amount.textContent='+'+money(event.price_cents);
  word.textContent='“'+String(event.word||'').slice(0,24)+'” · Qualified match';
@@ -139,7 +141,7 @@ function tick(){
  const s=active();
  if(!s){if(roomId)resetRoom(null);return}
  if(s.roomId!==roomId)resetRoom(s.roomId);
- void poll();
+ showNext();void poll();
 }
 window.addEventListener('blackcell:redline:bridge',tick);
 window.addEventListener('blackcell:redline:state',tick);
