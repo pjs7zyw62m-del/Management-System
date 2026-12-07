@@ -2289,6 +2289,22 @@ window.BLACKCELL_REDLINE_API=Object.freeze({
   return result.data;
  },
  async refreshEdgeBonusBalance(){if(!state.closed&&state.room&&state.user)return loadRoomPayments(state.room.id,state.showArchive)},
+ async prioritizeSenderControlPhoto(photoId){
+  const room=state.room,scope=roomPaymentScope();
+  if(state.closed||!state.isOwner||!state.user||!room?.active||state.showArchive||!validId(photoId))return false;
+  const valid=()=>!state.closed&&state.isOwner&&state.room?.active&&roomPaymentScope()===scope;
+  let entry=state.entries.find(e=>e.id===photoId&&e.room_id===room.id&&e.uploaded_by===room.member_id&&!e.photo_removal_status);
+  if(!entry){
+   // New server queue items may arrive ahead of the ordinary ledger refresh.
+   queueLiveRefresh();return false;
+  }
+  if(state.images.get(entry.image_path)?.expires>Date.now())return true;
+  const guard=await db.rpc('corp_redline_photo_removal_check',{p_room_id:room.id,p_photo_id:photoId});
+  if(!valid()||guard.error||guard.data?.ok!==true||guard.data.blocked!==false)return false;
+  const current=()=>valid()&&state.entries.some(e=>e.id===photoId&&e.room_id===room.id&&e.image_path===entry.image_path&&!e.photo_removal_status);
+  await signImages([entry],current,()=>window.dispatchEvent(new Event('blackcell:redline:state')));
+  return current()&&state.images.get(entry.image_path)?.expires>Date.now();
+ },
  async senderControl(action='status',options={}){
   const room=state.room,scope=roomPaymentScope();
   if(state.closed||!state.user||!room?.active||state.showArchive||!validId(room.id))throw Error('Verified current room required.');

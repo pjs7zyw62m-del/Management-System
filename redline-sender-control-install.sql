@@ -108,17 +108,22 @@ begin
  if not has_run then return jsonb_build_object('ok',true,'status','idle','server_now',t);end if;
  if m.status='active' then
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at),'[]'::jsonb) into pending from (
-   select id,photo_id,amount_cents,created_at from corp_private.redline_sender_control_prices where run_id=m.id and status='pending' order by created_at limit 100
+   select z.id,z.photo_id,z.amount_cents,z.created_at from corp_private.redline_sender_control_prices z
+   join public.corp_private_photo_entries e on e.id=z.photo_id and e.room_id=r.id and e.uploaded_by=r.member_id
+   where z.run_id=m.id and z.status='pending' and e.decision_status='pending' and e.amount_cents is null
+    and (r.current_session_started_at is null or e.created_at>=r.current_session_started_at)
+    and not exists(select 1 from corp_private.redline_photo_removals rm where rm.photo_id=e.id)
+    and not exists(select 1 from public.corp_private_photo_timers tt where tt.photo_id=e.id and tt.stopped_at is null)
+   order by z.created_at,z.id limit 100
   ) x;
-  if not owner then
-   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at),'[]'::jsonb) into photos from (
-    select e.id,e.created_at from public.corp_private_photo_entries e where e.room_id=r.id and e.uploaded_by=u and (r.current_session_started_at is null or e.created_at>=r.current_session_started_at) and e.decision_status='pending' and e.amount_cents is null
+  -- Both verified participants receive the same current-session pricing queue.
+   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at,x.id),'[]'::jsonb) into photos from (
+    select e.id,e.created_at from public.corp_private_photo_entries e where e.room_id=r.id and e.uploaded_by=r.member_id and (r.current_session_started_at is null or e.created_at>=r.current_session_started_at) and e.decision_status='pending' and e.amount_cents is null
      and not exists(select 1 from corp_private.redline_sender_control_prices z where z.run_id=m.id and z.photo_id=e.id)
      and not exists(select 1 from corp_private.redline_photo_removals z where z.photo_id=e.id)
      and not exists(select 1 from public.corp_private_photo_timers z where z.photo_id=e.id and z.stopped_at is null)
     order by e.created_at,e.id limit 100
    ) x;
-  end if;
  end if;
  return jsonb_build_object('ok',true,'status',m.status,'run_id',m.id,'server_now',t,'expires_at',m.expires_at,'budget_cents',m.budget_cents,'spent_cents',m.spent_cents,'extension_id',m.extension_id,'extension_by',m.extension_by,'extension_seconds',m.extension_seconds,'pending_prices',pending,'photos',photos,'sender_paid_timers_enabled',false);
 end;

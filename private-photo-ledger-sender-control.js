@@ -32,7 +32,7 @@ stageOpen.append(stageImage,stageEmpty);
 const stageFoot=make('footer','rd-sc-photo-foot');
 stageFoot.append(make('span','','ORIGINAL QUALITY · FIT TO SCREEN'),make('span','','Tap photo to zoom'));
 stage.append(stageHead,stageOpen,stageFoot);
-let stageHost=null,stagePhotoId='',selectedRequest='',stageUrl='',stageLayout=false;
+let stageHost=null,stagePhotoId='',selectedRequest='',stageUrl='',stageLayout=false,previewRetryAt=0,previewTarget='',previewBusy=false;
 const visible=e=>Boolean(e&&!e.hidden&&e.getClientRects().length);
 function receiverLayout(s,on){
  const card=document.querySelector('#redlineReceiverChatMount > .redline-message-card');
@@ -49,25 +49,35 @@ function receiverLayout(s,on){
   stageHost=host;host.classList.add('rd-sc-photo-split');stage.hidden=false;
   const all=full()?.photoHistory||[];
   const eligible=all.filter(x=>!x.removal_status&&!x.removed);
-  const requests=(data.pending_prices||[]).filter(q=>eligible.some(x=>x.id===q.photo_id&&x.decision_status==='pending'));
-  const chosen=requests.find(q=>q.id===selectedRequest)||requests[0];
-  selectedRequest=chosen?.id||'';
-  const pending=eligible.filter(x=>x.decision_status==='pending').sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||String(a.id).localeCompare(String(b.id)));
-  // Keep showing the selected submitted image after automatic pricing until
-  // there is another pending photo; never switch to unrelated archive media.
-  const photo=chosen?pending.find(x=>x.id===chosen.photo_id):pending[0]||eligible.find(x=>x.id===stagePhotoId&&x.decision_status==='accepted');
+  // The server's queue is authoritative even if local history is a few
+  // seconds behind. A submitted/declined price leaves the queue immediately.
+  // Outstanding higher-price requests remain selectable in the right rail.
+  const requests=data.pending_prices||[],pending=data.photos||[];
+  const explicit=requests.find(q=>q.id===selectedRequest);
+  if(!explicit)selectedRequest='';
+  const chosen=explicit||(!pending.length?requests[0]:null);
+  const target=chosen?.photo_id||pending[0]?.id||'';
+  const photo=eligible.find(x=>x.id===target);
   const src=photo?.image_url||'';
-  stagePhotoId=photo?.id||'';
+  stagePhotoId=target;
   stageTitle.textContent=chosen?'PRICE APPROVAL · '+cash(chosen.amount_cents):'PHOTO REVIEW';
-  stageMeta.textContent=chosen?'Requested photo '+chosen.photo_id.slice(0,8):photo?(photo.decision_status==='accepted'?'PRICE RECORDED':pending.length+' PENDING · OLDEST FIRST'):'SENDER CONTROL MODE';
+  stageMeta.textContent=chosen?'Requested photo '+chosen.photo_id.slice(0,8):target?pending.length+' PENDING · OLDEST FIRST':'ALL ELIGIBLE PHOTOS REVIEWED';
+  if(target!==previewTarget){previewTarget=target;previewRetryAt=0;}
+  if(target&&!src&&!previewBusy&&Date.now()>=previewRetryAt){
+   previewBusy=true;previewRetryAt=Date.now()+5000;
+   const originalKey=key;
+   Promise.resolve(api()?.prioritizeSenderControlPhoto?.(target)).catch(()=>{}).finally(()=>{
+    previewBusy=false;if(key===originalKey&&stagePhotoId===target)render();
+   });
+  }
   const validSrc=src.startsWith('blob:')||src.startsWith('https:')||(location.href==='about:srcdoc'&&/^data:image\/(png|jpeg|webp);base64,/.test(src));
   const nextUrl=validSrc?src:'';
   if(nextUrl!==stageUrl){stageUrl=nextUrl;if(nextUrl)stageImage.src=nextUrl;else stageImage.removeAttribute('src')}
   stageImage.hidden=!nextUrl;stageEmpty.hidden=!!nextUrl;
-  stageEmpty.textContent=photo?'Loading private original…':'Waiting for a pending photograph';
+  stageEmpty.textContent=target?'Loading private original…':'No more eligible photos · waiting for new submissions';
   stageOpen.disabled=!nextUrl;
  }else{
-  stage.hidden=true;stagePhotoId='';stageUrl='';selectedRequest='';stageImage.removeAttribute('src');stageImage.hidden=true;
+  stage.hidden=true;stagePhotoId='';stageUrl='';selectedRequest='';previewTarget='';previewRetryAt=0;stageImage.removeAttribute('src');stageImage.hidden=true;
  }
  if(stageLayout!==show){
   stageLayout=show;document.body.classList.toggle('rd-sc-receiver-photo-first',show);
@@ -85,7 +95,8 @@ function render(){
  const split=receiverLayout(s,data?.status==='active'&&left>0);clock.textContent=duration(left);
  status.textContent=data?.status==='active'?(left?'ACTIVE':'EXPIRED'):data?.status==='invited'?'AWAITING CONSENT':data?.status==='ended'?'ENDED':'READY';
  const candidate=(data?.photos||[]).find(p=>!skipped.has(p.id));
- const fingerprint=JSON.stringify([key,data?.run_id,data?.status,data?.budget_cents,data?.spent_cents,data?.extension_id,data?.pending_prices,candidate?.id,!!left,s.isOwner,error,busy,queuedStop,budgetOpen,split,selectedRequest]);
+ const queueId=data?.photos?.[0]?.id||'';
+ const fingerprint=JSON.stringify([key,data?.run_id,data?.status,data?.budget_cents,data?.spent_cents,data?.extension_id,data?.pending_prices,candidate?.id,!!left,s.isOwner,error,busy,queuedStop,budgetOpen,split,selectedRequest,queueId]);
  if(fingerprint===signature)return;signature=fingerprint;
  controls.replaceChildren();pop.replaceChildren();pop.hidden=true;
  notice.textContent=error;
@@ -106,6 +117,7 @@ function render(){
   }else for(const v of [60,300,600])controls.append(btn('Request +'+v/60+' min',()=>void action('extend',{value:v})));
   if(s.isOwner){
    const requests=data.pending_prices||[];
+   if(split&&selectedRequest&&(data.photos||[]).length)controls.append(btn('Return to live photo queue',()=>{selectedRequest='';signature='';render()}));
    if(requests.length)controls.append(make('small','rd-sc-approval-heading',requests.length+' PRICE APPROVAL'+(requests.length===1?'':'S')+' REQUIRED'));
    for(const q of requests){
     const line=make('div','rd-sc-price');
@@ -150,7 +162,7 @@ async function action(name,options={}){
  if(!key||!api()?.senderControl)return;
  if(busy){if(name==='stop'){queuedStop=true;signature='';render()}return}
  const current=key,run=data?.run_id;revision++;busy=true;error='';signature='';render();
- try{const result=await api().senderControl(name,{run,...options});if(current!==key)return;data=result;at=performance.now();if(name==='invite')budgetOpen=false;if(name==='price')draft='';if(['price','approve_price'].includes(name))void api().refreshEdgeBonusBalance?.().catch(()=>{})}
+ try{const result=await api().senderControl(name,{run,...options});if(current!==key)return;data=result;at=performance.now();if(name==='invite')budgetOpen=false;if(name==='price')draft='';if(['approve_price','decline_price'].includes(name))selectedRequest='';if(['price','approve_price'].includes(name))void api().refreshEdgeBonusBalance?.().catch(()=>{})}
  catch(e){if(current===key)error=String(e.message||e).replaceAll('_',' ').slice(0,150)}
  finally{busy=false;signature='';render();if(queuedStop){queuedStop=false;if(current===key&&run===data?.run_id)void action('stop')}}
 }
