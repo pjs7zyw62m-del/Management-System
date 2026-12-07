@@ -193,3 +193,12 @@
 }
 #redlineSenderStopVeto .redline-stop-veto-no:disabled{opacity:.5;cursor:wait}
 #redlineSenderStopVeto .redline-stop-veto-status{min-height:18px;margin:10px 0 0;color:#ffb6c5}
+
+/* The existing stop-response notice no longer opens a modal or autofocuses. */
+#redlineSenderStopVeto[open]{inset:max(8px,env(safe-area-inset-top)) 0 auto!important;margin:0 auto!important;padding:10px 12px!important;max-height:min(46vh,260px)!important}
+#redlineSenderStopVeto[open] h2{font-size:14px;line-height:1.2;margin:0 0 3px}
+#redlineSenderStopVeto[open] .redline-stop-veto-clock{font-size:28px;margin:4px 0}
+#redlineSenderStopVeto[open] .redline-stop-veto-kicker{margin:0 0 4px}
+#redlineSenderStopVeto[open] p{font-size:10px;line-height:1.25;margin:0 0 4px}
+#redlineSenderStopVeto[open] .redline-stop-veto-no{min-height:36px;padding:5px}
+#redlineSenderStopVeto[open] .redline-stop-veto-status:empty{display:none}

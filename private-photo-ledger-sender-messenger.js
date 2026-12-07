@@ -264,13 +264,13 @@ function adjustKeyboard(){
  if(!androidKeyboard||!textEntry)return;
  const visible=Math.max(0,Math.round(visual?.height||window.innerHeight||0));
  const focused=sender()&&!pane.hidden&&document.activeElement===textEntry;
- const keyboardOpen=focused&&visible>170&&openViewportHeight-visible>105;
+ const keyboardOpen=focused&&visible>170&&(openViewportHeight-visible>105||document.documentElement.classList.contains('rd-keyboard-chat'));
  document.body.classList.toggle('redline-android-keyboard-open',keyboardOpen);
  if(keyboardOpen){
-  document.documentElement.style.setProperty('--redline-visible-height',visible+'px');
+  if(document.documentElement.style.getPropertyValue('--redline-visible-height')!==visible+'px')document.documentElement.style.setProperty('--redline-visible-height',visible+'px');
   document.body.dataset.redlineKeyboardMode='open';
  }else{
-  document.documentElement.style.removeProperty('--redline-visible-height');
+  if(document.documentElement.style.getPropertyValue('--redline-visible-height'))document.documentElement.style.removeProperty('--redline-visible-height');
   document.body.dataset.redlineKeyboardMode='closed';
   if(!focused&&visible>openViewportHeight-28)openViewportHeight=Math.max(openViewportHeight,visible);
  }

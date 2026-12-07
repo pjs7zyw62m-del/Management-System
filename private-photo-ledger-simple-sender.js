@@ -195,6 +195,12 @@ if(/Android/i.test(navigator.userAgent||'')){
 }
 const send=make('button','redline-chat-send','SEND');send.type='submit';
 composer.append(photoAction,entry,send);
+// Keep the native Android IME attached when the user taps Send. Only this
+// explicit send control prevents the default focus transfer; other taps,
+// back navigation, dialogs and the Android keyboard dismissal still work.
+send.addEventListener('pointerdown',event=>{
+ if(/Android/i.test(navigator.userAgent||'')&&document.activeElement===entry&&!send.disabled)event.preventDefault();
+});
 const typingNotice=make('div','redline-peer-typing','');typingNotice.hidden=true;
 typingNotice.setAttribute('role','status');typingNotice.setAttribute('aria-live','polite');
 const msgError=make('p','redline-message-error');msgError.setAttribute('role','status');
@@ -1135,14 +1141,15 @@ async function loadMessages(){
 composer.addEventListener('submit',async e=>{
  e.preventDefault();
  if(posting)return;
- const text=entry.value.trim(),snap=roomSnapshot();
+ const submittedDraft=entry.value,text=submittedDraft.trim(),snap=roomSnapshot();
  if(snap?.archiveMode){msgError.textContent='Return to the current session before sending a message.';return}
  if(!snap?.roomActive){msgError.textContent='This private room is closed.';return}
  if(!text||text.length>2000){msgError.textContent='Write a message up to 2,000 characters.';return}
  posting=true;send.disabled=true;msgError.textContent='Sending securely to the private room…';
  try{
   await bridge().sendMessage(text);
-  entry.value='';androidRedlineCaretGuard?.reset();msgError.textContent='';stopTyping();
+  if(entry.value===submittedDraft){entry.value='';androidRedlineCaretGuard?.reset();stopTyping()}
+  msgError.textContent='';
   // Sending is an explicit request to see the reply at the bottom.
   readerAnchor=null;
   readerGestureUntil=0;
@@ -1151,7 +1158,7 @@ composer.addEventListener('submit',async e=>{
   await loadMessages();
  }catch(err){
   msgError.textContent='Message not sent: '+String(err?.message||'Please try again.').slice(0,200);
- }finally{posting=false;send.disabled=false}
+ }finally{posting=false;const current=roomSnapshot();send.disabled=!current?.roomActive||Boolean(current.archiveMode)}
 });
 let redlineImeComposing=false;
 entry.addEventListener('compositionstart',()=>{redlineImeComposing=true});
@@ -1276,7 +1283,8 @@ function sync(){
   archiveNotice.textContent=snap.archiveMode
    ?'ARCHIVE · Earlier earnings and messages are preserved. Return to the current session to send.'
    :snap.resetAt?'CURRENT SESSION · Earlier records and balances remain available in Archive.':'';
-  send.disabled=Boolean(snap.archiveMode);
+  send.disabled=posting||Boolean(!snap.roomActive||snap.archiveMode);
+  if(entry.disabled!==Boolean(!snap.roomActive||snap.archiveMode))entry.disabled=Boolean(!snap.roomActive||snap.archiveMode);
   entry.placeholder=snap.archiveMode?'Return to the current session to send…':'Message REDLINE…';
   renderVisibleSenderRecords(snap);
   if(snap.roomId!==lastRoom){

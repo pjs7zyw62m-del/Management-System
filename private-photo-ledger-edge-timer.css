@@ -19,3 +19,19 @@
 .rd-edge-incoming button{min-height:43px;border:1px solid #a7485a;border-radius:8px;background:#9b2440;color:white;padding:8px;font:600 13px system-ui;cursor:pointer}
 .rd-edge-incoming button.rd-edge-stop{background:#282126;color:#f6d7de;border-color:#63404a}
 .rd-edge-incoming button:disabled{opacity:.55}
+
+/* Reserve vertical space for the existing textarea when Gboard is open.
+   Keep the countdown and stop control available; details can scroll. */
+html.rd-keyboard-chat body.redline-sender-simple .rd-edge-panel,
+body.redline-sender-simple.redline-android-keyboard-open .rd-edge-panel{padding:3px 6px;margin:1px 0;max-height:64px;overflow-y:auto;flex:0 0 auto}
+html.rd-keyboard-chat body.redline-sender-simple .rd-edge-note,
+html.rd-keyboard-chat body.redline-sender-simple .rd-edge-details,
+body.redline-sender-simple.redline-android-keyboard-open .rd-edge-note,
+body.redline-sender-simple.redline-android-keyboard-open .rd-edge-details{display:none!important}
+html.rd-keyboard-chat body.redline-sender-simple .rd-edge-controls,
+body.redline-sender-simple.redline-android-keyboard-open .rd-edge-controls{margin-top:2px;gap:3px}
+html.rd-keyboard-chat body.redline-sender-simple .rd-edge-clock,
+body.redline-sender-simple.redline-android-keyboard-open .rd-edge-clock{font-size:15px}
+html.rd-keyboard-chat body.redline-sender-simple .rd-edge-incoming{padding:6px 8px}
+html.rd-keyboard-chat body.redline-sender-simple .rd-edge-incoming p{display:none}
+html.rd-keyboard-chat body.redline-sender-simple .rd-edge-incoming-time{font-size:20px;margin:3px 0}

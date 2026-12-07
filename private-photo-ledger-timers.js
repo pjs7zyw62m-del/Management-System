@@ -114,7 +114,7 @@ const senderStopStatus=make('p','rr-timer-sender-stop-status','');
 const stopVetoDlg=make('dialog','redline-stop-veto-dialog');
 stopVetoDlg.id='redlineSenderStopVeto';
 stopVetoDlg.setAttribute('aria-label','Receiver asked to stop the timer');
-stopVetoDlg.setAttribute('aria-modal','true');
+stopVetoDlg.setAttribute('aria-modal','false');
 const stopVetoKicker=make('small','redline-stop-veto-kicker','BLACKCELL REDLINE / LIVE TIMER');
 const stopVetoTitle=make('h2','','RECEIVER WANTS TO STOP');
 const stopVetoMessage=make('p','','Press NO within 10 seconds to keep the timer running. If you do not respond, the timer stops.');
@@ -144,7 +144,7 @@ async function declineReceiverStop(){
   stopVetoStatus.textContent=out.status==='vetoed'
    ?'NO recorded. Timer continues.'
    :'Response saved.';
-  if(stopVetoDlg.open)stopVetoDlg.close();
+  if(stopVetoDlg.open)stopVetoDlg.removeAttribute('open');
   await refresh(true);
  }catch(e){
   stopVetoStatus.textContent=String(e?.message||e).slice(0,180);
@@ -157,7 +157,7 @@ function renderStopVeto(s){
   !document.hidden&&room&&!room.hidden&&latest?.active?.running&&
   prompt?.status==='pending'&&stopVetoRemaining()>0);
  if(!waiting){
-  if(stopVetoDlg.open)stopVetoDlg.close();
+  if(stopVetoDlg.open)stopVetoDlg.removeAttribute('open');
   return;
  }
  const left=stopVetoRemaining();
@@ -166,7 +166,9 @@ function renderStopVeto(s){
   (Math.max(0,2-Number(prompt.attempts))+' MORE NO OPPORTUNITIES AFTER THIS');
  if(!stopVetoDlg.open){
   stopVetoStatus.textContent='';
-  try{stopVetoDlg.showModal()}catch(_){stopVetoDlg.setAttribute('open','')}
+  // A passive server update must never move focus away from the chat IME.
+  // Setting open directly displays a nonmodal notice without focusing it.
+  stopVetoDlg.setAttribute('open','');
  }
 }
 
@@ -355,7 +357,7 @@ function renderHistory(s){
 }
 function render(){
  const s=snap();
- if(!s||s.roomId!==roomId){senderPanel.hidden=true;if(stopVetoDlg.open)stopVetoDlg.close();return}
+ if(!s||s.roomId!==roomId){senderPanel.hidden=true;if(stopVetoDlg.open)stopVetoDlg.removeAttribute('open');return}
  mount(s);
  const owner=s.isOwner&&!s.archiveMode;
  ownerPanel.hidden=!owner;
