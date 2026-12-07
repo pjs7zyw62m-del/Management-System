@@ -1,4 +1,4 @@
-import {edgeProjection,edgeTime,customEdgeSeconds} from './private-photo-ledger-edge-timer-core.mjs?v=20261207-2';
+import {edgeProjection,edgeTime,customEdgeSeconds} from './private-photo-ledger-edge-timer-core.mjs?v=20261207-3';
 (()=>{
 'use strict';
 const $=q=>document.querySelector(q);
@@ -32,7 +32,7 @@ function draw(){
  const stopped=Boolean(localStop&&state?.run_id===localStop);
  const projection=edgeProjection(state,stale||stopped?0:(performance.now()-receivedAt)/1000);
  clock.textContent=state?.status==='active'&&!stopped&&!stale?edgeTime(projection.remaining):state?.status==='active'&&stale?'—:—:—':'00:00:00';
- status.textContent=unavailable?'Setup required':stopped?'Stopped locally':stale?'Reconnecting':state?.status==='active'?(state.photo_active?'Photo timer active · accumulating':projection.remaining?'Counting down':'Time complete'):state?.status==='invited'?'Awaiting agreement':state?.status==='ended'?'Ended':'Ready';
+ status.textContent=unavailable?'Setup required':stopped?'Stopped locally':stale?'Reconnecting':state?.status==='active'?(state.photo_active?'Photo timer active · accumulating':projection.remaining?'Counting down':'Time complete'):state?.status==='invited'?'Awaiting confirmation':state?.status==='ended'?'Ended':'Ready';
  const fingerprint=JSON.stringify([state?.status,state?.run_id,state?.request_id,state?.requester,state?.requested_seconds,state?.proposer,s.userId,unavailable,stopped,stale,inflight,notice]);
  if(fingerprint!==lastRender){
   lastRender=fingerprint;controls.replaceChildren();note.textContent=notice;
@@ -44,8 +44,8 @@ function draw(){
    controls.append(button('Confirm stop with server',()=>void act('stop'),'rd-edge-stop'));return;
   }
   if(state.status==='invited'){
-   note.textContent=state.proposer===s.userId?'Waiting for the other participant to agree.':'Accept only if you want to join the optional timer. Either participant may stop at any time.';
-   if(state.proposer!==s.userId)controls.append(button('Accept '+edgeTime(state.base_seconds),()=>void act('accept'),'rd-edge-primary'));
+   note.textContent=state.proposer===s.userId?'Start requested in this room. Waiting for confirmation.':'Your current session partner wants to start the optional Edge Timer. Confirm to begin, or decline to continue without it. Either participant may stop at any time.';
+   if(state.proposer!==s.userId)controls.append(button('Confirm '+edgeTime(state.base_seconds),()=>void act('accept'),'rd-edge-primary'));
    controls.append(button(state.proposer===s.userId?'Cancel request':'Decline',()=>void act('stop'),'rd-edge-stop'));
   }else if(state.status==='active'){
    if(state.request_id){
@@ -61,9 +61,9 @@ function draw(){
   }else{
    const fields=make('div','rd-edge-custom-duration');
    const field=(name,max,value)=>{const label=make('label','rd-edge-duration-field');const input=make('input','rd-edge-duration');input.type='number';input.min='0';input.max=String(max);input.step='1';input.inputMode='numeric';input.value=value;input.setAttribute('aria-label',name);label.append(input,make('span','',name));fields.append(label);return input};
-   const mins=field('Minutes',30,durationMinutes),secs=field('Seconds',59,durationSeconds);
-   const start=button('Invite to start',()=>{const duration=customEdgeSeconds(mins.value,secs.value);if(duration!==null)void act('invite',{seconds:duration})},'rd-edge-primary');
-   const update=()=>{durationMinutes=mins.value;durationSeconds=secs.value;const valid=customEdgeSeconds(durationMinutes,durationSeconds)!==null;start.disabled=!valid||inflight||Boolean(stale);note.textContent=valid?(notice||'Both participants must agree before the countdown begins.'):'Enter a duration from 00:01 to 30:00.'};
+   const mins=field('Minutes',120,durationMinutes),secs=field('Seconds',59,durationSeconds);
+   const start=button('Start Edge Timer',()=>{const duration=customEdgeSeconds(mins.value,secs.value);if(duration!==null)void act('invite',{seconds:duration})},'rd-edge-primary');
+   const update=()=>{durationMinutes=mins.value;durationSeconds=secs.value;const valid=customEdgeSeconds(durationMinutes,durationSeconds)!==null;start.disabled=!valid||inflight||Boolean(stale);note.textContent=valid?(notice||'Starts in your current room after your partner confirms. No new room invitation.'):'Enter a duration from 1 second to 120 minutes.'};
    mins.addEventListener('input',update);secs.addEventListener('input',update);
    controls.append(fields,start);update();
   }

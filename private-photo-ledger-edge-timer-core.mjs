@@ -15,7 +15,7 @@ export function edgeTime(seconds){
 
 export function customEdgeSeconds(minutes, seconds){
  const m=String(minutes),s=String(seconds);
- if(!/^\d{1,2}$/.test(m)||!/^\d{1,2}$/.test(s))return null;
+ if(!/^\d{1,3}$/.test(m)||!/^\d{1,2}$/.test(s))return null;
  const a=Number(m),b=Number(s),total=a*60+b;
- return a<=30&&b<=59&&total>=1&&total<=1800?total:null;
+ return a<=120&&b<=59&&total>=1&&total<=7200?total:null;
 }
