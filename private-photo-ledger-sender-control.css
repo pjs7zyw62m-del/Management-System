@@ -18,3 +18,43 @@ html.rd-keyboard-chat .rd-sc-panel{max-height:48px;padding:3px}html.rd-keyboard-
 .rd-sc-controls>button.rd-sc-primary{touch-action:manipulation;min-height:36px}
 .rd-sc-pop .rd-sc-money{width:100%;box-sizing:border-box}
 .rd-sc-pop .rd-sc-notice{color:#ffb8c7}
+
+/* Receiver landscape Sender Control: real image on the left, original chat
+   and all authoritative approvals on the right. No overlay or duplicate ledger. */
+.rd-sc-photo-stage[hidden],.rd-sc-photo-stage [hidden]{display:none!important}
+@media (min-width:800px) and (orientation:landscape){
+ body.bc-redline-receiver.rr-popup-menu-mode.rd-sc-receiver-photo-first #ledgerApp #redlineReceiverChat #redlineReceiverChatMount.rd-sc-photo-split{
+  display:grid!important;grid-template-columns:minmax(0,2fr) minmax(270px,1fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:10px!important;
+  min-height:0!important;min-width:0!important;width:100%!important;overflow:hidden!important;
+ }
+ body.bc-redline-receiver.rr-popup-menu-mode.rd-sc-receiver-photo-first #ledgerApp #redlineReceiverChat #redlineReceiverChatMount.rd-sc-photo-split>.redline-message-card{
+  grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;
+ }
+ body.bc-redline-receiver.rd-sc-receiver-photo-first .rd-sc-photo-stage:not([hidden]){
+  display:flex!important;grid-column:1;grid-row:1;flex-direction:column;gap:8px;
+  width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;padding:10px;
+  background:#080809;border:1px solid #383036;border-radius:13px;overflow:hidden;color:#f6eef1;
+ }
+ .rd-sc-photo-head,.rd-sc-photo-foot{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font:11px system-ui}
+ .rd-sc-photo-head strong{color:#ff9aac;font:700 12px system-ui}.rd-sc-photo-head small,.rd-sc-photo-foot{color:#a89ca2}
+ .rd-sc-photo-open{display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;flex:1 1 0!important;
+  min-width:0!important;min-height:0!important;width:100%!important;height:auto!important;max-height:none!important;
+  border:0!important;padding:0!important;margin:0!important;overflow:hidden!important;background:#030303!important;border-radius:8px!important;cursor:zoom-in!important}
+ .rd-sc-photo-open:disabled{opacity:1!important;cursor:default!important}
+ .rd-sc-photo-original{display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;max-width:100%!important;object-fit:contain!important;object-position:center!important}
+ .rd-sc-photo-empty{font:13px system-ui;color:#999}
+ body.bc-redline-receiver.rd-sc-receiver-photo-first #redlineReceiverChat .rd-sc-panel{max-height:min(38vh,235px)!important;flex:0 0 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
+ body.bc-redline-receiver.rd-sc-receiver-photo-first #redlineReceiverChat .redline-message-feed{flex:1 1 0!important;min-height:42px!important;overflow-y:auto!important}
+ body.bc-redline-receiver.rd-sc-receiver-photo-first #redlineReceiverChat .redline-message-composer{flex:0 0 auto!important}
+ body.bc-redline-receiver.rd-sc-receiver-photo-first #redlineReceiverChat .rr-stat{padding:5px!important;min-height:0!important;min-width:0!important}
+ body.bc-redline-receiver.rd-sc-receiver-photo-first #redlineReceiverChat .rr-stat::before{display:none!important}
+ body.bc-redline-receiver.rd-sc-receiver-photo-first #redlineReceiverChat .rr-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+ body.bc-redline-receiver.rd-sc-receiver-photo-first #redlineReceiverChat .redline-message-header:has(>.rr-stats){padding:5px!important;min-height:0!important;max-height:none!important}
+ .rd-sc-price{width:100%;box-sizing:border-box;border:1px solid #57323e;border-radius:7px;padding:5px}
+ .rd-sc-price-selected{border-color:#e9a043;background:#241b14}
+ .rd-sc-price .rd-sc-view-price{flex:1 1 100%;text-align:left;color:#fbbf79!important}
+ .rd-sc-approval-heading{color:#fbbf79!important;font-weight:700}
+ .rd-sc-budget{flex-basis:100%;font-variant-numeric:tabular-nums}
+}

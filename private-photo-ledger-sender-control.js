@@ -17,16 +17,75 @@ panel.append(top,controls,notice);
 const pop=make('section','rd-sc-pop');pop.hidden=true;pop.setAttribute('role','region');pop.setAttribute('aria-label','Sender Control notification');document.body.append(pop);
 let key='',data=null,at=0,busy=false,signature='',pollAt=0,skipped=new Set(),draft='',budgetDraft='',error='',queuedStop=false,polling=false,revision=0,budgetOpen=false;
 const context=s=>s?.roomActive&&!s.archiveMode?s.roomId+'|'+(s.resetAt||''):'';
+// Mount the original-quality photo beside the existing verified chat. Never
+// reparent the conversation or create a new financial action.
+const stage=make('section','rd-sc-photo-stage');stage.hidden=true;
+stage.setAttribute('aria-label','Current private photograph');
+const stageHead=make('header','rd-sc-photo-head');
+const stageTitle=make('strong','','PHOTO REVIEW'),stageMeta=make('small','','');
+stageHead.append(stageTitle,stageMeta);
+const stageImage=make('img','rd-sc-photo-original');stageImage.alt='Current private photograph';stageImage.decoding='async';
+const stageEmpty=make('span','rd-sc-photo-empty','Waiting for a pending photograph');
+const stageOpen=btn('',()=>{if(stagePhotoId)window.BLACKCELL_REDLINE_HD_VIEWER?.open(stagePhotoId)},'rd-sc-photo-open');
+stageOpen.setAttribute('aria-label','Open current photo in full-screen HD viewer');
+stageOpen.append(stageImage,stageEmpty);
+const stageFoot=make('footer','rd-sc-photo-foot');
+stageFoot.append(make('span','','ORIGINAL QUALITY · FIT TO SCREEN'),make('span','','Tap photo to zoom'));
+stage.append(stageHead,stageOpen,stageFoot);
+let stageHost=null,stagePhotoId='',selectedRequest='',stageUrl='',stageLayout=false;
+const visible=e=>Boolean(e&&!e.hidden&&e.getClientRects().length);
+function receiverLayout(s,on){
+ const card=document.querySelector('#redlineReceiverChatMount > .redline-message-card');
+ const host=card?.parentElement;
+ const wide=innerWidth>=800&&innerWidth>innerHeight;
+ const popupMode=document.body.classList.contains('rr-popup-menu-mode');
+ const show=Boolean(on&&s?.isOwner&&wide&&popupMode&&visible(card)&&visible(host)&&!document.body.hasAttribute('data-redline-room-home'));
+ if(stageHost&&(!show||stageHost!==host)){
+  stageHost.classList.remove('rd-sc-photo-split');
+  stage.remove();stageHost=null;
+ }
+ if(show){
+  if(stage.parentNode!==host)host.insertBefore(stage,card);
+  stageHost=host;host.classList.add('rd-sc-photo-split');stage.hidden=false;
+  const all=full()?.photoHistory||[];
+  const eligible=all.filter(x=>!x.removal_status&&!x.removed);
+  const requests=(data.pending_prices||[]).filter(q=>eligible.some(x=>x.id===q.photo_id&&x.decision_status==='pending'));
+  const chosen=requests.find(q=>q.id===selectedRequest)||requests[0];
+  selectedRequest=chosen?.id||'';
+  const pending=eligible.filter(x=>x.decision_status==='pending').sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||String(a.id).localeCompare(String(b.id)));
+  // Keep showing the selected submitted image after automatic pricing until
+  // there is another pending photo; never switch to unrelated archive media.
+  const photo=chosen?pending.find(x=>x.id===chosen.photo_id):pending[0]||eligible.find(x=>x.id===stagePhotoId&&x.decision_status==='accepted');
+  const src=photo?.image_url||'';
+  stagePhotoId=photo?.id||'';
+  stageTitle.textContent=chosen?'PRICE APPROVAL · '+cash(chosen.amount_cents):'PHOTO REVIEW';
+  stageMeta.textContent=chosen?'Requested photo '+chosen.photo_id.slice(0,8):photo?(photo.decision_status==='accepted'?'PRICE RECORDED':pending.length+' PENDING · OLDEST FIRST'):'SENDER CONTROL MODE';
+  const validSrc=src.startsWith('blob:')||src.startsWith('https:')||(location.href==='about:srcdoc'&&/^data:image\/(png|jpeg|webp);base64,/.test(src));
+  const nextUrl=validSrc?src:'';
+  if(nextUrl!==stageUrl){stageUrl=nextUrl;if(nextUrl)stageImage.src=nextUrl;else stageImage.removeAttribute('src')}
+  stageImage.hidden=!nextUrl;stageEmpty.hidden=!!nextUrl;
+  stageEmpty.textContent=photo?'Loading private original…':'Waiting for a pending photograph';
+  stageOpen.disabled=!nextUrl;
+ }else{
+  stage.hidden=true;stagePhotoId='';stageUrl='';selectedRequest='';stageImage.removeAttribute('src');stageImage.hidden=true;
+ }
+ if(stageLayout!==show){
+  stageLayout=show;document.body.classList.toggle('rd-sc-receiver-photo-first',show);
+  window.dispatchEvent(new Event('blackcell:redline:sender-control-layout'));
+ }
+ return show;
+}
 function attach(){const card=[...document.querySelectorAll('.redline-message-card')].find(e=>e.getClientRects().length);if(card&&panel.parentNode!==card)card.insertBefore(panel,card.querySelector('.redline-message-feed')||card.firstChild);return card}
 function remaining(){return data?.status==='active'?Math.max(0,Math.ceil((Date.parse(data.expires_at)-Date.parse(data.server_now)-(performance.now()-at))/1000)):300}
 function duration(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function render(){
  const s=snap(),active=context(s)===key&&!!key;
- panel.hidden=!active||!attach();if(!active){pop.hidden=true;return}
- const left=remaining();clock.textContent=duration(left);
+ panel.hidden=!active||!attach();if(!active){receiverLayout(s,false);pop.hidden=true;return}
+ const left=remaining();
+ const split=receiverLayout(s,data?.status==='active'&&left>0);clock.textContent=duration(left);
  status.textContent=data?.status==='active'?(left?'ACTIVE':'EXPIRED'):data?.status==='invited'?'AWAITING CONSENT':data?.status==='ended'?'ENDED':'READY';
  const candidate=(data?.photos||[]).find(p=>!skipped.has(p.id));
- const fingerprint=JSON.stringify([key,data?.run_id,data?.status,data?.budget_cents,data?.spent_cents,data?.extension_id,data?.pending_prices,candidate?.id,!!left,s.isOwner,error,busy,queuedStop,budgetOpen]);
+ const fingerprint=JSON.stringify([key,data?.run_id,data?.status,data?.budget_cents,data?.spent_cents,data?.extension_id,data?.pending_prices,candidate?.id,!!left,s.isOwner,error,busy,queuedStop,budgetOpen,split,selectedRequest]);
  if(fingerprint===signature)return;signature=fingerprint;
  controls.replaceChildren();pop.replaceChildren();pop.hidden=true;
  notice.textContent=error;
@@ -37,15 +96,29 @@ function render(){
    pop.hidden=false;pop.append(make('strong','','RECEIVER REQUESTS SENDER CONTROL'),make('p','','Five minutes · Existing and new pending photos · Photo prices up to $0.50 automatically approved · Total authorized budget '+cash(data.budget_cents)+'. Either person can end at any time. Paid sender timers are not enabled yet.'),btn('Accept 5 minutes',()=>void action('accept'),'rd-sc-primary'),btn('Decline',()=>void action('stop')));
   }
  }else if(data.status==='active'&&left){
-  controls.append(make('span','','Budget remaining '+cash(data.budget_cents-data.spent_cents)));
+  controls.append(make('span','rd-sc-budget','Budget '+cash(data.budget_cents)+' · remaining '+cash(data.budget_cents-data.spent_cents)));
   controls.append(btn('End Mode · Free',()=>void action('stop'),'rd-sc-stop'));
   if(data.extension_id){
    controls.append(make('small','','Extension requested: +'+Math.round(data.extension_seconds/60)+' min'));
    if(data.extension_by!==s.userId)controls.append(btn('Approve extension',()=>void action('approve_extension',{request:data.extension_id}),'rd-sc-primary'));
    controls.append(btn('Decline / cancel',()=>void action('decline_extension',{request:data.extension_id})));
-   if(data.extension_by!==s.userId){pop.hidden=false;pop.append(make('strong','','EXTENSION REQUEST'),make('p','','+'+Math.round(data.extension_seconds/60)+' minutes · Existing budget unchanged'),btn('Approve',()=>void action('approve_extension',{request:data.extension_id}),'rd-sc-primary'),btn('Decline',()=>void action('decline_extension',{request:data.extension_id})))}
+   if(data.extension_by!==s.userId&&!s.isOwner){pop.hidden=false;pop.append(make('strong','','EXTENSION REQUEST'),make('p','','+'+Math.round(data.extension_seconds/60)+' minutes · Existing budget unchanged'),btn('Approve',()=>void action('approve_extension',{request:data.extension_id}),'rd-sc-primary'),btn('Decline',()=>void action('decline_extension',{request:data.extension_id})))}
   }else for(const v of [60,300,600])controls.append(btn('Request +'+v/60+' min',()=>void action('extend',{value:v})));
-  if(s.isOwner){for(const q of data.pending_prices||[]){const line=make('div','rd-sc-price');line.append(make('strong','','Photo '+q.photo_id.slice(0,8)+' · '+cash(q.amount_cents)),btn('Approve',()=>void action('approve_price',{request:q.id}),'rd-sc-primary'),btn('Decline',()=>void action('decline_price',{request:q.id})));controls.append(line)}}
+  if(s.isOwner){
+   const requests=data.pending_prices||[];
+   if(requests.length)controls.append(make('small','rd-sc-approval-heading',requests.length+' PRICE APPROVAL'+(requests.length===1?'':'S')+' REQUIRED'));
+   for(const q of requests){
+    const line=make('div','rd-sc-price');
+    line.classList.toggle('rd-sc-price-selected',split&&q.id===selectedRequest);
+    const view=btn('Photo '+q.photo_id.slice(0,8)+' · '+cash(q.amount_cents),()=>{
+     if(split){selectedRequest=q.id;signature='';render()}
+     else window.BLACKCELL_REDLINE_HD_VIEWER?.open(q.photo_id);
+    },'rd-sc-view-price');
+    view.setAttribute('aria-label','View requested photograph '+q.photo_id.slice(0,8)+' for '+cash(q.amount_cents));
+    line.append(view,btn('Approve',()=>void action('approve_price',{request:q.id}),'rd-sc-primary'),btn('Decline',()=>void action('decline_price',{request:q.id})));
+    controls.append(line);
+   }
+  }
   else if(candidate&&!data.extension_id){
    pop.hidden=false;pop.append(make('strong','','RECEIVER IN SENDER CONTROL MODE'),make('p','','Set price for your pending photo · '+candidate.id.slice(0,8)));
    const photo=full()?.photoHistory?.find(x=>x.id===candidate.id&&!x.removal_status&&!x.removed);
@@ -83,7 +156,7 @@ async function action(name,options={}){
 }
 async function sync(){
  const next=context(snap());if(next!==key){key=next;revision++;data=null;at=0;error='';signature='';skipped.clear();draft='';budgetDraft='';budgetOpen=false;queuedStop=false;pollAt=0}
- if(!key||document.hidden){panel.hidden=true;pop.hidden=true;return}
+ if(!key||document.hidden){receiverLayout(null,false);panel.hidden=true;pop.hidden=true;return}
  render();if(busy||polling||Date.now()<pollAt||!api()?.senderControl)return;
  // Background status reads never disable or replace actionable buttons.
  // An explicit action invalidates an older poll so its result cannot undo
@@ -93,7 +166,7 @@ async function sync(){
  catch(e){if(current===key&&version===revision&&!busy){error='Sender Control unavailable';pollAt=Date.now()+10000}}
  finally{polling=false;render()}
 }
-for(const event of ['blackcell:redline:bridge','blackcell:redline:state','blackcell:redline:sender-tab'])window.addEventListener(event,()=>void sync());
+for(const event of ['blackcell:redline:bridge','blackcell:redline:state','blackcell:redline:sender-tab','resize'])window.addEventListener(event,()=>void sync());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pollAt=0;void sync()}});
 setInterval(()=>void sync(),1000);void sync();
 })();

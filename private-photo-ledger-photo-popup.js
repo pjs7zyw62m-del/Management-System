@@ -232,7 +232,8 @@ function sync(){
  if(current?.id!==next?.id){price.value='';feedback.textContent='';scroll.scrollTop=0}
  current=next;
  popup.dataset.keypadPhoto=next?.id||'';
- const visible=Boolean(opened&&next&&summary);
+ const senderControlSplit=document.body.classList.contains('rd-sc-receiver-photo-first');
+ const visible=Boolean(opened&&next&&summary&&(!senderControlSplit||timed));
  // Mount the new presentation only. The original chat and controls stay put.
  const conversation=q('.redline-message-card',chat),feed=conversation?.querySelector('.redline-message-feed');
  const narrow=innerWidth<650;
@@ -270,7 +271,7 @@ function sync(){
   popup.style.setProperty('--rd-ir-top',top+'px');
   popup.style.setProperty('--rd-ir-top-height',Math.min(available,height*share)+'px');
  }else if(mobileReady&&mobile&&visible){const composer=q('.redline-message-composer',conversation);const available=Math.max(0,conversation.clientHeight-[...conversation.children].filter(el=>el!==popup&&el!==resume&&el!==feed&&!el.hidden&&getComputedStyle(el).display!=='none').reduce((n,el)=>n+el.getBoundingClientRect().height,0)-(expandedHost?40:48));popup.style.setProperty('--rd-ir-available',available+'px');}else popup.style.removeProperty('--rd-ir-available');
- popup.hidden=!visible||!mobileReady;resume.hidden=!next||visible||!summary||!mobileReady;
+ popup.hidden=!visible||!mobileReady;resume.hidden=!next||visible||!summary||!mobileReady||(senderControlSplit&&!timed);
  const resumeText=timed?'◷ Timer running · Return to photo':pending.length+' photo'+(pending.length===1?'':'s')+' waiting · Review';if(resume.textContent!==resumeText)resume.textContent=resumeText;
  if(!next){image.removeAttribute('src');image.hidden=true;placeholder.hidden=false;return;}
  const countText=timed?'Timed photograph · Live session':'1 of '+pending.length+' awaiting review';if(count.textContent!==countText)count.textContent=countText;
@@ -288,7 +289,7 @@ function sync(){
  syncTimer();
 }
 function schedule(){if(!queued){queued=true;requestAnimationFrame(sync)}}
-for(const event of ['blackcell:redline:state','blackcell:redline:receiver-ready','blackcell:redline:review-photo','blackcell:redline:review-empty','blackcell:redline:photo-decided','blackcell:redline:device-mode','blackcell:redline:session-mode','blackcell:redline:keyboard-viewport','pageshow','resize'])window.addEventListener(event,schedule);
+for(const event of ['blackcell:redline:state','blackcell:redline:receiver-ready','blackcell:redline:review-photo','blackcell:redline:review-empty','blackcell:redline:photo-decided','blackcell:redline:device-mode','blackcell:redline:session-mode','blackcell:redline:keyboard-viewport','blackcell:redline:sender-control-layout','pageshow','resize'])window.addEventListener(event,schedule);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!popup.hidden&&q('#photoLightbox')?.hidden&&!q('dialog[open]'))minimize()});
 new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class','data-ledger-view']});
 window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
