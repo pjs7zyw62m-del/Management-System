@@ -15,7 +15,7 @@ const status=make('small','rd-sc-status');top.append(title,clock,status);
 const controls=make('div','rd-sc-controls'),notice=make('p','rd-sc-notice');notice.setAttribute('role','status');
 panel.append(top,controls,notice);
 const pop=make('section','rd-sc-pop');pop.hidden=true;pop.setAttribute('role','region');pop.setAttribute('aria-label','Sender Control notification');document.body.append(pop);
-let key='',data=null,at=0,busy=false,signature='',pollAt=0,skipped=new Set(),draft='',budgetDraft='',error='',queuedStop=false;
+let key='',data=null,at=0,busy=false,signature='',pollAt=0,skipped=new Set(),draft='',budgetDraft='',error='',queuedStop=false,polling=false,revision=0,budgetOpen=false;
 const context=s=>s?.roomActive&&!s.archiveMode?s.roomId+'|'+(s.resetAt||''):'';
 function attach(){const card=[...document.querySelectorAll('.redline-message-card')].find(e=>e.getClientRects().length);if(card&&panel.parentNode!==card)card.insertBefore(panel,card.querySelector('.redline-message-feed')||card.firstChild);return card}
 function remaining(){return data?.status==='active'?Math.max(0,Math.ceil((Date.parse(data.expires_at)-Date.parse(data.server_now)-(performance.now()-at))/1000)):300}
@@ -26,11 +26,11 @@ function render(){
  const left=remaining();clock.textContent=duration(left);
  status.textContent=data?.status==='active'?(left?'ACTIVE':'EXPIRED'):data?.status==='invited'?'AWAITING CONSENT':data?.status==='ended'?'ENDED':'READY';
  const candidate=(data?.photos||[]).find(p=>!skipped.has(p.id));
- const fingerprint=JSON.stringify([key,data?.run_id,data?.status,data?.budget_cents,data?.spent_cents,data?.extension_id,data?.pending_prices,candidate?.id,!!left,s.isOwner,error,busy,queuedStop]);
+ const fingerprint=JSON.stringify([key,data?.run_id,data?.status,data?.budget_cents,data?.spent_cents,data?.extension_id,data?.pending_prices,candidate?.id,!!left,s.isOwner,error,busy,queuedStop,budgetOpen]);
  if(fingerprint===signature)return;signature=fingerprint;
  controls.replaceChildren();pop.replaceChildren();pop.hidden=true;
  notice.textContent=error;
- if(!data)return;
+ if(!data){controls.append(make('small','','Connecting to Sender Control…'));return;}
  if(data.status==='invited'){
   if(s.isOwner){controls.append(make('span','','Waiting for sender consent'),btn('Cancel',()=>void action('stop')))}
   else{
@@ -57,29 +57,41 @@ function render(){
   }
   if(!s.isOwner){controls.append(make('small','','Paid sender timer controls not enabled.'));if(skipped.size)controls.append(btn('Show skipped pricing prompts',()=>{skipped.clear();signature='';render()}))}
  }else if(s.isOwner){
-  const input=moneyInput();input.value=budgetDraft;input.placeholder='Total budget (USD)';
-  const start=btn('Request 5 min',()=>{const value=cents(input.value);if(value>0)void action('invite',{value})},'rd-sc-primary');
-  const update=()=>{budgetDraft=input.value;const v=cents(input.value);start.disabled=busy||v===null||v<1||v>100000};input.addEventListener('input',update);update();
-  controls.append(make('small','','Set an explicit total spending limit. $0.50/photo auto-approved. Higher prices require your approval.'),input,start);
+  controls.append(btn('Request 5 min',()=>{budgetOpen=true;signature='';render()},'rd-sc-primary'),
+   make('small','','Choose a spending limit before sending the request.'));
+  if(budgetOpen){
+   pop.hidden=false;
+   pop.append(make('strong','','REQUEST 5 MINUTES'),make('p','','Enter the total amount you authorize for this session. Prices up to $0.50 can be approved automatically within that limit. Higher prices need your approval.'));
+   const input=moneyInput();input.value=budgetDraft;input.placeholder='Total limit (USD)';input.setAttribute('aria-label','Total authorized spending limit in US dollars');
+   const hint=make('small','','Enter a positive dollar amount to continue.');
+   const start=btn('Send 5-minute request',()=>{const value=cents(input.value);if(value!==null&&value>=1&&value<=100000)void action('invite',{value})},'rd-sc-primary');
+   const update=()=>{budgetDraft=input.value;const v=cents(input.value);start.disabled=busy||v===null||v<1||v>100000;hint.textContent=v===null||v<1||v>100000?'Enter a limit from $0.01 to $1,000.00.':'Total authorized limit: '+cash(v)};
+   input.addEventListener('input',update);update();
+   pop.append(input,hint,start,btn('Cancel',()=>{budgetOpen=false;signature='';render()}));
+   if(error)pop.append(make('small','rd-sc-notice',error));
+  }
  }
  for(const b of [...controls.querySelectorAll('button'),...pop.querySelectorAll('button')])if(busy&&!b.classList.contains('rd-sc-stop'))b.disabled=true;
 }
 async function action(name,options={}){
  if(!key||!api()?.senderControl)return;
  if(busy){if(name==='stop'){queuedStop=true;signature='';render()}return}
- const current=key,run=data?.run_id;busy=true;error='';signature='';render();
- try{const result=await api().senderControl(name,{run,...options});if(current!==key)return;data=result;at=performance.now();if(name==='price')draft='';if(['price','approve_price'].includes(name))void api().refreshEdgeBonusBalance?.().catch(()=>{})}
+ const current=key,run=data?.run_id;revision++;busy=true;error='';signature='';render();
+ try{const result=await api().senderControl(name,{run,...options});if(current!==key)return;data=result;at=performance.now();if(name==='invite')budgetOpen=false;if(name==='price')draft='';if(['price','approve_price'].includes(name))void api().refreshEdgeBonusBalance?.().catch(()=>{})}
  catch(e){if(current===key)error=String(e.message||e).replaceAll('_',' ').slice(0,150)}
  finally{busy=false;signature='';render();if(queuedStop){queuedStop=false;if(current===key&&run===data?.run_id)void action('stop')}}
 }
 async function sync(){
- const next=context(snap());if(next!==key){key=next;data=null;at=0;error='';signature='';skipped.clear();draft='';budgetDraft='';queuedStop=false;pollAt=0}
+ const next=context(snap());if(next!==key){key=next;revision++;data=null;at=0;error='';signature='';skipped.clear();draft='';budgetDraft='';budgetOpen=false;queuedStop=false;pollAt=0}
  if(!key||document.hidden){panel.hidden=true;pop.hidden=true;return}
- render();if(busy||Date.now()<pollAt||!api()?.senderControl)return;
- const current=key;busy=true;pollAt=Date.now()+3000;
- try{const result=await api().senderControl();if(current!==key)return;data=result;at=performance.now();error=''}
- catch(e){if(current===key){error='Sender Control unavailable';pollAt=Date.now()+10000}}
- finally{busy=false;render();if(queuedStop&&current===key){queuedStop=false;void action('stop')}}
+ render();if(busy||polling||Date.now()<pollAt||!api()?.senderControl)return;
+ // Background status reads never disable or replace actionable buttons.
+ // An explicit action invalidates an older poll so its result cannot undo
+ // a newly accepted invitation or extension.
+ const current=key,version=revision;polling=true;pollAt=Date.now()+3000;
+ try{const result=await api().senderControl();if(current!==key||version!==revision||busy)return;data=result;at=performance.now();if(error==='Sender Control unavailable')error=''}
+ catch(e){if(current===key&&version===revision&&!busy){error='Sender Control unavailable';pollAt=Date.now()+10000}}
+ finally{polling=false;render()}
 }
 for(const event of ['blackcell:redline:bridge','blackcell:redline:state','blackcell:redline:sender-tab'])window.addEventListener(event,()=>void sync());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pollAt=0;void sync()}});
