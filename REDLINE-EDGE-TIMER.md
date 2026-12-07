@@ -2,10 +2,10 @@
 This commit adds an optional, shared room timer. It does not modify the paid photo timer, earnings, fees, or existing room-exit controls.
 
 ## Deploy
-The browser script displays "Setup required" until the authenticated RPC is installed. Review and run redline-edge-timer-install.sql separately on the verified REDLINE database. The SQL is a manual installation artifact, not an applied migration. No production database changes are implied by the Git commit. Verify private table grants and run security advisors before enabling real sessions.
+The authenticated RPC and private tables were installed on the verified REDLINE database on 2026-12-07 via migration redline_edge_timer_custom_duration. The SQL file records the installation; do not re-run it on a live database as an upgrade. Initial permission assertions passed. Device and authorized two-participant integration checks remain required.
 
 ## Behavior
-- Either participant may invite the other to start with a selected 1–30 minute base. Start requires the other participant's acceptance. Either can end at any remaining duration. No financial consequences. A fresh start requires new agreement.
+- Either participant may invite the other to start with a custom base of 1 second to 30 minutes. Start requires the other participant's acceptance. Either can end at any remaining duration. No financial consequences. A fresh start requires new agreement.
 - Each persisted photo submission (including a real resubmission) adds 30 seconds. A 4-star rating adds 15, a 5-star rating adds 30 total per submission. Each recorded trigger hit adds 30. Manual +30/+60/+300 second requests require the other participant's acceptance.
 - Paid photo viewing pauses the countdown and adds only actual elapsed viewing time within the existing heartbeat lease, without counting twice on stop. Events before consent are excluded. At zero the timer stays at zero until new time is added or participants end it.
 - No browser-supplied credits. Polling uses server timestamps; display interpolates for a maximum of 8 seconds. If synchronization fails, the display does not assert a current server countdown. Local withdrawal remains available.

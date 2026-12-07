@@ -12,3 +12,10 @@ export function edgeTime(seconds){
  const v=Math.max(0,Math.floor(Number(seconds)||0));
  return [Math.floor(v/3600),Math.floor(v/60)%60,v%60].map(x=>String(x).padStart(2,'0')).join(':');
 }
+
+export function customEdgeSeconds(minutes, seconds){
+ const m=String(minutes),s=String(seconds);
+ if(!/^\d{1,2}$/.test(m)||!/^\d{1,2}$/.test(s))return null;
+ const a=Number(m),b=Number(s),total=a*60+b;
+ return a<=30&&b<=59&&total>=1&&total<=1800?total:null;
+}

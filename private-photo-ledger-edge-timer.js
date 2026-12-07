@@ -1,4 +1,4 @@
-import {edgeProjection,edgeTime} from './private-photo-ledger-edge-timer-core.mjs?v=20261207-1';
+import {edgeProjection,edgeTime,customEdgeSeconds} from './private-photo-ledger-edge-timer-core.mjs?v=20261207-2';
 (()=>{
 'use strict';
 const $=q=>document.querySelector(q);
@@ -6,7 +6,7 @@ const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.class
 const button=(label,fn,cls='')=>{const b=make('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const api=()=>window.BLACKCELL_REDLINE_API;
 const snapshot=()=>api()?.snapshot?.({light:true});
-let roomKey='',state=null,receivedAt=0,inflight=false,nextPoll=0,unavailable=false,localStop=null,notice='',lastRender='',duration=300;
+let roomKey='',state=null,receivedAt=0,inflight=false,nextPoll=0,unavailable=false,localStop=null,notice='',lastRender='',durationMinutes='5',durationSeconds='0';
 const panel=make('section','rd-edge-panel');panel.hidden=true;panel.setAttribute('aria-label','REDLINE Edge Timer');
 const top=make('div','rd-edge-top');
 const heading=make('strong','','EDGE TIMER');
@@ -59,14 +59,15 @@ function draw(){
    controls.append(button('End Edge Timer',()=>void act('stop'),'rd-edge-stop'));
    if(!notice)note.textContent='Extensions are optional and do not affect earnings. Either participant can stop at any time.';
   }else{
-   const select=make('select','rd-edge-duration');
-   select.setAttribute('aria-label','Initial duration');
-   for(const sec of [60,120,300,600,900,1800]){const o=make('option','',sec/60+' min');o.value=String(sec);select.append(o)}
-   select.value=String(duration);select.addEventListener('change',()=>{duration=Number(select.value)});
-   controls.append(select,button('Invite to start',()=>void act('invite',{seconds:duration}),'rd-edge-primary'));
-   if(!notice)note.textContent='Both participants must agree before the countdown begins.';
+   const fields=make('div','rd-edge-custom-duration');
+   const field=(name,max,value)=>{const label=make('label','rd-edge-duration-field');const input=make('input','rd-edge-duration');input.type='number';input.min='0';input.max=String(max);input.step='1';input.inputMode='numeric';input.value=value;input.setAttribute('aria-label',name);label.append(input,make('span','',name));fields.append(label);return input};
+   const mins=field('Minutes',30,durationMinutes),secs=field('Seconds',59,durationSeconds);
+   const start=button('Invite to start',()=>{const duration=customEdgeSeconds(mins.value,secs.value);if(duration!==null)void act('invite',{seconds:duration})},'rd-edge-primary');
+   const update=()=>{durationMinutes=mins.value;durationSeconds=secs.value;const valid=customEdgeSeconds(durationMinutes,durationSeconds)!==null;start.disabled=!valid||inflight||Boolean(stale);note.textContent=valid?(notice||'Both participants must agree before the countdown begins.'):'Enter a duration from 00:01 to 30:00.'};
+   mins.addEventListener('input',update);secs.addEventListener('input',update);
+   controls.append(fields,start);update();
   }
-  for(const b of controls.querySelectorAll('button'))if(!b.classList.contains('rd-edge-stop'))b.disabled=inflight||Boolean(stale);
+  for(const b of controls.querySelectorAll('button'))if(!b.classList.contains('rd-edge-stop'))b.disabled=b.disabled||inflight||Boolean(stale);
  }
  if(state?.status==='active'&&!stopped){
   const values=state.breakdown||{};

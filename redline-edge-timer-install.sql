@@ -1,4 +1,4 @@
--- REDLINE optional session extension timer. Manual installation, after review.
+-- REDLINE optional session extension timer. Installed in production by the redline_edge_timer_custom_duration migration on 2026-12-07.
 -- No changes to existing payment, chat, photo timer, or room permissions.
 -- Server owns clock, consent, and awards. Private tables are inaccessible
 -- directly; the authenticated wrapper calls a room-authorized implementation.
@@ -9,7 +9,7 @@ create table if not exists corp_private.redline_edge_runs (
  session_start timestamptz not null,
  proposer uuid not null,
  status text not null check(status in ('invited','active','ended')),
- base_seconds integer not null check(base_seconds between 60 and 1800),
+ base_seconds integer not null check(base_seconds between 1 and 1800),
  created_at timestamptz not null default clock_timestamp(),
  started_at timestamptz,
  ended_at timestamptz,
@@ -67,7 +67,7 @@ begin
   update corp_private.redline_edge_runs set request_id=null,requester=null,requested_seconds=null,requested_at=null where id=e.id returning * into e;
  end if;
  if p_action='invite' then
-  if p_seconds is null or p_seconds not in (60,120,300,600,900,1800) then return jsonb_build_object('ok',false,'reason','invalid_initial_duration');end if;
+  if p_seconds is null or p_seconds not between 1 and 1800 then return jsonb_build_object('ok',false,'reason','invalid_initial_duration');end if;
   if found_run and e.status in ('invited','active') then return jsonb_build_object('ok',false,'reason','timer_already_open');end if;
   insert into corp_private.redline_edge_runs(room_id,session_start,proposer,status,base_seconds,created_at)
    values(r.id,session_key,u,'invited',p_seconds,t) returning * into e;
@@ -154,5 +154,9 @@ returns jsonb language sql security invoker set search_path='' as $$
 $$;
 revoke all on function public.corp_redline_edge_timer(uuid,text,uuid,integer,uuid) from public,anon,authenticated;
 grant execute on function public.corp_redline_edge_timer(uuid,text,uuid,integer,uuid) to authenticated;
+do $check$ begin
+ if has_table_privilege('authenticated','corp_private.redline_edge_runs','SELECT') or has_table_privilege('authenticated','corp_private.redline_edge_awards','INSERT') or has_function_privilege('anon','public.corp_redline_edge_timer(uuid,text,uuid,integer,uuid)','EXECUTE') or not has_function_privilege('authenticated','public.corp_redline_edge_timer(uuid,text,uuid,integer,uuid)','EXECUTE') then raise exception 'Edge timer grant check failed'; end if;
+ if public.corp_redline_edge_timer('00000000-0000-0000-0000-000000000000'::uuid)->>'reason' is distinct from 'verified_room_required' then raise exception 'Edge timer unauthenticated check failed';end if;
+end $check$;
 notify pgrst,'reload schema';
 commit;
