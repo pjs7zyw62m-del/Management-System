@@ -2275,6 +2275,22 @@ window.BLACKCELL_REDLINE_API=Object.freeze({
    throw Error(fail(result.error||result.data?.reason||'Repeat-photo bonus ledger unavailable.'));
   return result.data;
  },
+ async edgeTimer(action='status',options={}){
+  const room=state.room;
+  if(state.closed||!state.user||!room?.active||state.showArchive||!validId(room.id))throw Error('Verified current room required.');
+  if(!['status','invite','accept','stop','request','approve','decline'].includes(action))throw Error('Invalid timer action.');
+  const result=await db.rpc('corp_redline_edge_timer',{
+   p_room_id:room.id,p_action:action,p_run_id:options.runId||null,
+   p_seconds:options.seconds??null,p_request_id:options.requestId||null
+  });
+  if(state.closed||state.room?.id!==room.id||state.showArchive)throw Error('Room changed.');
+  if(result.error){
+   const e=Error(result.error.code==='PGRST202'||result.error.code==='42883'?'Edge Timer server not installed.':fail(result.error));
+   e.code=result.error.code;throw e;
+  }
+  if(result.data?.ok!==true)throw Error(result.data?.reason||'Edge Timer action unavailable.');
+  return result.data;
+ },
  async timerStatus(roomId){
   if(state.closed||!state.user||!state.room||state.room.id!==roomId||!validId(roomId))throw Error('Verified private room required.');
   const result=await db.rpc('corp_redline_photo_timer_status',{p_room_id:roomId});

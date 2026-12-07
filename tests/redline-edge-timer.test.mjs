@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {edgeProjection,edgeTime} from '../private-photo-ledger-edge-timer-core.mjs';
+const active={status:'active',remaining_seconds:300,total_added_seconds:60};
+assert.deepEqual(edgeProjection(active,3),{remaining:297,total:60});
+assert.deepEqual(edgeProjection({...active,photo_active:true},3),{remaining:303,total:63});
+assert.deepEqual(edgeProjection({...active,remaining_seconds:1},4),{remaining:0,total:60});
+assert.deepEqual(edgeProjection({...active,status:'ended'},3),{remaining:0,total:60});
+assert.deepEqual(edgeProjection(active,100),{remaining:292,total:60});
+assert.equal(edgeTime(525),'00:08:45');
+assert.equal(edgeTime(3601),'01:00:01');
+assert.equal(edgeTime(-1),'00:00:00');
+console.log('8 Edge Timer display checks passed');
