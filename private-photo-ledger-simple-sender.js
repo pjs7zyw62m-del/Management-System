@@ -81,6 +81,7 @@ archiveButton.addEventListener('click',async()=>{
  archiveButton.disabled=true;
  try{
   await bridge()?.toggleArchive?.();
+  readerAnchor=null;readerGestureUntil=0;chatOwnSendPending=false;
   messages=[];lastSync=0;chatInitialPositionPending=true;lastChatViewSignature='';
   renderChat();
   if(currentTab==='upload')await loadMessages();
@@ -225,7 +226,7 @@ ownerButton.addEventListener('click',()=>{
  }
  ownerMount.append(messageCard);
  photoAction.hidden=true;
- ownerDialog.showModal();requestAnimationFrame(restoreReaderAnchor);
+ ownerDialog.showModal();queueChatPosition();
  void loadMessages();void pollChatStatus(true);
 });
 ownerDialog.addEventListener('close',()=>{
@@ -233,7 +234,7 @@ ownerDialog.addEventListener('close',()=>{
  if(inline&&panel&&!panel.hidden)inline.append(messageCard);
  else uploadPane.append(messageCard);
  photoAction.hidden=Boolean(inline&&panel&&!panel.hidden);
- requestAnimationFrame(restoreReaderAnchor);
+ queueChatPosition();
  entry.value='';
 });
 ownerDialog.addEventListener('click',e=>{if(e.target===ownerDialog)ownerDialog.close()});
@@ -244,7 +245,7 @@ let chatInitialPositionPending=true,chatOwnSendPending=false;
 // reset scrollTop to 0 when the authenticated receiver panel is temporarily
 // hidden/reparented or its flex layout is recalculated. Restoring "scrollBefore"
 // from that zero is the source of the repeated top/bottom conversation jumps.
-let readerAnchor=null,readerGestureUntil=0,readerRestoring=false;
+let readerAnchor=null,readerGestureUntil=0,readerRestoring=false,chatPositionFrame=0;
 function readerRoomKey(){
  const s=roomSnapshot();
  return s?.roomId?s.roomId+'|'+String(Boolean(s.archiveMode)):null;
@@ -284,6 +285,25 @@ function restoreReaderAnchor(){
   requestAnimationFrame(()=>{readerRestoring=false});
  }
 }
+// A null reader anchor means the user is following the conversation, not
+// that the previous scrollTop should be retained. Keep the feed pinned after
+// incoming messages, photo decoding, timer changes and keyboard/layout reflows.
+function keepChatPosition(forceLatest=false){
+ if(!feed.isConnected||feed.clientHeight<24||!readerRoomKey())return;
+ if(forceLatest){readerAnchor=null;readerGestureUntil=0}
+ if(readerAnchor?.roomKey===readerRoomKey()){restoreReaderAnchor();return}
+ if(Date.now()<readerGestureUntil)return;
+ const bottom=Math.max(0,feed.scrollHeight-feed.clientHeight);
+ if(Math.abs(feed.scrollTop-bottom)>1)feed.scrollTop=bottom;
+}
+function queueChatPosition(){
+ if(chatPositionFrame)return;
+ const key=readerRoomKey();
+ chatPositionFrame=requestAnimationFrame(()=>{
+  chatPositionFrame=0;
+  if(key&&readerRoomKey()===key)keepChatPosition();
+ });
+}
 function markReaderGesture(){
  chatInitialPositionPending=false;
  readerGestureUntil=Date.now()+900;
@@ -302,11 +322,14 @@ feed.addEventListener('scroll',()=>{
 },{passive:true});
 if(typeof ResizeObserver!=='undefined'){
  const readerResizeObserver=new ResizeObserver(()=>{
-  if(readerAnchor)requestAnimationFrame(restoreReaderAnchor);
+  queueChatPosition();
  });
  readerResizeObserver.observe(feed);
  readerResizeObserver.observe(messageCard);
 }
+// Lazy photo previews can increase scrollHeight without resizing the feed.
+feed.addEventListener('load',queueChatPosition,true);
+feed.addEventListener('error',queueChatPosition,true);
 let timerStatus=null,timerRoomId=null,timerFingerprint='',timerOffset=0;
 let timerPollInFlight=false,timerLastPoll=0,timerLoadError='';
 let peerReadAt=null,peerTyping=false,markedReadId=null;
@@ -870,13 +893,15 @@ function renderChat({scrollToLatest=false}={}){
       ?[e.kind,e.at,e.id,e.word,e.priceCents,snap?.isOwner]
       :[e.kind,e.at,e.id,e.body,e.sender,e.status,approvalNegotiationFingerprint(e,snap)])
  ]);
- // Only a true first opening or the user's own Send may follow the bottom.
- // A background live update must NEVER override a human's reading anchor.
- const followLatest=Boolean(scrollToLatest&&(chatOwnSendPending||
-  (!readerAnchor&&feed.clientHeight>=24)));
+ // Follow live updates by default; only a deliberate history-reading anchor
+ // or an active scroll gesture suspends following. Own Send explicitly resumes.
+ const forceLatest=Boolean(scrollToLatest&&chatOwnSendPending);
+ if(forceLatest){readerAnchor=null;readerGestureUntil=0}
+ const followLatest=Boolean(feed.clientHeight>=24&&!readerAnchor&&
+  Date.now()>=readerGestureUntil);
  if(signature===lastChatViewSignature&&feed.dataset.redlineScrollReady==='true'){
-  if(followLatest)feed.scrollTop=feed.scrollHeight;
-  else restoreReaderAnchor();
+  if(followLatest)keepChatPosition();
+  else if(readerAnchor)restoreReaderAnchor();
   return;
  }
  lastChatViewSignature=signature;
@@ -1009,7 +1034,7 @@ function renderChat({scrollToLatest=false}={}){
  const keep=new Set(desired);
  for(const node of [...feed.children])if(!keep.has(node))node.remove();
  feed.dataset.redlineScrollReady='true';
- if(followLatest)feed.scrollTop=feed.scrollHeight;
+ if(followLatest)keepChatPosition();
  else if(retained)restoreReaderAnchor();
  else if(anchor&&anchor.isConnected&&feed.contains(anchor)&&Number.isFinite(anchorTop)){
   const shift=anchor.getBoundingClientRect().top-anchorTop;
@@ -1017,7 +1042,7 @@ function renderChat({scrollToLatest=false}={}){
  }else feed.scrollTop=Math.max(0,Math.min(scrollBefore,feed.scrollHeight-feed.clientHeight));
  // Image decoding and Web OS flex reflows can happen after the DOM commit.
  // Re-anchor after layout, without moving the whole page or message composer.
- if(retained)requestAnimationFrame(restoreReaderAnchor);
+ queueChatPosition();
 }
 async function loadMessages(){
  const snap=roomSnapshot();
@@ -1030,8 +1055,7 @@ async function loadMessages(){
   messages=items;lastSync=Date.now();
   msgError.textContent='';
   renderChat({scrollToLatest:chatInitialPositionPending||chatOwnSendPending});
-  chatInitialPositionPending=false;
-  chatOwnSendPending=false;
+  if(feed.clientHeight>=24){chatInitialPositionPending=false;chatOwnSendPending=false}
   reportRead();
   void pollChatStatus();
  }catch(err){
@@ -1051,7 +1075,9 @@ composer.addEventListener('submit',async e=>{
   entry.value='';androidRedlineCaretGuard?.reset();msgError.textContent='';stopTyping();
   // Sending is an explicit request to see the reply at the bottom.
   readerAnchor=null;
+  readerGestureUntil=0;
   chatOwnSendPending=true;
+  keepChatPosition(true);
   await loadMessages();
  }catch(err){
   msgError.textContent='Message not sent: '+String(err?.message||'Please try again.').slice(0,200);
@@ -1085,7 +1111,7 @@ function switchTab(tab){
  reflectRecordNavigation();
  if(tab!=='upload'){const snap=snapshot();if(snap)renderVisibleSenderRecords(snap,true);void refreshRecords()}
  window.dispatchEvent(new Event('blackcell:redline:sender-tab'));
- if(tab==='upload'){void loadMessages();void pollSenderTimers(true);void pollChatStatus(true)}
+ if(tab==='upload'){queueChatPosition();void loadMessages();void pollSenderTimers(true);void pollChatStatus(true)}
  else{stopTyping();peerTyping=false;updateTypingIndicator()}
  if(tab==='viewing'){renderCurrentlyViewing(snapshot());void pollCurrentlyViewing(true)}
  // Switching a REDLINE tab must not scroll the entire conversation page.
@@ -1103,7 +1129,7 @@ function syncOwnerChat(snap){
  if(ownerDialog.open)return;
  if(messageCard.parentNode!==mount)mount.append(messageCard);
  // Preserve a previously read position when receiver visibility returns.
- if(readerAnchor)requestAnimationFrame(restoreReaderAnchor);
+ queueChatPosition();
  photoAction.hidden=true;
  // A periodic refresh may normalize session-start metadata. That is NOT a
  // room change and must never destroy/reinitialize the visible conversation.
@@ -1113,7 +1139,7 @@ function syncOwnerChat(snap){
   ownerChatNeedsResume=false;
   feed.dataset.redlineScrollReady='false';
   lastChatViewSignature='';
-  if(readerAnchor?.roomKey!==readerRoomKey())readerAnchor=null;
+  if(readerAnchor?.roomKey!==readerRoomKey()){readerAnchor=null;readerGestureUntil=0;chatOwnSendPending=false;}
   chatInitialPositionPending=!readerAnchor;
   lastOwnerSession=key;messages=[];lastSync=0;resetChatSignals();renderChat();void loadMessages();void pollSenderTimers(true);void pollChatStatus(true);
  }else if(ownerChatNeedsResume){
@@ -1167,7 +1193,7 @@ function sync(){
   if(sessionKey!==lastSessionKey){
    feed.dataset.redlineScrollReady='false';
    lastChatViewSignature='';
-   if(readerAnchor?.roomKey!==readerRoomKey())readerAnchor=null;
+   if(readerAnchor?.roomKey!==readerRoomKey()){readerAnchor=null;readerGestureUntil=0;chatOwnSendPending=false;}
    chatInitialPositionPending=!readerAnchor;
    lastSessionKey=sessionKey;messages=[];lastSync=0;resetChatSignals();
    viewingStatus=null;viewingRoomId=null;viewingError='';viewingLastPoll=0;
@@ -1186,7 +1212,7 @@ function sync(){
   if(snap.roomId!==lastRoom){
    feed.dataset.redlineScrollReady='false';
    lastChatViewSignature='';
-   if(readerAnchor?.roomKey!==readerRoomKey())readerAnchor=null;
+   if(readerAnchor?.roomKey!==readerRoomKey()){readerAnchor=null;readerGestureUntil=0;chatOwnSendPending=false;}
    chatInitialPositionPending=!readerAnchor;
    lastRoom=snap.roomId;messages=[];lastSync=0;resetChatSignals();
    renderChat();
@@ -1254,7 +1280,7 @@ window.addEventListener('blackcell:redline:bridge',queueSync);
 window.addEventListener('blackcell:redline:state',queueSync);
 window.addEventListener('blackcell:redline:session-mode',queueSync);
 window.addEventListener('blackcell:redline:reset',()=>{
- readerAnchor=null;
+ readerAnchor=null;readerGestureUntil=0;chatOwnSendPending=false;
  chatInitialPositionPending=true;lastChatViewSignature='';
  lastSessionKey=null;messages=[];lastSync=0;resetChatSignals();
  viewingStatus=null;viewingRoomId=null;viewingError='';viewingLastPoll=0;sync();
