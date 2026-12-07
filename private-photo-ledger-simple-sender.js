@@ -108,9 +108,10 @@ historyIntro.append(make('span','redline-kicker','PRIVATE SENDER COLLECTION'),
 const historyControls=make('div','redline-history-controls');
 const historyAll=make('button','redline-history-filter is-current','ALL PHOTOS');
 const historyPicks=make('button','redline-history-filter','5-STAR TOP PICKS');
+const historyRejected=make('button','redline-history-filter rd-rejected-filter','REJECTED');
 const historyArchive=make('button','redline-history-archive','PREVIOUS RECORDS');
-for(const b of [historyAll,historyPicks,historyArchive])b.type='button';
-historyControls.append(historyAll,historyPicks,historyArchive);
+for(const b of [historyAll,historyPicks,historyRejected,historyArchive])b.type='button';
+historyControls.append(historyAll,historyPicks,historyRejected,historyArchive);
 const historyCount=make('small','redline-history-count');
 const historyFeedback=make('p','redline-photo-history-feedback');historyFeedback.setAttribute('role','status');
 const historyList=make('div','redline-photo-history-list');
@@ -359,7 +360,7 @@ function createEvents(entries){
     ?'PHOTO REUSED · '+id+' · Waiting for receiver review'
     :'Photo '+id+' submitted',
    status:'sent'});
-  if(e.decision_status==='rejected'&&e.decided_at)all.push({kind:'event',at:e.decided_at,text:'Photo '+id+' rejected',status:'rejected'});
+  if(e.decision_status==='rejected'&&e.decided_at)all.push({kind:'event',at:e.decided_at,text:'Photo '+id+' rejected',status:'rejected',photo:e});
   if(e.decision_status==='accepted'&&e.decided_at){
    const amount=money(e.amount_cents);
    all.push({kind:'event',at:e.decided_at,text:'Photo '+id+' approved — '+amount,status:'approved',photo:e});
@@ -516,6 +517,7 @@ function renderTopPicks(snap){
 let historyFilter='all',historyVisible=40;
 historyAll.addEventListener('click',()=>{historyFilter='all';historyVisible=40;renderPhotoHistory(snapshot())});
 historyPicks.addEventListener('click',()=>{historyFilter='picks';historyVisible=40;renderPhotoHistory(snapshot())});
+historyRejected.addEventListener('click',()=>{historyFilter='rejected';historyVisible=40;renderPhotoHistory(snapshot())});
 historyMore.addEventListener('click',()=>{historyVisible+=40;renderPhotoHistory(snapshot())});
 historyArchive.addEventListener('click',async()=>{
  if(historyArchive.disabled)return;
@@ -540,24 +542,76 @@ async function resendHistoryPhoto(p,button,status,roomId){
  if(resubmittingId||!p.resubmissionAllowed)return;
  window.BLACKCELL_REDLINE_REUSE_UI?.open(p.id,button);
 }
+function rejectedPhoto(e,snap){
+ if(snap?.isOwner!==false||e?.status!=='rejected'||!e.photo?.id||!Array.isArray(snap.photoHistory))return null;
+ const p=snap.photoHistory.find(x=>x.id===e.photo.id);
+ return p?.decision_status==='rejected'&&!p.removal_status&&!p.removed?p:null;
+}
+function rejectionFingerprint(e,snap){
+ if(e?.status!=='rejected'||snap?.isOwner!==false)return null;
+ const p=rejectedPhoto(e,snap);
+ return [e.photo?.id,Boolean(p),Boolean(p?.image_url),e.photo?.removal_status||null];
+}
+function filterHistoryPhotos(all,filter){
+ if(filter==='picks')return all.filter(p=>p.stars===5);
+ if(filter==='rejected')return all.filter(p=>p.decision_status==='rejected');
+ return all;
+}
+function openRejectedHistory(photoId){
+ if(!isSender())return;
+ historyFilter='rejected';
+ const all=snapshot()?.photoHistory||[];
+ const position=filterHistoryPhotos(all,'rejected').findIndex(p=>p.id===photoId);
+ historyVisible=Math.max(40,Math.ceil((position+1)/40)*40);
+ switchTab('history');
+ requestAnimationFrame(()=>{const item=[...historyList.children].find(x=>x.dataset.rejectedPhotoId===photoId);item?.scrollIntoView({block:'nearest'});});
+}
+function makeRejectedChatCard(e,snap){
+ const card=make('article','redline-chat-event rd-rejected-chat-card');
+ const p=rejectedPhoto(e,snap);
+ card.append(make('strong','rd-rejected-heading','PHOTO REJECTED'));
+ const row=make('div','rd-rejected-chat-body');
+ const image=make('div','rd-rejected-preview');
+ if(p?.image_url){
+  appendRatingImage(image,p.image_url,'Your rejected submission');
+  const img=image.querySelector('img');if(img)img.addEventListener('error',()=>{image.append(make('span','','Preview unavailable'))},{once:true});
+ }
+ if(!image.children.length)image.append(make('span','',p?'Preview unavailable':'Photo unavailable or removed'));
+ const copy=make('div','rd-rejected-copy');
+ copy.append(make('span','','PHOTO '+String(e.photo?.id||'').slice(0,8).toUpperCase()),make('small','','Do not resubmit this photo.'));
+ const view=make('button','rd-rejected-view',p?.image_url?'View photo':'Rejected history');view.type='button';
+ view.addEventListener('click',()=>{
+  const current=rejectedPhoto(e,snapshot());
+  if(current?.image_url&&window.BLACKCELL_REDLINE_HD_VIEWER?.open){window.BLACKCELL_REDLINE_HD_VIEWER.open(current.id);return}
+  openRejectedHistory(e.photo?.id);
+ });
+ copy.append(view,make('small','',dateText(e.at)));
+ row.append(image,copy);card.append(row);return card;
+}
 function renderPhotoHistory(snap){
  historyList.replaceChildren();
  const all=Array.isArray(snap?.photoHistory)?snap.photoHistory:[];
- const photos=historyFilter==='picks'?all.filter(p=>p.stars===5):all;
+ const photos=filterHistoryPhotos(all,historyFilter);
  historyAll.classList.toggle('is-current',historyFilter==='all');
  historyPicks.classList.toggle('is-current',historyFilter==='picks');
+ historyRejected.classList.toggle('is-current',historyFilter==='rejected');
  historyAll.setAttribute('aria-pressed',String(historyFilter==='all'));
  historyPicks.setAttribute('aria-pressed',String(historyFilter==='picks'));
+ historyRejected.setAttribute('aria-pressed',String(historyFilter==='rejected'));
+ historyRejected.textContent='REJECTED ('+filterHistoryPhotos(all,'rejected').length+')';
  historyCount.textContent=(snap?.archiveMode?'ARCHIVED · ':'CURRENT SESSION · ')+photos.length+
   (photos.length===1?' photo':' photos');
  historyArchive.hidden=!snap?.resetAt;
  historyArchive.textContent=snap?.archiveMode?'← RETURN TO CURRENT PHOTOS':'VIEW PREVIOUS RECORDS';
  if(!photos.length)historyList.append(make('p','redline-history-empty',
-  historyFilter==='picks'?'No 5-star photos here.':'No photos sent in this '+(snap?.archiveMode?'archive.':'session yet.')));
+  historyFilter==='picks'?'No 5-star photos here.':historyFilter==='rejected'?'No rejected photos here.':'No photos sent in this '+(snap?.archiveMode?'archive.':'session yet.')));
  requestPreviews(photos.slice(0,historyVisible));
  for(const p of photos.slice(0,historyVisible)){
   const card=make('article','redline-photo-history-row');card.dataset.breakPhotoId=p.resubmission_origin_id||p.id;
-  appendRatingImage(card,p.image_url,p.caption);
+  const rejected=p.decision_status==='rejected';
+  if(rejected){card.classList.add('rd-rejected-history-row');card.dataset.rejectedPhotoId=p.id;}
+  if(!p.removal_status&&!p.removed)appendRatingImage(card,p.image_url,p.caption);
+  if(rejected&&!card.querySelector('img'))card.append(make('div','rd-rejected-preview',p.removal_status||p.removed?'Photo removed':'Preview unavailable'));
   const info=make('div','redline-photo-history-details');
   const decision=p.decision_status==='accepted'?'APPROVED':
    p.decision_status==='rejected'?'REJECTED':'AWAITING REVIEW';
@@ -565,13 +619,14 @@ function renderPhotoHistory(snap){
    make('span','redline-photo-history-stars',p.stars?starsText(p.stars)+' · '+p.stars+'/5':'NOT YET RATED'),
    make('small','redline-history-review',decision+' · '+dateText(p.created_at)));
   if(p.decision_status==='accepted')info.append(approvedPriceControl(p,snap));
+  if(rejected)info.append(make('strong','rd-rejected-heading',p.removal_status||p.removed?'REJECTED · PHOTO REMOVED':'REJECTED · DO NOT RESUBMIT'));
   if(p.caption)info.append(make('p','redline-history-caption',p.caption));
   if(p.resubmissionCount)info.append(make('small','',p.resubmissionCount+' previous resend(s)'));
   const original=all.find(x=>x.id===(p.resubmission_origin_id||p.id))||p;
   const button=make('button','redline-photo-history-resend','⟲ RESUBMIT PHOTO');
   const reason=historyResendLabel(original,snap);button.title=reason;
   if(!original.resubmissionAllowed)info.append(make('small','rd-reuse-reason',reason));
-  button.type='button';button.disabled=!original.resubmissionAllowed||Boolean(resubmittingId);
+  button.type='button';button.disabled=rejected||!original.resubmissionAllowed||Boolean(resubmittingId);
   const status=make('p','redline-five-star-row-status');status.setAttribute('role','status');
   button.addEventListener('click',()=>void resendHistoryPhoto(original,button,status,snap.roomId));
   if(p.image_url&&!p.removal_status){
@@ -874,7 +929,7 @@ function renderChat({scrollToLatest=false}={}){
     word:String(fee.word||'').slice(0,24),priceCents:fee.price_cents}];
   })
  ].sort((a,b)=>new Date(a.at)-new Date(b.at)).slice(-130);
- if(!snap?.isOwner){const ids=new Set(combined.filter(e=>e.kind==='rating').map(e=>e.photo?.id));if(pinned?.timer?.photo_id)ids.add(pinned.timer.photo_id);for(const e of combined){const signal=historyPhotoSignal(e,snap);if(signal?.photo?.id)ids.add(signal.photo.id)}requestPreviews((snap?.photoHistory||[]).filter(p=>ids.has(p.id)))}
+ if(snap?.isOwner===false){const ids=new Set(combined.filter(e=>e.kind==='rating').map(e=>e.photo?.id));for(const e of combined.filter(e=>e.status==='rejected').slice(-8)){const p=rejectedPhoto(e,snap);if(p)ids.add(p.id)}if(pinned?.timer?.photo_id)ids.add(pinned.timer.photo_id);for(const e of combined){const signal=historyPhotoSignal(e,snap);if(signal?.photo?.id)ids.add(signal.photo.id)}requestPreviews((snap?.photoHistory||[]).filter(p=>ids.has(p.id)))}
  const latestMessage=combined.findLast?.(e=>e.kind==='chat'&&e.id===latestOwn);
  const latestRead=Boolean(latestMessage&&Number.isFinite(Date.parse(peerReadAt||''))&&
   Date.parse(peerReadAt)>=Date.parse(latestMessage.at));
@@ -891,7 +946,7 @@ function renderChat({scrollToLatest=false}={}){
      ?[e.kind,e.at,e.id,e.body,e.sender,Boolean(historyPhotoSignal(e,snap)?.photo?.image_url)]
      :e.kind==='trigger'
       ?[e.kind,e.at,e.id,e.word,e.priceCents,snap?.isOwner]
-      :[e.kind,e.at,e.id,e.body,e.sender,e.status,approvalNegotiationFingerprint(e,snap)])
+      :[e.kind,e.at,e.id,e.body,e.sender,e.status,approvalNegotiationFingerprint(e,snap),rejectionFingerprint(e,snap)])
  ]);
  // Follow live updates by default; only a deliberate history-reading anchor
  // or an active scroll gesture suspends following. Own Send explicitly resumes.
@@ -967,9 +1022,10 @@ function renderChat({scrollToLatest=false}={}){
     ?[e.photo?.stars,e.photo?.caption,Boolean(e.photo?.image_url)]
     :e.kind==='timer'
      ?[e.phase,e.at,e.timer?.id,e.timer?.rate_cents,e.timer?.stopped_at,e.timer?.earned_cents]
-     :[e.at,e.body,e.status,approvalNegotiationFingerprint(e,snap)]);
+     :[e.at,e.body,e.status,approvalNegotiationFingerprint(e,snap),rejectionFingerprint(e,snap)]);
   addItem(key,fingerprint,()=>{
    if(e.kind==='event'){
+    if(e.status==='rejected'&&snap?.isOwner===false)return makeRejectedChatCard(e,snap);
     const card=make('div','redline-chat-event');
     if(e.status==='approved'&&e.photo&&!snap?.isOwner&&window.BLACKCELL_REDLINE_COUNTEROFFER_INLINE?.control){
      card.classList.add('redline-chat-approval-negotiation');

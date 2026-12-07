@@ -18,3 +18,15 @@ body.redline-sender-simple.rd-sender-records-open #redlineSimpleSender .redline-
  body.redline-sender-simple.rd-sender-records-open #activeRoom,body.redline-sender-simple.rd-sender-records-open #redlineSimpleSender,body.redline-sender-simple.rd-sender-records-open #redlineSimpleSender .redline-simple-panes{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}
  body.redline-sender-simple.rd-sender-records-open #redlineSimpleSender .redline-simple-tabs{display:none!important}
 }
+
+/* Sender-only rejection cards reuse the existing authorized photo previews. */
+.rd-rejected-chat-card{border:1px solid #a8485866!important;border-radius:10px;padding:9px!important;background:#201317!important;text-align:left!important;max-width:min(100%,340px);align-self:center}
+.rd-rejected-heading{color:#ff8998!important;font-size:11px!important;font-weight:700!important;letter-spacing:.035em}
+.rd-rejected-chat-body{display:flex;gap:10px;align-items:center;margin-top:7px;min-width:0}
+.rd-rejected-preview{flex:0 0 74px;width:74px;min-height:74px;display:grid;place-items:center;text-align:center;font-size:9px;color:#bab0b4;border-radius:7px;overflow:hidden;background:#161316;padding:3px}
+.rd-rejected-preview img.redline-rated-photo-image{width:100%;height:74px;object-fit:cover;display:block;border-radius:5px}
+.rd-rejected-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;font-size:11px}
+.rd-rejected-copy small{font-size:10px;color:#d0bbc0}
+.rd-rejected-copy button.rd-rejected-view{background:#321b22;border:1px solid #9f4656;border-radius:6px;padding:5px 8px;font-size:11px;color:#ffd3d9;cursor:pointer}
+.redline-photo-history-row.rd-rejected-history-row{border-color:#a8485866!important}
+.redline-history-controls .rd-rejected-filter.is-current{background:#812d40;color:white;border-color:#e3677d}
