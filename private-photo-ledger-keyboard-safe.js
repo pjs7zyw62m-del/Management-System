@@ -44,7 +44,7 @@
   const inset=Math.max(0,innerHeight-b.height,baseline-b.height);
   const open=editing&&inset>=80&&(!vv||Math.abs(vv.scale-1)<.025);
   const chat=open&&el.closest('.redline-message-composer');
-  const pricing=open&&el.closest('#rdIndependentReview');
+  const pricing=open&&el.closest('#rdIndependentReview,.rd-sc-price-editor,.rd-sc-pop');
   const body=document.body;
   root.classList.toggle('rd-keyboard-open',!!open);
   root.classList.toggle('rd-keyboard-chat',!!chat);

@@ -58,3 +58,17 @@ html.rd-keyboard-chat .rd-sc-panel{max-height:48px;padding:3px}html.rd-keyboard-
  .rd-sc-approval-heading{color:#fbbf79!important;font-weight:700}
  .rd-sc-budget{flex-basis:100%;font-variant-numeric:tabular-nums}
 }
+
+/* Sender price entry uses one persistent input. Keep it within the actual
+   visible viewport without resizing or moving the existing chat composer. */
+.rd-sc-price-editor[hidden],.rd-sc-price-editor [hidden]{display:none!important}
+.rd-sc-price-editor .rd-sc-money{font-size:16px!important;direction:ltr!important;text-align:left!important;min-height:36px;flex:1 1 100%}
+.rd-sc-price-editor button{touch-action:manipulation}
+html.rd-keyboard-price.rd-keyboard-open .rd-sc-pop{
+ top:calc(var(--rd-keyboard-top,0px) + 4px)!important;
+ max-height:calc(var(--rd-keyboard-height,100dvh) - 8px)!important;
+ overscroll-behavior:contain;
+}
+html.rd-keyboard-price.rd-keyboard-short .rd-sc-price-editor{padding:7px;gap:4px}
+html.rd-keyboard-price.rd-keyboard-short .rd-sc-price-editor .rd-sc-thumb{display:none!important}
+html.rd-keyboard-chat .rd-sc-price-editor{display:none!important}
