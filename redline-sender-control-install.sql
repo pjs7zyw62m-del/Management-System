@@ -90,7 +90,7 @@ begin
    end if;
    if p_action<>'decline_price' then
     if amount>m.budget_cents-m.spent_cents then return jsonb_build_object('ok',false,'reason','agreed_budget_exceeded');end if;
-    select * into f from public.corp_private_photo_entries where id=p_photo and room_id=r.id and uploaded_by=r.member_id and created_at>=m.activated_at and decision_status='pending' and amount_cents is null for update;
+    select * into f from public.corp_private_photo_entries where id=p_photo and room_id=r.id and uploaded_by=r.member_id and (r.current_session_started_at is null or created_at>=r.current_session_started_at) and decision_status='pending' and amount_cents is null for update;
     if not found or exists(select 1 from corp_private.redline_photo_removals where photo_id=p_photo) or exists(select 1 from public.corp_private_photo_timers where photo_id=p_photo and stopped_at is null) then return jsonb_build_object('ok',false,'reason','photo_unavailable_for_pricing');end if;
     if p_action='price' then
      if exists(select 1 from corp_private.redline_sender_control_prices where run_id=m.id and photo_id=p_photo) then return jsonb_build_object('ok',false,'reason','price_already_submitted');end if;
@@ -112,11 +112,11 @@ begin
   ) x;
   if not owner then
    select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at),'[]'::jsonb) into photos from (
-    select e.id,e.created_at from public.corp_private_photo_entries e where e.room_id=r.id and e.uploaded_by=u and e.created_at>=m.activated_at and e.decision_status='pending' and e.amount_cents is null
+    select e.id,e.created_at from public.corp_private_photo_entries e where e.room_id=r.id and e.uploaded_by=u and (r.current_session_started_at is null or e.created_at>=r.current_session_started_at) and e.decision_status='pending' and e.amount_cents is null
      and not exists(select 1 from corp_private.redline_sender_control_prices z where z.run_id=m.id and z.photo_id=e.id)
      and not exists(select 1 from corp_private.redline_photo_removals z where z.photo_id=e.id)
      and not exists(select 1 from public.corp_private_photo_timers z where z.photo_id=e.id and z.stopped_at is null)
-    order by e.created_at limit 100
+    order by e.created_at,e.id limit 100
    ) x;
   end if;
  end if;

@@ -34,7 +34,7 @@ function render(){
  if(data.status==='invited'){
   if(s.isOwner){controls.append(make('span','','Waiting for sender consent'),btn('Cancel',()=>void action('stop')))}
   else{
-   pop.hidden=false;pop.append(make('strong','','RECEIVER REQUESTS SENDER CONTROL'),make('p','','Five minutes · Photo prices up to $0.50 automatically approved · Total authorized budget '+cash(data.budget_cents)+'. Either person can end at any time. Paid sender timers are not enabled yet.'),btn('Accept 5 minutes',()=>void action('accept'),'rd-sc-primary'),btn('Decline',()=>void action('stop')));
+   pop.hidden=false;pop.append(make('strong','','RECEIVER REQUESTS SENDER CONTROL'),make('p','','Five minutes · Existing and new pending photos · Photo prices up to $0.50 automatically approved · Total authorized budget '+cash(data.budget_cents)+'. Either person can end at any time. Paid sender timers are not enabled yet.'),btn('Accept 5 minutes',()=>void action('accept'),'rd-sc-primary'),btn('Decline',()=>void action('stop')));
   }
  }else if(data.status==='active'&&left){
   controls.append(make('span','','Budget remaining '+cash(data.budget_cents-data.spent_cents)));
@@ -47,7 +47,7 @@ function render(){
   }else for(const v of [60,300,600])controls.append(btn('Request +'+v/60+' min',()=>void action('extend',{value:v})));
   if(s.isOwner){for(const q of data.pending_prices||[]){const line=make('div','rd-sc-price');line.append(make('strong','','Photo '+q.photo_id.slice(0,8)+' · '+cash(q.amount_cents)),btn('Approve',()=>void action('approve_price',{request:q.id}),'rd-sc-primary'),btn('Decline',()=>void action('decline_price',{request:q.id})));controls.append(line)}}
   else if(candidate&&!data.extension_id){
-   pop.hidden=false;pop.append(make('strong','','RECEIVER IN SENDER CONTROL MODE'),make('p','','Set price for your new photo · '+candidate.id.slice(0,8)));
+   pop.hidden=false;pop.append(make('strong','','RECEIVER IN SENDER CONTROL MODE'),make('p','','Set price for your pending photo · '+candidate.id.slice(0,8)));
    const photo=full()?.photoHistory?.find(x=>x.id===candidate.id&&!x.removal_status&&!x.removed);
    if(photo?.image_url){const img=make('img','rd-sc-thumb');img.src=photo.image_url;img.alt='Your submitted photo';pop.append(img)}
    else api()?.requestSenderPreviews?.([candidate.id]);
@@ -55,13 +55,13 @@ function render(){
    const update=()=>{draft=input.value;const value=cents(input.value);send.disabled=busy||value===null||value>data.budget_cents-data.spent_cents;send.textContent=value!==null&&value>50?'Request receiver approval':'Submit price';feedback.textContent=value===null?'Enter a valid amount.':value>50?'Receiver approval required.':'Automatically approved within budget.'};input.addEventListener('input',update);update();
    pop.append(input,feedback,send,btn('Not now',()=>{skipped.add(candidate.id);draft='';signature='';render()}));
   }
-  if(!s.isOwner){controls.append(make('small','','Paid sender timer controls not enabled.'));if(skipped.size)controls.append(btn('Show skipped pricing prompts',()=>{skipped.clear();signature='';render()}))}
+  if(!s.isOwner){controls.append(make('small','','Pending photos available: '+(data.photos||[]).length+' · Oldest first'),make('small','','Paid sender timer controls not enabled.'));if(skipped.size)controls.append(btn('Show skipped pricing prompts',()=>{skipped.clear();signature='';render()}))}
  }else if(s.isOwner){
   controls.append(btn('Request 5 min',()=>{budgetOpen=true;signature='';render()},'rd-sc-primary'),
    make('small','','Choose a spending limit before sending the request.'));
   if(budgetOpen){
    pop.hidden=false;
-   pop.append(make('strong','','REQUEST 5 MINUTES'),make('p','','Enter the total amount you authorize for this session. Prices up to $0.50 can be approved automatically within that limit. Higher prices need your approval.'));
+   pop.append(make('strong','','REQUEST 5 MINUTES'),make('p','','Enter the total amount you authorize for this session. Existing and new pending photos can be priced up to $0.50 automatically within that limit. Higher prices need your approval.'));
    const input=moneyInput();input.value=budgetDraft;input.placeholder='Total limit (USD)';input.setAttribute('aria-label','Total authorized spending limit in US dollars');
    const hint=make('small','','Enter a positive dollar amount to continue.');
    const start=btn('Send 5-minute request',()=>{const value=cents(input.value);if(value!==null&&value>=1&&value<=100000)void action('invite',{value})},'rd-sc-primary');
