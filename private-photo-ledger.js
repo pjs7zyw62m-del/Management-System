@@ -2289,6 +2289,15 @@ window.BLACKCELL_REDLINE_API=Object.freeze({
   return result.data;
  },
  async refreshEdgeBonusBalance(){if(!state.closed&&state.room&&state.user)return loadRoomPayments(state.room.id,state.showArchive)},
+ async senderControl(action='status',options={}){
+  const room=state.room,scope=roomPaymentScope();
+  if(state.closed||!state.user||!room?.active||state.showArchive||!validId(room.id))throw Error('Verified current room required.');
+  const result=await db.rpc('corp_redline_sender_control',{p_room:room.id,p_action:action,p_run:options.run||null,p_photo:options.photo||null,p_value:options.value??null,p_request:options.request||null});
+  if(state.closed||roomPaymentScope()!==scope)throw Error('Room changed.');
+  if(result.error||result.data?.ok!==true)throw Error(fail(result.error||result.data?.reason||'Sender Control unavailable'));
+  if(['price','approve_price'].includes(action))void loadEntries({force:true}).catch(()=>{});
+  return result.data;
+ },
  async edgeTimer(action='status',options={}){
   const room=state.room;
   if(state.closed||!state.user||!room?.active||state.showArchive||!validId(room.id))throw Error('Verified current room required.');

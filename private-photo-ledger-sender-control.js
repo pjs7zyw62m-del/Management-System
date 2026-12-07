@@ -1,0 +1,87 @@
+/* Sender Control: no automatic focus, no browser-authorized money. */
+(()=>{
+'use strict';
+const api=()=>window.BLACKCELL_REDLINE_API;
+const snap=()=>api()?.snapshot?.({light:true});
+const full=()=>api()?.snapshot?.();
+const make=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x};
+const btn=(label,fn,cls='')=>{const b=make('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
+const cash=n=>'$'+(Number(n||0)/100).toFixed(2);
+const moneyInput=()=>{const x=make('input','rd-sc-money');x.type='text';x.inputMode='decimal';x.placeholder='USD';x.setAttribute('aria-label','Amount in US dollars');return x};
+const cents=x=>/^\d{1,4}(?:\.\d{1,2})?$/.test(x.trim())?Math.round(Number(x)*100):null;
+const panel=make('section','rd-sc-panel');panel.hidden=true;panel.setAttribute('aria-label','Sender Control Mode');
+const top=make('div','rd-sc-top'),title=make('strong','','SENDER CONTROL MODE'),clock=make('output','rd-sc-clock','05:00');
+const status=make('small','rd-sc-status');top.append(title,clock,status);
+const controls=make('div','rd-sc-controls'),notice=make('p','rd-sc-notice');notice.setAttribute('role','status');
+panel.append(top,controls,notice);
+const pop=make('section','rd-sc-pop');pop.hidden=true;pop.setAttribute('role','region');pop.setAttribute('aria-label','Sender Control notification');document.body.append(pop);
+let key='',data=null,at=0,busy=false,signature='',pollAt=0,skipped=new Set(),draft='',budgetDraft='',error='',queuedStop=false;
+const context=s=>s?.roomActive&&!s.archiveMode?s.roomId+'|'+(s.resetAt||''):'';
+function attach(){const card=[...document.querySelectorAll('.redline-message-card')].find(e=>e.getClientRects().length);if(card&&panel.parentNode!==card)card.insertBefore(panel,card.querySelector('.redline-message-feed')||card.firstChild);return card}
+function remaining(){return data?.status==='active'?Math.max(0,Math.ceil((Date.parse(data.expires_at)-Date.parse(data.server_now)-(performance.now()-at))/1000)):300}
+function duration(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function render(){
+ const s=snap(),active=context(s)===key&&!!key;
+ panel.hidden=!active||!attach();if(!active){pop.hidden=true;return}
+ const left=remaining();clock.textContent=duration(left);
+ status.textContent=data?.status==='active'?(left?'ACTIVE':'EXPIRED'):data?.status==='invited'?'AWAITING CONSENT':data?.status==='ended'?'ENDED':'READY';
+ const candidate=(data?.photos||[]).find(p=>!skipped.has(p.id));
+ const fingerprint=JSON.stringify([key,data?.run_id,data?.status,data?.budget_cents,data?.spent_cents,data?.extension_id,data?.pending_prices,candidate?.id,!!left,s.isOwner,error,busy,queuedStop]);
+ if(fingerprint===signature)return;signature=fingerprint;
+ controls.replaceChildren();pop.replaceChildren();pop.hidden=true;
+ notice.textContent=error;
+ if(!data)return;
+ if(data.status==='invited'){
+  if(s.isOwner){controls.append(make('span','','Waiting for sender consent'),btn('Cancel',()=>void action('stop')))}
+  else{
+   pop.hidden=false;pop.append(make('strong','','RECEIVER REQUESTS SENDER CONTROL'),make('p','','Five minutes · Photo prices up to $0.50 automatically approved · Total authorized budget '+cash(data.budget_cents)+'. Either person can end at any time. Paid sender timers are not enabled yet.'),btn('Accept 5 minutes',()=>void action('accept'),'rd-sc-primary'),btn('Decline',()=>void action('stop')));
+  }
+ }else if(data.status==='active'&&left){
+  controls.append(make('span','','Budget remaining '+cash(data.budget_cents-data.spent_cents)));
+  controls.append(btn('End Mode · Free',()=>void action('stop'),'rd-sc-stop'));
+  if(data.extension_id){
+   controls.append(make('small','','Extension requested: +'+Math.round(data.extension_seconds/60)+' min'));
+   if(data.extension_by!==s.userId)controls.append(btn('Approve extension',()=>void action('approve_extension',{request:data.extension_id}),'rd-sc-primary'));
+   controls.append(btn('Decline / cancel',()=>void action('decline_extension',{request:data.extension_id})));
+   if(data.extension_by!==s.userId){pop.hidden=false;pop.append(make('strong','','EXTENSION REQUEST'),make('p','','+'+Math.round(data.extension_seconds/60)+' minutes · Existing budget unchanged'),btn('Approve',()=>void action('approve_extension',{request:data.extension_id}),'rd-sc-primary'),btn('Decline',()=>void action('decline_extension',{request:data.extension_id})))}
+  }else for(const v of [60,300,600])controls.append(btn('Request +'+v/60+' min',()=>void action('extend',{value:v})));
+  if(s.isOwner){for(const q of data.pending_prices||[]){const line=make('div','rd-sc-price');line.append(make('strong','','Photo '+q.photo_id.slice(0,8)+' · '+cash(q.amount_cents)),btn('Approve',()=>void action('approve_price',{request:q.id}),'rd-sc-primary'),btn('Decline',()=>void action('decline_price',{request:q.id})));controls.append(line)}}
+  else if(candidate&&!data.extension_id){
+   pop.hidden=false;pop.append(make('strong','','RECEIVER IN SENDER CONTROL MODE'),make('p','','Set price for your new photo · '+candidate.id.slice(0,8)));
+   const photo=full()?.photoHistory?.find(x=>x.id===candidate.id&&!x.removal_status&&!x.removed);
+   if(photo?.image_url){const img=make('img','rd-sc-thumb');img.src=photo.image_url;img.alt='Your submitted photo';pop.append(img)}
+   else api()?.requestSenderPreviews?.([candidate.id]);
+   const input=moneyInput();input.value=draft;const feedback=make('small','');const send=btn('Submit price',()=>{const value=cents(input.value);if(value!==null)void action('price',{photo:candidate.id,value})},'rd-sc-primary');
+   const update=()=>{draft=input.value;const value=cents(input.value);send.disabled=busy||value===null||value>data.budget_cents-data.spent_cents;send.textContent=value!==null&&value>50?'Request receiver approval':'Submit price';feedback.textContent=value===null?'Enter a valid amount.':value>50?'Receiver approval required.':'Automatically approved within budget.'};input.addEventListener('input',update);update();
+   pop.append(input,feedback,send,btn('Not now',()=>{skipped.add(candidate.id);draft='';signature='';render()}));
+  }
+  if(!s.isOwner){controls.append(make('small','','Paid sender timer controls not enabled.'));if(skipped.size)controls.append(btn('Show skipped pricing prompts',()=>{skipped.clear();signature='';render()}))}
+ }else if(s.isOwner){
+  const input=moneyInput();input.value=budgetDraft;input.placeholder='Total budget (USD)';
+  const start=btn('Request 5 min',()=>{const value=cents(input.value);if(value>0)void action('invite',{value})},'rd-sc-primary');
+  const update=()=>{budgetDraft=input.value;const v=cents(input.value);start.disabled=busy||v===null||v<1||v>100000};input.addEventListener('input',update);update();
+  controls.append(make('small','','Set an explicit total spending limit. $0.50/photo auto-approved. Higher prices require your approval.'),input,start);
+ }
+ for(const b of [...controls.querySelectorAll('button'),...pop.querySelectorAll('button')])if(busy&&!b.classList.contains('rd-sc-stop'))b.disabled=true;
+}
+async function action(name,options={}){
+ if(!key||!api()?.senderControl)return;
+ if(busy){if(name==='stop'){queuedStop=true;signature='';render()}return}
+ const current=key,run=data?.run_id;busy=true;error='';signature='';render();
+ try{const result=await api().senderControl(name,{run,...options});if(current!==key)return;data=result;at=performance.now();if(name==='price')draft='';if(['price','approve_price'].includes(name))void api().refreshEdgeBonusBalance?.().catch(()=>{})}
+ catch(e){if(current===key)error=String(e.message||e).replaceAll('_',' ').slice(0,150)}
+ finally{busy=false;signature='';render();if(queuedStop){queuedStop=false;if(current===key&&run===data?.run_id)void action('stop')}}
+}
+async function sync(){
+ const next=context(snap());if(next!==key){key=next;data=null;at=0;error='';signature='';skipped.clear();draft='';budgetDraft='';queuedStop=false;pollAt=0}
+ if(!key||document.hidden){panel.hidden=true;pop.hidden=true;return}
+ render();if(busy||Date.now()<pollAt||!api()?.senderControl)return;
+ const current=key;busy=true;pollAt=Date.now()+3000;
+ try{const result=await api().senderControl();if(current!==key)return;data=result;at=performance.now();error=''}
+ catch(e){if(current===key){error='Sender Control unavailable';pollAt=Date.now()+10000}}
+ finally{busy=false;render();if(queuedStop&&current===key){queuedStop=false;void action('stop')}}
+}
+for(const event of ['blackcell:redline:bridge','blackcell:redline:state','blackcell:redline:sender-tab'])window.addEventListener(event,()=>void sync());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){pollAt=0;void sync()}});
+setInterval(()=>void sync(),1000);void sync();
+})();
