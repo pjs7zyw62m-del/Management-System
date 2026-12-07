@@ -550,7 +550,7 @@ function rejectedPhoto(e,snap){
 function rejectionFingerprint(e,snap){
  if(e?.status!=='rejected'||snap?.isOwner!==false)return null;
  const p=rejectedPhoto(e,snap);
- return [e.photo?.id,Boolean(p),Boolean(p?.image_url),e.photo?.removal_status||null];
+ return [e.photo?.id,Boolean(p),p?.image_url||null,e.photo?.removal_status||null];
 }
 function filterHistoryPhotos(all,filter){
  if(filter==='picks')return all.filter(p=>p.stars===5);
@@ -571,20 +571,34 @@ function makeRejectedChatCard(e,snap){
  const p=rejectedPhoto(e,snap);
  card.append(make('strong','rd-rejected-heading','PHOTO REJECTED'));
  const row=make('div','rd-rejected-chat-body');
- const image=make('div','rd-rejected-preview');
+ const image=make('button','rd-rejected-preview');image.type='button';image.setAttribute('aria-label','Open rejected photo');
  if(p?.image_url){
   appendRatingImage(image,p.image_url,'Your rejected submission');
-  const img=image.querySelector('img');if(img)img.addEventListener('error',()=>{image.append(make('span','','Preview unavailable'))},{once:true});
+  const img=image.querySelector('img');if(img)img.addEventListener('error',()=>{image.append(make('span','','Tap to retry'))},{once:true});
  }
- if(!image.children.length)image.append(make('span','',p?'Preview unavailable':'Photo unavailable or removed'));
+ if(!image.children.length)image.append(make('span','',p?'Tap to load photo':'Photo unavailable or removed'));
+ image.disabled=!p;
  const copy=make('div','rd-rejected-copy');
  copy.append(make('span','','PHOTO '+String(e.photo?.id||'').slice(0,8).toUpperCase()),make('small','','Do not resubmit this photo.'));
- const view=make('button','rd-rejected-view',p?.image_url?'View photo':'Rejected history');view.type='button';
- view.addEventListener('click',()=>{
-  const current=rejectedPhoto(e,snapshot());
-  if(current?.image_url&&window.BLACKCELL_REDLINE_HD_VIEWER?.open){window.BLACKCELL_REDLINE_HD_VIEWER.open(current.id);return}
-  openRejectedHistory(e.photo?.id);
- });
+ const view=make('button','rd-rejected-view',p?'View rejected photo':'Rejected history');view.type='button';
+ const feedback=make('small','rd-rejected-feedback');feedback.setAttribute('role','status');
+ let opening=false;
+ const open=async()=>{
+  if(opening)return;
+  let current=rejectedPhoto(e,snapshot());
+  if(!current){openRejectedHistory(e.photo?.id);return}
+  opening=true;image.disabled=view.disabled=true;feedback.textContent='Loading original…';
+  try{
+   if(!current.image_url)await bridge().loadRejectedPreview(current.id);
+   current=rejectedPhoto(e,snapshot());
+   if(!current?.image_url||!window.BLACKCELL_REDLINE_HD_VIEWER?.open(current.id))throw Error('Photo unavailable. Tap to retry.');
+   feedback.textContent='';
+  }catch(error){feedback.textContent=String(error?.message||'Photo unavailable. Tap to retry.').slice(0,150)}
+  finally{opening=false;image.disabled=!rejectedPhoto(e,snapshot());view.disabled=false}
+ };
+ view.addEventListener('click',()=>void open());
+ image.addEventListener('click',()=>void open());
+ copy.append(feedback);
  copy.append(view,make('small','',dateText(e.at)));
  row.append(image,copy);card.append(row);return card;
 }

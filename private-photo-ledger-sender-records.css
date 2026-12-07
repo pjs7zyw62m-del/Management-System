@@ -30,3 +30,12 @@ body.redline-sender-simple.rd-sender-records-open #redlineSimpleSender .redline-
 .rd-rejected-copy button.rd-rejected-view{background:#321b22;border:1px solid #9f4656;border-radius:6px;padding:5px 8px;font-size:11px;color:#ffd3d9;cursor:pointer}
 .redline-photo-history-row.rd-rejected-history-row{border-color:#a8485866!important}
 .redline-history-controls .rd-rejected-filter.is-current{background:#812d40;color:white;border-color:#e3677d}
+
+/* Show the rejected submission itself, rather than a tiny ID-only notice. */
+.rd-rejected-chat-card{width:min(100%,300px);max-width:100%;box-sizing:border-box}
+.rd-rejected-chat-body{flex-direction:column;align-items:stretch}
+.rd-rejected-chat-body .rd-rejected-preview{display:grid;flex:0 0 auto;width:100%;height:auto;min-height:110px;max-height:240px;border:1px solid #75414b;background:#100d0f;padding:3px;box-sizing:border-box;cursor:pointer}
+.rd-rejected-chat-body .rd-rejected-preview img.redline-rated-photo-image{height:auto;max-height:228px;width:100%;object-fit:contain}
+.rd-rejected-chat-body .rd-rejected-copy{align-items:flex-start;width:100%}
+.rd-rejected-chat-body .rd-rejected-view{min-height:34px}
+.rd-rejected-feedback:empty{display:none}

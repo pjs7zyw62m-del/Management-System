@@ -525,7 +525,7 @@ function ratedPhotoData(e){
   auto_timer_session_id:e.auto_timer_session_id||null,
   removed:e.photo_removal_status==='removed',
   removal_status:e.photo_removal_status||null,
-  image_url:e.photo_removal_status?'':state.images.get(e.image_path)?.url||''
+  image_url:e.photo_removal_status||!(state.images.get(e.image_path)?.expires>Date.now())?'':state.images.get(e.image_path)?.url||''
  };
 }
 function photoHistoryData(){
@@ -691,7 +691,7 @@ function rememberImage(path,url,expires,object=false){
 let photoPreviewJob=null,senderPreviewScope='',senderPreviewWanted=new Set(),senderPreviewTimer=null;
 function senderPreviewEntries(items){
  const scope=roomPaymentScope();if(senderPreviewScope!==scope){senderPreviewScope=scope;senderPreviewWanted.clear()}
- return items.filter(e=>senderPreviewWanted.has(e.id)&&!e.photo_removal_status);
+ return items.filter(e=>senderPreviewWanted.has(e.id)&&!e.photo_removal_status).sort((a,b)=>Number(b.decision_status==='rejected')-Number(a.decision_status==='rejected')||Date.parse(b.decided_at||b.created_at)-Date.parse(a.decided_at||a.created_at));
 }
 function requestSenderPreviews(ids){
  if(state.isOwner||state.closed||!state.room||!Array.isArray(ids))return;
@@ -2066,6 +2066,19 @@ const REDLINE_MESSAGES='corp_private_photo_messages';
 window.BLACKCELL_REDLINE_API=Object.freeze({
  returnToRooms:()=>navigateRoomDirectory(),
  requestSenderPreviews:ids=>requestSenderPreviews(ids),
+ async loadRejectedPreview(photoId){
+  const room=state.room,uid=state.user?.id,scope=roomPaymentScope();
+  const entry=state.entries.find(e=>e.id===photoId&&e.room_id===room?.id&&e.uploaded_by===uid&&e.decision_status==='rejected'&&!e.photo_removal_status);
+  const valid=()=>!state.closed&&!state.isOwner&&state.user?.id===uid&&roomPaymentScope()===scope&&state.entries.some(e=>e.id===photoId&&e.image_path===entry?.image_path&&e.decision_status==='rejected'&&!e.photo_removal_status);
+  if(!room||!entry||!valid())throw Error('Rejected photo is unavailable.');
+  await verify();
+  if(!valid())throw Error('Photo session changed.');
+  const guard=await db.rpc('corp_redline_photo_removal_check',{p_room_id:room.id,p_photo_id:photoId});
+  if(guard.error||guard.data?.ok!==true||guard.data.blocked!==false||!valid())throw Error('Photo is removed or unavailable.');
+  await signImages([entry],valid,()=>window.dispatchEvent(new Event('blackcell:redline:state')));
+  if(!valid()||!(state.images.get(entry.image_path)?.expires>Date.now()))throw Error('Original photo is unavailable. Tap to retry.');
+  return true;
+ },
  // Read-only test fixtures from the selected, verified receiver's own
  // REDLINE exchange. Never inspect the sender's unrelated private library.
  async previousPreviewPhotos({onBatch=null,isCurrent=()=>true}={}){
