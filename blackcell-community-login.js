@@ -66,7 +66,11 @@ async function access(){
   document.body.dataset.communityAuth='ready';message('');
   $('role').dispatchEvent(new Event('change'));
   // Display identity only. Metadata never grants a role, clearance or community access.
-  const displayName=[corporateName,u.user_metadata?.full_name,u.user_metadata?.display_name,[u.user_metadata?.first_name,u.user_metadata?.last_name].filter(Boolean).join(' ')].map(v=>String(v||'').trim()).find(v=>v&&!v.includes('@'))?.slice(0,100)||'Verified account';
+  const nameValue=v=>String(v||'').trim().replace(/\s+/g,' ').slice(0,100);
+  const personName=v=>!!v&&!v.includes('@')&&!/^(corporate owner|owner|verified account|verified officer|administrator|security officer|account|resident|employee)$/i.test(v);
+  const memberName=nameValue(corporateName);
+  const profileNames=[[u.user_metadata?.first_name,u.user_metadata?.last_name].filter(Boolean).join(' '),u.user_metadata?.full_name,u.user_metadata?.name,u.user_metadata?.display_name].map(nameValue);
+  const displayName=[memberName,...profileNames].find(v=>personName(v)&&v.split(' ').length>=2)||[memberName,...profileNames].find(personName)||'Verified account';
   window.dispatchEvent(new CustomEvent('blackcell:community-view-ready',{detail:{id:u.id,route:corporateRoute?'corporate':'resident',displayName}}));
  }catch(_){if(seq===revision){identity=null;owner=false;settingPassword=false;resetPanel();message('Unable to verify access. Check your connection and try again.');}}
 }
