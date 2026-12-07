@@ -64,7 +64,9 @@ async function access(){
   $('communityChangePassword').hidden=corporateRoute;
   document.body.dataset.communityAuth='ready';message('');
   $('role').dispatchEvent(new Event('change'));
-  window.dispatchEvent(new CustomEvent('blackcell:community-view-ready',{detail:{id:u.id,route:corporateRoute?'corporate':'resident'}}));
+  // Display identity only. Metadata never grants a role, clearance or community access.
+  const displayName=String(u.user_metadata?.display_name||u.user_metadata?.full_name||u.email||'Verified account').trim().slice(0,100)||'Verified account';
+  window.dispatchEvent(new CustomEvent('blackcell:community-view-ready',{detail:{id:u.id,route:corporateRoute?'corporate':'resident',displayName}}));
  }catch(_){if(seq===revision){identity=null;owner=false;settingPassword=false;resetPanel();message('Unable to verify access. Check your connection and try again.');}}
 }
 const createDialog=$('communityCreateUser'),createForm=$('communityCreateForm'),createSubmit=$('communityCreateSubmit'),createStatus=$('communityCreateStatus');
