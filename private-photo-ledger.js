@@ -2592,7 +2592,7 @@ window.BLACKCELL_REDLINE_API=Object.freeze({
    photoHistory:history
   };
  },
- async resubmitFiveStarPhoto(photoId){
+ async resubmitFiveStarPhoto(photoId,{onProgress}={}){
   const room=state.room;
   if(state.closed||state.isOwner||state.showArchive||!state.user||
     !room?.active||room.photo_sending_paused||!validId(photoId))
@@ -2604,45 +2604,80 @@ window.BLACKCELL_REDLINE_API=Object.freeze({
   const extension=source.image_path.match(/\.(jpg|jpeg|png|webp|heic|heif)$/i)?.[1]?.toLowerCase();
   if(!extension)throw Error('Original photo type is unsupported.');
   state.resubmittingPhotoId=photoId;
+  const uid=state.user.id,scope=roomPaymentScope();
+  const progress=message=>{try{onProgress?.(message)}catch(_){}};
+  const current=()=>!state.closed&&!state.isOwner&&state.user?.id===uid&&roomPaymentScope()===scope&&state.room?.active&&!state.room.photo_sending_paused&&state.entries.some(e=>e.id===photoId&&e.image_path===source.image_path&&!e.photo_removal_status&&e.decision_status==='accepted');
   let newPath=null,posted=false,bunnyAttempted=false,resubmitId=null;
   try{
-   await verify();
-   const permission=await db.from(ROOMS)
-    .select('id,active,photo_sending_paused,current_session_started_at')
-    .eq('id',room.id).single();
+   progress('Checking private room permissions…');
+   // Independent authenticated checks may run in parallel; no cached bytes
+   // are read or uploaded unless all checks return successfully.
+   const [_,permission,guard]=await Promise.all([
+    verify(),
+    db.from(ROOMS).select('id,active,photo_sending_paused,current_session_started_at').eq('id',room.id).single(),
+    db.rpc('corp_redline_photo_removal_check',{p_room_id:room.id,p_photo_id:photoId})
+   ]);
+   if(guard.error||guard.data?.ok!==true||guard.data.blocked!==false)throw Error('Original photo was removed or is unavailable.');
    if(permission.error||!permission.data)throw Error('Unable to verify receiver photo sending permission.');
    if(!permission.data.active||permission.data.photo_sending_paused)
     throw Error('The receiver paused photo sending or closed this room.');
    if(permission.data.current_session_started_at&&
      Date.parse(source.created_at)<Date.parse(permission.data.current_session_started_at))
     throw Error('An archived photo cannot be resubmitted to the current session.');
-   if(state.room?.id!==room.id)throw Error('The selected REDLINE room changed.');
+   if(!current()||(permission.data.current_session_started_at||null)!==(room.current_session_started_at||null))throw Error('The selected REDLINE session changed.');
    let blob;
-   if(isBunnyPath(source.image_path))blob=await readBunnyPhoto(db,room.id,source.id);
+   if(isBunnyPath(source.image_path)){
+    // signImages caches the full original Bunny response, not a thumbnail.
+    // Fetch only an unexpired in-memory object URL scoped to this source.
+    const cached=state.images.get(source.image_path);
+    if(cached?.object&&cached.url?.startsWith('blob:')&&cached.expires>Date.now()){
+     try{
+      const response=await fetch(cached.url);
+      if(response.ok){
+       const local=await response.blob();
+       if(local.size&&local.size<=MAX_IMAGE_BYTES)blob=local;
+      }
+     }catch(_){/* revoked object URL: fall back to authorized server read */}
+    }
+    if(!blob){
+     progress('Retrieving saved original…');
+     blob=await readBunnyPhoto(db,room.id,source.id);
+    }
+   }
    else{
     const download=await db.storage.from(BUCKET).download(source.image_path);
     if(download.error||!download.data)
      throw Error('The archived original is missing from deleted Supabase storage. Re-upload it to Bunny first.');
     blob=download.data;
    }
+   if(!current())throw Error('The photo or selected REDLINE session changed.');
    if(!blob.size||blob.size>MAX_IMAGE_BYTES)throw Error('The stored original exceeds the supported photo limit.');
    const id=crypto.randomUUID();resubmitId=id;
    const mime={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',
     webp:'image/webp',heic:'image/heic',heif:'image/heif'}[extension];
+   progress('Sending new private copy…');
    bunnyAttempted=true;
    newPath=await uploadBunnyPhoto(db,room.id,state.user.id,id,blob,mime);
+   if(!current())throw Error('The photo or selected REDLINE session changed before posting.');
+   progress('Saving new review…');
    const created=await db.from(ENTRIES).insert({
     id,room_id:room.id,uploaded_by:state.user.id,image_path:newPath,
     resubmission_origin_id:photoId,decision_status:'pending',
     file_name:source.file_name,caption:source.caption||''
-   }).select('id').single();
+   }).select('id,room_id,uploaded_by,image_path,file_name,caption,amount_cents,auto_timer_session_id,resubmission_origin_id,decision_status,decided_at,priced_at,settled_at,created_at').single();
    if(created.error||!created.data)throw Error(fail(created.error||'The receiver has blocked photo reuse.'));
    posted=true;
    // The original (and its accepted price) are untouched. The fresh copy is
    // a pending review with NO price until this receiver decides again.
-   state.entryFingerprint='';
-   try{await loadEntries({force:true})}catch(_){}
-   window.dispatchEvent(new Event('blackcell:redline:state'));
+   // Return as soon as the server confirms the new review. Keep the local
+   // history consistent while the ordinary background sync catches up.
+   if(!state.closed&&state.user?.id===uid&&roomPaymentScope()===scope){
+    if(!state.entries.some(e=>e.id===created.data.id))state.entries.unshift({...created.data,photo_removal_status:null});
+    state.entryFingerprint='';
+    updateTotals({notify:false});
+    window.dispatchEvent(new Event('blackcell:redline:state'));
+    queueLiveRefresh();
+   }
    return {ok:true,photoId:created.data.id,originId:photoId};
   }catch(error){
    // Safely remove only an unposted temporary storage copy. Never delete
@@ -2653,8 +2688,8 @@ window.BLACKCELL_REDLINE_API=Object.freeze({
   }finally{state.resubmittingPhotoId=null}
  },
  // New sender UI calls reusePhoto. Keep the previous method for compatibility.
- async reusePhoto(photoId){
-  return await window.BLACKCELL_REDLINE_API.resubmitFiveStarPhoto(photoId);
+ async reusePhoto(photoId,options){
+  return await window.BLACKCELL_REDLINE_API.resubmitFiveStarPhoto(photoId,options);
  },
  async breakEvents(){
  const room=state.room,cutoff=room?.current_session_started_at;

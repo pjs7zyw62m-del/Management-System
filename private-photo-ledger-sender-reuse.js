@@ -97,7 +97,7 @@
   confirm.textContent='REUSING PRIVATELY…';
   feedback.textContent='Creating a new pending review from the saved original…';
   try{
-   const result=await api()?.reusePhoto?.(photoId);
+   const result=await api()?.reusePhoto?.(photoId,{onProgress:message=>{feedback.textContent=message}});
    if(result?.ok!==true)throw Error('The private reuse was not accepted.');
    done=true;
    feedback.textContent='PHOTO REUSED · A new photograph is awaiting receiver review. Original unchanged.';

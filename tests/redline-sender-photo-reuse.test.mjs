@@ -23,7 +23,7 @@ test('server checks sender ownership, approved original, active room and blocks 
  assert.match(sql,/redline_no_removed_resubmission/);
  assert.doesNotMatch(sql,/v_rating IS DISTINCT FROM 5/);
  assert.match(core,/resubmissionAllowed:eligibleOriginal&&!rejected&&!pending/);
- assert.match(core,/async reusePhoto\(photoId\)/);
+ assert.match(core,/async reusePhoto\(photoId,options\)/);
  assert.match(core,/resubmission_origin_id:photoId,decision_status:'pending'/);
  assert.match(core,/await readBunnyPhoto\(db,room\.id,source\.id\)/);
  assert.match(core,/await uploadBunnyPhoto\(db,room\.id,state\.user\.id,id,blob,mime\)/);
@@ -37,7 +37,7 @@ test('reuse button opens custom confirmation from sender Viewing, History and 5-
  assert.doesNotMatch(sender,/window\.confirm\('Resend this 5-star original/);
  assert.match(css,/\.redline-reuse-overlay\[hidden\]/);
  assert.match(css,/max-height:calc\(100dvh - 24px\)/);
- assert.match(html,/private-photo-ledger-sender-reuse\.js\?v=20261123-reuse-popup1/);
+ assert.match(html,/private-photo-ledger-sender-reuse\.js\?v=20261207-fast-reuse1/);
  assert.match(html,/private-photo-ledger-sender-reuse\.css\?v=20261123-reuse-popup1/);
 });
 
@@ -80,4 +80,17 @@ test('sender never uploads before confirmation and cannot reuse pending original
  current={...data,photoHistory:[{...data.photoHistory[0],resubmissionAllowed:false}]};
  assert.equal(window.BLACKCELL_REDLINE_REUSE_UI.open(id,null),false);
  assert.equal(calls,1);
+});
+
+test('reuse reads only authorized unexpired local originals and does not await full ledger refresh',()=>{
+ const reuse=core.slice(core.indexOf(' async resubmitFiveStarPhoto('),core.indexOf(' async breakEvents()'));
+ assert.match(reuse,/corp_redline_photo_removal_check/);
+ assert.match(reuse,/guard\.data\.blocked!==false/);
+ assert.match(reuse,/cached\.expires>Date\.now\(\)/);
+ assert.match(reuse,/fetch\(cached\.url\)/);
+ assert.match(reuse,/if\(!blob\)/);
+ assert.match(reuse,/queueLiveRefresh\(\)/);
+ assert.doesNotMatch(reuse,/await loadEntries\(/);
+ assert.match(reuse,/state\.entries\.unshift/);
+ assert.match(script,/onProgress:message=>/);
 });
