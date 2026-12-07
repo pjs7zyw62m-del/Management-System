@@ -379,6 +379,7 @@ function paymentHistoryEvents(snap){
  const payments=Array.isArray(snap?.paymentHistory)?snap.paymentHistory:[];
  const credits=Array.isArray(snap?.photoActionBillCreditHistory)?snap.photoActionBillCreditHistory:[];
  return [
+  ...(snap?.edgeBustBonusHistory||[]).map(b=>({kind:'event',at:b.created_at,status:'edge-bonus',text:'EDGE TIMER · BUST BONUS +'+money(b.amount_cents)+' · No response required'})),
   ...payments.map(p=>({
    kind:'event',at:p.created_at,status:'paid',
    text:(p.kind==='full'?'FINAL PAYMENT RECORDED · ':'PARTIAL PAYMENT RECORDED · ')+money(p.amount_cents)
@@ -730,6 +731,11 @@ function renderEarnings(snap){
    make('small','',dateText(p.created_at)+(p.note?' · '+p.note:'')));
   line.append(info,make('strong','',money(p.amount_cents)));
   paymentRows.append(line);
+ }
+ if(Number(snap.edgeBustBonusCents)>0){
+  const line=make('div','redline-sender-payment-line');const info=make('div');
+  info.append(make('strong','','EDGE TIMER · BUST BONUSES'),make('small','','Voluntary receiver gifts · included in total earnings'));
+  line.append(info,make('strong','','+'+money(snap.edgeBustBonusCents)));paymentRows.prepend(line);
  }
  if(Number(snap.photoActionBillCreditCents)>0){
   const credit=make('div','redline-sender-payment-line redline-sender-credit-line');
@@ -1233,7 +1239,7 @@ function renderVisibleSenderRecords(snap,force=false){
  if(currentTab==='upload')return;
  const photos=currentTab==='history'?(snap.photoHistory||[]):currentTab==='five-star'?(snap.fiveStarPhotos||[]):currentTab==='earnings'?(snap.topPicks||[]):[];
  const service=window.BLACKCELL_REDLINE_NEGOTIATION_INLINE;
- const key=JSON.stringify([currentTab,snap.roomId,snap.resetAt,snap.archiveMode,snap.roomActive,snap.photoSendingPaused,snap.owed,snap.assigned,snap.paid,snap.pending,snap.paymentHistory,snap.photoActionBillCreditCents,service?.enabled?.(),photos.map(p=>[p.id,p.amount_cents,p.stars,p.decision_status,p.removal_status,p.resubmissionAllowed,p.resubmissionCount,p.image_url,p.caption,service?.status?.(p.id)?.status,service?.status?.(p.id)?.offer_count,service?.status?.(p.id)?.owner_offer_cents])]);
+ const key=JSON.stringify([currentTab,snap.roomId,snap.resetAt,snap.archiveMode,snap.roomActive,snap.photoSendingPaused,snap.owed,snap.assigned,snap.paid,snap.pending,snap.paymentHistory,snap.edgeBustBonusCents,snap.edgeBustBonusHistory,snap.photoActionBillCreditCents,service?.enabled?.(),photos.map(p=>[p.id,p.amount_cents,p.stars,p.decision_status,p.removal_status,p.resubmissionAllowed,p.resubmissionCount,p.image_url,p.caption,service?.status?.(p.id)?.status,service?.status?.(p.id)?.offer_count,service?.status?.(p.id)?.owner_offer_cents])]);
  if(!force&&senderRecordKey===key)return;senderRecordKey=key;
  if(currentTab==='earnings')renderEarnings(snap);
  else if(currentTab==='history')renderPhotoHistory(snap);

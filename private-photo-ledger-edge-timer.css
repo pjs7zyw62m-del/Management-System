@@ -35,3 +35,5 @@ body.redline-sender-simple.redline-android-keyboard-open .rd-edge-clock{font-siz
 html.rd-keyboard-chat body.redline-sender-simple .rd-edge-incoming{padding:6px 8px}
 html.rd-keyboard-chat body.redline-sender-simple .rd-edge-incoming p{display:none}
 html.rd-keyboard-chat body.redline-sender-simple .rd-edge-incoming-time{font-size:20px;margin:3px 0}
+
+.rd-edge-panel .rd-edge-bust{background:#672539;border-color:#e77a90;color:#fff;font-weight:700;min-height:34px}

@@ -17,3 +17,6 @@ The authenticated RPC and private tables were installed on the verified REDLINE 
 3. Use two authorized test accounts: invite, decline, accept, verify clocks match; approve one manual request once and reject duplicate or self-approval; test both participants can end even while time remains.
 4. Submit a photo, assign 4 stars then 5, record a trigger hit, and run/stop an existing photo timer. Confirm 30+15+15+30+elapsed seconds and no duplicate awards after refresh, tab changes or reconnect. Test archive and room reset isolation, lease expiry, no negative countdown and existing payment totals unchanged.
 5. Check Android sender and landscape/portrait receiver tablet. Ensure the chat composer and photo viewer remain accessible. Live device and database verification are required before calling the feature production-ready.
+
+## Explicit BUST gift
+Receiver-only `BUST · Gift $5.00 & end` records a single 500-cent voluntary bonus on an active agreed run and ends it. No sender confirmation. Normal stop, expiration, disconnection and cancellation do not award any bonus. Existing room payment allocation includes this bonus; chat and Earnings read server history. No external payment is initiated. Verify two-account integration, duplicate requests, free stop, archive, and actual payment allocation before relying on the feature.

@@ -56,7 +56,7 @@ function draw(){
  const projection=edgeProjection(state,stale||stopped?0:(performance.now()-receivedAt)/1000);
  clock.textContent=state?.status==='active'&&!stopped&&!stale?edgeTime(projection.remaining):state?.status==='active'&&stale?'—:—:—':state?.status==='invited'&&!stopped?edgeTime(state.base_seconds):'00:00:00';
  status.textContent=unavailable?'Setup required':stopped?'Stopped locally':stale?'Reconnecting':state?.status==='active'?(state.photo_active?'Photo timer active · accumulating':projection.remaining?'Counting down':'Time complete'):state?.status==='invited'?'Awaiting confirmation':state?.status==='ended'?'Ended':'Ready';
- const fingerprint=JSON.stringify([state?.status,state?.run_id,state?.request_id,state?.requester,state?.requested_seconds,state?.proposer,s.userId,unavailable,stopped,stale,inflight,notice]);
+ const fingerprint=JSON.stringify([state?.status,state?.run_id,state?.request_id,state?.requester,state?.requested_seconds,state?.proposer,state?.bust_bonus_cents,s.userId,unavailable,stopped,stale,inflight,notice]);
  if(fingerprint!==lastRender){
   lastRender=fingerprint;controls.replaceChildren();note.textContent=notice;
   details.hidden=state?.status!=='active'||stopped;
@@ -79,14 +79,15 @@ function draw(){
    }else{
     for(const [sec,label] of [[30,'+30 sec'],[60,'+1 min'],[300,'+5 min']])controls.append(button(label,()=>void act('request',{seconds:sec})));
    }
-   controls.append(button('End Edge Timer',()=>void act('stop'),'rd-edge-stop'));
-   if(!notice)note.textContent='Extensions are optional and do not affect earnings. Either participant can stop at any time.';
+   controls.append(button('End Edge Timer · Free',()=>void act('stop'),'rd-edge-stop'));
+   if(s.isOwner===true)controls.append(button('BUST · Gift $5.00 & end',()=>void act('bust'),'rd-edge-bust'));
+   if(!notice)note.textContent=s.isOwner?'BUST voluntarily gives $5.00 to your sender. End Edge Timer is always free.':'Either participant can end the timer freely. BUST is an optional receiver gift.';
   }else{
    const fields=make('div','rd-edge-custom-duration');
    const field=(name,max,value)=>{const label=make('label','rd-edge-duration-field');const input=make('input','rd-edge-duration');input.type='number';input.min='0';input.max=String(max);input.step='1';input.inputMode='numeric';input.value=value;input.setAttribute('aria-label',name);label.append(input,make('span','',name));fields.append(label);return input};
    const mins=field('Minutes',120,durationMinutes),secs=field('Seconds',59,durationSeconds);
    const start=button('Start Edge Timer',()=>{const duration=customEdgeSeconds(mins.value,secs.value);if(duration!==null)void act('invite',{seconds:duration})},'rd-edge-primary');
-   const update=()=>{durationMinutes=mins.value;durationSeconds=secs.value;const valid=customEdgeSeconds(durationMinutes,durationSeconds)!==null;start.disabled=!valid||inflight||Boolean(stale);note.textContent=valid?(notice||'Starts in your current room after your partner confirms. No new room invitation.'):'Enter a duration from 1 second to 120 minutes.'};
+   const update=()=>{durationMinutes=mins.value;durationSeconds=secs.value;const valid=customEdgeSeconds(durationMinutes,durationSeconds)!==null;start.disabled=!valid||inflight||Boolean(stale);note.textContent=valid?(notice||(state?.bust_bonus_cents===500?(s.isOwner?'BUST · $5.00 gift recorded.':'BUST · +$5.00 bonus recorded. No response required.'):'Starts in your current room after your partner confirms. No new room invitation.')):'Enter a duration from 1 second to 120 minutes.'};
    mins.addEventListener('input',update);secs.addEventListener('input',update);
    controls.append(fields,start);update();
   }
@@ -106,7 +107,7 @@ async function act(action,options={}){
  if(!api()?.edgeTimer||!roomKey)return;
  if(action==='stop'&&state?.run_id){localStop=state.run_id;notice='Stopping the optional timer…';draw()}
  if(inflight){
-  if(action==='stop'||action==='accept'){queuedAction={action,options,roomKey,runId:state?.run_id};nextPoll=0;draw()}
+  if(action==='stop'||action==='accept'||action==='bust'){queuedAction={action,options,roomKey,runId:state?.run_id};nextPoll=0;draw()}
   return;
  }
  const key=roomKey;inflight=true;draw();
@@ -115,12 +116,13 @@ async function act(action,options={}){
   if(roomKey!==key)return;
   state=result;receivedAt=performance.now();notice='';
   if(state.status==='ended')localStop=null;
+  if(action==='bust'&&state.bust_bonus_cents===500)void api()?.refreshEdgeBonusBalance?.().catch(()=>{});
  }catch(e){if(roomKey===key){notice=action==='stop'?'Stopped locally. Server confirmation unavailable; you may leave or retry.':String(e.message||'Request unavailable.').slice(0,130);if(e.code==='PGRST202'||e.code==='42883')unavailable=true}}
  finally{inflight=false;nextPoll=Date.now()+4000;draw();flushQueuedAction()}
 }
 function flushQueuedAction(){
  const q=queuedAction;queuedAction=null;
- if(q&&q.roomKey===roomKey&&q.runId===state?.run_id&&(q.action==='stop'||state?.status==='invited'))void act(q.action,q.options);
+ if(q&&q.roomKey===roomKey&&q.runId===state?.run_id&&(q.action==='stop'||(q.action==='accept'&&state?.status==='invited')||(q.action==='bust'&&state?.status==='active')))void act(q.action,q.options);
  else draw();
 }
 async function sync(){
@@ -135,8 +137,10 @@ async function sync(){
  try{
   const result=await api().edgeTimer('status');
   if(current!==roomKey)return;
+  const newBonus=result.bust_bonus_cents===500&&(state?.run_id!==result.run_id||state?.bust_bonus_cents!==500);
   state=result;receivedAt=performance.now();notice='';
   if(state.status==='ended')localStop=null;
+  if(newBonus)void api()?.refreshEdgeBonusBalance?.().catch(()=>{});
  }catch(e){if(current===roomKey){if(e.code==='PGRST202'||e.code==='42883')unavailable=true;notice='Shared timer unavailable. No local countdown will be treated as authoritative.';nextPoll=Date.now()+12000}}
  finally{inflight=false;draw();flushQueuedAction()}
 }

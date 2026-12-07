@@ -2288,10 +2288,12 @@ window.BLACKCELL_REDLINE_API=Object.freeze({
    throw Error(fail(result.error||result.data?.reason||'Repeat-photo bonus ledger unavailable.'));
   return result.data;
  },
+ async refreshEdgeBonusBalance(){if(!state.closed&&state.room&&state.user)return loadRoomPayments(state.room.id,state.showArchive)},
  async edgeTimer(action='status',options={}){
   const room=state.room;
   if(state.closed||!state.user||!room?.active||state.showArchive||!validId(room.id))throw Error('Verified current room required.');
-  if(!['status','invite','accept','stop','request','approve','decline'].includes(action))throw Error('Invalid timer action.');
+  if(!['status','invite','accept','stop','request','approve','decline','bust'].includes(action))throw Error('Invalid timer action.');
+  if(action==='bust'&&!state.isOwner)throw Error('Receiver gift action only.');
   const result=await db.rpc('corp_redline_edge_timer',{
    p_room_id:room.id,p_action:action,p_run_id:options.runId||null,
    p_seconds:options.seconds??null,p_request_id:options.requestId||null
@@ -2554,6 +2556,8 @@ window.BLACKCELL_REDLINE_API=Object.freeze({
    paid:$('totalPaid').textContent,
    paymentSummary:authoritativePaymentStatus(),
    paymentHistory:authoritativePaymentStatus()?.payment_history||[],
+   edgeBustBonusCents:authoritativePaymentStatus()?.edge_bust_bonus_cents||0,
+   edgeBustBonusHistory:authoritativePaymentStatus()?.edge_bust_bonus_history||[],
    photoActionBillCreditCents:authoritativePaymentStatus()?.photo_action_bill_credit_cents||0,
    photoActionBillCreditCarryCents:authoritativePaymentStatus()?.photo_action_bill_credit_carry_cents||0,
    photoActionBillCreditHistory:authoritativePaymentStatus()?.photo_action_bill_credit_history||[],
