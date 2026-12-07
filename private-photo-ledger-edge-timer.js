@@ -6,7 +6,7 @@ const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.class
 const button=(label,fn,cls='')=>{const b=make('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const api=()=>window.BLACKCELL_REDLINE_API;
 const snapshot=()=>api()?.snapshot?.({light:true});
-let roomKey='',state=null,receivedAt=0,inflight=false,nextPoll=0,unavailable=false,localStop=null,notice='',lastRender='',durationMinutes='5',durationSeconds='0';
+let roomKey='',state=null,receivedAt=0,inflight=false,nextPoll=0,unavailable=false,localStop=null,notice='',lastRender='',queuedAction=null,durationMinutes='5',durationSeconds='0';
 const panel=make('section','rd-edge-panel');panel.hidden=true;panel.setAttribute('aria-label','REDLINE Edge Timer');
 const top=make('div','rd-edge-top');
 const heading=make('strong','','EDGE TIMER');
@@ -19,19 +19,42 @@ const details=make('details','rd-edge-details'),summary=make('summary','','Time 
 const breakdown=make('div','rd-edge-breakdown');
 details.append(summary,breakdown);panel.append(top,controls,note,details);
 const contextKey=s=>s?.roomActive&&!s.archiveMode?s.roomId+'|'+(s.resetAt||''):null;
+// Incoming start confirmation must not depend on the chat card being visible.
+const incoming=make('section','rd-edge-incoming');incoming.hidden=true;
+incoming.setAttribute('role','region');incoming.setAttribute('aria-label','Edge Timer start request');
+const incomingLabel=make('strong','rd-edge-incoming-label','EDGE TIMER REQUEST');
+const incomingTime=make('output','rd-edge-incoming-time');
+const incomingText=make('p','','Your session partner has requested a timer. Confirm to start, or decline to continue without it. You can stop at any time.');
+const incomingActions=make('div','rd-edge-incoming-actions');
+const confirmStart=button('Confirm · Start Timer',()=>void act('accept'),'rd-edge-primary');
+const declineStart=button('Decline',()=>void act('stop'),'rd-edge-stop');
+incomingActions.append(confirmStart,declineStart);
+incoming.append(incomingLabel,incomingTime,incomingText,incomingActions);
+document.body.append(incoming);
+function drawIncoming(s){
+ const visible=Boolean(contextKey(s)&&state?.status==='invited'&&state.proposer!==s.userId&&localStop!==state.run_id);
+ incoming.hidden=!visible;
+ if(!visible)return;
+ incomingTime.textContent=edgeTime(state.base_seconds);
+ confirmStart.disabled=Boolean(performance.now()-receivedAt>10000||queuedAction);
+ declineStart.disabled=Boolean(queuedAction);
+}
+
 function attach(){
- const card=$('.redline-message-card');
+ const cards=[...document.querySelectorAll('.redline-message-card')];
+ const card=cards.find(c=>c.isConnected&&c.getClientRects().length>0)||cards[0];
  if(card&&panel.parentNode!==card)card.insertBefore(panel,card.querySelector('.redline-chat-timer-slot')||card.firstChild);
  return card&&card.isConnected&&card.getClientRects().length>0;
 }
 function draw(){
  const s=snapshot();
+ drawIncoming(s);
  if(!contextKey(s)||!attach()){panel.hidden=true;return}
  panel.hidden=false;
  const stale=state&&performance.now()-receivedAt>10000;
  const stopped=Boolean(localStop&&state?.run_id===localStop);
  const projection=edgeProjection(state,stale||stopped?0:(performance.now()-receivedAt)/1000);
- clock.textContent=state?.status==='active'&&!stopped&&!stale?edgeTime(projection.remaining):state?.status==='active'&&stale?'—:—:—':'00:00:00';
+ clock.textContent=state?.status==='active'&&!stopped&&!stale?edgeTime(projection.remaining):state?.status==='active'&&stale?'—:—:—':state?.status==='invited'&&!stopped?edgeTime(state.base_seconds):'00:00:00';
  status.textContent=unavailable?'Setup required':stopped?'Stopped locally':stale?'Reconnecting':state?.status==='active'?(state.photo_active?'Photo timer active · accumulating':projection.remaining?'Counting down':'Time complete'):state?.status==='invited'?'Awaiting confirmation':state?.status==='ended'?'Ended':'Ready';
  const fingerprint=JSON.stringify([state?.status,state?.run_id,state?.request_id,state?.requester,state?.requested_seconds,state?.proposer,s.userId,unavailable,stopped,stale,inflight,notice]);
  if(fingerprint!==lastRender){
@@ -83,7 +106,7 @@ async function act(action,options={}){
  if(!api()?.edgeTimer||!roomKey)return;
  if(action==='stop'&&state?.run_id){localStop=state.run_id;notice='Stopping the optional timer…';draw()}
  if(inflight){
-  if(action==='stop')nextPoll=0;
+  if(action==='stop'||action==='accept'){queuedAction={action,options,roomKey,runId:state?.run_id};nextPoll=0;draw()}
   return;
  }
  const key=roomKey;inflight=true;draw();
@@ -93,12 +116,17 @@ async function act(action,options={}){
   state=result;receivedAt=performance.now();notice='';
   if(state.status==='ended')localStop=null;
  }catch(e){if(roomKey===key){notice=action==='stop'?'Stopped locally. Server confirmation unavailable; you may leave or retry.':String(e.message||'Request unavailable.').slice(0,130);if(e.code==='PGRST202'||e.code==='42883')unavailable=true}}
- finally{inflight=false;nextPoll=Date.now()+4000;draw()}
+ finally{inflight=false;nextPoll=Date.now()+4000;draw();flushQueuedAction()}
+}
+function flushQueuedAction(){
+ const q=queuedAction;queuedAction=null;
+ if(q&&q.roomKey===roomKey&&q.runId===state?.run_id&&(q.action==='stop'||state?.status==='invited'))void act(q.action,q.options);
+ else draw();
 }
 async function sync(){
  const s=snapshot(),key=contextKey(s);
- if(key!==roomKey){roomKey=key||'';state=null;localStop=null;receivedAt=0;notice='';unavailable=false;nextPoll=0;lastRender=''}
- if(!key||document.hidden||!attach()){panel.hidden=true;return}
+ if(key!==roomKey){roomKey=key||'';state=null;localStop=null;queuedAction=null;receivedAt=0;notice='';unavailable=false;nextPoll=0;lastRender=''}
+ if(!key||document.hidden){panel.hidden=true;incoming.hidden=true;return}
  draw();
  if(inflight||unavailable||Date.now()<nextPoll||!api()?.edgeTimer)return;
  // If a stop was clicked during a status request, confirm it at the next poll.
@@ -110,11 +138,12 @@ async function sync(){
   state=result;receivedAt=performance.now();notice='';
   if(state.status==='ended')localStop=null;
  }catch(e){if(current===roomKey){if(e.code==='PGRST202'||e.code==='42883')unavailable=true;notice='Shared timer unavailable. No local countdown will be treated as authoritative.';nextPoll=Date.now()+12000}}
- finally{inflight=false;draw()}
+ finally{inflight=false;draw();flushQueuedAction()}
 }
 window.addEventListener('blackcell:redline:bridge',()=>void sync());
 window.addEventListener('blackcell:redline:receiver-ready',()=>void sync());
 window.addEventListener('blackcell:redline:state',()=>void sync());
+window.addEventListener('blackcell:redline:sender-tab',()=>{nextPoll=0;void sync()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){nextPoll=0;void sync()}});
 setInterval(()=>{if(!document.hidden)void sync()},1000);
 void sync();

@@ -8,3 +8,14 @@
 .rd-edge-duration-field{display:flex;align-items:center;gap:4px;font-size:10px;color:#c1b3ba}
 .rd-edge-duration-field input.rd-edge-duration{width:50px;min-width:0;text-align:center;font-variant-numeric:tabular-nums;font-size:15px;padding:4px}
 @media(max-width:520px){.rd-edge-duration-field input.rd-edge-duration{font-size:16px;width:48px}}
+
+/* Independent in-room notice: accessible even in Sender history and earnings. */
+.rd-edge-incoming[hidden]{display:none!important}
+.rd-edge-incoming{position:fixed;z-index:2147483000;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(410px,calc(100% - 24px));box-sizing:border-box;padding:13px 14px;background:#171216;border:1px solid #c44860;border-radius:14px;color:#f6f0f2;box-shadow:0 12px 40px #000a;font:13px system-ui;text-align:center}
+.rd-edge-incoming-label{display:block;font-size:11px;font-weight:700;color:#ff9bab;letter-spacing:.08em}
+.rd-edge-incoming-time{display:block;margin:7px 0;color:#ff647b;font-size:32px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.rd-edge-incoming p{margin:8px 0 12px;line-height:1.35;color:#e1d5d9;font-size:12px}
+.rd-edge-incoming-actions{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}
+.rd-edge-incoming button{min-height:43px;border:1px solid #a7485a;border-radius:8px;background:#9b2440;color:white;padding:8px;font:600 13px system-ui;cursor:pointer}
+.rd-edge-incoming button.rd-edge-stop{background:#282126;color:#f6d7de;border-color:#63404a}
+.rd-edge-incoming button:disabled{opacity:.55}
