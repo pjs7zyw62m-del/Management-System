@@ -65,7 +65,17 @@ export function mountSettings(host,api){
     savedStatus.textContent=r.message||'Dock position updated.';
    };
    row(p,'Dock position',dockPosition,'Place the Dock at the bottom, left or right on desktop and tablet. Phones keep the bottom Dock.');
-      row(p,'Glass appearance','BLACKCELL Midnight','Dark translucent windows, a floating Dock, and silver typography.');
+      const glass=el('input','bc-gg-tint-slider');glass.type='range';glass.min='0';glass.max='100';glass.step='1';
+   glass.value=String(Number.isInteger(prefs.glassTint)?Math.max(0,Math.min(100,prefs.glassTint)):60);
+   glass.setAttribute('aria-label','Glass tint');const glassValue=el('output','bc-gg-tint-value');
+   const sampleGlass=el('div','bc-gg-tint-preview');sampleGlass.setAttribute('aria-hidden','true');
+   const samplePanel=el('div','bc-gg-tint-preview-panel','BLACKCELL · Glass preview');sampleGlass.append(samplePanel);
+   const glassControls=el('div','bc-gg-tint-controls');glassControls.append(glass,glassValue);
+   function previewGlass(){const n=Number(glass.value);glassValue.textContent=n+'%';glass.setAttribute('aria-valuetext',n===0?'Clear':n===100?'Fully tinted':n+' percent tinted');samplePanel.style.backgroundColor='rgba(20,20,23,'+(.58+n*.004).toFixed(3)+')'}
+   glass.addEventListener('input',previewGlass);
+   glass.addEventListener('change',()=>{const result=api.setPreference('glassTint',Number(glass.value));glass.value=String(api.preferences().glassTint??60);previewGlass();savedStatus.textContent=result?.message||'Glass tint updated.';savedStatus.style.color=result?.ok===false?'#ef9aa8':'#8bd6ad'});
+   row(p,'Glass tint',glassControls,'From clear to fully tinted. Applies to system menus, Dock and search. Your accessibility settings take precedence.');
+   p.append(sampleGlass);previewGlass();
    p.append(savedStatus);
    const windowsPanel=panel('Windows','Customize the red, yellow and green controls on desktop. All desktop title bars stay slim; phone and tablet keep their larger touch targets.');
    const controlSize=el('select','bc-settings-button');controlSize.setAttribute('aria-label','Window control size');

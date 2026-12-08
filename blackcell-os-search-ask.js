@@ -29,7 +29,19 @@ function ask(){if(!allowed()||sessionAccount!==service()?.account())return;const
 function row(label,detail,icon,action){const b=make('button','bc-search-ask-row');b.type='button';const art=make('span','bc-search-ask-art');if(icon)art.append(icon);else art.textContent='↗';const words=make('span','bc-search-ask-words');words.append(make('strong','',label),make('small','',detail));b.append(art,words);b.addEventListener('click',action);rows.push(b);results.append(b)}
 function highlight(){rows.forEach((b,i)=>b.classList.toggle('bc-search-selected',i===selected))}
 function render(){if(panel.hidden||!allowed())return;const q=input.value.trim().toLowerCase();results.replaceChildren();rows=[];selected=0;results.hidden=!q;if(!q)return;
- const matches=service().available().filter(a=>a.title.toLowerCase().includes(q)||a.id.toLowerCase().includes(q)).sort((a,b)=>Number(b.title.toLowerCase().startsWith(q))-Number(a.title.toLowerCase().startsWith(q))).slice(0,7);
+ const aliases={files:'finder documents folders drive',personalphotos:'photos pictures images gallery',browser:'web internet safari',chat:'messages imessage chat',store:'app store applications',settings:'preferences system settings appearance',photoledger:'redline photo sessions',calendar:'events appointments schedule',mail:'email inbox messages'};
+ const normalize=value=>String(value??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ const query=normalize(q),terms=query.split(' ').filter(Boolean);
+ const rank=a=>{if(!terms.length)return 0;const title=normalize(a.title),id=normalize(a.id),alt=normalize(Object.hasOwn(aliases,a.id)?aliases[a.id]:'');const words=(title+' '+id+' '+alt).split(' ');
+  if(title===query||id===query)return 1000;
+  if(title.startsWith(query))return 800;
+  if(terms.every(t=>title.split(' ').some(w=>w.startsWith(t))))return 650;
+  if(title.includes(query))return 500;
+  if(terms.every(t=>words.some(w=>w.startsWith(t))))return 350;
+  if(terms.every(t=>(title+' '+id+' '+alt).includes(t)))return 200;
+  return 0;
+ };
+ const matches=service().available().map(a=>({a,score:rank(a)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.a.title.localeCompare(b.a.title)).slice(0,7).map(x=>x.a);
  if(matches.length){results.append(make('div','bc-search-ask-label','APPLICATIONS'));for(const a of matches){const tile=Array.from(shell.querySelectorAll('.app[data-app]')).find(t=>t.dataset.app===a.id);row(a.title,'Open application',tile?.querySelector('.app-icon svg')?.cloneNode(true),()=>launch(a.id))}}
  results.append(make('div','bc-search-ask-label','ASK'));row('Ask ChatGPT','Copy question & open ChatGPT in a new tab',null,ask);highlight()}
 toggle.addEventListener('click',()=>panel.hidden?open():close());idle.addEventListener('click',open);window.addEventListener('blackcell:search-ask-open',open);

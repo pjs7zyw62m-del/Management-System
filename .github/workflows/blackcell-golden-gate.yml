@@ -1,0 +1,32 @@
+name: Golden Gate development checks
+on:
+  push:
+    branches: ['blackcell-dev/golden-gate']
+  pull_request:
+    paths:
+      - 'blackcell-os.html'
+      - 'blackcell-os.js'
+      - 'blackcell-os-settings.js'
+      - 'blackcell-os-search-ask.js'
+      - 'blackcell-os-macos-workspaces.js'
+      - 'blackcell-browser.js'
+      - 'tests/blackcell-golden-gate.test.mjs'
+      - '.github/workflows/blackcell-golden-gate.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate changed modules
+        run: |
+          node --check blackcell-os.js
+          node --check blackcell-os-settings.js
+          node --check blackcell-os-search-ask.js
+          node --check blackcell-os-macos-workspaces.js
+          node --check blackcell-browser.js
+          node --test tests/blackcell-golden-gate.test.mjs
