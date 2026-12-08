@@ -268,7 +268,7 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
    };
    aiButton=button('✧ AI Video',showStudio);aiButton.classList.add('ap-ai-toggle');aiButton.disabled=true;aiButton.setAttribute('aria-pressed','false');actions.insertBefore(aiButton,download);
   }
-  viewerOverlay.append(top,area);host.append(viewerOverlay);viewerOverlay.tabIndex=-1;viewerOverlay.focus();
+  viewerOverlay.append(top,area);(nativeDesktop?main:host).append(viewerOverlay);viewerOverlay.tabIndex=-1;viewerOverlay.focus();
   viewerOverlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeViewer()}else if(e.key==='ArrowLeft'&&index>0&&e.target?.tagName!=='VIDEO'){e.preventDefault();void openViewer(visible[index-1])}else if(e.key==='ArrowRight'&&index>=0&&index+1<visible.length&&e.target?.tagName!=='VIDEO'){e.preventDefault();void openViewer(visible[index+1])}});
   try{
    if(row.type.startsWith('image/')){const cached=photoFrames.get(previewKey(row));if(cached?.small){const temp=make('img');const u=URL.createObjectURL(cached.blob);urls.push(u);temp.src=u;temp.alt='Loading full-resolution photograph';content.replaceChildren(temp)}}
