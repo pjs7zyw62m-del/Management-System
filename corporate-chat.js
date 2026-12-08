@@ -287,7 +287,12 @@ function closeMobileTools(restore=false){
 mobileTools.addEventListener('click',()=>{
  if(mobileTools.disabled)return;
  const open=mobileTools.getAttribute('aria-expanded')!=='true';
+ if(open)closeCallMenu();
  mobileTools.setAttribute('aria-expanded',String(open));headerActions.classList.toggle('bc-mobile-tools-open',open);
+ if(open&&document.documentElement.classList.contains('bc-desktop-messages')){
+  const first=Array.from(headerActions.querySelectorAll('button:not(:disabled),a[href]')).find(n=>!n.hidden&&n.getClientRects().length);
+  first?.focus({preventScroll:true});
+ }
 });
 headerActions.addEventListener('click',e=>{
  if(e.target.closest('button,a')&&!e.target.closest('#bcAndroidAttachmentShortcut'))closeMobileTools();
