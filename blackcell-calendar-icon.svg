@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+ <linearGradient id="tile" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#474b54"/><stop offset=".38" stop-color="#262930"/><stop offset="1" stop-color="#101115"/></linearGradient>
+ <linearGradient id="paper" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#f4f5f8"/><stop offset="1" stop-color="#c7cbd3"/></linearGradient>
+ <linearGradient id="red" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#ff777c"/><stop offset=".52" stop-color="#ec414e"/><stop offset="1" stop-color="#b91d36"/></linearGradient>
+ <linearGradient id="edge" x2=".8" y2="1"><stop stop-color="#ffffff" stop-opacity=".5"/><stop offset="1" stop-color="#aebed9" stop-opacity=".12"/></linearGradient>
+ <clipPath id="card"><rect x="15" y="17" width="98" height="94" rx="17"/></clipPath>
+</defs>
+<rect x="2" y="2" width="124" height="124" rx="28" fill="url(#tile)" stroke="url(#edge)" stroke-width="2"/>
+<rect x="5" y="5" width="118" height="118" rx="25" fill="none" stroke="#000" stroke-opacity=".24"/>
+<rect x="15" y="21" width="98" height="94" rx="17" fill="#000" opacity=".48"/>
+<g clip-path="url(#card)">
+ <rect x="15" y="17" width="98" height="94" fill="url(#paper)"/>
+ <rect x="15" y="17" width="98" height="29" fill="url(#red)"/>
+ <path d="M16 45H112" stroke="#83182c" stroke-opacity=".45"/>
+ <path d="M21 23H107" stroke="#fff" stroke-opacity=".28" stroke-width="1.5" stroke-linecap="round"/>
+ <path d="M22 104H106" stroke="#8c909a" stroke-opacity=".28"/>
+</g>
+<rect x="15" y="17" width="98" height="94" rx="17" fill="none" stroke="#ffffff" stroke-opacity=".34"/>
+<path d="M64 97L70 103L64 109L58 103Z" fill="#31353e"/>
+<path d="M64 100L67 103L64 106L61 103Z" fill="#e34955"/>
+</svg>
