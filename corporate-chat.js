@@ -190,13 +190,56 @@ let callCheckBusy=false;
   const id=peer.user_id,name=peer.display_name||'BLACKCELL Member',generation=blockGeneration;
   if(!blockKnown){callCheckBusy=true;status('Checking calling permissions…');try{await refreshCurrentBlock()}finally{callCheckBusy=false}}
   if(!ready||sessionEnded||peer?.user_id!==id||generation!==blockGeneration)return;
-  if(!blockKnown||chatBlocked||blockBusy){status(chatBlocked?'Unblock this conversation before calling.':'Calling permissions could not be verified. Tap Call or Video to retry.');return}
+  if(!blockKnown||chatBlocked||blockBusy){status(chatBlocked?'Unblock this conversation before calling.':'Calling permissions could not be verified. Choose Audio Call or Video Call to retry.');return}
   status('');
   if(osChat&&window.parent!==window){window.parent.postMessage({type:'blackcell-connect-request',peerId:id,mode,name},location.origin)}else if(standaloneConnect)standaloneConnect.request(id,mode,name);else status('Open iMessage in BLACKCELL OS to place calls.');
  }
  window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===window.parent&&event.data?.type==='blackcell-connect-unavailable')status('Calling is unavailable in this window. Open the active iMessage conversation and try again.');});
-function connectButton(mode){const b=document.createElement('button');b.type='button';b.className='bc-connect-button';b.textContent=mode==='voice'?'Call':'Video';b.title=mode==='voice'?'BLACKCELL Connect voice call':'BLACKCELL Connect video call';b.setAttribute('aria-label',b.title);b.disabled=true;b.onclick=()=>requestConnect(mode);return b}
-if(!mediaPanelMode&&!popout&&(osChat||standaloneConnect)){const actions=document.createElement('span');actions.className='bc-connect-chat-actions';actions.append(connectButton('voice'),connectButton('video'));$('bcMobileChatTools').before(actions)}
+// One call command with two explicit actions. The existing permission-checked
+// requestConnect path remains the only way the menu initiates a call.
+let callTrigger=null,callMenu=null,callMenuPeer=null;
+const callGlyph=mode=>mode==='video'
+ ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 10 5-3v10l-5-3"/></svg>'
+ : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16.8v2.7a2 2 0 0 1-2.2 2 18.8 18.8 0 0 1-8.2-2.9 18.4 18.4 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2 4.7a2 2 0 0 1 2-2.2h2.7a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 2L7.4 10.4a14.8 14.8 0 0 0 6.2 6.2l1.2-1.2a2 2 0 0 1 2-.6l3 .5a2 2 0 0 1 1.2 1.5Z"/></svg>';
+function closeCallMenu(restore=false){
+ if(!callMenu)return;
+ const wasOpen=!callMenu.hidden;callMenu.hidden=true;callMenuPeer=null;callTrigger?.setAttribute('aria-expanded','false');
+ if(wasOpen&&restore&&!callTrigger?.disabled&&callTrigger?.getClientRects().length)callTrigger.focus({preventScroll:true});
+}
+function openCallMenu(last=false){
+ if(!callTrigger||callTrigger.disabled||!ready||!self||!peer||sessionEnded||chatBlocked||blockBusy)return;
+ closeMobileTools();callMenuPeer=peer.user_id;callMenu.hidden=false;callTrigger.setAttribute('aria-expanded','true');
+ const anchor=callTrigger.getBoundingClientRect(),rect=callMenu.getBoundingClientRect();
+ const x=Math.max(8,Math.min(anchor.right-rect.width,innerWidth-rect.width-8));
+ const y=anchor.bottom+6+rect.height<=innerHeight-8?anchor.bottom+6:Math.max(8,anchor.top-rect.height-6);
+ callMenu.style.left=x+'px';callMenu.style.top=y+'px';
+ const options=Array.from(callMenu.querySelectorAll('button:not(:disabled)'));(last?options.at(-1):options[0])?.focus({preventScroll:true});
+}
+if(!mediaPanelMode&&!popout&&(osChat||standaloneConnect)){
+ const actions=document.createElement('span');actions.className='bc-connect-chat-actions';
+ callTrigger=document.createElement('button');callTrigger.type='button';callTrigger.id='bcCallMenuTrigger';callTrigger.className='bc-connect-button bc-call-trigger';callTrigger.disabled=true;
+ callTrigger.setAttribute('aria-label','Call options');callTrigger.setAttribute('aria-haspopup','menu');callTrigger.setAttribute('aria-expanded','false');callTrigger.setAttribute('aria-controls','bcCallMenu');callTrigger.innerHTML=callGlyph('voice')+'<svg class="bc-call-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>';
+ callMenu=document.createElement('div');callMenu.id='bcCallMenu';callMenu.className='bc-call-menu';callMenu.hidden=true;callMenu.setAttribute('role','menu');callMenu.setAttribute('aria-labelledby',callTrigger.id);
+ for(const [mode,label] of [['voice','Audio Call'],['video','Video Call']]){
+  const item=document.createElement('button');item.type='button';item.className='bc-connect-button bc-call-option';item.disabled=true;item.setAttribute('role','menuitem');item.tabIndex=-1;item.dataset.callMode=mode;item.innerHTML=callGlyph(mode);const name=document.createElement('span');name.textContent=label;item.append(name);
+  item.addEventListener('click',()=>{const target=callMenuPeer;closeCallMenu(true);if(target&&target===peer?.user_id&&!callTrigger.disabled)void requestConnect(mode)});callMenu.append(item);
+ }
+ actions.append(callTrigger);$('bcMobileChatTools').before(actions);document.body.append(callMenu);
+ callTrigger.addEventListener('click',()=>{if(callMenu.hidden)openCallMenu();else closeCallMenu(true)});
+ callTrigger.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openCallMenu(e.key==='ArrowUp')}});
+ callMenu.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeCallMenu(true);return}
+  if(e.key==='Tab'){closeCallMenu(true);return}
+  if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+  const options=Array.from(callMenu.querySelectorAll('button:not(:disabled)'));if(!options.length)return;e.preventDefault();
+  const i=options.indexOf(document.activeElement);options[e.key==='Home'?0:e.key==='End'?options.length-1:(i+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus({preventScroll:true});
+ });
+ document.addEventListener('pointerdown',e=>{if(!callMenu.hidden&&!callMenu.contains(e.target)&&!callTrigger.contains(e.target))closeCallMenu()});
+ document.addEventListener('focusin',e=>{if(!callMenu.hidden&&!callMenu.contains(e.target)&&!callTrigger.contains(e.target))closeCallMenu()});
+ window.addEventListener('resize',()=>closeCallMenu(true),{passive:true});
+ window.addEventListener('blur',()=>closeCallMenu());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)closeCallMenu()});
+}
 const live=setupCorporateChatLive({
  client,context:()=>({self,peer,ready}),
  typingLabel:$('typingIndicator'),typingName:$('typingName')
@@ -372,7 +415,7 @@ $('peerSearch').addEventListener('input',()=>{closePinMenu();renderPeers()});
 syncInboxControls();
 $('backToInbox').addEventListener('click',()=>{
  if(!compactChat||popout)return;
- voice?.pause();live.setThreadOpen(false);
+ closeCallMenu();voice?.pause();live.setThreadOpen(false);
  document.querySelector('.chat').classList.remove('bc-thread-active');
  sharedMedia.closeMediaTray();
  if(window.parent!==window)window.parent.postMessage({type:'blackcell-chat-inbox-open'},location.origin);
@@ -492,6 +535,7 @@ function syncBlockControls(){
  voice?.sync();syncMessageTools();
  const disabled=!ready||!peer||!blockKnown||chatBlocked||blockBusy;
  for(const b of document.querySelectorAll('.bc-connect-button,#popoutCamera'))b.disabled=!ready||!self||!peer||sessionEnded||chatBlocked||blockBusy;
+ if(callTrigger?.disabled||callMenuPeer!==peer?.user_id)closeCallMenu();
  $('messageInput').disabled=disabled;$('sendButton').disabled=disabled||sendingMessage;
  blockNotice.hidden=!chatBlocked||!ready||!peer;unblockButton.disabled=blockBusy;
  const action=$('popoutBlock');if(action){action.textContent=chatBlocked?'Unblock':'Block';action.classList.toggle('bc-pop-block-action',!chatBlocked);action.disabled=!blockKnown||blockBusy||!ready}
@@ -815,7 +859,7 @@ function choose(userId){
  if(previousPeer!==userId){voice?.pause();closeMessageFinder()}
  if(previousPeer!==userId){tubeCards.clear();pulseCards.clear()}
  live.onPeerChange(previousPeer,userId);
- closeMobileTools();peer=selected;blockGeneration++;blockKnown=false;chatBlocked=false;closeInfoMenu();sharedMedia.onPeerChange(userId);firstLoad=true;applySidebarPreference();
+ closeMobileTools();closeCallMenu();peer=selected;blockGeneration++;blockKnown=false;chatBlocked=false;closeInfoMenu();sharedMedia.onPeerChange(userId);firstLoad=true;applySidebarPreference();
  live.setThreadOpen(!mediaPanelMode);
  if(compactChat)document.querySelector('.chat').classList.add('bc-thread-active');
  if(window.parent!==window&&!popout)window.parent.postMessage({type:'blackcell-chat-conversation',peerId:userId,name:peer.display_name||'Employee'},location.origin);$('peerName').textContent=peer.display_name||'Employee';$('peerDetail').textContent=peer.role==='owner'?'LEVEL 7 · OWNER':'LEVEL '+peer.clearance_level;
