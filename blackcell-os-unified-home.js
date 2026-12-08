@@ -13,7 +13,10 @@
   session:{title:'Session',description:'Your BLACKCELL session status',symbol:'◆'}
  };
  let layer=null,menu=null,gallery=null,phoneButton=null,clockTimer=0,lastAccount=null,renderQueued=false;
- let drag=null,suppressClickUntil=0;
+ let drag=null,suppressClickUntil=0,desktopSelection=null;
+ const computer=()=>!document.documentElement.classList.contains('bc-os-phone')&&!document.documentElement.classList.contains('bc-os-tablet')&&innerWidth>620;
+ function selectDesktop(id){desktopSelection=id;for(const node of layer?.querySelectorAll('.bc-home-desktop-app')||[])node.classList.toggle('bc-native-selected',computer()&&node.dataset.id===id)}
+ function desktopActivate(e,id,launch){if(Date.now()<suppressClickUntil||!accountReady())return; if(!computer()||e.detail===0||e.pointerType==='touch'||e.pointerType==='pen'){launch();return}selectDesktop(id);if(e.detail>=2)launch()}
  const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
  const create=(tag,cls,text)=>{
   const node=document.createElement(tag);
@@ -296,6 +299,8 @@
   const work=shell.querySelector('.workspace');if(!work)return null;
   layer=create('section','bc-unified-home-layer');layer.setAttribute('aria-label','Movable desktop shortcuts and widgets');
   work.append(layer);
+  work.addEventListener('pointerdown',e=>{if(computer()&&!e.target.closest('.bc-home-desktop-app,.bc-home-widget,.bc-home-context-menu,.bc-home-gallery-shell'))selectDesktop(null)});
+  layer.addEventListener('keydown',e=>{if(computer()&&e.key==='Escape'&&e.target.closest('.bc-home-desktop-app')){selectDesktop(null);e.target.blur()}});
   return layer;
  }
  function desktopItemPosition(element,p){
@@ -309,23 +314,20 @@
   const data=snap();const seen=new Set();let visiblePinCount=0;
   for(const p of data.pins){
    if(seen.has(p.id)||!available().some(x=>x.id===p.id))continue;seen.add(p.id);
-   const b=makeButton('',()=>{
-    if(Date.now()<suppressClickUntil)return;
-    service()?.launch?.(p.id);
-   },'bc-home-desktop-app');b.dataset.id=p.id;b.title=titleFor(p.id);
+   const b=makeButton('',e=>desktopActivate(e,p.id,()=>service()?.launch?.(p.id)),'bc-home-desktop-app');b.dataset.id=p.id;b.setAttribute('aria-label','Open '+titleFor(p.id));if(!computer())b.title=titleFor(p.id);
    b.append(iconFor(p.id),create('span','bc-home-desktop-label',titleFor(p.id)));
    b.addEventListener('contextmenu',e=>{
-    e.preventDefault();popupAt(e.clientX,e.clientY,[
+    e.preventDefault();if(computer())selectDesktop(p.id);popupAt(e.clientX,e.clientY,[
      ['Open '+titleFor(p.id),()=>service()?.launch?.(p.id)],
      ['Remove from Desktop',()=>removeApp(p.id)],
      ...desktopMenuChoices()]);});
    layer.append(b);visiblePinCount++;desktopItemPosition(b,p);attachDrag(b,p.id,'pin');
   }
   if(canShowFolder()&&data.desktopFolder?.visible!==false){
-   const f=data.desktopFolder||{x:.85,y:.14};const shortcut=makeButton('',()=>{if(Date.now()>=suppressClickUntil&&accountReady()&&canShowFolder())window.BLACKCELL_MAC_BRIDGE?.openDesktopFiles()},'bc-home-desktop-app bc-home-desktop-folder');
-   shortcut.dataset.id='desktop-folder';shortcut.title='Desktop folder';shortcut.setAttribute('aria-label','Open Desktop folder');const art=create('span','bc-home-app-icon','▣');shortcut.append(art,create('span','bc-home-desktop-label','Desktop'));
+   const f=data.desktopFolder||{x:.85,y:.14};const shortcut=makeButton('',e=>desktopActivate(e,'desktop-folder',()=>{if(canShowFolder())window.BLACKCELL_MAC_BRIDGE?.openDesktopFiles()}),'bc-home-desktop-app bc-home-desktop-folder');
+   shortcut.dataset.id='desktop-folder';if(!computer())shortcut.title='Desktop folder';shortcut.setAttribute('aria-label','Open Desktop folder');const art=create('span','bc-home-app-icon','▣');shortcut.append(art,create('span','bc-home-desktop-label','Desktop'));
    const context=(x,y)=>popupAt(x,y,[['Open Desktop',()=>window.BLACKCELL_MAC_BRIDGE?.openDesktopFiles()],['Remove from Desktop',()=>setFolderVisible(false)]]);
-   shortcut.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();context(e.clientX,e.clientY)});shortcut.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){e.preventDefault();const r=shortcut.getBoundingClientRect();context(r.left,r.bottom)}else if(e.key==='Delete'){e.preventDefault();setFolderVisible(false)}});
+   shortcut.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(computer())selectDesktop('desktop-folder');context(e.clientX,e.clientY)});shortcut.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){e.preventDefault();const r=shortcut.getBoundingClientRect();context(r.left,r.bottom)}else if(e.key==='Delete'){e.preventDefault();setFolderVisible(false)}});
    layer.append(shortcut);desktopItemPosition(shortcut,f);attachDrag(shortcut,'desktop-folder','folder');visiblePinCount++;
   }
   for(const w of data.widgets){
@@ -333,6 +335,7 @@
    const card=widgetCard(w);layer.append(card);
    desktopItemPosition(card,w);attachDrag(card,w.id,'widget');
   }
+  selectDesktop(desktopSelection);
   const empty=visiblePinCount===0;
   if(empty){
    const begin=makeButton('+ Add Apps and Widgets',()=>showGallery('apps'),'bc-home-empty-cta');
@@ -393,7 +396,7 @@
   renderQueued=false;
   if(!accountReady())return;
   const account=service()?.account();
-  if(account!==lastAccount){lastAccount=account;closeGallery();closeMenu()}
+  if(account!==lastAccount){lastAccount=account;desktopSelection=null;closeGallery();closeMenu()}
   const phone=document.documentElement.classList.contains('bc-os-phone');
   if(layer)layer.hidden=phone||!shell.classList.contains('bc-macos-desktop');
   if(phone)renderPhone();
