@@ -833,7 +833,7 @@ function currentMenuWindow(){
 }
 function updateActiveAppMenu(){
  const button=$('activeAppMenu');if(!button)return;
- const r=currentMenuWindow();button.textContent=r?(r.title||'Application'):'Desktop';
+ const r=currentMenuWindow();for(const item of windows.values())item.el.classList.toggle('bc-gg-active-window',item===r);button.textContent=r?(r.title||'Application'):'Desktop';
  button.title=r?'Active application: '+(r.title||'Application'):'BLACKCELL desktop';
 }
 function closeMenu(){menus.hidden=true;for(const btn of menuButtons)btn.setAttribute('aria-expanded','false')}
