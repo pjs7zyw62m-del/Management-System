@@ -346,12 +346,7 @@
   const view=items=>{
    if(!list.isConnected)return;
    list.replaceChildren();
-   const folder=action('Desktop',()=>bridge()?.openDesktopFiles(),'bc-mac-desktop-item bc-mac-desktop-folder');
-   folder.prepend(el('span','bc-mac-desktop-file-icon','▣'));
-   folder.setAttribute('aria-label','Open Desktop folder in BLACKCELL Files');
-   const computer=!document.documentElement.classList.contains('bc-os-phone')&&(innerWidth>620||document.documentElement.classList.contains('bc-os-tablet'));
-   if(!computer)list.append(folder);
-   desktop.classList.toggle('bc-mac-empty-desktop-files',computer&&!items.length);
+   desktop.classList.toggle('bc-mac-empty-desktop-files',!items.length);
    const fileIcon=file=>file.folder?'▣':/\\.(jpe?g|png|webp|gif|heic|avif)$/i.test(file.name)?'▧':/\\.pdf$/i.test(file.name)?'▤':'▤';
    const groupOf=file=>file.folder?'Folders':/\\.(jpe?g|png|webp|gif|heic|avif)$/i.test(file.name)?'Images':/\\.pdf$/i.test(file.name)?'PDFs':'Documents';
    const addFile=file=>{
