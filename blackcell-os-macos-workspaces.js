@@ -15,32 +15,34 @@
  let overlay=null,lastFocus=null,page=0,query='',kind='',grid=null,head=null,subtitle=null,back=null,next=null;
  let control=null,controlButton=null;
  let notificationsPanel=null;
- function closeNotifications(){notificationsPanel?.remove();notificationsPanel=null}
- function showNotifications(){
+ function closeNotifications(restore=false){notificationsPanel?.remove();notificationsPanel=null;const clock=shell.querySelector('#clock');clock?.setAttribute('aria-expanded','false');if(restore===true&&allowed())clock?.focus({preventScroll:true})}
+ function showNotifications(focus=true){
   if(!allowed())return;
-  if(notificationsPanel){closeNotifications();return}
+  if(notificationsPanel){closeNotifications(true);return}
   closeControl();
   notificationsPanel=el('aside','bc-mac-notifications');
   notificationsPanel.setAttribute('role','dialog');
   notificationsPanel.setAttribute('aria-label','BLACKCELL Notification Center');
   const header=el('div','bc-mac-notifications-head');
   header.append(el('h3','','Notification Center'),
-    action('Close',closeNotifications,'bc-mac-notifications-close'));
+    action('Close',()=>closeNotifications(true),'bc-mac-notifications-close'));
   notificationsPanel.append(header);
-  const items=bridge()?.notifications?.()||[];
+  const items=(bridge()?.notifications?.()||[]).filter(n=>Number.isFinite(Number(n.at))).sort((a,b)=>Number(b.at)-Number(a.at));
   if(!items.length)notificationsPanel.append(el('p','bc-mac-notifications-empty','No recent BLACKCELL OS notifications.'));
   else{
    const list=el('div','bc-mac-notifications-list');
+   let previousDay='';const today=new Date().toDateString(),yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
    for(const note of items.slice(0,35)){
+    const date=new Date(note.at),day=date.toDateString();if(day!==previousDay){const heading=el('h4','bc-gg-notification-day',day===today?'Today':day===yesterday.toDateString()?'Yesterday':date.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}));list.append(heading);previousDay=day}
     const card=el('article','bc-mac-notification');
     const stamp=el('small','',new Date(note.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
     card.append(el('p','',note.message),stamp);list.append(card);
    }
    notificationsPanel.append(list,action('Clear Notifications',()=>{
-    bridge()?.clearNotifications?.();closeNotifications();
+    closeNotifications(true);bridge()?.clearNotifications?.();
    },'bc-mac-notifications-clear'));
   }
-  shell.append(notificationsPanel);
+  shell.append(notificationsPanel);shell.querySelector('#clock')?.setAttribute('aria-expanded','true');if(focus===true)notificationsPanel.querySelector('button')?.focus({preventScroll:true});
  }
 
  const getApps=()=>{
@@ -173,27 +175,31 @@
   footer.lastElementChild.disabled=state.active==='1';
   grid.append(footer);
  }
- function closeControl(){control?.remove();control=null;controlButton?.setAttribute('aria-expanded','false')}
+ function closeControl(restore=false){control?.remove();control=null;controlButton?.setAttribute('aria-expanded','false');if(restore===true&&allowed())controlButton?.focus({preventScroll:true})}
  function showControl(){
   if(!allowed())return;
-  if(control){closeControl();return}
+  if(control){closeControl(true);return}
+  closeNotifications();
   control=el('aside','bc-mac-control');
   control.setAttribute('role','dialog');control.setAttribute('aria-label','BLACKCELL Control Center');
   const title=el('h3','','Control Center');
-  const status=el('small','',navigator.onLine?'Connected':'Offline');
+  const status=el('small','bc-gg-network-status',navigator.onLine?'Browser online':'Browser offline');status.setAttribute('role','status');
   const prefs=bridge()?.preferences()||{};
+  const message=el('small','bc-gg-control-message','');message.setAttribute('role','status');
   const toggle=(name,key,val)=>{
-   const row=action('',()=>{const next=bridge()?.setPreference(key,!val);if(next?.ok!==false){closeControl();showControl()}},'bc-mac-switch');
+   const row=action('',()=>{if(!allowed())return;const next=bridge()?.setPreference(key,row.getAttribute('aria-pressed')!=='true');const actual=Boolean(bridge()?.preferences()?.[key]);row.setAttribute('aria-pressed',String(actual));message.textContent=next?.message||'Preference updated.'},'bc-mac-switch');
    row.textContent=name;row.setAttribute('aria-pressed',String(val));
    control.append(row);
   };
-  control.append(title,status);
+  const heading=el('div','bc-gg-control-heading');const close=action('×',()=>closeControl(true),'bc-gg-panel-close');close.setAttribute('aria-label','Close Control Center');heading.append(title,close);control.append(heading,status);
   toggle('Automatically hide Dock','dockAutoHide',prefs.dockAutoHide);
   if(!prefs.cleanDesktopFixed)toggle('Clean Desktop','desktopClean',prefs.desktopClean);
-  const stage=action('Stage Manager',()=>{toggleStage();closeControl();showControl()},'bc-mac-switch');stage.setAttribute('aria-pressed',String(stageEnabled));control.append(stage);
+  toggle('Reduce motion','reduceMotion',prefs.reduceMotion);
+  const stage=action('Stage Manager',()=>{if(!allowed())return;stage.setAttribute('aria-pressed',String(toggleStage()))},'bc-mac-switch');stage.setAttribute('aria-pressed',String(stageEnabled));control.append(stage);
+  const tintRow=el('label','bc-gg-control-tint');const tintName=el('span','','Glass tint'),tint=el('input');tint.type='range';tint.min='0';tint.max='100';tint.step='1';tint.value=String(prefs.glassTint??60);tint.setAttribute('aria-label','Glass tint');const value=el('output','',tint.value+'%');tint.addEventListener('input',()=>{value.textContent=tint.value+'%'});tint.addEventListener('change',()=>{if(!allowed())return;const result=bridge()?.setPreference('glassTint',Number(tint.value));tint.value=String(bridge()?.preferences()?.glassTint??60);value.textContent=tint.value+'%';message.textContent=result?.message||'Glass tint updated.'});tintRow.append(tintName,tint,value);control.append(tintRow,message);
   control.append(action('Wallpaper & Appearance',()=>{closeControl();bridge()?.openSettings('appearance')},'bc-mac-control-link'));
   control.append(action('Lock Workspace',()=>{closeControl();bridge()?.lock()},'bc-mac-control-link'));
-  shell.append(control);controlButton?.setAttribute('aria-expanded','true');
+  shell.append(control);controlButton?.setAttribute('aria-expanded','true');control.querySelector('button')?.focus({preventScroll:true});
  }
  function controls(){
   const right=shell.querySelector('.topright');if(!right||right.querySelector('.bc-mac-control-button'))return;
@@ -203,10 +209,10 @@
   controlButton.addEventListener('click',showControl);right.insertBefore(controlButton,right.firstChild);
   const clock=shell.querySelector('#clock');
   if(clock){
-   clock.setAttribute('role','button');clock.tabIndex=0;
+   clock.setAttribute('role','button');clock.tabIndex=0;clock.setAttribute('aria-haspopup','dialog');clock.setAttribute('aria-expanded','false');
    clock.setAttribute('aria-label','Open Notification Center');
    clock.title='Notification Center';
-   clock.addEventListener('click',showNotifications);
+   clock.addEventListener('click',()=>showNotifications());
    clock.addEventListener('keydown',e=>{
     if(e.key==='Enter'||e.key===' '){e.preventDefault();showNotifications()}
    });
@@ -396,10 +402,10 @@
   if(e.key==='F3'){e.preventDefault();begin('mission')}
  }
  window.addEventListener('blackcell:notification',()=>{
-  if(notificationsPanel){closeNotifications();showNotifications()}
+  if(notificationsPanel){const focused=notificationsPanel.contains(document.activeElement);closeNotifications();showNotifications(focused)}
  });
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&notificationsPanel){e.preventDefault();closeNotifications()}
+  if(e.key==='Escape'&&control){e.preventDefault();closeControl(true)}else if(e.key==='Escape'&&notificationsPanel){e.preventDefault();closeNotifications(true)}
  });
   window.addEventListener('blackcell:spotlight-open',openSpotlight);
  window.addEventListener('blackcell:stage-toggle',()=>{toggleStage();stageSync()});
@@ -408,6 +414,8 @@
  window.addEventListener('blackcell:spaces-updated',stageSync);
  window.addEventListener('blackcell:windows-updated',()=>{stageSync();if(kind==='mission')renderMission()});
  window.addEventListener('blackcell:mac-shell-ready',renderDesktopCanvas);
+ for(const event of ['online','offline'])window.addEventListener(event,()=>{const status=control?.querySelector('.bc-gg-network-status');if(status)status.textContent=navigator.onLine?'Browser online':'Browser offline'});
+ const panelObserver=new MutationObserver(()=>{if(shell.hidden){closeControl();closeNotifications();if(overlay)dismiss()}});panelObserver.observe(shell,{attributes:true,attributeFilter:['hidden']});
  const stageObserver=new MutationObserver(stageSync);
  stageObserver.observe(shell,{childList:true,subtree:false});
   window.addEventListener('blackcell:launchpad-open',()=>begin('launchpad'));
