@@ -453,6 +453,24 @@ body:has(.bc-compact-auth) #modal,body:has(.bc-compact-auth) #residentPanel{back
 #workspace.work .bc-mail-folders button.active,#workspace.work .bc-mail-list button.active{background:#16375e;border-color:#3983dd80}
 body:has(.bc-compact-auth) #createAuth,body:has(.bc-compact-auth) #modal,body:has(.bc-compact-auth) #residentPanel{background:linear-gradient(145deg,#1b1e25,#101115 70%);border-color:#ffffff25}
 body:has(.bc-compact-auth) #createAuth .create-auth-head,body:has(.bc-compact-auth) #createAuth .create-auth-foot{background:#15171c}
+
+/* Matte Space Black sidebar — shared across all Community routes. */
+.shell #sidebar.bc-premium-sidebar{background:#101012;border-right:1px solid #ffffff14;box-shadow:none}
+.shell #sidebar.bc-premium-sidebar:before{content:none;display:none}
+.shell #sidebar .bc-side-skyline{display:none}
+.shell #sidebar .bc-side-emblem{filter:none}
+.shell #sidebar .bc-side-brand>span:before,.shell #sidebar .bc-side-brand>span:after{background:#ffffff24}
+.shell #sidebar .bc-side-community-icon,.shell #sidebar .bc-side-status-icon{background:#232326;border:1px solid #ffffff12;color:#d1d1d6;box-shadow:none}
+.shell #sidebar #navigation .bc-community-group,.shell #sidebar #navigation .concierge-group{color:#96969e}
+.shell #sidebar #navigation .bc-community-group:after,.shell #sidebar #navigation .concierge-group:after{background:#ffffff12}
+.shell #sidebar #navigation .nav{background:transparent;border:1px solid transparent;color:#d1d1d6;box-shadow:none}
+.shell #sidebar #navigation .nav:hover{background:#202023;border-color:transparent;box-shadow:none}
+.shell #sidebar #navigation .nav.active{background:#303033;border:1px solid #ffffff0c;color:#fff;box-shadow:none}
+.shell #sidebar #navigation .nav i,.shell #sidebar #navigation .nav.active i{background:transparent;color:inherit}
+.shell #sidebar #navigation .nav:focus-visible{outline:2px solid #a1a1aa;outline-offset:2px}
+.shell #sidebar #bcDutySidebar,.shell #sidebar .bc-side-status{background:#171719;border:1px solid #ffffff14;box-shadow:none}
+.shell #sidebar .bc-side-status strong,.shell #sidebar .bc-side-community strong{color:#ededf0}
+.shell #sidebar .bc-side-status small,.shell #sidebar .bc-side-community small{color:#a1a1aa}
 </style></head><body data-community-auth="pending"><section id="communityGate" aria-label="Residential Community login"><div class="community-login-card">
 <header class="community-login-header"><div class="community-emblem"><svg viewBox="0 0 120 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="bcEmblemBg" x2="1" y2="1"><stop stop-color="#54565d"/><stop offset=".4" stop-color="#121316"/><stop offset="1" stop-color="#09090c"/></linearGradient><linearGradient id="bcMetal"><stop stop-color="#e6e6e9"/><stop offset=".5" stop-color="#777a80"/><stop offset="1" stop-color="#25262c"/></linearGradient><linearGradient id="bcMetalSide" x2="0" y2="1"><stop stop-color="#53555c"/><stop offset="1" stop-color="#151419"/></linearGradient><radialGradient id="bcRed"><stop stop-color="#ff173f" stop-opacity=".85"/><stop offset="1" stop-color="#ff002d" stop-opacity="0"/></radialGradient></defs><rect x="1" y="1" width="118" height="110" rx="23" fill="url(#bcEmblemBg)" stroke="#a4a5aa" stroke-opacity=".5"/><ellipse cx="60" cy="95" rx="56" ry="25" fill="url(#bcRed)"/><g stroke="#bfc0c5" stroke-opacity=".35" stroke-width=".65"><path d="M18 53 37 40v55l-19 4Z" fill="url(#bcMetal)"/><path d="m37 40 11 6v47l-11 2Z" fill="#26272d"/><path d="M44 29 65 13v78l-21 3Z" fill="url(#bcMetal)"/><path d="m65 13 18 12v67l-18-1Z" fill="url(#bcMetalSide)"/><path d="m80 45 13-12v63l-13-3Z" fill="url(#bcMetal)"/><path d="m93 33 12 11v55l-12-3Z" fill="#242329"/></g><g fill="#101116"><path d="M49 31l4-3v6l-4 3Zm8-5 4-3v6l-4 3Z"/><path d="M24 54l4-3v5l-4 3Z"/><path d="M49 42l4-3v6l-4 3Zm8-5 4-3v6l-4 3Z"/><path d="M24 62l4-3v5l-4 3Z"/><path d="M49 53l4-3v6l-4 3Zm8-5 4-3v6l-4 3Z"/><path d="M24 70l4-3v5l-4 3Z"/><path d="M49 64l4-3v6l-4 3Zm8-5 4-3v6l-4 3Z"/><path d="M24 78l4-3v5l-4 3Z"/><path d="M49 75l4-3v6l-4 3Zm8-5 4-3v6l-4 3Z"/><path d="M24 86l4-3v5l-4 3Z"/></g><g fill="#08090c"><path d="m70 27 4 3v6l-4-3Zm15 49 4-3v5l-4 3Z"/><path d="m70 38 4 3v6l-4-3Zm15 57 4-3v5l-4 3Z"/><path d="m70 49 4 3v6l-4-3Zm15 65 4-3v5l-4 3Z"/><path d="m70 60 4 3v6l-4-3Zm15 73 4-3v5l-4 3Z"/><path d="m70 71 4 3v6l-4-3Zm15 81 4-3v5l-4 3Z"/></g><path d="M8 102Q60 77 112 102" stroke="#e92343" stroke-width="2" fill="none"/><path d="M43 91Q60 86 77 91" stroke="#fff0f4" stroke-width="1.6" fill="none"/></svg></div><div class="community-login-brand">BLACKCELL<span>CORPORATION</span></div><h1>Residential Community</h1><p>Private resident &amp; management access</p></header>
 <form id="communitySignIn"><div class="community-access-label">RESIDENT ACCOUNT <span>Community only</span></div>
