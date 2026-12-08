@@ -114,7 +114,7 @@ export function createPrivateDrive(client,uid,options={}){
   }catch(e){return err(e)}
  }
  async function move(from,to){
-  try{const src=relative(from),dest=relative(to);if(src===dest)return ok({});const row=await lookup(from);if(row){await request('move',{id:row.id,path:dest});invalid();return ok({})}
+  try{const src=relative(from),dest=relative(to);if(src===dest)return ok({});const cloudMarker=p=>p.endsWith('/'+MARK)?p.slice(0,-MARK.length)+CLOUD_MARK:p;const row=await lookup(uid+'/'+cloudMarker(src));if(row){await request('move',{id:row.id,path:cloudMarker(dest)});invalid();return ok({})}
    const sibling=await list(to.slice(0,to.lastIndexOf('/')),{search:to.split('/').at(-1),limit:100});if(sibling.error)throw sibling.error;if(sibling.data.some(r=>r.name===to.split('/').at(-1)))throw Error('Destination already exists.');
    const result=await legacy.move(from,to);invalid();return result;
   }catch(e){return err(e)}
