@@ -135,25 +135,28 @@
   if(!overlay||kind!=='mission')return;
   const controller=bridge();if(!controller)return;
   const state=controller.spaces(),all=controller.windows();
+  const focused=grid.contains(document.activeElement)?document.activeElement.dataset.ggFocus:null;
+  const scroll=grid.querySelector('.bc-mac-window-grid')?.scrollTop||0;
   grid.replaceChildren();
   const toolbar=el('div','bc-mac-spaces');
   for(const sp of state.items){
    const selected=sp.id===state.active;
    const b=action(sp.name,()=>{controller.switchSpace(sp.id);renderMission()},'bc-mac-space'+(selected?' active':''));
-   b.setAttribute('aria-current',String(selected));
+   b.setAttribute('aria-current',String(selected));b.dataset.ggFocus='space:'+sp.id;
+   const count=all.filter(w=>w.spaceId===sp.id).length;b.append(el('small','bc-gg-space-count',count+' window'+(count===1?'':'s')));
    toolbar.append(b);
   }
   const create=action('+ Desktop',()=>{const id=controller.addSpace();if(id){controller.switchSpace(id);renderMission()}},'bc-mac-newspace');
-  create.disabled=state.items.length>=6;toolbar.append(create);
+  create.disabled=state.items.length>=6;create.dataset.ggFocus='space:new';toolbar.append(create);
   grid.append(toolbar);
   const group=el('div','bc-mac-window-grid');
-  for(const w of all){
-   const card=el('article','bc-mac-window');
-   const icon=el('div','bc-mac-window-icon','▣');
+  for(const w of [...all].sort((a,b)=>Number(b.spaceId===state.active)-Number(a.spaceId===state.active)||Number(b.active)-Number(a.active)||String(a.title||a.id).localeCompare(String(b.title||b.id)))){
+   const card=el('article','bc-mac-window');card.classList.toggle('bc-gg-window-current',!!w.active);
+   const icon=el('div','bc-mac-window-icon');const app=getApps().find(a=>a.id===w.id);const art=app?.tile.querySelector('.app-icon');if(art)icon.append(art.cloneNode(true));else icon.textContent='▣';
    const title=el('strong','',w.title||w.id);
-   const info=el('small','',state.items.find(x=>x.id===w.spaceId)?.name||'Desktop 1');
-   const focus=action('Open',()=>{controller.focusWindow(w.id);dismiss()},'bc-mac-window-open');
-   const move=el('select','bc-mac-window-move');move.setAttribute('aria-label','Move '+w.title+' to desktop');
+   const info=el('small','',(state.items.find(x=>x.id===w.spaceId)?.name||'Desktop 1')+' · '+(w.active?'Active':w.minimized?'Minimized or in another Space':'Open'));
+   const focus=action(w.active?'Return to window':'Open',()=>{controller.focusWindow(w.id);dismiss()},'bc-mac-window-open');focus.dataset.ggFocus='window:'+w.id;focus.setAttribute('aria-label','Open '+(w.title||w.id));
+   const move=el('select','bc-mac-window-move');move.setAttribute('aria-label','Move '+w.title+' to desktop');move.dataset.ggFocus='move:'+w.id;
    for(const sp of state.items){const option=el('option','',sp.name);option.value=sp.id;move.append(option)}
    move.value=w.spaceId;
    move.addEventListener('change',()=>{controller.moveWindow(w.id,move.value);renderMission()});
@@ -173,7 +176,8 @@
    if(confirm('Remove this desktop? Its windows will move to Desktop 1.')){controller.removeSpace(current);renderMission()}
   }));
   footer.lastElementChild.disabled=state.active==='1';
-  grid.append(footer);
+  grid.append(footer);group.scrollTop=scroll;
+  if(focused)[...grid.querySelectorAll('[data-gg-focus]')].find(n=>n.dataset.ggFocus===focused&&!n.disabled)?.focus({preventScroll:true});
  }
  function closeControl(restore=false){control?.remove();control=null;controlButton?.setAttribute('aria-expanded','false');if(restore===true&&allowed())controlButton?.focus({preventScroll:true})}
  function showControl(){
@@ -322,7 +326,7 @@
    if(!element||element.hidden||item.minimized||element.classList.contains('bc-os-fullscreen')){element?.classList.remove('bc-stage-background');continue}
    element.classList.toggle('bc-stage-background',!item.active);
    if(item.active)continue;
-   const button=action(item.title,()=>bridge().focusWindow(item.id),'bc-mac-stage-thumb');
+   const button=action('',()=>bridge().focusWindow(item.id),'bc-mac-stage-thumb');const app=getApps().find(a=>a.id===item.id),art=app?.tile.querySelector('.app-icon');if(art)button.append(art.cloneNode(true));button.append(el('span','bc-gg-stage-title',item.title));button.setAttribute('aria-label','Switch to '+item.title);
    button.title='Switch to '+item.title;stageRail.append(button);
   }
  }
