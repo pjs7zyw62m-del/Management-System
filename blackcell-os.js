@@ -561,7 +561,7 @@ window.BLACKCELL_MAC_BRIDGE=Object.freeze({
  switchSpace:spaceSwitch,addSpace:spaceAdd,removeSpace:spaceRemove,renameSpace:spaceRename,moveWindow:spaceMove,
  focusWindow:id=>{if(!windows.has(id))return false;showApp(id);return true},
  fullscreen:fullscreenWindow,
- preferences:()=>({dockPosition:desktopPrefs.dockPosition||'bottom',dockAutoHide:desktopPrefs.dockAutoHide,desktopClean:computerDesktop()||document.documentElement.classList.contains('bc-os-tablet')||desktopPrefs.desktopClean,cleanDesktopFixed:computerDesktop()||document.documentElement.classList.contains('bc-os-tablet')}),
+ preferences:()=>({dockPosition:desktopPrefs.dockPosition||'bottom',dockAutoHide:desktopPrefs.dockAutoHide,glassTint:desktopPrefs.glassTint,reduceMotion:desktopPrefs.reduceMotion,desktopClean:computerDesktop()||document.documentElement.classList.contains('bc-os-tablet')||desktopPrefs.desktopClean,cleanDesktopFixed:computerDesktop()||document.documentElement.classList.contains('bc-os-tablet')}),
  setPreference:setDesktopPref,
  openSettings:section=>openAppOrStore('settings',section),
  lock:()=>lockWorkspace(),notifications:()=>osNoticeHistory.map(x=>({...x})),clearNotifications:()=>{osNoticeHistory=[];window.dispatchEvent(new Event('blackcell:notification'))},
