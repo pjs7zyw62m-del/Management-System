@@ -92,18 +92,7 @@ html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .ap-info{wid
  html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos .bc-pm-foot{
   flex:none;min-height:26px;padding:4px 8px;font-size:10px;
  }
- /* In single-photo mode the sidebar and toolbar align at the top. Keep the
-    actual titlebar and traffic controls above the gallery, not underneath it. */
- html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]:not([hidden]):has(>.bc-apple-photos:not(.ap-side-closed)>.ap-viewer)>.os-window-head{
-  position:absolute!important;inset:0 auto auto 0;width:var(--ap-mac-side);padding:0!important;
-  background:transparent!important;border:0!important;
- }
- html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]:not([hidden]):has(>.bc-apple-photos:not(.ap-side-closed)>.ap-viewer)>.os-window-head>span{visibility:hidden}
- html:not(.bc-os-phone):not(.bc-os-tablet) #desktop>.os-window[data-os-app="personalphotos"]:not([hidden]):has(>.bc-apple-photos:not(.ap-side-closed)>.ap-viewer)>.os-window-body{
-  position:absolute!important;inset:0;grid-row:auto;
- }
- html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos:not(.ap-side-closed):has(>.ap-viewer)>.ap-side{padding-top:var(--ap-mac-title-height,32px)}
- html:not(.bc-os-phone):not(.bc-os-tablet) #desktop .bc-apple-photos:not(.ap-side-closed):has(>.ap-viewer) .ap-sidemenu>.ap-section-label:first-child{display:none}
+
 }
 
 /* Golden Gate-inspired desktop Photos. The media remains the visual focus. */
@@ -168,3 +157,13 @@ html #desktop .ap-golden-desktop .ap-info{background:#232326;width:min(240px,39%
 @container(max-width:850px){html #desktop .ap-golden-desktop .ap-toolbar{gap:5px;padding:7px 9px}html #desktop .ap-golden-desktop .ap-tools{margin-left:0}html #desktop .ap-golden-desktop .ap-heading{padding:15px 12px 11px}html #desktop .ap-golden-desktop .ap-grid{padding:0 10px 14px}html #desktop .ap-golden-desktop .ap-zoom input{width:48px}html #desktop .ap-golden-desktop .ap-view-date{font-size:11px!important}}
 @container(max-width:620px){html #desktop .ap-golden-desktop:not(.ap-side-closed)>.ap-side{padding:8px 5px}html #desktop .ap-golden-desktop .ap-nav-item{font-size:11px;padding:6px 5px;gap:5px}html #desktop .ap-golden-desktop .ap-zoom{display:none}html #desktop .ap-golden-desktop .ap-toolbar .bc-pm-button{padding:5px 7px;font-size:11px}html #desktop .ap-golden-desktop .ap-view-toolbar{gap:4px}html #desktop .ap-golden-desktop .ap-view-zoom-slider{display:none}}
 @media(prefers-reduced-transparency:reduce){html #desktop .ap-golden-desktop :is(.ap-more-actions,.ap-context-menu){background:#29292d;backdrop-filter:none}}
+
+/* Desktop viewer belongs to the content pane, not the outer window grid.
+   Never turn the titlebar or body into a sidebar-width absolute element. */
+html #desktop .ap-golden-desktop>.ap-main{position:relative;grid-column:2;grid-row:1;min-width:0;min-height:0;width:100%;height:100%;box-sizing:border-box}
+html #desktop .ap-golden-desktop>.ap-side{grid-column:1;grid-row:1}
+html #desktop .ap-golden-desktop>.ap-main>.ap-viewer{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden;z-index:50}
+html #desktop .ap-golden-desktop>.ap-main>.ap-viewer>.ap-view-toolbar{grid-column:1;grid-row:1;min-width:0;box-sizing:border-box}
+html #desktop .ap-golden-desktop>.ap-main>.ap-viewer>.ap-view-area{grid-column:1;grid-row:2;min-width:0;min-height:0;overflow:hidden}
+html #desktop .ap-golden-desktop>.ap-main>.ap-viewer .bc-pm-view-body{min-width:0;min-height:0}
+@container(max-width:620px){html #desktop .ap-golden-desktop{--ap-mac-side:155px}html #desktop .ap-golden-desktop.ap-side-closed{--ap-mac-side:0px}}
