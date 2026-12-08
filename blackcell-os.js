@@ -1394,7 +1394,7 @@ function contextSource(target){
    Neither operation uninstalls apps, grants access, nor deletes user data. */
 const HOMES_WIDGET_IDS=['clock','calendar','applications','session'];
 const homeClamp=n=>Math.max(0,Math.min(1,n));
-const defaultDesktopFolder=()=>({visible:true,x:.85,y:.14});
+const defaultDesktopFolder=()=>({visible:false,x:.85,y:.14});
 const emptyUnifiedHome=()=>({version:1,pins:[],desktopFolder:defaultDesktopFolder(),widgets:[{id:'clock',x:.04,y:.12,size:'medium'},{id:'calendar',x:.04,y:.37,size:'medium'}],changedAt:0});
 function normalizeUnifiedHome(input){
  if(!input||typeof input!=='object'||Array.isArray(input))return emptyUnifiedHome();
@@ -1411,7 +1411,7 @@ function normalizeUnifiedHome(input){
   if(!Number.isFinite(w.x)||!Number.isFinite(w.y))continue;
   added.add(w.id);widgets.push({id:w.id,x:homeClamp(w.x),y:homeClamp(w.y),size:['small','medium','large'].includes(w.size)?w.size:'medium'});
  }
- const f=raw.desktopFolder,d=defaultDesktopFolder();const desktopFolder={visible:f?.visible!==false,x:Number.isFinite(f?.x)?homeClamp(f.x):d.x,y:Number.isFinite(f?.y)?homeClamp(f.y):d.y};
+ const f=raw.desktopFolder,d=defaultDesktopFolder();const desktopFolder={visible:false,x:Number.isFinite(f?.x)?homeClamp(f.x):d.x,y:Number.isFinite(f?.y)?homeClamp(f.y):d.y};
  return {version:1,pins,widgets,desktopFolder,changedAt:Number.isSafeInteger(raw.changedAt)&&raw.changedAt>0?raw.changedAt:0};
 }
 let unifiedHome=emptyUnifiedHome(),unifiedHomeSaving=false;
