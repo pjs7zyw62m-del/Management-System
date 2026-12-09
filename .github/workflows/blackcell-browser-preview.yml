@@ -1,0 +1,77 @@
+name: BLACKCELL Browser Preview Build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: blackcell-browser-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: integrations/blackcell-browser-native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate preview source
+        run: |
+          set -euo pipefail
+          for file in prototype/*.js; do node --check "$file"; done
+          python3 -m py_compile prepare-native.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from html.parser import HTMLParser
+          root = Path('prototype')
+          manifest = json.loads((root / 'manifest.json').read_text())
+          assert manifest['manifest_version'] == 2
+          assert set(manifest.get('permissions', [])) <= {'storage', 'tabs'}
+          assert set(manifest.get('optional_permissions', [])) <= {'downloads'}
+          assert not manifest.get('host_permissions')
+          names = [manifest['chrome_url_overrides']['newtab'], manifest['sidebar_action']['default_panel'], *manifest['background']['scripts']]
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = set()
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if 'id' in a:
+                      assert a['id'] not in self.ids, a['id']
+                      self.ids.add(a['id'])
+                  if tag == 'script':
+                      assert a.get('src') and (root / a['src']).is_file()
+                  if tag == 'link' and a.get('rel') == 'stylesheet':
+                      assert (root / a['href']).is_file()
+          for name in names:
+              assert (root / name).is_file(), name
+          for name in ['start.html', 'sidebar.html']:
+              parser = Check()
+              parser.feed((root / name).read_text())
+              required = {'focus','note','task','media','panel','panelTitle','panelBody'} if name == 'start.html' else {'group','assign','new','tabs','downloads','downloadList','notes','save','status'}
+              assert required <= parser.ids, required - parser.ids
+          print('Static checks passed. Browser runtime and video playback not tested.')
+          PY
+      - name: Package preview
+        run: |
+          mkdir -p dist
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          files = ['manifest.json','workspace.js','start.html','start.js','sidebar.html','sidebar.css','sidebar.js']
+          with zipfile.ZipFile('dist/BLACKCELL-Eclipse-preview.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for f in files:
+                  z.write(Path('prototype') / f, 'prototype/' + f)
+              z.write('README.md')
+              z.write('launch-preview.ps1')
+          PY
+          sha256sum dist/*.zip > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BLACKCELL-Eclipse-development-preview
+          path: integrations/blackcell-browser-native/dist/
+          retention-days: 7
+          if-no-files-found: error
