@@ -1,0 +1,34 @@
+{
+  "manifest_version": 2,
+  "name": "BLACKCELL Eclipse — Native UI prototype",
+  "version": "0.1.0",
+  "description": "Local Gecko development prototype; not an independent browser distribution.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "eclipse-native-dev@blackcellcorp.com"
+    }
+  },
+  "chrome_url_overrides": {
+    "newtab": "start.html"
+  },
+  "sidebar_action": {
+    "default_title": "BLACKCELL Workspace",
+    "default_panel": "sidebar.html",
+    "open_at_install": false
+  },
+  "theme": {
+    "colors": {
+      "frame": "#080f18",
+      "tab_background_text": "#c4cbd7",
+      "tab_selected": "#1b3047",
+      "tab_text": "#ffffff",
+      "toolbar": "#0b131d",
+      "toolbar_text": "#f3f7ff",
+      "toolbar_field": "#050a10",
+      "toolbar_field_text": "#f3f7ff",
+      "toolbar_field_border": "#52677e",
+      "sidebar": "#090f18",
+      "sidebar_text": "#e3e9f3"
+    }
+  }
+}
