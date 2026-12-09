@@ -18,8 +18,8 @@ fi
 old=${running[0]}
 verify() {
   local n="$1"
-  docker top "$n" -eo args | grep -F '/usr/bin/python3 /opt/blackcell/browser.py' >/dev/null &&
-  docker top "$n" -eo comm | grep -E 'WebKitWebProces' >/dev/null &&
+  docker top "$n" -eo pid,args | grep -F '/usr/bin/python3 /opt/blackcell/browser.py' >/dev/null &&
+  docker top "$n" -eo pid,comm | grep -E 'WebKitWebProces' >/dev/null &&
   curl -kfSs --max-time 5 https://127.0.0.1:3191/ -o /dev/null
 }
 if [ "$old" = "$name" ]; then
