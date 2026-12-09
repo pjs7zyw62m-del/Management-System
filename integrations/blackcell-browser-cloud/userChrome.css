@@ -1,0 +1,26 @@
+/* BLACKCELL Eclipse chrome styling. Keep genuine URL, origin, TLS and permission indicators. */
+:root {
+  --toolbar-bgcolor: #0b131e !important;
+  --toolbar-color: #edf4ff !important;
+  --toolbar-field-background-color: #070e17 !important;
+  --toolbar-field-color: #e8f1ff !important;
+  --toolbar-field-focus-background-color: #0b1725 !important;
+  --toolbar-field-focus-color: #ffffff !important;
+  --toolbarbutton-hover-background: #203b54 !important;
+  --toolbarbutton-active-background: #325273 !important;
+  --lwt-accent-color: #090f18 !important;
+  --lwt-text-color: #dae6f5 !important;
+  --tab-selected-bgcolor: #20374f !important;
+  --tab-selected-textcolor: #fff !important;
+}
+#navigator-toolbox { background: #090f18 !important; border-bottom: 1px solid #344d64 !important; }
+#TabsToolbar, #PersonalToolbar { background: #0b141f !important; color: #e0e8f4 !important; }
+.tab-background[selected] { background: #20374f !important; box-shadow: inset 0 -2px #67baff !important; border-radius: 8px !important; }
+#nav-bar { background: #0b131e !important; padding-block: 3px !important; }
+#urlbar-background { border-radius: 9px !important; border-color: #4e6b84 !important; }
+#sidebar-box { background: #0a111c !important; color: #e3ebf7 !important; }
+#sidebar-header { background: #0f1c2c !important; color: #e3ebf7 !important; }
+@media (max-width: 700px) {
+  #nav-bar { padding-block: 4px !important; }
+  #nav-bar .toolbarbutton-1 { min-height: 36px !important; }
+}
