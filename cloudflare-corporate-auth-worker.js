@@ -18,7 +18,7 @@ async function corporateAuthFetch(request,env){
  try{
  const base=String(env.SUPABASE_URL||"").trim().replace(/\/+$/,"");
  const key=String(env.SUPABASE_PUBLISHABLE_KEY||"").trim();
- if(base!=="https://eeddazzwqokqlzvzjlxz.supabase.co"||!key||!env.CORPORATE_DB)throw new Error("Configuration invalid");
+ if(base!=="https://api.blackcellcorp.com"||!key||!env.CORPORATE_DB)throw new Error("Configuration invalid");
  const upstream={apikey:key,Authorization:token,Accept:"application/json","Cache-Control":"no-store"};
  const get=(path,extra={})=>fetch(base+path,{headers:{...upstream,...extra},redirect:"manual",signal:AbortSignal.timeout(15000),cf:{cacheEverything:false,cacheTtl:-1}});
  stage="supabase_identity_request";
