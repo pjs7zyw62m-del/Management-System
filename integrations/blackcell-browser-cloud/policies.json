@@ -1,0 +1,41 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxAccounts": true,
+    "DisablePocket": true,
+    "OfferToSaveLogins": false,
+    "DisableProfileImport": true,
+    "DontCheckDefaultBrowser": true,
+    "Homepage": {
+      "URL": "file:///opt/blackcell/cloud/start.html",
+      "StartPage": "homepage"
+    },
+    "Bookmarks": [
+      {
+        "Title": "BLACKCELL Home",
+        "URL": "file:///opt/blackcell/cloud/start.html",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "Media",
+        "URL": "https://www.youtube.com/",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "Live",
+        "URL": "https://kick.com/",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "Research",
+        "URL": "https://www.wikipedia.org/",
+        "Placement": "toolbar"
+      },
+      {
+        "Title": "BLACKCELL OS",
+        "URL": "https://blackcellcorp.com/",
+        "Placement": "toolbar"
+      }
+    ]
+  }
+}
