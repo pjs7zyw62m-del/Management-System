@@ -78,8 +78,8 @@ export default {async fetch(req,env){
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST"||(origin&&!origins.has(origin)))return fail("Request not allowed.",403);
  // Match the existing BLACKCELL frontend public API key. This is not a private credential.
- const url=env.SUPABASE_URL?.trim()||"",pub="sb_publishable_QKh-RY2C0Ycu2G29fX7Xgw_W72OLu2-",service=env.SUPABASE_SERVICE_ROLE_KEY?.trim()||"",secret=env.BLACKCELL_BUNNY_STORAGE_ACCESS_KEY?.trim()||"";
- if(url!=="https://eeddazzwqokqlzvzjlxz.supabase.co"||!pub||!service||!secret)return fail("Cloud storage configuration unavailable.",503);
+ const url=env.SUPABASE_URL?.trim()||"",pub=env.SUPABASE_ANON_KEY?.trim()||"",service=env.SUPABASE_SERVICE_ROLE_KEY?.trim()||"",secret=env.BLACKCELL_BUNNY_STORAGE_ACCESS_KEY?.trim()||"";
+ if(url!=="https://api.blackcellcorp.com"||!pub||!service||!secret)return fail("Cloud storage configuration unavailable.",503);
  const match=req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i);if(!match)return fail("Sign in required.",401);
  const jwt=match[1],opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
  const client=createClient(url,pub,{...opt,global:{headers:{Authorization:"Bearer "+jwt}}}),db=createClient(url,service,opt);
