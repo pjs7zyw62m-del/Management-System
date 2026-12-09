@@ -310,11 +310,18 @@ form.addEventListener('submit',async event=>{
   loginButton.textContent='SIGNING IN…';
   message(status,'Verifying your email and password…');
   try{
+    const submittedEmail=emailInput.value.trim();
+    const submittedPassword=password.value;
+    if(!submittedEmail||!submittedPassword){message(status,'Enter your email and password.');return;}
     const {error}=await timed(client.auth.signInWithPassword({
-      email:document.getElementById('email').value.trim(),
-      password:password.value
+      email:submittedEmail,
+      password:submittedPassword
     }), 'Email and password sign-in');
-    if(error){message(status,'Email or password was not accepted.');return;}
+    if(error){
+      const code=String(error.code||'');
+      const hint=code==='invalid_credentials'?'The private authentication server rejected the email or password. Check the exact password, including capitalization and spaces.':code==='over_request_rate_limit'||error.status===429?'Too many sign-in attempts. Try again later.':error.status===403?'The authentication connection was denied.':error.status>=500?'The authentication server is temporarily unavailable.':'Sign-in could not be completed. Check your connection.';
+      message(status,hint+( /^[a-z0-9_]{1,64}$/.test(code)?' ('+code+')':''));return;
+    }
     message(status,'Email and password accepted. Checking corporate authorization…');
     const member=await timed(corporateAuthorize(client,{allowLedgerOnly:true}),'Corporate employee check');
     if(!member.ok){
