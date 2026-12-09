@@ -551,8 +551,8 @@ footer{height:36px;line-height:36px;padding:0;align-self:stretch;margin:0;white-
 
 </style>
 <link rel="stylesheet" href="corp-login-roles.css?v=20261109-roles1">
-<script src="corp-config.js" defer></script>
-<script type="module" src="corp-login.js?v=20261129-login-center2"></script>
+<script src="corp-config.js?v=20261209-hostinger2" defer></script>
+<script type="module" src="corp-login.js?v=20261209-hostinger2"></script>
 <link rel="stylesheet" href="corp-adaptive-access.css?v=20261111-single-card2">
 <style>
 /* Neutral black surfaces; retain selected-tab and authorization state colors. */
@@ -634,9 +634,9 @@ html.bc-glass-arrival body:after{content:"";position:fixed;left:0;right:0;top:0;
 <p class="login-role-description" id="loginRoleDescription" aria-live="polite"></p>
 <form id="login">
 <label for="email">EMAIL ADDRESS</label>
-<input id="email" type="email" autocomplete="username" required placeholder="name@example.com">
+<input id="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="name@example.com">
 <label for="password">PASSWORD</label>
-<div class="password"><input id="password" type="password" autocomplete="current-password" required><button id="toggle" class="show" type="button">SHOW</button></div>
+<div class="password"><input id="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button id="toggle" class="show" type="button">SHOW</button></div>
 <button id="submit" class="primary" type="submit">SIGN IN</button>
 <button id="bcQrLaunch" type="button" class="bc-qr-launch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v7h-7M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6z"/></svg>SIGN IN WITH QR CODE</button>
 </form>
