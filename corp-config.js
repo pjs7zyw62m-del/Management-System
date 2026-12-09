@@ -1,1 +1,1 @@
-window.BLACKCELL_CORP_CONFIG=Object.freeze({url:"https://api.blackcellcorp.com",publishableKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk2NzkwMzY2LCJleHAiOjE5NTQ0NzAzNjZ9.SPsTqYqI22XFbp9ctxJ6RXSrvyK_WFFe20zNgpaBl94"});
+window.BLACKCELL_CORP_CONFIG=Object.freeze({url:"https://eeddazzwqokqlzvzjlxz.supabase.co",publishableKey:"sb_publishable_QKh-RY2C0Ycu2G29fX7Xgw_W72OLu2-"});
