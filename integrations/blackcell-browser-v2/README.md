@@ -1,0 +1,6 @@
+# BLACKCELL Browser 2.0 — Eclipse lab
+Custom native GTK shell with WebKitGTK (not Chrome or Chromium) and GStreamer media support. Remote display remains Selkies. Private, ephemeral browsing context; no browser credentials from BLACKCELL, no external protocol launch, permissions denied, downloads intentionally disabled pending private storage implementation. Native tabs, address search, navigation, start page and fullscreen.
+ 
+Build and test separately; do not expose a new public route or change the production API. Do not use privileged mode, host networking, Docker socket, host directory mounts, or disabled WebKit sandbox. Use a separate configuration volume and the already isolated browser network only after checking firewall rules. The existing browser remains available. Verify local HTTPS, no crashes, authentication and iframe headers before any route cutover. One administrator only. No claim of multi-user isolation or production hardening. Keep WebKit and base image patched. 
+ 
+4K acceptance: confirm the source stream is actually 2160p, separately confirm a 3840x2160 remote display and measure sustained frames, dropped frames, audio sync, CPU, memory and bandwidth. Test 720p and 1080p before 2160p. A GPU-less 4-core host may not sustain 4K decode plus encode; no guarantee of DRM, YouTube or Kick compatibility. No bandwidth-plan changes included.
