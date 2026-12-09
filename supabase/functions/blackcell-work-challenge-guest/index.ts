@@ -3,11 +3,109 @@ const origins=new Set(["https://blackcellcorp.com","https://www.blackcellcorp.co
 const deadline=Date.parse("2027-01-02T00:00:00-08:00"),hex=(a:Uint8Array)=>Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");
 const hash=async(t:string)=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))));
 const uuid=(x:unknown)=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+
+// BLACKCELL_RACE_BUNNY_V2
+const raceOwner="b6e07766-e7c6-4a28-a140-84297df1d785";
+const raceFiles: Record<string,string>={
+ intro:"BLACKCELL-Rivalry-Final.mp4",
+ combined:"BLACKCELL-Combined-Profile-Artwork.jpg",
+ coryn:"BLACKCELL-Coryn-Portrait.jpg",
+ levonne:"BLACKCELL-Levonne-Portrait.jpg"
+};
+const raceEndpoint="https://api.blackcellcorp.com/functions/v1/blackcell-work-challenge-guest";
+const raceEncoder=new TextEncoder();
+
+async function raceKey(){
+ return crypto.subtle.importKey(
+ "raw",raceEncoder.encode("blackcell-race-media-v2:"+Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")),
+ {name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
+}
+
+async function raceLink(asset:string,invitation:string){
+ const exp=Math.floor(Date.now()/1000)+900;
+ const sig=hex(new Uint8Array(await crypto.subtle.sign(
+ "HMAC",await raceKey(),
+ raceEncoder.encode(`${invitation}:${asset}:${exp}`))));
+ return raceEndpoint+"?"+new URLSearchParams({
+ media:asset,exp:String(exp),sig
+ });
+}
+
+async function raceRead(req:Request,headers:Record<string,string>){
+ const q=new URL(req.url).searchParams;
+ const asset=q.get("media")||"";
+ const exp=q.get("exp")||"";
+ const sig=q.get("sig")||"";
+ const deny=()=>new Response(null,{status:403,headers});
+
+ if(!Object.hasOwn(raceFiles,asset)||
+ !/^[a-f0-9]{64}$/.test(sig)||
+ !/^\d+$/.test(exp))return deny();
+
+ const now=Math.floor(Date.now()/1000);
+ if(Number(exp)<now||Number(exp)>now+900)return deny();
+
+ const db=createClient(
+ Deno.env.get("SUPABASE_URL")!,
+ Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+ {auth:{persistSession:false}});
+
+ const link=await db.from("blackcell_work_guest_links")
+ .select("token_hash").eq("user_id",raceOwner).maybeSingle();
+
+ if(link.error||!link.data?.token_hash)return deny();
+
+ const valid=await crypto.subtle.verify(
+ "HMAC",await raceKey(),
+ Uint8Array.from(sig.match(/../g)!,x=>parseInt(x,16)),
+ raceEncoder.encode(`${link.data.token_hash}:${asset}:${exp}`));
+
+ if(!valid)return deny();
+
+ const upstreamHeaders:Record<string,string>={
+ AccessKey:Deno.env.get("BLACKCELL_BUNNY_STORAGE_ACCESS_KEY")!
+ };
+
+ const range=req.headers.get("range");
+ if(range){
+ if(!/^bytes=\d*-\d*$/.test(range))return deny();
+ upstreamHeaders.Range=range;
+ }
+
+ const upstream=await fetch(
+ "https://la.storage.bunnycdn.com/blackcell-media-vault/blackcell-race/"+raceFiles[asset],
+ {headers:upstreamHeaders,redirect:"error"});
+
+ if(!upstream.ok&&upstream.status!==416)
+ return new Response(null,{status:502,headers});
+
+ const out=new Headers(headers);
+ out.set("Content-Type",asset==="intro"?"video/mp4":"image/jpeg");
+ out.set("Cache-Control","private, no-store");
+ out.set("Referrer-Policy","no-referrer");
+ out.set("Access-Control-Expose-Headers","Content-Length,Content-Range,Accept-Ranges");
+
+ for(const name of ["Content-Length","Content-Range","Accept-Ranges"]){
+ const value=upstream.headers.get(name);
+ if(value)out.set(name,value);
+ }
+
+ return new Response(upstream.body,{
+ status:upstream.status,headers:out
+ });
+}
+
 Deno.serve(async req=>{
  const origin=req.headers.get("origin")||"";
- const headers={"Access-Control-Allow-Origin":origins.has(origin)?origin:"https://blackcellcorp.com","Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type","Cache-Control":"no-store, private","Vary":"Origin","Content-Type":"application/json","X-Content-Type-Options":"nosniff"};
+ const headers={"Access-Control-Allow-Origin":origins.has(origin)?origin:"https://blackcellcorp.com","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type,range","Cache-Control":"no-store, private","Vary":"Origin","Content-Type":"application/json","X-Content-Type-Options":"nosniff"};
  const send=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers}),fail=(error:string,status=400)=>send({ok:false,error},status);
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
+
+ if(req.method==="GET"){
+ if(origin&&!origins.has(origin))return fail("Not allowed.",403);
+ try{return await raceRead(req,headers)}
+ catch{return fail("Media unavailable.",502)}
+ }
  if(req.method!=="POST"||(origin&&!origins.has(origin)))return fail("Not allowed.",403);
  try{
  const raw=await req.text();if(raw.length>402000)return fail("Request too large.",413);
@@ -85,8 +183,8 @@ Deno.serve(async req=>{
   const link=await db.from("blackcell_work_guest_links").select("user_id").eq("token_hash",tokenHash).maybeSingle();
   const ttl=300;
   if(!link.error&&link.data&&ttl>0){
-   const signed=await db.storage.from("blackcell-private-race-intros").createSignedUrl(link.data.user_id+"/intro.mp4",ttl);
-   if(!signed.error&&signed.data)introUrl=signed.data.signedUrl;
+   if(link.data.user_id===raceOwner){introUrl=await raceLink("intro",tokenHash);}else{const signed=await db.storage.from("blackcell-private-race-intros").createSignedUrl(link.data.user_id+"/intro.mp4",ttl);
+   if(!signed.error&&signed.data)introUrl=signed.data.signedUrl;}
   }
  }
  let portraits:Record<string,string>|undefined;
@@ -95,8 +193,8 @@ Deno.serve(async req=>{
   const link=await db.from("blackcell_work_guest_links").select("user_id").eq("token_hash",tokenHash).maybeSingle();
   const ttl=300;
   if(!link.error&&link.data&&ttl>0)for(const driver of ["levonne","coryn"]){
-   const signed=await db.storage.from("blackcell-private-race-portraits").createSignedUrl(link.data.user_id+"/"+driver+".jpg",ttl);
-   if(!signed.error&&signed.data)portraits[driver]=signed.data.signedUrl;
+   if(link.data.user_id===raceOwner){portraits[driver]=await raceLink(driver,tokenHash);}else{const signed=await db.storage.from("blackcell-private-race-portraits").createSignedUrl(link.data.user_id+"/"+driver+".jpg",ttl);
+   if(!signed.error&&signed.data)portraits[driver]=signed.data.signedUrl;}
   }
  }
  let combinedPortraitUrl:string|null|undefined;
@@ -104,8 +202,8 @@ Deno.serve(async req=>{
   combinedPortraitUrl=null;
   const link=await db.from("blackcell_work_guest_links").select("user_id").eq("token_hash",tokenHash).maybeSingle();
   if(!link.error&&link.data){
-   const signed=await db.storage.from("blackcell-private-race-portraits").createSignedUrl(link.data.user_id+"/combined.jpg",300);
-   if(!signed.error&&signed.data)combinedPortraitUrl=signed.data.signedUrl;
+   if(link.data.user_id===raceOwner){combinedPortraitUrl=await raceLink("combined",tokenHash);}else{const signed=await db.storage.from("blackcell-private-race-portraits").createSignedUrl(link.data.user_id+"/combined.jpg",300);
+   if(!signed.error&&signed.data)combinedPortraitUrl=signed.data.signedUrl;}
   }
  }
  return send({ok:true,...res.data,viewUntil:null,driverSelection,...(combinedPortraitUrl===undefined?{}:{combinedPortraitUrl}),...(artwork===undefined?{}:{artwork}),...(introUrl===undefined?{}:{introUrl}),...(portraits===undefined?{}:{portraits})});
