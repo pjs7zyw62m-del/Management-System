@@ -35,7 +35,7 @@
    <div class="bc-media-admin-tags"><span><i></i> LEVEL 7 ACCESS</span><span>PHOTO + VIDEO</span><span>OWNER APPROVAL REQUIRED</span></div>
   </section>
   <section class="bc-media-admin-summary" aria-label="Import status">
-   <div><span>STORAGE</span><strong id="bcAdminStorageStatus">Private</strong><small>Supabase · existing secure media bucket</small></div>
+   <div><span>STORAGE</span><strong id="bcAdminStorageStatus">Private</strong><small>BLACKCELL · private media vault</small></div>
    <div><span>MEDIA REGISTERED</span><strong id="bcAdminAssetsCount">—</strong><small>Current BLACKCELL media records</small></div>
    <div><span>IMPORT QUEUE</span><strong id="bcAdminPendingCount">—</strong><small>Awaiting owner review</small></div>
   </section>
@@ -64,9 +64,9 @@
    <div class="bc-bunny-toolbar">
     <strong id="bcBunnyStatus" role="status" aria-live="polite">NOT VERIFIED</strong>
     <button id="bcBunnyCheck" type="button">↻ CHECK BUNNY CONNECTION</button>
-    <a href="https://supabase.com/dashboard/project/eeddazzwqokqlzvzjlxz/functions/secrets" target="_blank" rel="noopener noreferrer">MANAGE SECURE PASSWORD ↗</a>
+    <small>Manage server-side credentials in Hostinger; never enter secrets in the browser.</small>
    </div>
-   <p id="bcBunnyMessage" role="status" aria-live="polite">Save the Bunny Storage Zone API / HTTP Access Key Password under the Supabase Edge Secret named BLACKCELL_BUNNY_STORAGE_ACCESS_KEY, then check the connection. Never put the password in GitHub or this website's public code.</p>
+   <p id="bcBunnyMessage" role="status" aria-live="polite">Save the Bunny Storage Zone API / HTTP Access Key Password under the Hostinger Edge Functions environment variable named BLACKCELL_BUNNY_STORAGE_ACCESS_KEY, then check the connection. Never put the password in GitHub or this website's public code.</p>
    <small>API endpoint: https://la.storage.bunnycdn.com/blackcell-media-vault/ · Private storage · This check lists the root internally; no files are uploaded or published</small>
   </section>
   <section class="bc-library-bunny-sync" id="bcLibraryBunnySync" aria-label="Archive existing Military Library photographs to Bunny Storage">
@@ -78,7 +78,7 @@
     <progress id="bcLibraryBunnyProgress" value="0" max="1" aria-label="Military Library Bunny backup verification progress"></progress>
     <div class="bc-library-sync-actions"><button id="bcLibraryBunnyStart" type="button" disabled>CHECKING ARCHIVE…</button><button id="bcLibraryBunnyPause" type="button" disabled>PAUSE AFTER PHOTO</button></div>
     <p id="bcLibraryBunnyDetail" role="status" aria-live="polite">Checking your private photo archive…</p>
-    <small>Verified copies go into one Bunny folder, blackcell-library/. Existing Supabase originals remain available for protected previews. No automatic publishing, deletions, public links or changes to your review queue.</small>
+    <small>Verified copies go into one Bunny folder, blackcell-library/. Existing protected previews remain subject to their original permissions. No automatic publishing, deletions, public links or changes to your review queue.</small>
   </section>
   <section class="bc-bunny-uploader" id="bcBunnyBulkPanel" aria-label="Bunny Storage bulk photo and video upload">
    <div class="bc-admin-overline">BLACKCELL / PRIVATE BUNNY STAGING</div>
@@ -98,7 +98,7 @@
    <div class="bc-bunny-batch-stats" id="bcBunnyUploadStats">No files selected</div>
    <p id="bcBunnyUploadNote" role="status" aria-live="polite">Select your files to build an upload queue.</p>
    <div class="bc-bunny-batch-queue" id="bcBunnyQueue" aria-label="Individual file upload statuses"></div>
-   <small>SHA-256 exact-byte duplicate detection · Storage-zone Access Key stays in Supabase · Uploaded originals are private · Existing Backblaze uploads remain unchanged</small>
+   <small>SHA-256 exact-byte duplicate detection · Storage-zone Access Key stays server-side · Uploaded originals are private · Existing Backblaze uploads remain unchanged</small>
   </section>
   <section class="bc-b2-connection" id="bcB2Connection" aria-label="Backblaze B2 private cloud connection">
     <div class="bc-b2-connection-title"><span class="bc-admin-overline">BLACKCELL / PRIVATE CLOUD CONNECTION</span><h2>Backblaze B2 Storage</h2>
@@ -106,7 +106,7 @@
     <div class="bc-b2-connection-toolbar">
       <strong id="bcB2Status" role="status" aria-live="polite">OPTIONAL · ON DEMAND</strong>
       <button id="bcB2Check" type="button">↻ CHECK CONNECTION</button>
-      <a href="https://supabase.com/dashboard/project/eeddazzwqokqlzvzjlxz/functions/secrets" target="_blank" rel="noopener noreferrer">MANAGE SUPABASE SECRETS ↗</a>
+      <small>Manage server-side credentials in Hostinger; never enter secrets in the browser.</small>
     </div>
     <p id="bcB2Message">Backblaze is a legacy, optional connection. Press CHECK CONNECTION only if you intend to use Backblaze; normal BLACKCELL media uses Bunny Storage.</p>
     <small>Private bucket: blackcellcorp-media-vault · Region: us-east-005 · Staging prefix: blackcell-intake/ · Existing Supabase media remains unchanged</small>
