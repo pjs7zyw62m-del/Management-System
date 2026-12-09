@@ -426,6 +426,13 @@ async function initializeLogin(){
     message(status,'Secure login cannot initialize. Refresh the page.');
     return;
   }
+  // An explicit recovery entrance must never automatically resume an old session.
+  if(new URLSearchParams(location.search).get('fresh')==='1'){
+    ++savedSessionEpoch;
+    showLogin();
+    message(status,'Enter your email and password to start a fresh corporate session.');
+    return;
+  }
   const epoch=++savedSessionEpoch;
   try{
     await initialState(epoch);
