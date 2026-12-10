@@ -151,8 +151,8 @@ async function load(reveal=false){
   // ?card=1 is an explicit employee-only route to view the access pass.
   // No redirect occurs until corporateAuthorize and employee code status pass.
   const {data,error}=await client.rpc('corp_employee_code_status');
-  if(!error&&data?.ok===true&&data.verified===true&&member.access_scope==='ledger_only'){
-   location.replace('private-photo-ledger.html');
+  if(!error&&data?.ok===true&&data.verified===true&&(member.access_scope==='ledger_only'||Number(member.clearance_level)===0)){
+   location.replace('blackcell-destination.html');
    return;
   }
   if(!error&&data?.ok===true&&data.verified===true&&!employeeCardRequested){
@@ -306,7 +306,7 @@ async function checkLedgerOnlyStatus(){
   const {data,error}=await client.from('corp_access_members')
    .select('access_scope').eq('user_id',(await client.auth.getUser()).data?.user?.id).maybeSingle();
   if(!error&&data?.access_scope==='ledger_only')
-   location.replace('private-photo-ledger.html');
+   location.replace('blackcell-destination.html');
  }catch(_){}
  finally{ledgerScopeChecking=false}
 }
