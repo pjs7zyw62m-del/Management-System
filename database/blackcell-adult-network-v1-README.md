@@ -1,0 +1,13 @@
+# BLACKCELL Adult Network — v1
+Status: committed web application and database setup; not applied or runtime-tested.
+Entry: /blackcell-adult-network.html. Linked from corporate Profiles, Men in Uniform, Military World and Man's Armed Forces.
+Existing media remains in its current library. This integration does not migrate or reclassify existing media, relax access or expose the owner-only archive.
+The pilot is private, text-only and moderation-first. It has a distinct alias, directory opt-in, interests, approved profiles, moderated feed and forum rooms, block/report and military navigation. No live broadcast, payment, private messaging, public signup, explicit media or adult photo uploads are enabled.
+## Activation on the private server
+1. Verify backup/recovery and the current target database using read-only checks. Do not apply to the retired hosted project.
+2. Review and test database/blackcell-adult-network-v1.sql in a disposable private-server database with the existing corporate authorization functions and roles. The SQL is a manual, transactional setup script, not an automatically applied migration. It creates a new schema and RPC only. It must not replace existing functions or tables.
+3. Test as anonymous, unapproved corporate account, approved test account, revoked account, and Level 0/ledger-only account. Confirm only approved adults can read/write, that the public RPC returns no corporate IDs or names, that direct private-table access is denied, and that pending content and blocked members are not visible to others.
+4. After successful testing, apply the SQL to the intended private database. Recheck the RPC and confirm the site opens the gate.
+5. Explicitly approve adults after an appropriate independent age verification process. A checkbox or corporate clearance alone is not proof of age. An authorized administrator records the verified account UUID, verification time and expiry in bc_adult_private.members. Do not store ID photos or birth dates here. No account, including the owner, is approved by the script.
+6. Moderation: review profile text and posts before setting approved=true in the respective private tables; keep the original review decision and age-verification evidence in the authorized administration process. Reports are stored privately and must be monitored by an administrator. Revocation is immediate for subsequent API calls. Do not enable general member access until moderation staffing, reporting and privacy/retention workflows are ready.
+No credentials or secret keys belong in the repository. The existing application uses the configured corporate client and existing server-side code-status checks; every community RPC also verifies membership, consent and adult approval.
