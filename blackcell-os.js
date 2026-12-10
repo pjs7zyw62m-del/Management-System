@@ -746,7 +746,7 @@ function safePixels(value,signed=false){return typeof value==='string'&&(signed?
 function desktopWindowLeft(left,width,available){const grip=Math.min(width,Math.max(160,Math.min(260,width*.65)));return Math.max(grip-width,Math.min(Math.max(grip-width,available-grip),left))}
 function captureParkedGeometry(r){
  const w=r.el,maximized=w.classList.contains('is-max');
- const useActual=!w.hidden&&!maximized&&innerWidth>620&&!touchOS();
+ const useActual=!w.hidden&&!maximized&&innerWidth>620&&(!touchOS()||tabletWindows());
  const geometry={maximized,viewportWidth:innerWidth,viewportHeight:innerHeight};
  for(const [key,metric] of [['left','offsetLeft'],['top','offsetTop'],['width','offsetWidth'],['height','offsetHeight']]){
   const actual=w[metric];
@@ -766,6 +766,7 @@ function applyParkedGeometry(r,saved){
   if(top!==null)w.style.top=(sameViewport?top:Math.max(34,Math.min(top,innerHeight-100)))+'px';
  }
  w.classList.toggle('is-max',saved.maximized===true);
+ if(tabletWindows()){if(saved.maximized===true)w.classList.remove('bc-tablet-floating','bc-os-window-compact');else floatTabletWindow(w,{width:safePixels(saved.width)??undefined,height:safePixels(saved.height)??undefined,left:safePixels(saved.left,true)??undefined,top:safePixels(saved.top)??undefined});}
 }
 function shouldSkipAndroidRestoredRedline(saved,parked=false){
  // Level 1+ Android employees should return to BLACKCELL OS home after a
@@ -795,6 +796,7 @@ function restoreRecord(saved,parked=false){
   if(top!==null)r.el.style.top=Math.max(34,Math.min(top,($('desktop').clientHeight||innerHeight)-44))+'px';
  }
  r.el.classList.toggle('is-max',saved.maximized===true);
+ if(tabletWindows()&&!parked){if(saved.maximized===true)r.el.classList.remove('bc-tablet-floating','bc-os-window-compact');else floatTabletWindow(r.el,{width:safePixels(saved.width)??undefined,height:safePixels(saved.height)??undefined,left:safePixels(saved.left,true)??undefined,top:safePixels(saved.top)??undefined});}
  if(parked){parkChat(r);if(previous&&!previous.el.hidden&&windows.get(previous.id)===previous)selectedWindow=previous;syncChatVisibility()}
  else if(saved.minimized===true){r.el.hidden=true;if(selectedWindow===r)selectedWindow=null;syncStoreUpdateHold()}
 }
@@ -1203,10 +1205,51 @@ function warmAppComponents(){
 
 // RED / YELLOW / GREEN must work as actual OS window controls.
 // REDLINE opens maximized. Touch devices need a visibly compact restore mode.
+// Tablet windows use actual touch geometry rather than the fixed phone layout.
+const tabletWindows=()=>document.documentElement.classList.contains('bc-os-tablet');
+function tabletBounds(){
+ const shell=$('desktop'),rect=shell.getBoundingClientRect();
+ const width=shell.clientWidth||innerWidth,height=shell.clientHeight||innerHeight;
+ const bar=shell.querySelector('.topbar');
+ const top=Math.min(Math.max(0,height-100),Math.max(34,Math.ceil(bar?.getBoundingClientRect().height||46)));
+ return {rect,width,height,top,bottom:Math.max(top+1,height-12)};
+}
+function tabletGeometry(w,geometry={}){
+ const b=tabletBounds(),maxW=Math.max(1,b.width-16),maxH=Math.max(1,b.bottom-b.top);
+ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(Math.max(lo,hi),v));
+ const width=clamp(geometry.width??safePixels(w.style.width)??Math.round(b.width*.82),Math.min(320,maxW),maxW);
+ const height=clamp(geometry.height??safePixels(w.style.height)??Math.round(maxH*.82),Math.min(260,maxH),maxH);
+ const left=clamp(geometry.left??safePixels(w.style.left,true)??Math.round((b.width-width)/2),8,b.width-width-8);
+ const top=clamp(geometry.top??safePixels(w.style.top)??Math.round(b.top+(maxH-height)/2),b.top,b.bottom-height);
+ for(const [key,value] of Object.entries({left,top,width,height})){
+  w.style[key]=Math.round(value)+'px';w.style.setProperty('--bc-tablet-'+key,w.style[key]);
+ }
+}
+function floatTabletWindow(w,geometry={}){
+ w.classList.remove('is-max','bc-os-fullscreen');
+ w.classList.add('bc-os-window-compact','bc-tablet-floating');
+ tabletGeometry(w,geometry);
+}
+function bindTabletResize(r){
+ const w=r.el,handle=document.createElement('button');
+ handle.type='button';handle.className='bc-tablet-resize';handle.setAttribute('aria-label','Resize '+r.title+' window');handle.title='Drag to resize · Arrow keys to adjust';
+ w.append(handle);let gesture=null;
+ const allowed=()=>tabletWindows()&&w.classList.contains('bc-tablet-floating')&&!w.classList.contains('is-max')&&!w.hidden&&!workspaceLock?.isLocked();
+ function finish(e){if(!gesture||(e?.pointerId!==undefined&&e.pointerId!==gesture.id))return;const id=gesture.id;gesture=null;w.classList.remove('bc-window-dragging');window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',finish,true);window.removeEventListener('pointercancel',finish,true);window.removeEventListener('blur',finish);try{if(handle.hasPointerCapture(id))handle.releasePointerCapture(id)}catch(_){}if(w.isConnected)saveWorkspace();}
+ function move(e){if(!gesture||e.pointerId!==gesture.id)return;if(!allowed()||!w.isConnected||(e.pointerType==='mouse'&&e.buttons===0)){finish();return;}const b=tabletBounds(),g=gesture;tabletGeometry(w,{left:g.left,top:g.top,width:Math.min(b.width-g.left-8,g.width+e.clientX-g.x),height:Math.min(b.bottom-g.top,g.height+e.clientY-g.y)});e.preventDefault();}
+ handle.addEventListener('pointerdown',e=>{if(!allowed()||e.button!==0||gesture)return;e.preventDefault();e.stopPropagation();if(selectedWindow!==r)raise(r);const b=tabletBounds(),rect=w.getBoundingClientRect();gesture={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left-b.rect.left,top:rect.top-b.rect.top,width:rect.width,height:rect.height};w.classList.add('bc-window-dragging');try{handle.setPointerCapture(e.pointerId)}catch(_){}window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',finish,true);window.addEventListener('pointercancel',finish,true);window.addEventListener('blur',finish);});
+ handle.addEventListener('lostpointercapture',finish);
+ handle.addEventListener('keydown',e=>{if(!allowed()||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const b=tabletBounds(),rect=w.getBoundingClientRect(),left=rect.left-b.rect.left,top=rect.top-b.rect.top;tabletGeometry(w,{left,top,width:Math.min(b.width-left-8,rect.width+(e.key==='ArrowRight'?20:e.key==='ArrowLeft'?-20:0)),height:Math.min(b.bottom-top,rect.height+(e.key==='ArrowDown'?20:e.key==='ArrowUp'?-20:0))});saveWorkspace();});
+}
+window.addEventListener('resize',()=>{if(!tabletWindows()||document.documentElement.classList.contains('bc-os-keyboard'))return;for(const r of windows.values())if(r.el.classList.contains('bc-tablet-floating'))tabletGeometry(r.el);saveWorkspace();},{passive:true});
+
 function toggleOSWindowSize(r){
  if(!r||windows.get(r.id)!==r||r.el.hidden)return false;
  const w=r.el;
- if(touchOS()||innerWidth<=620){
+ if(tabletWindows()){
+  if(w.classList.contains('is-max')||!w.classList.contains('bc-tablet-floating'))floatTabletWindow(w);
+  else{w.classList.remove('bc-os-window-compact','bc-tablet-floating','bc-os-fullscreen');w.classList.add('is-max');}
+ }else if(touchOS()||innerWidth<=620){
   const compact=!w.classList.contains('bc-os-window-compact');
   w.classList.toggle('bc-os-window-compact',compact);
   w.classList.toggle('is-max',!compact);
@@ -1296,7 +1339,7 @@ function showApp(id,initialState=null,passwordVerified=null){
  else{r.release=window.BLACKCELL_LIVE_UPDATE?.hold('BLACKCELL OS application window');const frame=document.createElement('iframe');frame.title=r.title;if(id==='photoledger'){if(touchOS())w.classList.add('is-max');frame.id='bcOsPhotoLedgerFrame'}if(id==='administration'){frame.id='bcOsAdministrationFrame';external.hidden=true;external.href='blackcell-administration-app.html';if(touchOS())w.classList.add('is-max');const home=document.createElement('button');home.type='button';home.className='os-admin-home';home.textContent='‹ Administration';home.hidden=true;home.onclick=()=>{r.frameLoading?.begin();frame.src=url.href};r.adminHome=home;bar.insertBefore(home,title)}frame.allow=(baseId==='chat'||id==='photoledger')?'fullscreen; microphone; camera':id==='voicememos'?'fullscreen; microphone':id==='community'?'fullscreen; camera':'fullscreen';frame.setAttribute('allowfullscreen','');r.frame=frame;const loader=appFrameLoading(frame,content,r.title,url,()=>windows.get(id)===r);r.frameLoading=loader;r.cleanup=loader.dispose;
  frame.addEventListener('load',()=>{try{const child=frame.contentDocument;if(!child)return;const childURL=new URL(frame.contentWindow.location.href);if(childURL.protocol==='about:')return;if(childURL.origin!==location.origin){loader.finish();return;}if(id==='photoledger'&&childURL.pathname.endsWith('/private-photo-ledger.html')){child.documentElement.classList.add('bc-admin-workspace-embedded');if(!child.querySelector('link[data-os-ledger-style]')){const sheet=child.createElement('link');sheet.rel='stylesheet';sheet.href='blackcell-admin-workspace-embedded.css?v=3-redline-mobile-parity';sheet.dataset.osLedgerStyle='true';child.head.append(sheet)}}if(id==='administration'){if(childURL.pathname.endsWith('/dashboard.html')){loader.begin();frame.contentWindow.location.replace(url.href);return}if(r.adminHome)r.adminHome.hidden=childURL.pathname.endsWith('/blackcell-administration-app.html')}if(childURL.pathname.endsWith('/blackcell-os.html')||childURL.pathname.endsWith('/blackcell-os-preview.html')){dispose(r,true);return}if(id==='administration'&&childURL.pathname.endsWith('/login.html')){if(active)void recheck();loader.finish();return}for(const event of ['pointerdown','keydown','touchstart','wheel'])child.addEventListener(event,()=>void activity(),{passive:true});loader.finish();}catch(_){loader.finish();}});if(chatPopout||id==='chat'||id==='photoledger')frame.addEventListener('load',syncChatVisibility);frame.src=url.href;content.prepend(frame);
  }
- $('desktop').append(w);if(deferred){applyParkedGeometry(r,deferred);r.chatKeepOnTop=deferred.keepOnTop===true;deferredParkedChats.delete(id);}raise(r);w.addEventListener('pointerdown',event=>{
+ $('desktop').append(w);bindTabletResize(r);if(tabletWindows()&&!w.classList.contains('is-max'))floatTabletWindow(w);if(deferred){applyParkedGeometry(r,deferred);r.chatKeepOnTop=deferred.keepOnTop===true;deferredParkedChats.delete(id);}raise(r);w.addEventListener('pointerdown',event=>{
   if(event.target.closest('.traffic button'))return;
   // Do not rewrite window state and rebuild shell surfaces on every tap.
   // Focus another window once, then leave its controls and gesture intact.
@@ -1314,11 +1357,12 @@ function showApp(id,initialState=null,passwordVerified=null){
   const rect=shell.getBoundingClientRect(),width=w.offsetWidth,height=w.offsetHeight;
   const menu=shell.querySelector('.topbar'),menuHeight=menu?.getBoundingClientRect().height||34;
   const top=Math.max(0,Math.min(menuHeight,rect.height-44));
+  if(tabletWindows()){tabletGeometry(w,{left:x-rect.left-drag.x,top:y-rect.top-drag.y,width,height});return;}
   w.style.left=desktopWindowLeft(x-rect.left-drag.x,width,rect.width)+'px';
   w.style.top=bounded(y-rect.top-drag.y,top,Math.max(top,rect.height-44))+'px';
  }
  bar.addEventListener('pointerdown',e=>{
-  if(e.button!==0||e.target.closest('button,a,input,select,textarea')||touchOS()||innerWidth<=620||w.hidden||workspaceLock?.isLocked())return;
+  if(e.button!==0||e.target.closest('button,a,input,select,textarea')||(touchOS()&&!tabletWindows())||innerWidth<=620||w.hidden||workspaceLock?.isLocked())return;
   const current=w.getBoundingClientRect();
   drag={id:e.pointerId,x:e.clientX-current.left,y:e.clientY-current.top,startX:e.clientX,startY:e.clientY,started:false};
   try{bar.setPointerCapture(e.pointerId)}catch(_){/* global listeners also cover capture failure */}
@@ -1326,11 +1370,13 @@ function showApp(id,initialState=null,passwordVerified=null){
  });
  const moveDrag=e=>{
   if(!drag||e.pointerId!==drag.id)return;
-  if(w.hidden||!w.isConnected||touchOS()||workspaceLock?.isLocked()||e.buttons===0){finishDrag();return}
+  if(w.hidden||!w.isConnected||(touchOS()&&!tabletWindows())||workspaceLock?.isLocked()||(e.pointerType==='mouse'&&e.buttons===0)){finishDrag();return}
   if(!drag.started){
    if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<5)return;
    const current=w.getBoundingClientRect(),bounds=shell.getBoundingClientRect();
-   if(w.classList.contains('is-max')||w.classList.contains('bc-os-fullscreen')){
+   if(tabletWindows()&&!w.classList.contains('bc-tablet-floating')){
+    const fraction=bounded(drag.x/Math.max(current.width,1),.06,.94);floatTabletWindow(w);drag.x=Math.round(w.offsetWidth*fraction);drag.y=bounded(drag.y,8,40);syncFullscreenShell();
+   }else if(w.classList.contains('is-max')||w.classList.contains('bc-os-fullscreen')){
     const fraction=bounded(drag.x/Math.max(current.width,1),.06,.94);
     w.classList.remove('is-max','bc-os-fullscreen','bc-os-window-compact');
     const width=Math.min(bounds.width,Math.max(300,Math.min(1040,Math.round(current.width*.8))));
