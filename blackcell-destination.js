@@ -6,7 +6,7 @@ function hide(message){member=null;$('choices').hidden=true;$('account').hidden=
 function timed(p){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Verification timeout')),15000)})]).finally(()=>clearTimeout(timer))}
 function show(m){member=m;const name=m.display_name||m.username||'BLACKCELL User';$('name').textContent=name;$('initials').textContent=name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]||'').join('').toUpperCase()||'BC';$('gate').hidden=true;$('choices').hidden=false;$('account').hidden=false;$('session').hidden=false;}
 async function verify({touch=false,target=null}={}){
- if(pending||leaving)return;pending=true;
+ if(leaving)return;if(pending){if(target){$('choices').setAttribute('aria-busy','true');setTimeout(()=>{if(!leaving&&member)void verify({touch,target});$('choices').removeAttribute('aria-busy');},250)}return;}pending=true;
  try{
   client ||= corporateClient();
   const r=await timed(corporateAuthorize(client,{allowLedgerOnly:true,classifyTransport:true}));
@@ -27,6 +27,6 @@ async function verify({touch=false,target=null}={}){
 for(const target of ['profiles','os'])$(target).addEventListener('click',e=>{e.preventDefault();if(member)void verify({touch:true,target});});
 $('retry').addEventListener('click',()=>void verify());
 $('signout').addEventListener('click',async()=>{if(!member||leaving)return;leaving=true;$('signout').disabled=true;const owner=member.role==='owner';hide('Signing out…');$('retry').hidden=true;$('returnLogin').hidden=true;try{if(!owner)await timed(client.rpc('corp_employee_end_session'));else await timed(client.rpc('corp_end_session'));}catch(_){}try{await timed(client.auth.signOut({scope:'local'}))}catch(_){}location.replace('login.html?fresh=1');});
-for(const ev of ['pointerdown','keydown','touchstart'])window.addEventListener(ev,()=>{if(member&&!leaving&&Date.now()-last<IDLE){last=Date.now();if(Date.now()-touched>=60000)void verify({touch:true});}},{passive:true});
-window.addEventListener('focus',()=>void verify());window.addEventListener('pageshow',e=>{if(e.persisted){hide('Rechecking your session…');void verify();}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)void verify();});setInterval(()=>{if(!leaving&&!document.hidden&&member)void verify()},60000);
+for(const ev of ['pointerdown','keydown','touchstart'])window.addEventListener(ev,()=>{if(member&&!leaving&&Date.now()-last<IDLE){last=Date.now();}},{passive:true});
+window.addEventListener('focus',()=>void verify());window.addEventListener('pageshow',e=>{if(e.persisted){hide('Rechecking your session…');void verify();}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)void verify();});setInterval(()=>{if(!leaving&&!document.hidden&&member)void verify({touch:Date.now()-last<60000})},60000);
 void verify();
