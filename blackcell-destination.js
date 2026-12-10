@@ -1,12 +1,12 @@
 import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261114-transport-classification';
 const $=id=>document.getElementById(id);
-let client, member, accountId, pending=false, leaving=false, last=Date.now(), touched=0;
+let client, member, accountId, pending=false, leaving=false, queuedTarget=null, last=Date.now(), touched=0;
 const IDLE=60*60*1000;
 function hide(message){member=null;$('choices').hidden=true;$('account').hidden=true;$('session').hidden=true;$('gate').hidden=false;$('status').textContent=message;$('retry').hidden=false;$('returnLogin').hidden=false;}
 function timed(p){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Verification timeout')),15000)})]).finally(()=>clearTimeout(timer))}
 function show(m){member=m;const name=m.display_name||m.username||'BLACKCELL User';$('name').textContent=name;$('initials').textContent=name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]||'').join('').toUpperCase()||'BC';$('gate').hidden=true;$('choices').hidden=false;$('account').hidden=false;$('session').hidden=false;}
 async function verify({touch=false,target=null}={}){
- if(leaving)return;if(pending){if(target){$('choices').setAttribute('aria-busy','true');setTimeout(()=>{if(!leaving&&member)void verify({touch,target});$('choices').removeAttribute('aria-busy');},250)}return;}pending=true;
+ if(leaving)return;if(pending){if(target)queuedTarget=target;return;}pending=true;
  try{
   client ||= corporateClient();
   const r=await timed(corporateAuthorize(client,{allowLedgerOnly:true,classifyTransport:true}));
@@ -20,9 +20,9 @@ async function verify({touch=false,target=null}={}){
   if(!Number.isInteger(level)||level<1||level>7){hide('Your clearance does not permit this destination.');return;}
   if(Date.now()-last>=IDLE){hide('Your session has expired. Sign in again.');return;}
   if(touch&&Date.now()-touched>=60000){const t=await timed(client.rpc(owner?'corp_touch_session':'corp_employee_touch_session'));if(t.error||t.data?.ok!==true){hide('Your security session must be verified again.');return;}touched=Date.now();}
-  accountId=r.user.id;show(m);
+  if(leaving)return;accountId=r.user.id;show(m);
   if(target){leaving=true;if(target==='os'){try{sessionStorage.setItem('bc.os.fresh-launch.v1',String(Date.now()))}catch(_){}location.assign('blackcell-os.html?bc_os_release=20261125-mobile-startup-refresh6');}else location.assign('corporate-network.html?view=profile');}
- }catch(_){hide('Unable to verify your corporate session. Check your connection and retry.');}finally{pending=false;}
+ }catch(_){hide('Unable to verify your corporate session. Check your connection and retry.');}finally{pending=false;const next=queuedTarget;queuedTarget=null;if(next&&member&&!leaving)void verify({touch:true,target:next});}
 }
 for(const target of ['profiles','os'])$(target).addEventListener('click',e=>{e.preventDefault();if(member)void verify({touch:true,target});});
 $('retry').addEventListener('click',()=>void verify());
