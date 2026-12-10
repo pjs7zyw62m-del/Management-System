@@ -29,7 +29,7 @@ echo '=== EXISTING IMAGE AND RESET SUPPORT ==='
 image=$(docker inspect "$old" --format '{{.Image}}')
 # Confirm the running version actually contains the setting and tools, not just the latest documentation.
 docker exec "$old" sh -c 'command -v pkill >/dev/null && command -v grep >/dev/null'
-if ! docker exec "$old" sh -c 'for d in /lsiopy /opt /usr/lib /usr/local/lib; do [ -d "$d" ] || continue; find "$d" -type f \\( -name "settings.py" -o -name "config.py" -o -name "DataStreamingServer.py" \\) -exec grep -lE "run_after_disconnect|RUN_AFTER_DISCONNECT" {} + 2>/dev/null; done' | grep -q .; then
+if ! docker exec "$old" sh -c 'for d in /lsiopy /opt /usr/lib /usr/local/lib; do [ -d "$d" ] || continue; find "$d" -type f \\( -name "settings.py" -o -name "config.py" -o -name "DataStreamingServer.py" \\) -exec grep -lE "run_after_disconnect|RUN_AFTER_DISCONNECT" {} + 2>/dev/null; done' | grep . >/dev/null; then
  echo 'STOP: could not verify disconnect-hook support in this installed image. Existing browser unchanged.'
  exit 1
 fi
