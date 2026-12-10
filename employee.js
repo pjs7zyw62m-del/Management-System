@@ -147,7 +147,7 @@ async function load(reveal=false){
    verified=false;configurePasswordPanel(member);showPanel('employeeActivation');
    return;
   }
-  // Verified employees land on their BLACKCELL OS desktop by default.
+  // Verified employees choose their destination after corporate authorization.
   // ?card=1 is an explicit employee-only route to view the access pass.
   // No redirect occurs until corporateAuthorize and employee code status pass.
   const {data,error}=await client.rpc('corp_employee_code_status');
@@ -156,7 +156,7 @@ async function load(reveal=false){
    return;
   }
   if(!error&&data?.ok===true&&data.verified===true&&!employeeCardRequested){
-   location.replace('blackcell-os.html');
+   location.replace('blackcell-destination.html');
    return;
   }
   showPanel('employeeHome');
