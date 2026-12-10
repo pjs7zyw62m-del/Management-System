@@ -68,6 +68,7 @@ begin
  elsif is_employee then auth_status:=public.corp_employee_code_status();
  else raise exception 'Corporate access denied' using errcode='42501';end if;
  if not coalesce((auth_status->>'ok')::boolean,false) or not coalesce((auth_status->>'verified')::boolean,false) then raise exception 'Verified corporate session required' using errcode='42501';end if;
+ if p_data is null or pg_column_size(p_data)>16000 or jsonb_typeof(p_data) is distinct from 'object' then raise exception 'Invalid request';end if;
  select * into m from bc_adult_private.members where user_id=u and revoked_at is null and verified_at<=now() and expires_at>now();
  if not found then return jsonb_build_object('ok',false,'code','AGE_APPROVAL_REQUIRED');end if;
  if p_action='status' then return jsonb_build_object('ok',true,'consent',m.consent_at is not null and m.consent_version=1);end if;
@@ -124,9 +125,6 @@ begin
  elsif p_action='blocks' then
   select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'alias',p.alias)),'[]'::jsonb) into response from bc_adult_private.blocks b join bc_adult_private.profiles p on p.id=b.blocked where b.blocker=me.id;
   return jsonb_build_object('ok',true,'rows',response);
- elsif p_action='delete_profile' then
-  delete from bc_adult_private.profiles where user_id=u;
-  return jsonb_build_object('ok',true);
  else raise exception 'Unsupported action';end if;
 end $$;
 revoke all on function bc_adult_private.api(text,jsonb) from public,anon,authenticated;
