@@ -48,6 +48,8 @@ docker run -d --name "$name" --network "$network" \
   -e PUID=1000 -e PGID=1000 -e TZ=America/Los_Angeles \
   -e TITLE='BLACKCELL Browser 3.0' -e HARDEN_DESKTOP=true -e HARDEN_OPENBOX=true -e HARDEN_KEYBINDS=true \
   -e START_DOCKER=false -e NO_WEBCAM=true -e NO_GAMEPAD=true \
+  -e SELKIES_APP_RESTART=true \
+  -e "SELKIES_RUN_AFTER_DISCONNECT=pkill -TERM -f '^/usr/bin/firefox-esr --no-remote --profile /config/blackcell-gecko( |$)'; code=\$?; echo BLACKCELL_BROWSER_DISCONNECT_RESET:\$code; test \"\$code\" -le 1" \
   -e SELKIES_COMMAND_ENABLED=false -e SELKIES_FILE_TRANSFERS=none -e SELKIES_ENABLE_CLIPBOARD=false -e SELKIES_PRINTING_ENABLED=false \
   -e SELKIES_MICROPHONE_ENABLED=false -e SELKIES_WEBCAM_ENABLED=false -e SELKIES_GAMEPAD_ENABLED=false \
   -e SELKIES_ENABLE_SHARING=false -e SELKIES_SECOND_SCREEN=false \
