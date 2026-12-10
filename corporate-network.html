@@ -120,7 +120,7 @@ body.bc-pulse-mode .workspace{min-width:0}
   <button data-view="discover">DISCOVER</button>
   <button data-view="profile">MY PROFILE</button><button data-view="pulse">PULSE</button>
   <button data-view="videos">BLACKCELL TUBE</button>
-  <a class="mf-network-door" href="mans-armed-forces.html">MAN'S ARMED FORCES</a>
+  <a class="mf-network-door" href="mans-armed-forces.html">MAN'S ARMED FORCES</a><a class="mf-network-door" href="blackcell-adult-network.html">ADULT NETWORK · 18+</a>
   
   <a class="uc-care-nav" href="uniform-care.html">UNIFORM CARE ↗</a>
  </nav>
@@ -133,7 +133,7 @@ body.bc-pulse-mode .workspace{min-width:0}
     <div class="panel nav-panel">
       <div class="overline">YOUR NETWORK</div>
 
-      <button class="rail-link" data-view="profile"><span>♙</span> My Profile</button>
+      <button class="rail-link" data-view="profile"><span>♙</span> My Profile</button><a class="rail-link" href="blackcell-adult-network.html"><span>◇</span> Adult Network · 18+</a>
       <button class="rail-link" data-view="videos"><span>▶</span> BLACKCELL Tube</button>
       <div class="bc-library-nav-group" id="libraryNavGroup">
        <div class="bc-library-nav-head">
@@ -683,7 +683,7 @@ body.bc-pulse-mode .workspace{min-width:0}
   <article class="mx-dark-card"><span class="mx-num">02 / DRESS</span><div><strong>Dress Uniforms</strong><small>Formal presentation, uniforms &amp; insignia.</small></div></article>
   <article class="mx-dark-card"><span class="mx-num">03 / TRAINING</span><div><strong>Training &amp; Fitness</strong><small>Strength, confidence &amp; military training.</small></div></article>
  </div>
- <button type="button" id="mxMenEnter" class="mx-btn mx-primary">✦ ENTER COLLECTION ↗</button>
+ <button type="button" id="mxMenEnter" class="mx-btn mx-primary">✦ ENTER COLLECTION ↗</button> <a class="mx-btn" href="blackcell-adult-network.html">BLACKCELL ADULT NETWORK · 18+ ↗</a>
  <div class="mx-dark-lock" id="mxMenMessage">ADULT ENTRY CONFIRMATION REQUIRED · NON-EXPLICIT MEDIA</div>
  <div class="mx-dark-grid" id="mxMenBrowse" hidden>
   <article class="mx-dark-card"><span class="mx-num">01 / TACTICAL</span><div><strong>Tactical &amp; Field</strong><small>Browse personnel media.</small><button type="button" class="mx-btn" data-mx-men="Personnel">OPEN COLLECTION ↗</button></div></article>
@@ -1075,4 +1075,4 @@ body.bc-pulse-mode .workspace{min-width:0}
  </section>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-</body></html>
+<script>(()=>{if(location.hash!=="#mxMen"||new URLSearchParams(location.search).get("view")!=="photos")return;const v=document.getElementById("photosView"),a=document.getElementById("app"),m=document.getElementById("mxMen");if(!v||!a||!m)return;let o;const show=()=>{if(!a.hidden&&!v.hidden){o?.disconnect();requestAnimationFrame(()=>m.scrollIntoView({block:"start"}));}};o=new MutationObserver(show);for(const n of [a,v])o.observe(n,{attributes:true,attributeFilter:["hidden"]});show();setTimeout(()=>o.disconnect(),30000);})();</script></body></html>
