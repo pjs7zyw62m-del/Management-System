@@ -27,12 +27,23 @@ test "$(docker inspect "$old" --format '{{range (index .HostConfig.PortBindings 
 if docker inspect "$name" >/dev/null 2>&1; then echo 'STOP: a previous Gecko container exists; inspect it before changing anything.'; exit 1; fi
 echo '=== EXISTING IMAGE AND RESET SUPPORT ==='
 image=$(docker inspect "$old" --format '{{.Image}}')
-# Confirm the running version actually contains the setting and tools, not just the latest documentation.
-docker exec "$old" sh -c 'command -v pkill >/dev/null && command -v grep >/dev/null'
-if ! docker exec "$old" sh -c 'for d in /lsiopy /opt /usr/lib /usr/local/lib; do [ -d "$d" ] || continue; find "$d" -type f \\( -name "settings.py" -o -name "config.py" -o -name "DataStreamingServer.py" \\) -exec grep -lE "run_after_disconnect|RUN_AFTER_DISCONNECT" {} + 2>/dev/null; done' | grep . >/dev/null; then
- echo 'STOP: could not verify disconnect-hook support in this installed image. Existing browser unchanged.'
+# Selkies 2.x is compiled. Discover flags from the installed binary, not Python files.
+docker exec "$old" sh -c 'command -v pkill >/dev/null && command -v pgrep >/dev/null'
+help_text="$(docker exec "$old" selkies --help 2>&1 || true)"
+help_text+=$'\n'
+help_text+="$(docker exec "$old" selkies session --help 2>&1 || true)"
+for flag in --run-after-disconnect --app-restart; do
+ if ! grep -F -- "$flag" <<<"$help_text" >/dev/null; then
+  echo "STOP: installed Selkies does not advertise $flag. Existing browser unchanged."
+  exit 1
+ fi
+done
+# Verify the exact process selector without terminating the running browser.
+docker exec "$old" pgrep -f '^/usr/bin/firefox-esr --no-remote --profile /config/blackcell-gecko( |$)' >/dev/null || {
+ echo 'STOP: Firefox process selector did not match; existing browser unchanged.'
  exit 1
-fi
+}
+echo 'Installed Selkies flags and Firefox process selector verified.'
 verify "$old"
 rollback() {
   local code=$?
@@ -77,6 +88,8 @@ for i in $(seq 1 35); do
   sleep 2
 done
 test "$ready" = true
+docker inspect "$name" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -F 'SELKIES_RUN_AFTER_DISCONNECT='
+docker inspect "$name" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -Fx 'SELKIES_APP_RESTART=true'
 trap - ERR
 echo '=== BLACKCELL BROWSER DISCONNECT RESET ACTIVE (TEST REQUIRED) ==='
 docker ps --filter name="^/${name}$" --format '{{.Names}} | {{.Status}} | {{.Ports}}'
