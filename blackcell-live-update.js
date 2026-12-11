@@ -1,9 +1,11 @@
 /* BLACKCELL site update system. Saves OS workspace state, not credentials or arbitrary form drafts. */
 (function(){
 'use strict';
-if(window.top!==window.self||window.BLACKCELL_LIVE_UPDATE)return;
+const isEmbedded=window.top!==window.self;
+if(window.BLACKCELL_LIVE_UPDATE||(isEmbedded&&!/\/blackcell-os(?:\.html)?\/?$/.test(location.pathname)))return;
+if(isEmbedded){try{if(window.parent.location.origin!==location.origin)return}catch(_){return}}
 // Track verified website visits once per visible browser tab, not per OS application.
-if(!location.pathname.endsWith('/login.html')){
+if(!isEmbedded&&!location.pathname.endsWith('/login.html')){
  const presenceScript=document.createElement('script');
  presenceScript.src='blackcell-site-presence.js?v=20261122-visit-return2';
  presenceScript.async=true;document.head.appendChild(presenceScript);
