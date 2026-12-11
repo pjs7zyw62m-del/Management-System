@@ -180,7 +180,7 @@ async function finishBoot(){
  if(!preview&&(!active||leaving||$('gate').dataset.state!=='boot'))return false;
  bootComplete=true;$('gate').hidden=true;if(!workspaceLock?.isLocked())$('desktop').hidden=false;applyAppLayout();window.dispatchEvent(new Event('blackcell:desktop-ready'));return true;
 }
-function setupWorkspaceLock(){if(workspaceLock)return;workspaceLock=createWorkspaceLock({host:$('desktop'),preview,account:()=>({id:storeProfile,name:$('memberName').textContent,initials:$('initials').textContent}),usable:()=>!leaving&&(active||preview),verify:async secret=>{const verified=await verifyWorkspacePassword(client,storeProfile,secret);if(!verified.ok)return verified;const result=await corporateAuthorize(client,{allowLedgerOnly:true});if(!result.ok||result.user.id!==storeProfile||!memberAllowed(result.member)||(!owner&&result.member.access_scope==='ledger_only'))return {ok:false,message:'Corporate session has expired. Sign Out and authenticate again.'};const {data,error}=await client.rpc(owner?'corp_code_status':'corp_employee_code_status');if(error||data?.ok!==true||data?.verified!==true)return {ok:false,message:'Corporate security verification expired. Sign Out and authenticate again.'};return {ok:true}},onLock:()=>{finishGenieTransitions();phoneNavigation.dismiss();if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('lock');closeAppPasswordPrompt();hideProtectedWindows();const parked=$('osParkedChatRail');if(parked){parked.hidden=true;parked.replaceChildren();}securityNotifications?.pause();chatUnreadMonitor?.reset();connectController?.stop();closeRecycleBin();finishAppRearrange();cancelAppHold();closeAppContext();closeMenu();dockReveal(false);saveWorkspace();for(const r of windows.values()){if(r.frame)pauseFrameMedia(r.frame);for(const media of r.el.querySelectorAll('video,audio'))try{media.pause()}catch(_){}}},onUnlock:()=>{if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('unlock');syncParkedChatBubbles();last=Date.now();if(bootComplete)$('desktop').hidden=false;applyAppLayout();void activity();void recheck();void securityNotifications?.refresh();void chatUnreadMonitor?.refresh()},onSignOut:()=>void signOut()});}
+function setupWorkspaceLock(){if(workspaceLock)return;workspaceLock=createWorkspaceLock({host:$('desktop'),preview,account:()=>({id:storeProfile,name:$('memberName').textContent,initials:$('initials').textContent}),usable:()=>!leaving&&(active||preview),verify:async secret=>{const verified=await verifyWorkspacePassword(client,storeProfile,secret);if(!verified.ok)return verified;const result=await corporateAuthorize(client,{allowLedgerOnly:true});if(!result.ok||result.user.id!==storeProfile||!memberAllowed(result.member)||(!owner&&result.member.access_scope==='ledger_only'))return {ok:false,message:'Corporate session has expired. Sign Out and authenticate again.'};const {data,error}=await client.rpc(owner?'corp_code_status':'corp_employee_code_status');if(error||data?.ok!==true||data?.verified!==true)return {ok:false,message:'Corporate security verification expired. Sign Out and authenticate again.'};return {ok:true}},onLock:()=>{finishGenieTransitions();phoneNavigation.dismiss();if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('lock');closeAppPasswordPrompt();hideProtectedWindows();const parked=$('osParkedChatRail');if(parked){parked.hidden=true;parked.replaceChildren();parked.dataset.phoneLane='false';window.dispatchEvent(new Event('blackcell:phone-chat-lane-change'));}securityNotifications?.pause();chatUnreadMonitor?.reset();connectController?.stop();closeRecycleBin();finishAppRearrange();cancelAppHold();closeAppContext();closeMenu();dockReveal(false);saveWorkspace();for(const r of windows.values()){if(r.frame)pauseFrameMedia(r.frame);for(const media of r.el.querySelectorAll('video,audio'))try{media.pause()}catch(_){}}},onUnlock:()=>{if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('unlock');syncParkedChatBubbles();last=Date.now();if(bootComplete)$('desktop').hidden=false;applyAppLayout();void activity();void recheck();void securityNotifications?.refresh();void chatUnreadMonitor?.refresh()},onSignOut:()=>void signOut()});}
 function lockWorkspace(mode='lock'){if(!workspaceLock||workspaceLock.isLocked())return;workspaceLock.lock(mode);}
 
 function restartWorkspace(){
@@ -1050,10 +1050,14 @@ function syncParkedChatBubbles(){
  if(!rail&&!records.length)return;
  if(!rail){rail=document.createElement('aside');rail.id='osParkedChatRail';rail.className='os-parked-chat-rail';rail.setAttribute('aria-label','Parked conversations');$('desktop').append(rail)}
  rail.hidden=!permitted||!records.length;
- if(!permitted){rail.replaceChildren();return}
- const wanted=new Set(records.map(r=>r.id));
+ if(!permitted){rail.replaceChildren();rail.dataset.phoneLane='false';window.dispatchEvent(new Event('blackcell:phone-chat-lane-change'));return}
+ const phone=document.documentElement.classList.contains('bc-os-phone');
+ const pageCount=phone?Math.max(1,Math.ceil(records.length/4)):1;
+ const page=Math.min(Math.max(0,Number(rail.dataset.chatPage)||0),pageCount-1);rail.dataset.chatPage=String(page);
+ const visibleRecords=phone?records.slice(page*4,page*4+4):records;
+ const wanted=new Set(visibleRecords.map(r=>r.id));
  for(const child of [...rail.children])if(!wanted.has(child.dataset.chatId))child.remove();
- for(const r of records){
+ for(const r of visibleRecords){
   const existing=[...rail.children].find(child=>child.dataset.chatId===r.id);
   if(existing){existing.classList.toggle('is-kept-on-top',bubbleKeepsOnTop(r.id));continue;}
   const bubble=document.createElement('button');bubble.type='button';bubble.className='os-parked-chat-bubble';bubble.dataset.chatId=r.id;bubble.classList.toggle('is-kept-on-top',bubbleKeepsOnTop(r.id));
@@ -1067,6 +1071,9 @@ function syncParkedChatBubbles(){
   bubble.addEventListener('click',()=>{if(windows.has(r.id)||deferredParkedChats.has(r.id))showApp(r.id)});
   rail.append(bubble);
  }
+ if(phone&&pageCount>1){const more=document.createElement('button');more.type='button';more.className='os-parked-chat-bubble bc-phone-chat-more';more.textContent=page===0?'+'+(records.length-4):'‹';more.setAttribute('aria-label',page===0?'Show more parked conversations':'Return to first four parked conversations');more.addEventListener('click',()=>{rail.dataset.chatPage=String((page+1)%pageCount);syncParkedChatBubbles()});rail.append(more)}
+ const hasLane=phone&&!rail.hidden&&records.length>0;
+ const changed=rail.dataset.phoneLane!==String(hasLane);rail.dataset.phoneLane=String(hasLane);if(changed)window.dispatchEvent(new Event('blackcell:phone-chat-lane-change'));
 }
 function parkChat(r){
  if(!r?.chatPopout||windows.get(r.id)!==r||(!active&&!preview)||workspaceLock?.isLocked())return;
