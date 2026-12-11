@@ -32,6 +32,7 @@
   });
   window.setTimeout(()=>{
    if(!panel.hidden)return; // the main chat has already shown a useful error
+   if(window.BLACKCELL_CHAT_STARTUP_READY?.()===true)return; // pop-outs intentionally leave the inbox unrendered
    if(list.querySelector('.peer,.inbox-peer-row'))return;
    if(!/checking (?:authorized )?contacts/i.test(list.textContent||''))return;
    message.textContent='BLACKCELL iMessage is taking too long to start on this browser. Tap Retry Contacts. Your saved messages have not been deleted.';
