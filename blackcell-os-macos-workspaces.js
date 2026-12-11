@@ -46,7 +46,7 @@
  const getApps=()=>{
   const apps=new Map();
   for(const tile of shell.querySelectorAll('.workspace .apps .app[data-app]')){
-   if(tile.hidden||tile.disabled||tile.dataset.app==='')continue;
+   if(tile.dataset.bcCatalogHidden==='true'||tile.hidden||tile.disabled||tile.dataset.app==='')continue;
    if(!apps.has(tile.dataset.app))apps.set(tile.dataset.app,{
     id:tile.dataset.app,title:tile.dataset.title||tile.dataset.app,tile
    });
