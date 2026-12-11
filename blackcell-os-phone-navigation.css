@@ -4,11 +4,8 @@ html.bc-os-phone #desktop{
  --bc-phone-app-top:max(env(safe-area-inset-top,0px),var(--bc-phone-native-inset,0px));
  --bc-phone-app-bottom:calc(max(4px,env(safe-area-inset-bottom,0px)) + 32px);
 }
-@supports(-webkit-touch-callout:none){
- @media(orientation:portrait){
-  html.bc-os-installed.bc-os-phone #desktop{--bc-phone-app-top:max(44px,env(safe-area-inset-top,0px),var(--bc-phone-native-inset,0px))}
- }
-}
+/* Installed phones also use the real safe area. Never reserve a synthetic
+   44px top strip on a viewport already inset by the operating system. */
 html.bc-os-phone #desktop:has(>.os-window:not([hidden]))>.bc-installed-top-edge,
 html.bc-os-phone #desktop:has(>.os-window:not([hidden]))>.topbar,
 html.bc-os-phone #desktop:has(>.os-window:not([hidden]))>.dockwrap,
