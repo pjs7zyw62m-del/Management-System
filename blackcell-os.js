@@ -1296,7 +1296,7 @@ function showApp(id,initialState=null,passwordVerified=null){
  const networkWindow=url.pathname.endsWith('/corporate-network.html');
  if(networkWindow||id==='administration'||id==='photoledger'||id==='developerpreview'||baseId==='chat')url.searchParams.set('_bc_release',String(Date.now()));
  const windowTitle=chatPopout?String(initialState.name||'Conversation').slice(0,70):tile.dataset.title;
- if(chatPopout){url.searchParams.set('popout','1');url.searchParams.set('peer',initialState.peerId);url.searchParams.set('osApp','chat');url.searchParams.set('embed','1');url.searchParams.set('v','20261210-chat-bubble1');if(document.documentElement.classList.contains('bc-os-phone'))url.searchParams.set('phoneBubble','1')}
+ if(chatPopout){url.searchParams.set('popout','1');url.searchParams.set('peer',initialState.peerId);url.searchParams.set('osApp','chat');url.searchParams.set('embed','1');url.searchParams.set('v','20261210-chat-bubble2');if(document.documentElement.classList.contains('bc-os-phone'))url.searchParams.set('phoneBubble','1')}
  const w=document.createElement('section');w.className='os-window'+(chatPopout?' os-chat-popout':'');w.dataset.osApp=id;w.setAttribute('aria-label',windowTitle+' window');
   // Desktop store geometry is provided by the computer-only scale stylesheet.
  if(chatPopout&&!touchOS()&&innerWidth>620){const n=[...windows.values()].filter(r=>r.chatPopout).length,height=Math.min(760,innerHeight-100),width=Math.min(390,innerWidth-24,Math.max(320,Math.round(height*.54)));w.style.width=width+'px';w.style.height=height+'px';w.style.left=Math.max(12,innerWidth-width-28-(n%4)*30)+'px';w.style.top=Math.max(40,Math.min(70+(n%4)*28,innerHeight-height-50))+'px';}
