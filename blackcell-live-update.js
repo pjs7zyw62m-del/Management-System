@@ -48,14 +48,6 @@ function reserveReload(revision){
  if(guardReason(revision))return false;
  try{sessionStorage.setItem(RELOAD_ATTEMPT,JSON.stringify({revision,path:location.pathname,at:Date.now()}));return true}catch(_){return false}
 }
-function activeRedline(){
- for(const frame of document.querySelectorAll('iframe')){
-  try{const child=frame.contentWindow,doc=frame.contentDocument;
-   if(frame.id==='bcOsPhotoLedgerFrame'||/private-photo-ledger\.html(?:[?#]|$)/.test(frame.getAttribute('src')||'')||child.location.pathname.endsWith('/private-photo-ledger.html'))return true;
-  }catch(_){}
- }
- return false
-}
 function autoEnabled(){return false}
 function setAutoEnabled(){try{localStorage.setItem(OS_AUTO,'off')}catch(_){}return false}
 setAutoEnabled();
@@ -80,9 +72,16 @@ window.BLACKCELL_LIVE_UPDATE=Object.freeze({
   await check();
   if(checkError)return {ok:false,error:checkError};
   if(!pending)return {ok:false,error:'No verified update is available.'};
-  const reason=blockingReason();if(reason)return {ok:false,error:reason};
+  if(osRequested||refreshing)return {ok:false,error:'Software update is already in progress.'};
   osRequested=true;
-  try{await refresh();return refreshing?{ok:true}:{ok:false,error:blockingReason()||'Update could not safely preserve your workspace. Try again.'}}
+  try{
+   const prepare=window.BLACKCELL_OS_PREPARE_UPDATE;
+   if(typeof prepare!=='function')return {ok:false,error:'Workspace preparation unavailable. Reopen BLACKCELL once to load the new updater.'};
+   const prepared=await prepare();
+   if(!prepared?.ok)return {ok:false,error:prepared?.error||'Could not safely prepare applications.'};
+   const reason=blockingReason();if(reason)return {ok:false,error:reason};
+   await refresh();return refreshing?{ok:true}:{ok:false,error:blockingReason()||'Update could not safely preserve your workspace. Try again.'}
+  }catch(_){return {ok:false,error:'Workspace preparation failed. Your applications and records are retained.'}}
   finally{osRequested=false}
  }
 
@@ -99,7 +98,6 @@ function visible(el){
 }
 function activityDoc(doc,depth=0){
  if(!doc||depth>3)return false;
- if(visible(doc.querySelector('.os-window[data-os-app="store"]:not([hidden])')))return true;
  if([...doc.querySelectorAll('[aria-busy="true"],.is-uploading,[data-busy="true"],progress:not([value])')].some(visible))return true;
  for(const el of doc.querySelectorAll('video,audio')){
   if(!visible(el)||el.paused||el.ended||(!el.currentSrc&&!el.getAttribute('src')))continue;
@@ -138,7 +136,6 @@ function blockingReason(){
  if(document.hidden)return 'Device is inactive.';
  if(!navigator.onLine)return 'Waiting for internet connection.';
  if(pending&&guardReason(pending))return guardReason(pending);
- if(osMode&&activeRedline())return 'REDLINE is open. Close it when convenient to apply updates.';
  if(busy())return 'An active upload, media session or operation is running.';
  if(modified())return 'An unsaved form or selected file still needs attention.';
  if(openModal())return 'A dialog is open.';
