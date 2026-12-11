@@ -10,7 +10,7 @@ const ok=data=>({data,error:null}),err=e=>({data:null,error:{message:String(e?.m
 export function createPrivateDrive(client,uid,options={}){
  const legacy=client?.storage.from(BUCKET);
  if(!client||!uid)return legacy;
- const cloudflarePilot=typeof options.cloudflarePilot==='boolean'?options.cloudflarePilot:privateMediaPilot(options.productionCloudflare===true);
+ let cloudflarePilot=typeof options.cloudflarePilot==='boolean'?options.cloudflarePilot:privateMediaPilot(options.productionCloudflare===true);
  let cached=null,cacheAt=0,flight=null,legacyBucketMissing=false,uniformVideoMax=PRIVATE_FILE_LIMIT;
  const uniformVideoPath=p=>p.startsWith('Global Force of Uniform/')&&/\.(mp4|m4v|mov|webm)$/i.test(p);
  async function connection(){const status=await request('status');uniformVideoMax=cloudflarePilot&&options.productionCloudflare===true&&status.uniformVideoLimitVersion===1&&status.uniformVideoMaxBytes===UNIFORM_VIDEO_FILE_LIMIT&&status.connected===true?UNIFORM_VIDEO_FILE_LIMIT:PRIVATE_FILE_LIMIT;return status}
@@ -32,16 +32,29 @@ export function createPrivateDrive(client,uid,options={}){
   const u=new URL(cloudflarePilot?CLOUDFLARE_MEDIA_URL:cfg.url+'/functions/v1/blackcell-os-private-drive');u.searchParams.set('action',action);
   const headers={Authorization:'Bearer '+session.session.access_token,apikey:cfg.publishableKey,'Content-Type':binary?'application/octet-stream':'application/json'};
   if(binary){headers['x-bc-id']=id;headers['x-bc-index']=String(index)}
-  const timeout=AbortSignal.timeout(95000);const signal=abortSignal&&typeof AbortSignal.any==='function'?AbortSignal.any([timeout,abortSignal]):abortSignal||timeout;const res=await fetch(u.href,{method:'POST',headers,body:binary||JSON.stringify(data),cache:'no-store',signal});
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),95000);
+  const abort=()=>controller.abort();if(abortSignal?.aborted)abort();else abortSignal?.addEventListener('abort',abort,{once:true});
+  let res;try{res=await fetch(u.href,{method:'POST',headers,body:binary||JSON.stringify(data),cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer);abortSignal?.removeEventListener('abort',abort)}
   if(read&&res.ok)return await res.blob();
   if(read&&action==='preview-read'&&res.status===404){await res.body?.cancel();return null}
   const result=await res.json().catch(()=>null);
-  if(!res.ok||!result?.ok)throw Error(result?.error||'Private storage request failed ('+res.status+').');
+  if(!res.ok||!result?.ok){const e=Error(result?.error||'Private storage request failed ('+res.status+').');e.httpStatus=res.status;throw e}
   return result;
  }
  async function catalog(force=false){
-  if(!force&&cached&&Date.now()-cacheAt<2300)return cached;if(flight)return flight;
-  const current=request('list').then(r=>{cached=r.rows||[];cacheAt=Date.now();return cached});flight=current;try{return await current}finally{if(flight===current)flight=null}
+  if(!force&&cached&&Date.now()-cacheAt<30000)return cached;if(flight)return flight;
+  const current=(async()=>{
+   let r;try{r=await request('list')}catch(e){
+    // Only an unavailable old route may trigger the existing fixed gateway.
+    // Never bypass an authorization or ownership denial.
+    const production=options.recoverCloudflare===true&&['https://blackcellcorp.com','https://www.blackcellcorp.com'].includes(window.location.origin);
+    if(!production||cloudflarePilot||![404,405,501,502,503,504].includes(e.httpStatus))throw e;
+    cloudflarePilot=true;
+    try{r=await request('list')}catch(next){cloudflarePilot=false;throw next}
+   }
+   if(!Array.isArray(r.rows))throw Error('Private catalog returned an invalid response.');
+   cached=r.rows;cacheAt=Date.now();return cached;
+  })();flight=current;try{return await current}finally{if(flight===current)flight=null}
  }
  function localRows(rows,prefix){
   const start=prefix?prefix+'/':'',map=new Map();
@@ -88,7 +101,7 @@ export function createPrivateDrive(client,uid,options={}){
   }catch(e){if(id){try{await request('cancel',{id})}catch(_){/* reservation remains until an explicit cleanup */}}invalid();return err(e)}
  }
  async function download(full){
-  try{const row=await lookup(full);if(!row){if(cloudflarePilot)throw Error('Legacy media requires the emergency rollback route.');return await legacy.download(full)}if(row.state!=='ready')throw Error('File unavailable; retry its removal.');
+  try{const row=await lookup(full);if(!row){return await legacy.download(full)}if(row.state!=='ready')throw Error('File unavailable; retry its removal.');
    if(Number(row.size_bytes)>PRIVATE_FILE_LIMIT)throw Error('Large original requires private streaming; full in-memory download disabled.');
    // Bounded parallel chunk reads reduce latency while preserving byte order.
    // Private Edge Function still re-verifies the same owner/employee for EACH
@@ -135,5 +148,5 @@ export function createPrivateDrive(client,uid,options={}){
   await request('preview-write',{},payload,id,payload.size);return true;
  }
  async function readVideoChunk(id,index,signal){if(!/^[0-9a-f-]{36}$/i.test(String(id||''))||!Number.isInteger(index)||index<0||index>=UNIFORM_VIDEO_FILE_LIMIT/CHUNK)throw Error('Invalid private chunk');return request('read',{id,index},null,null,null,true,signal)}
- return {list,upload,download,move,remove,readPreview,writePreview,readVideoChunk,mediaGateway:cloudflarePilot?'cloudflare-pilot':'supabase',connection,uniformVideoFileLimit:()=>uniformVideoMax,invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
+ return {list,upload,download,move,remove,readPreview,writePreview,readVideoChunk,get mediaGateway(){return cloudflarePilot?'cloudflare-pilot':'supabase'},connection,uniformVideoFileLimit:()=>uniformVideoMax,invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
 }
