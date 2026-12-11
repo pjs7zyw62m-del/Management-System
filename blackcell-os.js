@@ -2,9 +2,9 @@ import {animateGenie} from './blackcell-os-genie.js?v=1';
 import {mountBlackcellConnect} from './blackcell-connect.js?v=turn1-history1';
 import {createChatUnreadMonitor} from './blackcell-chat-unread.js?v=1';
 import {mountPhoneNavigation} from './blackcell-os-phone-navigation.js?v=1';
-import {mountWorldMonitor} from './blackcell-os-world-monitor.js?v=1';
+import {mountWorldMonitor} from './blackcell-os-world-monitor.js?v=20261211-visible1';
 import {createWorkspaceLock,verifyWorkspacePassword} from './blackcell-os-session.js?v=1';
-import {mountStorageWidget} from './blackcell-os-storage-widget.js?v=1';
+import {mountStorageWidget} from './blackcell-os-storage-widget.js?v=20261211-visible1';
 import {createWallpaperController} from './blackcell-os-wallpaper.js?v=1';
 let stopStorageWidget=()=>{},securityNotifications=null,osNoticeHistory=[];
 let browserModule,filesModule,personalPhotosModule;
@@ -1240,7 +1240,11 @@ function ensureChatUnreadMonitor(){
  chatUnreadMonitor=createChatUnreadMonitor({client:()=>client,account:()=>storeProfile,allowed:()=>contextAllowed()&&installedApp('chat'),onChange:snapshot=>{chatUnreadSnapshot=snapshot;paintChatUnread()},onNew:(count,initial)=>{
   if(contextAllowed()&&installedApp('chat'))osNotice('iMessage · '+count+(initial?' unread':' new')+' message'+(count===1?'':'s'),'message');
  }});
- const observer=new MutationObserver(paintChatUnread);observer.observe($('desktop'),{childList:true,subtree:true});
+ let badgeFrame=0;const observer=new MutationObserver(changes=>{
+  const selector='.app,.dock,.bc-sb,.bc-home-desktop-app,.os-parked-chat-bubble';
+  if(!changes.some(c=>[...c.addedNodes,...c.removedNodes].some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector)))))return;
+  if(!badgeFrame)badgeFrame=requestAnimationFrame(()=>{badgeFrame=0;paintChatUnread()});
+ });observer.observe($('desktop'),{childList:true,subtree:true});
  window.addEventListener('pagehide',()=>{observer.disconnect();chatUnreadMonitor?.dispose();chatUnreadMonitor=null},{once:true});
 }
 window.addEventListener('blackcell:desktop-ready',()=>{if(trainingAccess('militarytraining')||trainingAccess('imagediscovery')||trainingAccess('globaluniform')){ensureReleaseTiles();syncStore()}ensureChatUnreadMonitor();ensureConnect();void chatUnreadMonitor?.refresh()});
@@ -1324,7 +1328,7 @@ function appFrameLoading(frame,content,title,url,alive){
 }
 function warmAppComponents(){
  if(navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType||''))return;
- const run=()=>{if(!active||leaving||document.hidden||workspaceLock?.isLocked())return;for(const href of ['./blackcell-app-store.js?v=20261211-consolidated-catalog2','./blackcell-os-settings.js?v=20261211-prepare-update5','./blackcell-private-media.js?v=20261208-goldenphotos2','./blackcell-files.js?v=20261208-finder-actions1']){const link=document.createElement('link');link.rel='modulepreload';link.href=href;document.head.append(link)}};
+ const run=()=>{if(!active||leaving||document.hidden||workspaceLock?.isLocked())return;for(const href of ['./blackcell-app-store.js?v=20261211-consolidated-catalog2','./blackcell-os-settings.js?v=20261211-prepare-update5','./blackcell-private-media.js?v=20261211-library-recovery1','./blackcell-files.js?v=20261208-finder-actions1']){const link=document.createElement('link');link.rel='modulepreload';link.href=href;document.head.append(link)}};
  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:5000});else setTimeout(run,2500);
 }
 
@@ -1732,8 +1736,11 @@ window.BLACKCELL_OS_UNIFIED_LAYOUT=Object.freeze({
  },
  refresh:()=>refreshCloudHome()
 });
+let homeSyncInFlight=false,lastHomeSync=0;
 async function refreshCloudHome(){
+ if(homeSyncInFlight||Date.now()-lastHomeSync<10000)return false;
  if(!active||leaving||!storeProfile||!workspaceCloudReady||!document.visibilityState||document.visibilityState!=='visible'||workspaceLock?.isLocked())return false;
+ homeSyncInFlight=true;lastHomeSync=Date.now();
  const uid=storeProfile,starting=unifiedHome.changedAt,revision=cloudDesktopRevision;
  try{
   await cloudDesktopWrites.catch(()=>{});
@@ -1763,11 +1770,11 @@ async function refreshCloudHome(){
   for(const {store} of preferenceStores())try{store.setItem(layoutKey(),merged)}catch(_){}
   readAppLayout();applyAppLayout();
   return true;
- }catch(_){return false}
+ }catch(_){return false}finally{homeSyncInFlight=false}
 }
 window.addEventListener('focus',()=>{void refreshCloudHome()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshCloudHome()});
-setInterval(()=>{if(!document.hidden)void refreshCloudHome()},30000);
+setInterval(()=>{if(!document.hidden&&(!document.documentElement.classList.contains('bc-os-phone')||!$('desktop').querySelector('.os-window:not([hidden])')))void refreshCloudHome()},60000);
 
 window.BLACKCELL_OS_WIDGET_LAYOUT={
  account:()=>storeProfile,read:()=>widgetState,
