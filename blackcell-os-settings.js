@@ -33,7 +33,7 @@ export function mountSettings(host,api){
   if(section==='home'){
    body.append(el('h1','bc-settings-home-title','Settings'));
    const profile=btn('',()=>select('account'),'bc-settings-home-account'),pic=el('span','bc-settings-avatar',(account.name||'B').trim().slice(0,1).toUpperCase()||'B'),copy=el('span','bc-settings-home-account-copy');copy.append(el('strong','',account.name||'BLACKCELL Member'),el('small','','BLACKCELL Account, private storage, and more'));profile.append(pic,copy,el('span','bc-settings-chevron','›'));body.append(profile);
-   const rows=[[['general','General','⚙','#929298'],['appearance','Appearance','◐','#343439'],['appearance','Display & Home Screen','☀','#0984ff'],['appearance','Wallpaper','✿','#08b5d5']],[['sound','Sounds & Haptics','♪','#f73c65']],[['security','Privacy & Security','◇','#0984ff']],[['storage','BLACKCELL Storage','☁','#159bed'],['apps','Apps','▦','#6257ed']]];
+   const rows=[[['general','General','⚙','#929298'],['updates','Software Update','↻','#777980'],['appearance','Appearance','◐','#343439'],['appearance','Display & Home Screen','☀','#0984ff'],['appearance','Wallpaper','✿','#08b5d5']],[['sound','Sounds & Haptics','♪','#f73c65']],[['security','Privacy & Security','◇','#0984ff']],[['storage','BLACKCELL Storage','☁','#159bed'],['apps','Apps','▦','#6257ed']]];
    if(api.isOwner?.())rows.push([['administrator','Administrator Settings','◆','#494f60']]);
    const searchHome=el('input','bc-settings-home-search');searchHome.type='search';searchHome.placeholder='Search Settings';searchHome.setAttribute('aria-label','Search Settings');
    const groupBox=el('div','bc-settings-home-groups');body.append(groupBox,searchHome);
@@ -44,7 +44,7 @@ export function mountSettings(host,api){
    row(p,'Corporate administration',btn('Open Administration ›',()=>api.openAdmin?.()),'Personnel, access, security, system configuration and operational oversight.');
    const q=panel('Your general settings','The same personal settings available to every BLACKCELL OS member.');row(q,'General Settings',btn('Open Settings ›',()=>select('home')));
   }else if(section==='general'){
-   const links=(ids)=>{const p=panel();p.classList.add('bc-settings-link-panel');for(const id of ids){const g=groups.find(x=>x[0]===id),b=btn('',()=>select(id),'bc-settings-link-row'),icon=el('span','bc-settings-glyph',g[2]);icon.style.background=g[3];b.append(icon,el('span','',g[1]),el('span','bc-settings-chevron','›'));p.append(b)}};links(['about','updates','storage']);links(['account','apps']);links(['appearance','sound','security']);
+   const links=(ids)=>{const p=panel();p.classList.add('bc-settings-link-panel');for(const id of ids){const g=groups.find(x=>x[0]===id),b=btn('',()=>select(id),'bc-settings-link-row'),icon=el('span','bc-settings-glyph',g[2]);icon.style.background=g[3];b.append(icon,el('span','',g[1]),el('span','bc-settings-chevron','›'));p.append(b)}};links(['updates','about','storage']);links(['account','apps']);links(['appearance','sound','security']);
   }else if(section==='account'){
    const p=panel('Corporate identity','Your verified identity and access level.');row(p,'Display name',account.name);row(p,'Account',account.username);row(p,'Access',account.access);row(p,'Clearance',account.clearance);
    const q=panel('Profile');row(q,'Personal profile',btn('Open profile ›',()=>api.openOrStore('person')),'Manage your profile using the existing profile app.');
