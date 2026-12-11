@@ -272,7 +272,7 @@ function ensureReleaseTiles(){
  const grid=document.querySelector('.apps'),dock=document.querySelector('.dock');
  for(const [id,app] of Object.entries(releasedApps)){
   // A catalog registration is not an authorization grant; the server controls both listing and installation.
-  if(retiredAppIds.has(id)||id==='developerpreview'||(!trainingApp(id)&&!storeRules.has(id)))continue;if(trainingApp(id)&&!trainingAccess(id))continue;
+  if(!supportedApp(id)||(!trainingApp(id)&&!storeRules.has(id)))continue;if(trainingApp(id)&&!trainingAccess(id))continue;
   if(grid&&!grid.querySelector('[data-app="'+id+'"]')){
    const tile=document.createElement('button');tile.type='button';tile.className='app';tile.hidden=true;Object.assign(tile.dataset,{app:id,title:app.title,sub:app.sub,url:app.url,desc:app.desc,optional:(id==='developerpreview'||trainingApp(id))?'false':'true'});
    for(const [cls,label] of [['app-icon',null],['app-name',app.title],['app-sub',app.sub]]){const n=document.createElement('span');n.className=cls;if(label===null)n.append(releaseIcon(app));else n.textContent=label;tile.append(n)}
@@ -283,7 +283,7 @@ function ensureReleaseTiles(){
   }
  }
 }
-function applyStore(data){storeAdmin=data.owner===true;storeLevel=data.level;storeRules=new Map((data.apps||[]).filter(a=>!retiredAppIds.has(a.id)).map(a=>[a.id,a]));storeInstalled=new Set((data.apps||[]).filter(a=>!retiredAppIds.has(a.id)&&a.allowed&&a.installed).map(a=>a.id));storeError='';ensureReleaseTiles();syncStore();syncParkedChatBubbles()}
+function applyStore(data){storeAdmin=data.owner===true;storeLevel=data.level;storeRules=new Map((data.apps||[]).filter(a=>supportedApp(a.id)).map(a=>[a.id,a]));storeInstalled=new Set((data.apps||[]).filter(a=>supportedApp(a.id)&&a.allowed&&a.installed).map(a=>a.id));storeError='';ensureReleaseTiles();syncStore();syncParkedChatBubbles()}
 function clearStore(error){storeRules.clear();storeInstalled.clear();storeAdmin=false;storeLevel=null;storeError=error;syncStore()}
 async function storeRequest(p_action,p_app=null,p_level=null,p_enabled=null){
  if(preview||!active||!storeProfile)return {ok:false,error:'Corporate access required.'};
@@ -381,10 +381,16 @@ function saveWorldInstalls(next){
 const trainingApp=id=>id==='trainingground'||id==='militarytraining'||id==='imagediscovery'||id==='globaluniform';
 function trainingAllowed(){return !preview&&active&&owner&&!leaving&&computerDesktop()}
 function militaryPhone(){return !document.documentElement.classList.contains('bc-os-tablet')&&(document.documentElement.classList.contains('bc-os-phone')||innerWidth<=620)}
-function trainingAccess(id){if(id==='globaluniform')return !preview&&active&&owner&&!leaving;if(id==='imagediscovery')return !preview&&active&&owner&&!leaving&&!militaryPhone()&&(computerDesktop()||document.documentElement.classList.contains('bc-os-tablet'));return trainingAllowed()||(id==='militarytraining'&&!preview&&active&&owner&&!leaving&&militaryPhone())}
-const retiredAppIds=new Set(["usa","care","innovations","awards","omega","photos","shorts","uploadqueue"]);
-function authorizedApp(id){if(retiredAppIds.has(id))return false;if(trainingApp(id))return trainingAccess(id);if(id==='developerpreview')return !preview&&active&&owner&&!leaving;return id==='store'||(worldAppIds.has(id)?!!storeRules.get('forces')?.allowed:!!storeRules.get(id)?.allowed)}
-function installedApp(id){if(trainingApp(id)||id==='developerpreview'||id==='settings')return authorizedApp(id);return id==='store'||authorizedApp(id)&&(worldAppIds.has(id)?worldInstalled.has(id):storeInstalled.has(id))}
+function trainingAccess(id){if(id!=='globaluniform')return false;if(id==='globaluniform')return !preview&&active&&owner&&!leaving;if(id==='imagediscovery')return !preview&&active&&owner&&!leaving&&!militaryPhone()&&(computerDesktop()||document.documentElement.classList.contains('bc-os-tablet'));return trainingAllowed()||(id==='militarytraining'&&!preview&&active&&owner&&!leaving&&militaryPhone())}
+// Retained OS applications. System functions and Armed Forces sub-world routes
+// remain available internally; they are not standalone catalog applications.
+const retainedAppIds=new Set(["creativestudio","gunner","community","administration","personalphotos","files","photoledger","browser","network","chat","forces","film","person","calendar","mail","globaluniform"]);
+const internalAppIds=new Set(["settings","store",...worldAppIds]);
+const catalogApp=id=>retainedAppIds.has(id);
+const supportedApp=id=>catalogApp(id)||internalAppIds.has(id);
+const retiredAppIds=new Set(["usa","care","innovations","awards","omega","photos","shorts","uploadqueue","developerpreview","card","notes","reminders","contacts","music","cinema","wallet","journal","vault","terminal","voicememos","documents","spreadsheets","presentations","calculator","worldclock","imagediscovery","militarytraining","trainingground"]);
+function authorizedApp(id){if(!supportedApp(id))return false;if(trainingApp(id))return trainingAccess(id);if(id==='developerpreview')return !preview&&active&&owner&&!leaving;return id==='store'||(worldAppIds.has(id)?!!storeRules.get('forces')?.allowed:!!storeRules.get(id)?.allowed)}
+function installedApp(id){if(!supportedApp(id))return false;if(trainingApp(id)||id==='settings')return authorizedApp(id);return id==='store'||authorizedApp(id)&&(worldAppIds.has(id)?worldInstalled.has(id):storeInstalled.has(id))}
 function worldStatus(){return Object.fromEntries(Object.entries(worldApps).map(([category,id])=>[category,installedApp(id)]))}
 function worldGatewayFrame(record){
  if(!record?.frame||!(record.id==='forces'||worldAppIds.has(record.id))||!installedApp(record.id))return false;
@@ -428,7 +434,7 @@ window.addEventListener('message',event=>{
 window.addEventListener('storage',event=>{if(!contextAllowed()||event.key!==worldInstallKey())return;readWorldInstalls();syncStore()});
 function dockPreferenceKey(){return 'bc.os.dock.v1:'+String(storeProfile)}
 function readDockPreferences(){dockOverrides=new Map();if(!storeProfile)return;for(const {store} of preferenceStores()){try{const data=JSON.parse(store.getItem(dockPreferenceKey())||'null');if(!data||typeof data!=='object'||Array.isArray(data))continue;dockOverrides=new Map(Object.entries(data).filter(([id,value])=>/^[a-z][a-z0-9_-]{0,63}$/.test(id)&&typeof value==='boolean'));break}catch(_){}}}
-function dockPinned(id){return dockOverrides.has(id)?dockOverrides.get(id):dockDefaults.has(id)}
+function dockPinned(id){return catalogApp(id)&&(dockOverrides.has(id)?dockOverrides.get(id):dockDefaults.has(id))}
 function ensureDockShortcut(tile){
  const id=tile.dataset.app,dock=document.querySelector('.dock');if(!dock)return null;
  let b=dock.querySelector('[data-open="'+id+'"]');if(b)return b;
@@ -457,7 +463,7 @@ function syncStore(){
  for(const id of retiredAppIds){if(windows.has(id))dispose(windows.get(id),true);}
  void chatUnreadMonitor?.refresh();if(!installedApp('chat'))connectController?.stop();
  for(const tile of document.querySelectorAll('.app[data-app]')){
-  const id=tile.dataset.app;tile.hidden=!installedApp(id);
+  const id=tile.dataset.app;tile.dataset.bcCatalogHidden=String(!catalogApp(id));tile.hidden=!installedApp(id);
   syncDockTile(tile);
   if(tile.hidden&&windows.has(id)){const r=windows.get(id);if(!authorizedApp(id)&&!storeError)dispose(r,true);else if(!r.suspended)suspend(r)}
  }
@@ -468,7 +474,7 @@ function syncStore(){
  $('adminReturn').hidden=!installedApp('administration');
  renderFolderPins();refreshAppLockBadges();windows.get('settings')?.refreshSettings?.();broadcastWorldStatus();
 }
-function storeCatalog(){if(preview)return [];return [...document.querySelectorAll('.app[data-app]')].filter(t=>!['store','settings'].includes(t.dataset.app)&&!retiredAppIds.has(t.dataset.app)&&!worldAppIds.has(t.dataset.app)&&!t.disabled&&storeRules.has(t.dataset.app)).map(t=>{const r=storeRules.get(t.dataset.app),optional=t.dataset.optional==='true';return {id:t.dataset.app,title:t.dataset.title,sub:t.dataset.sub,desc:t.dataset.desc,url:t.dataset.url,icon:t.querySelector('svg'),optional,removable:true,installed:storeInstalled.has(t.dataset.app),allowed:r.allowed,minLevel:r.minLevel,enabled:r.enabled}})}
+function storeCatalog(){if(preview)return [];return [...document.querySelectorAll('.app[data-app]')].filter(t=>catalogApp(t.dataset.app)&&!t.disabled&&storeRules.has(t.dataset.app)).map(t=>{const r=storeRules.get(t.dataset.app),optional=t.dataset.optional==='true';return {id:t.dataset.app,title:t.dataset.title,sub:t.dataset.sub,desc:t.dataset.desc,url:t.dataset.url,icon:t.querySelector('svg'),optional,removable:true,installed:storeInstalled.has(t.dataset.app),allowed:r.allowed,minLevel:r.minLevel,enabled:r.enabled}})}
 function storeInfo(){return {owner:storeAdmin,level:storeLevel,error:preview?'Design preview only. Sign in to see your approved app catalog.':storeError,missingLedger:owner&&!preview&&!storeRules.has('photoledger'),release:'2026.11.17 · Application maintenance',registered:storeRules.size,ledger:storeRules.has('photoledger')?(storeInstalled.has('photoledger')?'Installed':storeRules.get('photoledger').allowed?'Available':'Restricted'):'Not returned',sessionRequired:!preview&&/session|verify corporate access|sign in|clearance required/i.test(storeError)}}
 function appBusy(r){if(!r)return false;if(r.closing||r.filesBusy||r.storeBusy)return true;try{return !!r.frame?.contentDocument?.querySelector('[aria-busy=true],.is-uploading,[data-busy=true],progress:not([value])')}catch{return true}}
 async function closeForUninstall(id){const r=windows.get(id);if(!r)return {ok:true};if(appBusy(r))return {ok:false,error:r.title+' is busy. Finish your current operation before removing it.'};await requestClose(r);if(r.closing||windows.get(id)===r&&!r.suspended)return {ok:false,error:'The application is still saving. Try again when it finishes.'};return {ok:true}}
@@ -506,7 +512,7 @@ async function removeAllApps(){
  const busy=ids.map(id=>windows.get(id)).find(appBusy);if(busy)return {ok:false,error:busy.title+' is busy. Finish your current operation first.'};
  return timedAppOperation('All installed apps',false,async()=>{const current=[...storeInstalled].filter(id=>!['store','settings'].includes(id)&&authorizedApp(id));for(const id of current){const result=await closeForUninstall(id);if(!result.ok)return result}return storeRequest('remove_all')})
 }
-async function setStoreRule(id,level,enabled){if(!storeAdmin||preview)return {ok:false,error:'Level 7 administrator required.'};return storeRequest('set_rule',id,level,enabled)}
+async function setStoreRule(id,level,enabled){if(!storeAdmin||preview||!catalogApp(id))return {ok:false,error:'Application is not in the retained catalog or administrator access is required.'};return storeRequest('set_rule',id,level,enabled)}
 
 function hostMessage(type){if(embeddedAdmin)window.parent.postMessage({type},location.origin)}
 function returnAdmin(){if(owner||preview)showApp('administration')}
@@ -946,6 +952,7 @@ function menu(name,trigger){
  if(name==='system'){
   if(owner&&installedApp('administration'))menuAction('Administration',returnAdmin);
   if(preview||installedApp('settings'))menuAction('System Settings…',()=>showApp('settings'));
+  menuAction('App Store',()=>showApp('store'));
   menuAction('Refresh BLACKCELL OS',refreshOSFromMenu);menuDivider();menuAction('Show Desktop',showDesktop);
   if(preview||installedApp('person'))menuAction('My Profile',()=>showApp('person'));
   menuDivider();menuAction('Lock Screen',()=>lockWorkspace());menuAction('Window Manager…',()=>window.dispatchEvent(new Event('blackcell:mission-open')));menuAction('Log Off',()=>lockWorkspace('logoff'));menuAction('Restart…',restartWorkspace);
@@ -1325,7 +1332,7 @@ function toggleOSWindowSize(r){
 
 function showApp(id,initialState=null,passwordVerified=null){
  if(manualRestartInProgress)return;
- if(retiredAppIds.has(id))return;
+ if(!/^chatpop-/.test(id)&&!supportedApp(id))return;
  closeRecycleBin();finishAppRearrange();closeAppContext();if((!active&&!preview)||workspaceLock?.isLocked())return;if(id==='administration'&&!owner&&!preview)return;if(trainingApp(id)&&!trainingAccess(id))return;
  const chatPopout=/^chatpop-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),baseId=chatPopout?'chat':id;
  if(!preview&&!installedApp(baseId))return;
@@ -1394,7 +1401,7 @@ function showApp(id,initialState=null,passwordVerified=null){
  else if(id==='personalphotos'){external.hidden=true;const msg=document.createElement('p');msg.textContent='Loading private Photos…';content.append(msg);(personalPhotosModule??=import('./blackcell-private-media.js?v=20261208-goldenphotos2')).then(module=>{if(windows.get(id)!==r)return;content.replaceChildren();const app=module.mountPrivatePhotos(content,{client,userId:storeProfile,preview,alive:()=>windows.get(id)===r&&(active||preview),onBusy:busy=>{r.filesBusy=busy;if(busy&&!r.release){try{r.release=window.top.BLACKCELL_LIVE_UPDATE?.hold('Private Photos operation',window)}catch(_){}}else if(!busy){r.release?.();r.release=null}}});r.cleanup=()=>app.dispose();}).catch(()=>{personalPhotosModule=null;if(windows.get(id)===r){content.replaceChildren(msg);msg.textContent='Photos could not load. Reopen to try again.'}});}
  else if(id==='files'){external.hidden=true;const msg=document.createElement('p');msg.textContent='Opening private drive…';msg.style.padding='20px';content.append(msg);(filesModule??=import('./blackcell-files.js?v=20261208-finder-actions1')).then(module=>{if(windows.get(id)!==r)return;content.replaceChildren();const app=module.mountFiles(content,{client,userId:storeProfile,preview,initialState:r.fileState,onState:state=>{r.fileState=state;saveWorkspace()},onPin:pinFolder,onFolderRename:(from,to)=>{if(!pinAllowed())return;const mapped=folderPins.map(p=>from.every((part,i)=>p[i]===part)?[...to,...p.slice(from.length)]:p);if(JSON.stringify(mapped)!==JSON.stringify(folderPins))saveFolderPins(mapped.filter((p,i,all)=>all.findIndex(q=>JSON.stringify(q)===JSON.stringify(p))===i));},onFolderDrag:beginFolderDrag,onFolderDragEnd:endFolderDrag,onOpenPhotos:()=>showApp('personalphotos'),alive:()=>windows.get(id)===r&&(active||preview),onBusy:busy=>{r.filesBusy=busy;if(busy&&!r.release){try{r.release=window.top.BLACKCELL_LIVE_UPDATE?.hold('BLACKCELL Files transfer',window)}catch(_){}}else if(!busy){r.release?.();r.release=null}}});r.openFolder=app.openFolder;r.cleanup=()=>app.dispose();}).catch(()=>{filesModule=null;if(windows.get(id)===r){content.replaceChildren(msg);msg.textContent='Files could not load. Reopen to try again.'}});}
  else if(id==='settings'){external.hidden=true;const msg=document.createElement('p');msg.textContent='Opening Settings…';msg.style.padding='20px';content.append(msg);(settingsModule??=import('./blackcell-os-settings.js?v=20261208-system1')).then(module=>{if(windows.get(id)!==r)return;content.replaceChildren();const app=module.mountSettings(content,{client,preview,alive:()=>windows.get(id)===r&&(active||preview),initialSection:r.settingsSection,onSection:section=>{r.settingsSection=section;saveWorkspace()},account:()=>({name:$('memberName').textContent,username:$('memberUser').textContent,access:$('accessLabel').textContent,clearance:$('clearance').textContent}),catalog:()=>preview?[...document.querySelectorAll('.app[data-app]')].filter(t=>!['store','settings'].includes(t.dataset.app)&&!t.hidden).map(t=>({id:t.dataset.app,title:t.dataset.title,installed:true})):storeCatalog(),preferences:()=>({...desktopPrefs}),setPreference:setDesktopPref,wallpaper:wallpaperManager,lock:()=>lockWorkspace(),logOff:()=>lockWorkspace('logoff'),restart:restartWorkspace,openOrStore:openAppOrStore,openStore:openStoreSection,signOut:()=>void signOut()});r.selectSettings=app.select;r.refreshSettings=app.refresh;r.cleanup=app.dispose;}).catch(()=>{settingsModule=null;if(windows.get(id)===r){content.replaceChildren(msg);msg.textContent='Settings could not load. Reopen to retry.'}});}
- else if(id==='store'){external.hidden=true;const message=document.createElement('p');message.textContent='Opening App Store…';message.style.padding='20px';content.append(message);(storeModule??=import('./blackcell-app-store.js?v=20261208-imessage-icon1')).then(module=>{if(windows.get(id)!==r)return;content.replaceChildren();const store=module.mountStore(content,{catalog:storeCatalog,worldCatalog:()=>Object.values(worldApps).filter(id=>installedApp(id)).map(id=>{const tile=document.querySelector('.app[data-app="'+id+'"]');return {id,title:tile?.dataset.title||id,url:tile?.dataset.url,installed:true}}),reauthorize:()=>{window.open(new URL('login.html',location.href).href,'_blank','noopener')},refreshCatalog:async()=>{if(preview)return {ok:false,error:'Sign in to refresh approved applications.'};const result=await storeRequest('catalog');return result},checkRelease:()=>{if(r.storeBusy)return;if(!confirm('Reload BLACKCELL OS to check for the newest release? Finish and save any work in open applications before continuing.'))return;saveWorkspace();const u=new URL(window.location.href);u.searchParams.set('releaseCheck',String(Date.now()));window.location.replace(u.href)},install:installApp,removeAll:removeAllApps,open:showApp,info:storeInfo,setRule:setStoreRule,initialState:r.storeState,onState:state=>{r.storeState=state;saveWorkspace()},onBusy:busy=>{r.storeBusy=busy;syncStoreUpdateHold();if(!busy&&r.suspended)dispose(r,true)}});r.refreshStore=store.render;r.selectCategory=store.selectCategory;r.cleanup=store.dispose;if(!preview)void storeRequest('catalog').then(()=>{if(windows.get(id)===r)store.render()});}).catch(()=>{storeModule=null;if(windows.get(id)===r){content.replaceChildren(message);message.textContent='App Store could not start. Close this window and try again.'}});}
+ else if(id==='store'){external.hidden=true;const message=document.createElement('p');message.textContent='Opening App Store…';message.style.padding='20px';content.append(message);(storeModule??=import('./blackcell-app-store.js?v=20261208-imessage-icon1')).then(module=>{if(windows.get(id)!==r)return;content.replaceChildren();const store=module.mountStore(content,{catalog:storeCatalog,worldCatalog:()=>[],reauthorize:()=>{window.open(new URL('login.html',location.href).href,'_blank','noopener')},refreshCatalog:async()=>{if(preview)return {ok:false,error:'Sign in to refresh approved applications.'};const result=await storeRequest('catalog');return result},checkRelease:()=>{if(r.storeBusy)return;if(!confirm('Reload BLACKCELL OS to check for the newest release? Finish and save any work in open applications before continuing.'))return;saveWorkspace();const u=new URL(window.location.href);u.searchParams.set('releaseCheck',String(Date.now()));window.location.replace(u.href)},install:installApp,removeAll:removeAllApps,open:showApp,info:storeInfo,setRule:setStoreRule,initialState:r.storeState,onState:state=>{r.storeState=state;saveWorkspace()},onBusy:busy=>{r.storeBusy=busy;syncStoreUpdateHold();if(!busy&&r.suspended)dispose(r,true)}});r.refreshStore=store.render;r.selectCategory=store.selectCategory;r.cleanup=store.dispose;if(!preview)void storeRequest('catalog').then(()=>{if(windows.get(id)===r)store.render()});}).catch(()=>{storeModule=null;if(windows.get(id)===r){content.replaceChildren(message);message.textContent='App Store could not start. Close this window and try again.'}});}
  else if(id==='browser'){if(!preview)r.release=window.BLACKCELL_LIVE_UPDATE?.hold('BLACKCELL Browser window');const message=document.createElement('p');message.className='os-window-status';message.textContent='Opening BLACKCELL Browser…';message.style.padding='20px';content.append(message);(browserModule??=import('./blackcell-browser.js?v=20261211-device-diagnostics1')).then(module=>{if(windows.get(id)!==r)return;content.replaceChildren();module.mountBrowser(content,r,external,activity,{client,toggleFullscreen:()=>fullscreenWindow(id),allowed:!preview&&active&&!leaving&&Number(storeLevel)>=1&&Number(storeLevel)<=7})}).catch(()=>{browserModule=null;if(windows.get(id)===r)message.textContent='Browser could not load. Close this window and try again.'});}
  else if(preview){const demo=document.createElement('div');demo.className='os-demo';const box=document.createElement('div');box.append(tile.querySelector('.app-icon').cloneNode(true));const h=document.createElement('h2');h.textContent=r.title;const p=document.createElement('p');p.textContent=tile.dataset.desc;const status=document.createElement('p');status.textContent='DESIGN PREVIEW · No private account data loaded.';status.className='os-window-status';box.append(h,p,status);demo.append(box);content.append(demo)}
  else{r.release=window.BLACKCELL_LIVE_UPDATE?.hold('BLACKCELL OS application window');const frame=document.createElement('iframe');frame.title=r.title;if(id==='photoledger'){if(touchOS())w.classList.add('is-max');frame.id='bcOsPhotoLedgerFrame'}if(id==='administration'){frame.id='bcOsAdministrationFrame';external.hidden=true;external.href='blackcell-administration-app.html';if(touchOS())w.classList.add('is-max');const home=document.createElement('button');home.type='button';home.className='os-admin-home';home.textContent='‹ Administration';home.hidden=true;home.onclick=()=>{r.frameLoading?.begin();frame.src=url.href};r.adminHome=home;bar.insertBefore(home,title)}frame.allow=(baseId==='chat'||id==='photoledger')?'fullscreen; microphone; camera':id==='voicememos'?'fullscreen; microphone':id==='community'?'fullscreen; camera':'fullscreen';frame.setAttribute('allowfullscreen','');r.frame=frame;const loader=appFrameLoading(frame,content,r.title,url,()=>windows.get(id)===r);r.frameLoading=loader;r.cleanup=loader.dispose;
@@ -1568,7 +1575,7 @@ function ensureRecycleButton(grid){
  const name=document.createElement('span');name.textContent='Recycle Bin';name.className='bc-recycle-name';const count=document.createElement('small');count.className='bc-recycle-count';count.hidden=true;
  btn.append(icon,name,count);btn.onclick=()=>{if(contextAllowed()&&!appRearranging)openRecycleBin()};bindAppContext(btn);grid.append(btn);recycleButton=btn;return btn;
 }
-function visibleLayoutTiles(){return [...(appGrid()?.querySelectorAll(':scope > .app[data-app]')||[])].filter(t=>!t.hidden&&!t.disabled&&!recycledApps.has(t.dataset.app)&&installedApp(t.dataset.app))}
+function visibleLayoutTiles(){return [...(appGrid()?.querySelectorAll(':scope > .app[data-app]')||[])].filter(t=>catalogApp(t.dataset.app)&&!t.hidden&&!t.disabled&&!recycledApps.has(t.dataset.app)&&installedApp(t.dataset.app))}
 function refreshRecycleCount(){
  if(!recycleButton)return;const count=[...recycledApps].filter(installedApp).length;const label=recycleButton.querySelector('.bc-recycle-count');label.textContent=String(count);label.hidden=count===0;recycleButton.dataset.full=String(count>0);
 }
@@ -1621,12 +1628,12 @@ function saveAppLayout(){
 
 // Default shortcut only: never overwrite a saved layout or grant app access.
 function defaultMemberHomePins(home,{eligible}){
- if(eligible&&home.changedAt===0&&home.pins.length===0)return [{id:'store',x:.72,y:.08}];
+ if(eligible&&home.changedAt===0&&home.pins.length===0)return [];
  return home.pins;
 }
 // Owner desktop shortcut is projected into the visible home layout, independently of catalog pins.
 function visibleHomePins(){
- const pins=defaultMemberHomePins(unifiedHome,{eligible:active&&!preview&&!owner&&storeLevel!==null&&Number(storeLevel)>0&&!storeError&&installedApp('store')&&!recycledApps.has('store')});
+ const pins=defaultMemberHomePins(unifiedHome,{eligible:false}).filter(p=>catalogApp(p.id));
  if(!['trainingground','militarytraining','imagediscovery','globaluniform'].some(trainingAccess))return pins.filter(p=>!trainingApp(p.id));
  const projected=pins.filter(p=>!trainingApp(p.id)||trainingAccess(p.id));
  const candidates=[{x:.73,y:.08},{x:.73,y:.26},{x:.73,y:.44},{x:.88,y:.44},{x:.56,y:.08},{x:.56,y:.26},{x:.88,y:.64},{x:.56,y:.64}];
@@ -1638,13 +1645,13 @@ window.BLACKCELL_OS_UNIFIED_LAYOUT=Object.freeze({
  account:()=>storeProfile,
  ready:()=>((preview&&!$('desktop').hidden)||contextAllowed())&&!!storeProfile,
  available:()=>[...document.querySelectorAll('#desktop .workspace .apps .app[data-app]')]
-  .filter(t=>!t.hidden&&!t.disabled&&installedApp(t.dataset.app)&&(t.dataset.app==='settings'||!recycledApps.has(t.dataset.app)))
+  .filter(t=>catalogApp(t.dataset.app)&&!t.hidden&&!t.disabled&&installedApp(t.dataset.app)&&!recycledApps.has(t.dataset.app))
   .map(t=>({id:t.dataset.app,title:t.dataset.title||t.dataset.app})),
  read:()=>({version:1,pins:visibleHomePins().map(p=>({...p})),widgets:unifiedHome.widgets.map(w=>({...w})),desktopFolder:{...unifiedHome.desktopFolder},changedAt:unifiedHome.changedAt}),
  save:value=>{
   if((!preview&&!contextAllowed())||!storeProfile)return {ok:false,message:'Sign in and unlock your workspace to edit the desktop.'};
   const next=normalizeUnifiedHome(value);
-  next.pins=next.pins.filter(p=>installedApp(p.id)&&!recycledApps.has(p.id));
+  next.pins=next.pins.filter(p=>catalogApp(p.id)&&installedApp(p.id)&&!recycledApps.has(p.id));
   next.changedAt=Math.max(Date.now(),unifiedHome.changedAt+1);
   unifiedHome=next;
   if(preview){window.dispatchEvent(new Event('blackcell:desktop-layout-updated'));return {ok:true,message:'Preview desktop updated. Sign in to synchronize.'}}
