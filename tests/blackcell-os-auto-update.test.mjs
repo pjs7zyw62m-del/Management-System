@@ -44,28 +44,20 @@ test('Background and hidden UI are not false-positive auto-update blockers',()=>
  assert.equal(visibility.activityDoc(doc({frames:[el({src:'video',withinWindow:true})]})),true);
 });
 
-test('Automatic OS updates are enabled by default but can be disabled per device',()=>{
- const body=extract('function autoEnabled(){','let osDeferred');
- const autoEnabled=new Function('localStorage','OS_AUTO',body+';return autoEnabled;');
- const key='bc.os.auto-updates.v1';
- assert.equal(autoEnabled({getItem:()=>null},key)(),true);
- assert.equal(autoEnabled({getItem:()=> 'on'},key)(),true);
- assert.equal(autoEnabled({getItem:()=> 'off'},key)(),false);
- assert.match(settings,/row\(p,'Automatic updates',auto/);
- assert.match(settings,/auto\.onchange=/);
-});
-
-test('An idle OS updates without a repeated Update Now prompt',()=>{
- const body=extract('function maybeRefresh(){','function setOSNoticeStatus');
- const evaluate=({auto=true,idle=true,osMode=true}={})=>{
-  let refreshes=0,prompts=0;
-  const create=new Function('pending','refreshing','osMode','redlineLiveThread','autoEnabled','safe','refresh','osNotice','osRequested','showOSNotice','blockingReason','setOSNoticeStatus',body+';return maybeRefresh;');
-  const maybe=create('new-release',false,osMode,false,()=>auto,()=>idle,()=>{refreshes++},null,false,()=>{prompts++},()=>'none',()=>{});
-  maybe();return {refreshes,prompts};
- };
- assert.deepEqual(evaluate(),{refreshes:1,prompts:0});
- assert.deepEqual(evaluate({idle:false}),{refreshes:0,prompts:0});
- assert.deepEqual(evaluate({auto:false}),{refreshes:0,prompts:1});
+test('All production updates are explicitly manual, including old on preferences',()=>{
+ const body=extract('function autoEnabled(){','setAutoEnabled();');
+ const factory=new Function('localStorage','OS_AUTO',body+';return {autoEnabled,setAutoEnabled};');
+ for(const val of [null,'on','off']){
+  const api=factory({getItem:()=>val,setItem:()=>{}},'bc.os.auto-updates.v1');
+  assert.equal(api.autoEnabled(),false);assert.equal(api.setAutoEnabled(true),false);
+ }
+ assert.match(settings,/row\(p,'Automatic updates','Off'/);
+ assert.match(settings,/\.install\?\.\(\)/);
+ assert.match(updater,/if\(!policyAllowsReload\(\)\|\|\(!testing&&!osRequested\)\|\|guardReason\(pending\)\)return/);
+ assert.doesNotMatch(updater,/setInterval\(/);
+ assert.doesNotMatch(updater,/function showOSNotice\(/);
+ assert.doesNotMatch(updater,/<h2>SITE UPDATING<\/h2>/);
+ assert.match(os,/checkRelease:\(\)=>\{if\(!r\.storeBusy\)showApp\('settings',\{section:'updates'\}\)\}/);
 });
 
 test('Workspace is saved before updating and sensitive arbitrary drafts are not copied',()=>{
@@ -82,8 +74,9 @@ test('Workspace is saved before updating and sensitive arbitrary drafts are not 
 });
 
 test('New verified build and update release assets are consistent',()=>{
- assert.match(html,/blackcell-os-client-build" content="20261122-redline-photos-library-bunny1"/);
- assert.match(html,/blackcell-live-update\.js\?v=20261122-site-presence1/);
- assert.match(html,/blackcell-os\.js\?v=159-redline-window-controls1/);
- assert.match(readFileSync('blackcell-site-version.json','utf8'),/redline-photos-library-bunny1/);
+ const build=html.match(/blackcell-os-client-build" content="([^"]+)"/)?.[1];assert.ok(build);
+ assert.match(html,/blackcell-live-update\.js\?v=[^"]+" defer data-mode="manual"/);
+ assert.match(html,/blackcell-os\.js\?v=/);
+ const raw=readFileSync('blackcell-site-version.json','utf8');assert.ok(raw.includes(build));
+ assert.match(html,/localStorage\.setItem\("bc\.os\.auto-updates\.v1","off"\)/);
 });
