@@ -42,6 +42,7 @@ function create(kind,onChange){
   observer=new MutationObserver(()=>{if(tracked&&!tracked.isConnected){emit('focused-field-removed',{field:label(tracked)});tracked=null;queue()}});
   observer.observe(document.body,{childList:true,subtree:true});
   if(kind==='redline')for(const n of ['blackcell:redline:state','blackcell:redline:sender-tab','blackcell:redline:receiver-ready'])on(window,n,()=>{counts[n]=(counts[n]||0)+1;queue()});
+  on(window,'blackcell:browser:diagnostic',e=>{const type=e.detail?.type;if(['display-scale','session-renew','session-connect','session-authorized','stream-frame-loaded','session-error','manual-reconnect','browser-close'].includes(type))emit('browser-'+type)});
   const started=start;const p=await profile();if(start===started)device=p;
  }
  function stop(){if(!active)return;emit('stop');finish=since();active=false;for(const fn of clean.splice(0))fn();observer?.disconnect();observer=null;if(raf)cancelAnimationFrame(raf);raf=0;tracked=null;}
