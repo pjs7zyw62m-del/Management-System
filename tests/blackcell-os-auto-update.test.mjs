@@ -89,3 +89,13 @@ test('Release checks distinguish a partial deployment and reserve reload only af
  assert.match(refresh,/_bc_install/);
  assert.match(readFileSync('blackcell-site-version.json','utf8'),/"os_build":"/);
 });
+
+test('Idle retained REDLINE frames never veto a user-approved software update',()=>{
+ assert.doesNotMatch(updater,/function activeRedline\(/);
+ assert.doesNotMatch(updater,/REDLINE is open\. Close it/);
+ assert.match(updater,/await prepare\(\)/);
+ assert.match(os,/window\.BLACKCELL_OS_PREPARE_UPDATE=async/);
+ assert.match(os,/result\?\.active\?\.running/);
+ assert.match(os,/const needed=!!r\.storeBusy/);
+ assert.match(os,/await window\.BLACKCELL_OS_AUTOSAVE_WORKSPACE\(\)/);
+});
