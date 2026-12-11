@@ -183,19 +183,54 @@ async function finishBoot(){
 function setupWorkspaceLock(){if(workspaceLock)return;workspaceLock=createWorkspaceLock({host:$('desktop'),preview,account:()=>({id:storeProfile,name:$('memberName').textContent,initials:$('initials').textContent}),usable:()=>!leaving&&(active||preview),verify:async secret=>{const verified=await verifyWorkspacePassword(client,storeProfile,secret);if(!verified.ok)return verified;const result=await corporateAuthorize(client,{allowLedgerOnly:true});if(!result.ok||result.user.id!==storeProfile||!memberAllowed(result.member)||(!owner&&result.member.access_scope==='ledger_only'))return {ok:false,message:'Corporate session has expired. Sign Out and authenticate again.'};const {data,error}=await client.rpc(owner?'corp_code_status':'corp_employee_code_status');if(error||data?.ok!==true||data?.verified!==true)return {ok:false,message:'Corporate security verification expired. Sign Out and authenticate again.'};return {ok:true}},onLock:()=>{finishGenieTransitions();phoneNavigation.dismiss();if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('lock');closeAppPasswordPrompt();hideProtectedWindows();const parked=$('osParkedChatRail');if(parked){parked.hidden=true;parked.replaceChildren();parked.dataset.phoneLane='false';window.dispatchEvent(new Event('blackcell:phone-chat-lane-change'));}securityNotifications?.pause();chatUnreadMonitor?.reset();connectController?.stop();closeRecycleBin();finishAppRearrange();cancelAppHold();closeAppContext();closeMenu();dockReveal(false);saveWorkspace();for(const r of windows.values()){if(r.frame)pauseFrameMedia(r.frame);for(const media of r.el.querySelectorAll('video,audio'))try{media.pause()}catch(_){}}},onUnlock:()=>{if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('unlock');syncParkedChatBubbles();last=Date.now();if(bootComplete)$('desktop').hidden=false;applyAppLayout();void activity();void recheck();void securityNotifications?.refresh();void chatUnreadMonitor?.refresh()},onSignOut:()=>void signOut()});}
 function lockWorkspace(mode='lock'){if(!workspaceLock||workspaceLock.isLocked())return;workspaceLock.lock(mode);}
 
+// Explicit user-confirmed restart is separate from the conservative automatic update policy.
+let manualRestartInProgress=false,manualRestartSnapshotFrozen=false;
+async function forceRestartWorkspace(d){
+ if(manualRestartInProgress||(!active&&!preview)||leaving||workspaceLock?.isLocked())return;
+ manualRestartInProgress=true;
+ const confirmButton=d.querySelector('.bc-restart-confirm'),cancelButton=d.querySelector('.bc-restart-cancel'),description=d.querySelector('#bcRestartDesc');
+ confirmButton.disabled=true;cancelButton.disabled=true;confirmButton.textContent='Restarting…';
+ description.textContent='Saving workspace and closing applications…';
+ const records=[...windows.values()];
+ // Snapshot BEFORE disposal. Neither dispose(), pagehide nor visibilitychange
+ // may overwrite it with the now-empty workspace.
+ const saved=saveWorkspace()===true;
+ manualRestartSnapshotFrozen=true;
+ if(!saved)description.textContent='Workspace storage unavailable. Restarting anyway; some positions may not be restored.';
+ // Only use established application save/close hooks. Never submit arbitrary
+ // forms or copy passwords, message text or uploaded files to browser storage.
+ const saves=records.map(async r=>{
+  try{if(r.frame){const child=r.frame.contentWindow;const hook=child?.BLACKCELL_OS_BEFORE_CLOSE;if(typeof hook==='function')await hook.call(child)}}catch(_){}
+ });
+ let timeout;
+ try{await Promise.race([Promise.allSettled(saves),new Promise(resolve=>{timeout=setTimeout(resolve,2500)})])}finally{clearTimeout(timeout)}
+ // No busy flags or retained/suspended windows may veto this explicit restart.
+ try{phoneNavigation.dismiss()}catch(_){}
+ for(const r of [...windows.values()]){
+  try{if(r.frame)pauseFrameMedia(r.frame);for(const m of r.el.querySelectorAll('video,audio'))m.pause()}catch(_){}
+  try{dispose(r,true)}catch(_){
+   // A throwing cleanup must not keep a frame or window alive.
+   try{r.frame?.remove()}catch(_){}
+   try{r.el?.remove()}catch(_){}
+   try{r.release?.()}catch(_){}
+   windows.delete(r.id);
+  }
+ }
+ description.textContent=saved?'Restarting BLACKCELL OS…':'Restarting BLACKCELL OS · workspace restoration unavailable.';
+ const url=new URL(location.href);url.searchParams.set('releaseCheck',String(Date.now()));
+ // Preserve the authenticated session; reload only this OS, not the server.
+ location.replace(url.href);
+}
 function restartWorkspace(){
- if(!active&&!preview)return;
- if([...windows.values()].some(appBusy)){osNotice('Finish active operations before restarting.');return}
+ if((!active&&!preview)||leaving||workspaceLock?.isLocked()||manualRestartInProgress)return;
  let d=document.getElementById('bcRestartDialog');
  if(!d){
   d=document.createElement('dialog');d.id='bcRestartDialog';d.className='bc-restart-dialog';
-  d.innerHTML='<div class="bc-restart-card"><div class="bc-restart-symbol" aria-hidden="true">↻</div><h2 id="bcRestartTitle">Restart BLACKCELL OS?</h2><p id="bcRestartDesc">Your open windows and desktop layout will be restored after restarting. Save unfinished work in your applications before continuing.</p><div class="bc-restart-actions"><button type="button" class="bc-restart-cancel">Cancel</button><button type="button" class="bc-restart-confirm">Restart</button></div></div>';
+  d.innerHTML='<div class="bc-restart-card"><div class="bc-restart-symbol" aria-hidden="true">↻</div><h2 id="bcRestartTitle">Restart BLACKCELL OS?</h2><p id="bcRestartDesc">BLACKCELL will save your workspace, close every app and restart. Unsaved drafts, active uploads and calls may be interrupted. Your corporate login is retained.</p><div class="bc-restart-actions"><button type="button" class="bc-restart-cancel">Cancel</button><button type="button" class="bc-restart-confirm">Restart</button></div></div>';
   d.setAttribute('aria-labelledby','bcRestartTitle');d.setAttribute('aria-describedby','bcRestartDesc');document.body.append(d);
   d.querySelector('.bc-restart-cancel').onclick=()=>d.close('cancel');
-  d.querySelector('.bc-restart-confirm').onclick=()=>{
-   if([...windows.values()].some(appBusy)){d.close('cancel');osNotice('Finish active operations before restarting.');return}
-   saveWorkspace();d.close('restart');location.reload();
-  };
+  d.querySelector('.bc-restart-confirm').onclick=()=>void forceRestartWorkspace(d);
+  d.addEventListener('cancel',e=>{if(manualRestartInProgress)e.preventDefault()});
  }
  if(!d.open){d.showModal();d.querySelector('.bc-restart-cancel').focus()}
 }
@@ -705,7 +740,7 @@ function changeAppPassword(id,title){
 }
 function workspaceKey(){return 'bc.os.workspace.v1:'+String(storeProfile||'preview')+':'+(embeddedAdmin?'executive':'desktop')}
 function saveWorkspace(){
- if(!workspaceReady||workspaceRestoring||(!active&&!preview)||leaving)return;
+ if(manualRestartSnapshotFrozen||!workspaceReady||workspaceRestoring||(!active&&!preview)||leaving)return false;
  try{
   const records=[...windows.values()].filter(r=>!r.suspended&&!r.chatPopout).map(r=>({id:r.id,minimized:r.spaceShown===false||r.suspended===true,maximized:r.el.classList.contains('is-max'),spaceId:r.spaceId||'1',left:r.el.style.left,top:r.el.style.top,width:r.el.style.width,height:r.el.style.height,order:Number(r.el.style.zIndex)||0,...(r.id==='files'?{files:r.fileState||{path:[],layout:'grid'}}:r.id==='store'?{store:r.storeState||null}:r.id==='settings'?{settings:{section:r.settingsSection||'general'}}:{})}));
   for(const pending of pendingRestore)if(!records.some(r=>r.id===pending.id))records.push(pending);
@@ -716,8 +751,9 @@ function saveWorkspace(){
   });
   for(const saved of deferredParkedChats.values())if(!parkedChats.some(r=>r.id===saved.id))parkedChats.push(saved);
   sessionStorage.setItem(workspaceKey(),JSON.stringify({version:1,at:Date.now(),windows:records.slice(0,24),parkedChats:parkedChats.slice(0,8)}));
- }catch(_){}
+ }catch(_){return false}
  window.dispatchEvent(new Event('blackcell:windows-updated'));
+ return true;
 }
 /* Save real OS workspace state before a verified software-update reload.
    Window positions, open app IDs and existing account layout are retained.
@@ -1288,6 +1324,7 @@ function toggleOSWindowSize(r){
 }
 
 function showApp(id,initialState=null,passwordVerified=null){
+ if(manualRestartInProgress)return;
  if(retiredAppIds.has(id))return;
  closeRecycleBin();finishAppRearrange();closeAppContext();if((!active&&!preview)||workspaceLock?.isLocked())return;if(id==='administration'&&!owner&&!preview)return;if(trainingApp(id)&&!trainingAccess(id))return;
  const chatPopout=/^chatpop-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),baseId=chatPopout?'chat':id;
