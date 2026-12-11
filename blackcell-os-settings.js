@@ -140,7 +140,7 @@ export function mountSettings(host,api){
     const installed=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'Unknown';
     const available=el('span','bc-settings-value','Not checked');
     const install=btn('Install Update',async()=>{
-      install.disabled=true;check.disabled=true;notice.textContent='Saving your workspace and checking update safety…';
+      install.disabled=true;check.disabled=true;notice.textContent='Preparing open applications and saving your workspace…';
       try{const r=await window.BLACKCELL_LIVE_UPDATE?.install?.();if(!r?.ok)notice.textContent=r?.error||'Update unavailable. Try again.';else notice.textContent='Installing the selected update…'}
       catch(_){notice.textContent='Update failed. Your current session has been retained.'}
       finally{install.disabled=false;check.disabled=false}
