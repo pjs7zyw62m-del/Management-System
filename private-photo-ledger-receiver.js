@@ -806,6 +806,10 @@
   if(!workspace.hidden&&mediaOpen){applyWidth(mediaRatio);applyHeight(heightRatio)}
  }).observe(workspace);
  // Move the original live metrics, never duplicate financial values.
+ const premiumBrand=make('div','rr-premium-finance-brand');
+ const premiumEmblem=make('span','rr-premium-emblem','B');premiumEmblem.setAttribute('aria-hidden','true');
+ const premiumName=make('span','rr-premium-finance-name');premiumName.append(make('strong','','BLACKCELL CORPORATION'),make('small','','REDLINE'));premiumBrand.append(premiumEmblem,premiumName);
+ const premiumAdd=button('+',()=>openMedia(),'rr-premium-add');premiumAdd.setAttribute('aria-label','Open incoming photos');premiumAdd.title='Open incoming photos';
  function placeStats(defaultHost){
   const phone=document.body.classList.contains('bc-ledger-mobile');
   const chatHead=phone&&!room.hidden?chatMount.querySelector('.redline-message-header'):null;
@@ -817,8 +821,14 @@
   // Reuse the original payment controls and feedback directly below the
   // chat header's red divider; restore the original navigation on larger devices.
   if(chatHead){
-   if(payColumn.parentNode!==chatHead.parentNode||payColumn.previousElementSibling!==chatHead)chatHead.after(payColumn);
-  }else if(payColumn.parentNode!==nav)nav.append(payColumn);
+   if(premiumBrand.parentNode!==chatHead)chatHead.prepend(premiumBrand);
+   if(payColumn.parentNode!==chatHead)chatHead.append(payColumn);
+   const composer=chatMount.querySelector('.redline-message-composer');
+   if(composer&&premiumAdd.parentNode!==composer)composer.prepend(premiumAdd);
+  }else{
+   premiumBrand.remove();premiumAdd.remove();
+   if(payColumn.parentNode!==nav)nav.append(payColumn);
+  }
  }
  const chatStatsObserver=new MutationObserver(()=>{
   if(!app.hidden&&!owner.hidden&&document.body.classList.contains('bc-ledger-mobile'))placeStats(dashboard);
