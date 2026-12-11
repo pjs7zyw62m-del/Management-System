@@ -131,3 +131,26 @@ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dot.selected{box-shadow:no
 @media(prefers-reduced-motion:reduce){
  html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-icon{transition:none!important}
 }
+
+/* Brighter neutral black titanium; default mobile home only. */
+html.bc-os-phone #desktop.bc-springboard-ready:is([data-bc-wallpaper="obsidian"],:not([data-bc-wallpaper])) .bc-sb{
+ background:
+ radial-gradient(ellipse 115% 55% at 92% 22%,#8e929b36 0%,#494d542e 38%,transparent 72%),
+ radial-gradient(ellipse 95% 45% at 4% 65%,#666b7440,transparent 73%),
+ linear-gradient(152deg,#282b30 0%,#1e2024 36%,#101114 72%,#050506 100%)!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widget,
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets.bc-home-custom-phone-widgets{
+ background:linear-gradient(135deg,#d2dce514,#161a22b8)!important;
+ border-color:#ffffff29!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dock{
+ background:linear-gradient(135deg,#becde51f,#181c24b8)!important;
+ border-color:#ffffff2e!important;
+}
+@media(orientation:portrait){
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custom-phone-widgets) .bc-sb-date{
+  background:linear-gradient(135deg,#d2dce514,#161a22b8)!important;
+  border-color:#ffffff29!important;
+ }
+}
