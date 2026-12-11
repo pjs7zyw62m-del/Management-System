@@ -23,7 +23,7 @@ function manualPolicy(){return !testMode}
 function mayReloadAutomatically(){return false}
 function setVerifiedRole(role){
  verifiedOwner=osMode&&role==='owner';verifiedMember=osMode&&(role==='owner'||role==='employee');
- if(!verifiedMember){osRequested=false;pending='';checkedBuild='';if(osNotice)osNotice.hidden=true;if(screen){screen.remove();screen=null}}
+ if(!verifiedMember){osRequested=false;pending='';checkedBuild='';if(screen){screen.remove();screen=null}}
  return verifiedOwner;
 }
 function policyAllowsReload(){return testing||(!manualOnly&&!redlineLiveThread&&!employeeEntry&&osMode&&verifiedMember)}
@@ -56,7 +56,8 @@ function activeRedline(){
 }
 function autoEnabled(){return false}
 function setAutoEnabled(){try{localStorage.setItem(OS_AUTO,'off')}catch(_){}return false}
-let osDeferred='',osRequested=false,osNotice=null;
+setAutoEnabled();
+let osRequested=false;
 let testing=false,baseline='',pending='',checking=false,refreshing=false,last=Date.now(),interrupted=false,screen=null;
 const dirty=new Map(),original=new WeakMap(),holds=new Map(),$=id=>document.getElementById(id);
 for(const e of ['pointerdown','keydown','wheel','touchstart'])addEventListener(e,()=>{last=Date.now();interrupted=true},{capture:true,passive:true});
@@ -142,27 +143,6 @@ function blockingReason(){
  return '';
 }
 function safe(explicit=false){return !blockingReason()&&(explicit||Date.now()-last>=12000)}
-function maybeRefresh(){/* Never queue or automatically start a production update. */}
-function setOSNoticeStatus(message){const p=osNotice?.querySelector('[data-bc-update-status]');if(p)p.textContent=message}
-function showOSNotice(){
- if(!osMode||!pending||refreshing||osDeferred===pending)return;
- if(!osNotice){
-  const panel=document.createElement('section');panel.id='bc-os-update-notice';panel.setAttribute('role','region');panel.setAttribute('aria-label','BLACKCELL OS software update');
-  const kicker=document.createElement('small');kicker.textContent='BLACKCELL OS / SOFTWARE UPDATE';
-  const heading=document.createElement('h2');heading.textContent='An update is available';
-  const description=document.createElement('p');description.textContent='Apply the newest BLACKCELL OS interface and app catalog. Obsolete app shortcuts are reconciled; your account, photos, videos and files are not deleted.';
-  const status=document.createElement('p');status.dataset.bcUpdateStatus='';status.setAttribute('role','status');status.textContent='Ready when you are.';
-  const actions=document.createElement('div');actions.className='bc-os-update-actions';
-  const now=document.createElement('button');now.type='button';now.className='bc-os-update-now';now.textContent='Update Now';
-  const later=document.createElement('button');later.type='button';later.className='bc-os-update-later';later.textContent='Later';
-  now.onclick=()=>{osRequested=true;setOSNoticeStatus('Checking that your work can be safely preserved…');maybeRefresh()};
-  later.onclick=()=>{osDeferred=pending;osRequested=false;panel.hidden=true};
-  actions.append(now,later);panel.append(kicker,heading,description,status,actions);
-  document.body.append(panel);osNotice=panel;
- }
- osNotice.hidden=false;
-}
-
 function styles(){const s=document.createElement('style');s.textContent=
 '#bc-update-overlay{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#f5f5f5;z-index:2147483000;line-height:1.5}#bc-update-overlay *{box-sizing:border-box}'+
 '#bc-update-overlay[hidden]{display:none!important}#bc-update-overlay{position:fixed;inset:0;background:#000;display:grid;place-items:center;padding:24px;text-align:center}#bc-update-overlay .bc-up-body{width:min(460px,100%);display:grid;justify-items:center;gap:15px}'+
@@ -173,7 +153,7 @@ function styles(){const s=document.createElement('style');s.textContent=
 '#bc-os-update-notice[hidden]{display:none!important}#bc-os-update-notice small{color:#e87386;letter-spacing:.18em;font-size:10px;font-weight:750}#bc-os-update-notice h2{font-size:22px;line-height:1.15;margin:12px 0 10px}#bc-os-update-notice p{font-size:13px;line-height:1.55;color:#c5c5cd;margin:0 0 12px}#bc-os-update-notice [data-bc-update-status]{font-size:12px;color:#e4adba;min-height:20px}#bc-os-update-notice .bc-os-update-actions{display:flex;gap:10px;margin-top:16px}#bc-os-update-notice button{flex:1;min-height:46px;border-radius:10px;color:white;border:1px solid #555;font:650 13px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;cursor:pointer}#bc-os-update-notice .bc-os-update-now{background:#a90f27;border-color:#e5324b}#bc-os-update-notice .bc-os-update-later{background:#22232c}#bc-os-update-notice button:focus-visible{outline:2px solid white;outline-offset:2px}'+
 '@keyframes bcupdspin{to{transform:rotate(360deg)}}@keyframes bcupdscan{0%{transform:translateX(-100%)}100%{transform:translateX(380%)}}@media(prefers-reduced-motion:reduce){#bc-update-overlay .bc-up-ring,#bc-update-overlay .bc-up-track i{animation:none}}';document.head.append(s)}
 styles();
-function overlay(message,prepareOnly=false){if(!screen){screen=document.createElement('div');screen.id='bc-update-overlay';screen.setAttribute('role','status');screen.innerHTML='<div class="bc-up-body"><div class="bc-up-brand">BLACKCELL</div><div class="bc-up-corp">CORPORATION</div><div class="bc-up-ring" aria-hidden="true"></div><h2>SITE UPDATING</h2><p id="bc-up-message"></p><div class="bc-up-track" aria-hidden="true"><i></i></div><p>Preserving your current location</p><div class="bc-up-foot">CONTROL IS EVERYTHING.</div></div>';screen.hidden=prepareOnly;document.body.append(screen)}screen.hidden=prepareOnly;$('bc-up-message').textContent=message}
+function overlay(message,prepareOnly=false){if(!screen){screen=document.createElement('div');screen.id='bc-update-overlay';screen.setAttribute('role','status');screen.innerHTML='<div class="bc-up-body"><div class="bc-up-brand">BLACKCELL</div><div class="bc-up-corp">CORPORATION</div><div class="bc-up-ring" aria-hidden="true"></div><h2>INSTALLING SOFTWARE UPDATE</h2><p id="bc-up-message"></p><div class="bc-up-track" aria-hidden="true"><i></i></div><p>Preserving your current location</p><div class="bc-up-foot">CONTROL IS EVERYTHING.</div></div>';screen.hidden=prepareOnly;document.body.append(screen)}screen.hidden=prepareOnly;$('bc-up-message').textContent=message}
 async function latestOSBuild(){
  if(!osMode)return '';
  try{
@@ -186,13 +166,10 @@ async function latestOSBuild(){
  }catch(_){return ''}
 }
 function save(){try{const scroll=Array.from(document.querySelectorAll('[id]')).filter(t=>t.clientHeight>0&&t.scrollHeight>t.clientHeight+4&&t.scrollTop>0).slice(0,30).map(t=>({id:t.id,top:t.scrollTop,left:t.scrollLeft}));sessionStorage.setItem(KEY,JSON.stringify({path:location.pathname,at:Date.now(),x:scrollX,y:scrollY,scroll}))}catch(_){}}
-function restore(){if(!policyAllowsReload())return;let r;try{r=JSON.parse(sessionStorage.getItem(KEY)||'null');sessionStorage.removeItem(KEY)}catch(_){return}if(!r||r.path!==location.pathname||Date.now()-r.at>60000||performance.getEntriesByType('navigation')[0]?.type!=='reload')return;
-interrupted=false;overlay('Restoring your corporate workspace…');const move=()=>{if(interrupted||location.pathname!==r.path)return;scrollTo(r.x||0,r.y||0);for(const item of r.scroll||[]){const el=$(item.id);if(el){el.scrollTop=item.top;el.scrollLeft=item.left}}};
-move();setTimeout(move,300);setTimeout(move,1100);setTimeout(()=>{screen?.remove();screen=null;move()},400);setTimeout(move,2600)}
 async function refresh(){
  if(!policyAllowsReload()||(!testing&&!osRequested)||guardReason(pending))return;
  if(refreshing||!pending||(testing?busy():!safe(osMode&&osRequested&&!autoEnabled())))return;
- refreshing=true;if(osNotice)osNotice.hidden=true;
+ refreshing=true;
  overlay(osMode?'Saving your BLACKCELL workspace and installing the update…':'Applying the latest corporate system update…');
  await new Promise(r=>setTimeout(r,850));
  if(!policyAllowsReload()||(testing?busy():!safe(osMode&&osRequested&&!autoEnabled()))){
@@ -214,7 +191,7 @@ async function refresh(){
  if(testing){try{sessionStorage.setItem('bc.live-update.test-complete',location.pathname+location.search+location.hash)}catch(_){}}
  if(osMode){
   const expectedBuild=await latestOSBuild();
-  if(!policyAllowsReload()||!safe(osRequested&&!autoEnabled())){screen?.remove();screen=null;refreshing=false;return}
+  if(!policyAllowsReload()||!osRequested||!safe(true)){screen?.remove();screen=null;refreshing=false;return}
   try{
    sessionStorage.setItem(OS_TARGET,pending);
    if(expectedBuild)sessionStorage.setItem(OS_EXPECTED_BUILD,expectedBuild);
@@ -226,7 +203,7 @@ async function refresh(){
 }
 async function version(){const url=new URL('blackcell-site-version.json',location.href);url.searchParams.set('_bc',String(Date.now()));const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('Version unavailable');const text=await r.text(),json=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));const rev=String(json.revision||'');if(/^[a-f0-9]{7,64}$/i.test(rev))return rev;const build=String(json.built||'');if(/^\d{14}$/.test(build))return build;return String(json.fallback||'')}
 async function check(){
- if(checking||refreshing)return;
+ if(checking||refreshing){checkError='A software update check is already in progress. Try again.';return}
  checkError='';
  if(!policyAllowsReload()){checkError='Verify your BLACKCELL session first.';return}
  if(document.hidden||!navigator.onLine){checkError='An internet connection and active window are required.';return}
@@ -236,7 +213,7 @@ async function check(){
   if(!policyAllowsReload())return;
   const current=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'';
   if(!v||!deployedBuild||!current)throw Error('The published software version could not be verified.');
-  checkedBuild=deployedBuild;baseline=v;pending=deployedBuild!==current?v:'';
+  checkedBuild=deployedBuild;baseline=v;pending=deployedBuild!==current?v:'';checkError='';
   if(!pending){try{localStorage.setItem(OS_APPLIED,v);sessionStorage.removeItem(OS_TARGET);sessionStorage.removeItem(OS_EXPECTED_BUILD)}catch(_){}}
  }catch(_){pending='';checkedBuild='';checkError='Unable to verify the published release. Check your connection and retry.'}
  finally{checking=false}
