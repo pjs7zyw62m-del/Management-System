@@ -737,6 +737,7 @@ async function boot(){
   }
  }finally{bootRunning=false}
 }
+window.BLACKCELL_CHAT_STARTUP_READY=()=>ready&&(!popout||!!peer);
 window.BLACKCELL_CHAT_RETRY=()=>{
  if(ready)return;
  clearTimeout(bootRetryTimer);bootRetryTimer=null;
