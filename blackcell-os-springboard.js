@@ -145,7 +145,7 @@ function start(){
  function savePhoneHome(){const key=storageKey();if(!key||shell.hidden)return;try{localStorage.setItem(key+':home',JSON.stringify({dock:customDock,hidden:hiddenHome}))}catch(_){}}
  const phoneAllowed=()=>!shell.hidden&&unified()?.ready?.()===true;
  function available(){
-  return $$('.app[data-app]',src).filter(t=>!t.hidden&&!t.disabled&&!t.classList.contains('bc-recycled-shortcut')).map(t=>({
+  return $$('.app[data-app]',src).filter(t=>t.dataset.bcCatalogHidden!=='true'&&!t.hidden&&!t.disabled&&!t.classList.contains('bc-recycled-shortcut')).map(t=>({
    id:t.dataset.app,label:$('.app-name',t)?.textContent?.trim()||t.dataset.title||t.dataset.app,tile:t
   }));
  }
