@@ -1,6 +1,6 @@
 /* Personal media only. Never writes to public/social storage. */
 export const PRIVATE_BUCKET='blackcell-os-files';
-import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261128-folder-storage1';
+import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261211-private-library-recovery1';
 export {PRIVATE_FILE_LIMIT};
 export function privateUploadError(error){
  const raw=String(error?.message||error||'Upload failed.');
@@ -133,7 +133,7 @@ export function justifiedPhotoRows(ratios,width,target,gap=3){
  finish(false);return result;
 }
 export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
- host.classList.add('bc-pm-gallery','bc-apple-photos');const storage=createPrivateDrive(client,userId);let rows=[],mode='all',page=0,closed=false,busy=false,loading=false,refreshSeq=0,version=0,urls=[],selecting=false,selected=new Set(),deleteDialog=null,view='all',dateScope='',zoom=144,sidebarClosed=false;
+ host.classList.add('bc-pm-gallery','bc-apple-photos');const storage=createPrivateDrive(client,userId,{recoverCloudflare:true});let rows=[],mode='all',page=0,closed=false,busy=false,loading=false,refreshSeq=0,version=0,urls=[],selecting=false,selected=new Set(),deleteDialog=null,view='all',dateScope='',zoom=144,sidebarClosed=false;
  const usable=()=>!closed&&alive(),key='bc.photos.layout.v2:'+String(userId||'preview');
  let prefs={favorites:[],albums:[],zoom:144,sidebarClosed:false};
  if(!preview)try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){prefs.favorites=Array.isArray(saved.favorites)?saved.favorites.filter(x=>typeof x==='string'&&x.startsWith(userId+'/')).slice(0,3000):[];prefs.albums=Array.isArray(saved.albums)?saved.albums.filter(a=>typeof a?.id==='string'&&typeof a?.name==='string'&&Array.isArray(a.paths)).slice(0,100).map(a=>({id:a.id,name:a.name.slice(0,80),paths:a.paths.filter(x=>typeof x==='string'&&x.startsWith(userId+'/')).slice(0,3000)})):[];prefs.zoom=Math.min(230,Math.max(80,Number(saved.zoom)||144));prefs.sidebarClosed=saved.sidebarClosed===true}}catch(_){}
@@ -358,7 +358,7 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
   try{return await job}finally{if(photoPending.get(key)===job)photoPending.delete(key)}
  }
  function pumpPhotoQueue(){
-  while(usable()&&photoActive<3&&photoQueue.length){
+  while(usable()&&photoActive<(mobileLayout?2:3)&&photoQueue.length){
    const run=photoQueue.shift();photoActive++;
    void Promise.resolve().then(run).catch(()=>{}).finally(()=>{photoActive--;pumpPhotoQueue()});
   }
@@ -370,8 +370,8 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
  async function refresh(keepPage=false){
   storage?.invalidate?.();if(!usable())return;if(preview){status.textContent='Design preview · Sign in to access your private photos.';render();return}
   const seq=++refreshSeq;loading=true;syncControls();status.textContent='Loading private library…';
-  try{const r=await privateFiles(storage,userId,()=>usable()&&seq===refreshSeq);if(!usable()||seq!==refreshSeq)return;rows=r.rows;await resolveMemberAlbums(seq);if(!usable()||seq!==refreshSeq)return;selected=new Set([...selected].filter(p=>rows.some(r=>r.path===p)));if(!keepPage)page=0;status.textContent=rows.length+' media items'+(r.limited?' · Scan limit reached':'')+' · Private'}
-  catch{if(seq===refreshSeq&&usable())status.textContent='Could not load private photos.'}
+  try{const r=await privateFiles(storage,userId,()=>usable()&&seq===refreshSeq);if(!usable()||seq!==refreshSeq)return;rows=r.rows;void resolveMemberAlbums(seq).then(()=>{if(usable()&&seq===refreshSeq&&!loading&&!busy&&mode==='collections')render()}).catch(()=>{});selected=new Set([...selected].filter(p=>rows.some(r=>r.path===p)));if(!keepPage)page=0;status.textContent=rows.length+' media items'+(r.limited?' · Scan limit reached':'')+' · Private'}
+  catch(e){if(seq===refreshSeq&&usable()){const raw=String(e?.message||'');const reason=/verify|401|403|unauthoriz|permission|jwt/i.test(raw)?'Verify your corporate session.':/404|405|501|502|503|504|function|gateway|storage request/i.test(raw)?'Private storage service unavailable.':/network|fetch|timeout|abort|load failed/i.test(raw)?'Connection interrupted.': 'Private catalog unavailable.';status.textContent='Could not load private photos. '+reason+' Tap Refresh to retry.'}}
   finally{if(seq===refreshSeq&&usable()){loading=false;render()}}
  }
  function closeDelete(){deleteDialog?.remove();deleteDialog=null}
@@ -468,7 +468,7 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
 }
 export async function choosePrivateMedia({client,userId,onSelect,onSelectRows=null,onDeviceUpload=null,actionLabel='Attach selected',max=6,photoOnly=false,signal=null,onClose=null}){
  if(!userId||signal?.aborted){onClose?.();return}
- const storage=createPrivateDrive(client,userId),overlay=make('div','bc-pm-picker'),panel=make('section','bc-pm-picker-panel'),head=make('header','bc-pm-header'),title=make('div');
+ const storage=createPrivateDrive(client,userId,{recoverCloudflare:true}),overlay=make('div','bc-pm-picker'),panel=make('section','bc-pm-picker-panel'),head=make('header','bc-pm-header'),title=make('div');
  title.append(make('h2','','BLACKCELL Photos'),make('p','',photoOnly?'Select photos from your private library to send to REDLINE.':'Select photos or videos to attach.'));
  let disposed=false,preparing=false,page=0,generation=0,running=0,queue=[],rows=[],limited=false;
  const selected=new Map(),urls=new Map(),pageSize=12;
