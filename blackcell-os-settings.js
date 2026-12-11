@@ -148,9 +148,9 @@ export function mountSettings(host,api){
     const check=btn('Check for Updates',async()=>{
       check.disabled=true;install.hidden=true;notice.textContent='Checking the published release…';
       try{const r=await window.BLACKCELL_LIVE_UPDATE?.show?.();
-       if(!r||r.error){available.textContent='Unavailable';notice.textContent=r?.error||'Update service unavailable.';return}
+       if(!r||r.error){available.textContent=r?.build||'Unavailable';notice.textContent=r?.error||'Update service unavailable.';return}
        available.textContent=r.build||installed;install.hidden=!r.available;
-       notice.textContent=r.available?'An update is available. Choose Install Update when ready.':'Your BLACKCELL OS is up to date.';
+       notice.textContent=r.available?'An update is available. Choose Install Update when ready.':'Your device already has '+installed+'. No newer published build was found.';
       }catch(_){available.textContent='Unavailable';notice.textContent='Unable to check for updates. Retry.'}
       finally{check.disabled=false}
     });
