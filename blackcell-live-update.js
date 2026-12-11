@@ -188,22 +188,23 @@ async function refresh(){
    return;
   }
  }
- if(!policyAllowsReload()||(!testing&&!osRequested)||!reserveReload(pending)){screen?.remove();screen=null;refreshing=false;return}
+ if(!policyAllowsReload()||(!testing&&!osRequested)){screen?.remove();screen=null;refreshing=false;return}
  save();
  if(testing){try{sessionStorage.setItem('bc.live-update.test-complete',location.pathname+location.search+location.hash)}catch(_){}}
  if(osMode){
   const expectedBuild=await latestOSBuild();
-  if(!policyAllowsReload()||!osRequested||!safe(true)){screen?.remove();screen=null;refreshing=false;return}
+  if(!policyAllowsReload()||!osRequested||!safe(true)||!expectedBuild||expectedBuild!==checkedBuild||!reserveReload(pending)){screen?.remove();screen=null;refreshing=false;return}
   try{
    sessionStorage.setItem(OS_TARGET,pending);
    if(expectedBuild)sessionStorage.setItem(OS_EXPECTED_BUILD,expectedBuild);
   }catch(_){}
-  const url=new URL(location.href);url.searchParams.set('bc_os_release',releaseToken(pending));
+  const url=new URL(location.href);url.searchParams.set('bc_os_release',releaseToken(pending));url.searchParams.set('_bc_install',String(Date.now()));
   location.replace(url.href);return;
  }
  location.reload();
 }
-async function version(){const url=new URL('blackcell-site-version.json',location.href);url.searchParams.set('_bc',String(Date.now()));const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('Version unavailable');const text=await r.text(),json=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));const rev=String(json.revision||'');if(/^[a-f0-9]{7,64}$/i.test(rev))return rev;const build=String(json.built||'');if(/^\d{14}$/.test(build))return build;return String(json.fallback||'')}
+async function releaseManifest(){const url=new URL('blackcell-site-version.json',location.href);url.searchParams.set('_bc',String(Date.now()));const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('Version unavailable');const text=await r.text(),json=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));const rev=String(json.revision||''),built=String(json.built||''),fallback=String(json.fallback||''),build=String(json.os_build||fallback.match(/(?:^|-)(\d{3,}-[a-z0-9-]+)$/i)?.[1]||'');return {revision:/^[a-f0-9]{7,64}$/i.test(rev)?rev:/^\d{14}$/.test(built)?built:fallback,build}}
+async function version(){return (await releaseManifest()).revision}
 async function check(){
  if(checking||refreshing){checkError='A software update check is already in progress. Try again.';return}
  checkError='';
@@ -211,11 +212,13 @@ async function check(){
  if(document.hidden||!navigator.onLine){checkError='An internet connection and active window are required.';return}
  checking=true;
  try{
-  const [v,deployedBuild]=await Promise.all([version(),latestOSBuild()]);
+  const [release,deployedBuild]=await Promise.all([releaseManifest(),latestOSBuild()]);const v=release.revision;
   if(!policyAllowsReload())return;
   const current=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'';
   if(!v||!deployedBuild||!current)throw Error('The published software version could not be verified.');
-  checkedBuild=deployedBuild;baseline=v;pending=deployedBuild!==current?v:'';checkError='';
+  checkedBuild=deployedBuild;
+  if(release.build&&release.build!==deployedBuild){pending='';checkError='Release deployment is not synchronized: manifest '+release.build+'; website '+deployedBuild+'. Try again after publication.';return}
+  baseline=v;pending=deployedBuild!==current?v:'';checkError='';
   if(!pending){try{localStorage.setItem(OS_APPLIED,v);sessionStorage.removeItem(OS_TARGET);sessionStorage.removeItem(OS_EXPECTED_BUILD)}catch(_){}}
  }catch(_){pending='';checkedBuild='';checkError='Unable to verify the published release. Check your connection and retry.'}
  finally{checking=false}
