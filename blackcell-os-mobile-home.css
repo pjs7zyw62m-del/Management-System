@@ -30,3 +30,104 @@ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custo
 html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-art,html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dock-icon .bc-sb-app-art{width:43px!important;height:43px!important;border-radius:12px!important}
 html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-search-pill{min-height:28px!important}
 }
+
+/* BLACKCELL Obsidian Edition — phone home only. Preserve user-selected
+   alternate wallpapers, app art, widget customization and native controls. */
+html.bc-os-phone #desktop.bc-springboard-ready:is([data-bc-wallpaper="obsidian"],:not([data-bc-wallpaper])) .bc-sb{
+ background:
+ radial-gradient(ellipse 90% 52% at 101% 41%,#53616e32 0%,#252b3540 34%,transparent 67%),
+ radial-gradient(ellipse 68% 54% at -8% 67%,#444e5b40,transparent 70%),
+ linear-gradient(152deg,#07080a 7%,#171b21 45%,#06070a 79%,#020203 100%)!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status{
+ gap:10px!important;min-height:calc(var(--bc-sb-safe-top,env(safe-area-inset-top,0px)) + 46px)!important;
+ padding-bottom:2px!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status .bc-sb-status-brand{
+ text-align:left!important;letter-spacing:.16em!important;font-size:10px!important;font-weight:650!important;color:#e6e9ef!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb:has(.bc-sb-widgets:not(.bc-home-custom-phone-widgets)) .bc-sb-status .bc-sb-time{display:none}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status-actions{gap:1px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status-actions>button{
+ background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;
+ border-radius:50%!important;color:#e8eaf0!important;min-height:44px!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status-button{width:42px!important;height:44px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status-button svg{width:19px!important;height:19px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-status-actions>button:active{background:#ffffff15!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-home-phone-widget-picker{min-width:54px!important;font-weight:550!important;font-size:11px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widget,
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets.bc-home-custom-phone-widgets{
+ border:1px solid #ffffff19!important;
+ background:linear-gradient(130deg,#b4c4da13,#11151a35 55%,#08090d70)!important;
+ box-shadow:inset 0 1px #ffffff14,0 10px 30px #0003!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-art{
+ border-radius:clamp(14px,4vw,18px)!important;
+ border:1px solid #ffffff26!important;
+ box-shadow:inset 0 1px #ffffff30,inset 0 -1px #0006,0 5px 12px #0005!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-art:before{background:linear-gradient(155deg,#ffffff16,transparent 48%,#00000010)!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-label{
+ color:#f3f4f7!important;font-weight:500!important;font-size:11px!important;line-height:1.2!important;
+ text-shadow:0 1px 4px #0009!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-search-pill{
+ min-height:34px!important;border-radius:24px!important;width:auto!important;min-width:132px;max-width:220px;
+ background:#ccd7ed13!important;border:1px solid #ffffff17!important;box-shadow:inset 0 1px #ffffff0e!important;
+ font-weight:550!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dock{
+ background:linear-gradient(135deg,#a8b5ce22,#555f7320 55%,#14171fbb)!important;
+ border:1px solid #ffffff24!important;
+ border-radius:29px!important;
+ box-shadow:inset 0 1px #ffffff20,0 12px 32px #0005!important;
+ backdrop-filter:blur(24px) saturate(130%)!important;-webkit-backdrop-filter:blur(24px) saturate(130%)!important;
+}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dot{width:6px!important;height:6px!important;min-width:6px!important;min-height:6px!important}
+html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dot.selected{box-shadow:none!important}
+@media(orientation:portrait){
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-home{
+  padding:8px max(16px,env(safe-area-inset-right,0px)) max(18px,calc(env(safe-area-inset-bottom,0px) + 10px)) max(16px,env(safe-area-inset-left,0px))!important;
+ }
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custom-phone-widgets){margin:2px 0 18px!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custom-phone-widgets) .bc-sb-date{
+  height:clamp(82px,12dvh,108px)!important;display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;
+  align-content:center!important;align-items:center!important;column-gap:12px!important;row-gap:5px!important;
+  padding:12px 18px!important;border-radius:24px!important;
+  background:linear-gradient(135deg,#a7b5c91c,#11151d90 70%)!important;
+ }
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-date .bc-sb-weekday{
+  grid-row:1!important;grid-column:1!important;align-self:end!important;justify-self:start!important;
+  font-size:10px!important;letter-spacing:.12em!important;color:#bec4ce!important;
+ }
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-clock-big{
+  grid-row:1/3;grid-column:2;justify-self:end;
+  font-size:clamp(32px,10vw,44px)!important;font-weight:300!important;line-height:1!important;
+  letter-spacing:-.055em!important;font-variant-numeric:tabular-nums;
+ }
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-clock-status{
+  grid-row:2;grid-column:1;justify-self:start;font-size:11px!important;color:#d1d5df!important;
+ }
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-page{padding:0!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-grid{
+  grid-template-rows:repeat(3,max-content)!important;align-content:start!important;
+  gap:clamp(12px,2.2dvh,24px) 8px!important;flex:0 0 auto!important;
+ }
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-icon{min-height:0!important;gap:6px!important;padding:0!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-app-art{width:clamp(45px,14.8vw,62px)!important;height:clamp(45px,14.8vw,62px)!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-page-controls{height:30px!important;margin:2px 0 4px!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dock{width:100%!important;max-width:420px!important;margin-top:10px!important;padding:9px 12px!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-dock-icon .bc-sb-app-art{width:clamp(43px,14vw,58px)!important;height:clamp(43px,14vw,58px)!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-home-indicator{display:none!important}
+}
+@media(orientation:portrait) and (max-height:700px){
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-home{padding-top:3px!important;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-grid{row-gap:9px!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custom-phone-widgets){margin-bottom:9px!important}
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-widgets:not(.bc-home-custom-phone-widgets) .bc-sb-date{height:74px!important;padding:8px 14px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html.bc-os-phone #desktop.bc-springboard-ready .bc-sb-icon{transition:none!important}
+}
