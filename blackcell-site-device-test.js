@@ -7,7 +7,7 @@ const core=new URL('blackcell-device-diagnostics.js?v=20261211-2',document.curre
 const root=new URL('device-diagnostics/index.html',core).href;
 const read=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&typeof s.id==='string'&&Number.isFinite(s.until)&&s.until>Date.now()&&s.until-Date.now()<=MAX?s:null}catch{return null}};
 const diagPage=location.pathname.includes('/device-diagnostics/');
-let active=null,record=null,reportKey=null,clock=null,panel=null,frameObs=null,frames=new WeakSet(),frameStats=[],running=false,stopping=false;
+let active=null,record=null,reportKey=null,clock=null,panel=null,frameObs=null,frameResize=null,frameListeners=[],frames=new WeakSet(),frameStats=[],running=false,stopping=false;
 const role=()=>{const p=location.pathname.toLowerCase();if(p.includes('photo-ledger'))return 'redline';if(p.includes('corporate-chat'))return 'imessage';if(p.includes('blackcell-os'))return 'os';if(p.includes('browser'))return 'browser';return 'other-blackcell-app'};
 function loadCore(){if(window.BLACKCELL_DEVICE_DIAG)return Promise.resolve();return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=core;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
 function scan(){
@@ -19,15 +19,16 @@ function scan(){
    try{const doc=f.contentDocument;if(doc?.head&&doc.location.origin===location.origin){if(!doc.defaultView.__bcSiteDeviceTestLoaded){const s=doc.createElement('script');s.src=new URL('blackcell-site-device-test.js?v=20261211-1',core).href;doc.head.append(s)}return}}catch{}
    // Cross-origin stream: observe only host frame geometry, not its document or URL.
    if(f.title==='BLACKCELL private browser display'){
-    const r=f.getBoundingClientRect();frameStats.push({kind:'browser-stream-frame',ms:Date.now()-active.started,width:Math.round(r.width),height:Math.round(r.height)});if(frameStats.length>60)frameStats.shift();
+    frameResize?.observe(f);measureFrame(f);
    }
   };
-  f.addEventListener('load',visit);visit();
+  f.addEventListener('load',visit);frameListeners.push(()=>f.removeEventListener('load',visit));visit();
  }
 }
+function measureFrame(f){if(!active)return;const r=f.getBoundingClientRect();const entry={kind:'browser-stream-frame',ms:Date.now()-active.started,width:Math.round(r.width),height:Math.round(r.height)};const last=frameStats.at(-1);if(last?.width===entry.width&&last?.height===entry.height)return;frameStats.push(entry);if(frameStats.length>60)frameStats.shift()}
 async function checkpoint(){
  if(!record||!reportKey)return;
- try{const r=await record.report();r.application=role();r.browserFrameMeasurements=frameStats.slice();r.browserFrameFocus=document.activeElement?.title==='BLACKCELL private browser display';localStorage.setItem(reportKey,JSON.stringify(r))}catch{}
+ try{const r=await record.report();r.application=role();r.browserFrameMeasurements=frameStats.slice();r.browserFrameFocus=document.activeElement?.title==='BLACKCELL private browser display';const key=reportKey;if(!key)return;r.events=r.events.slice(-300);const keys=Object.keys(localStorage).filter(k=>k.startsWith(PREFIX+active?.id+'.'));if(!keys.includes(key)&&keys.length>=16)return;localStorage.setItem(key,JSON.stringify(r))}catch{}
 }
 function control(){
  if(window!==window.top||panel||diagPage)return;
@@ -41,13 +42,13 @@ async function start(s){
  if(running||stopping||diagPage||!document.body)return;
  running=true;active=s;frames=new WeakSet();frameStats=[];
  try{await loadCore();if(!read()||read().id!==s.id){running=false;active=null;return}
- reportKey=PREFIX+s.id+'.'+crypto.randomUUID();record=BLACKCELL_DEVICE_DIAG.create(role());await record.begin();scan();
+ reportKey=PREFIX+s.id+'.'+crypto.randomUUID();record=BLACKCELL_DEVICE_DIAG.create(role());await record.begin();if(!running||!active)return;frameResize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>entries.forEach(e=>measureFrame(e.target))):null;scan();
  frameObs=new MutationObserver(changes=>{if(changes.some(c=>[...c.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('iframe')||n.querySelector?.('iframe')))))scan()});
  frameObs.observe(document.body,{subtree:true,childList:true});control();clock=setInterval(()=>{if(!read()||read().id!==s.id){void stop();return}void checkpoint()},5000);void checkpoint();
  }catch{await stop()}
 }
-async function stop(){if(stopping)return;stopping=true;clearInterval(clock);frameObs?.disconnect();panel?.remove();panel=null;record?.stop();await checkpoint();record=null;active=null;reportKey=null;running=false;stopping=false}
+async function stop(){if(stopping)return;stopping=true;clearInterval(clock);frameObs?.disconnect();frameResize?.disconnect();for(const off of frameListeners.splice(0))off();panel?.remove();panel=null;record?.stop();await checkpoint();record=null;active=null;reportKey=null;running=false;stopping=false}
 function sync(){const s=read();if(s&&!running)void start(s);else if(!s&&running)void stop()}
-window.addEventListener('storage',e=>{if(e.key===KEY)sync()});window.addEventListener('pagehide',()=>{record?.stop();void checkpoint();clearInterval(clock);frameObs?.disconnect()});window.addEventListener('pageshow',e=>{if(e.persisted){void stop().then(sync)}});
+window.addEventListener('storage',e=>{if(e.key===KEY)sync()});window.addEventListener('pagehide',()=>{record?.stop();void checkpoint();clearInterval(clock);frameObs?.disconnect();frameResize?.disconnect();for(const off of frameListeners.splice(0))off()});window.addEventListener('pageshow',e=>{if(e.persisted){void stop().then(sync)}});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();
 })();
