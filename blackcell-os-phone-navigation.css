@@ -60,3 +60,48 @@ html.bc-os-phone #desktop>.bc-phone-switcher[open]{
 .bc-phone-switcher-hint{margin:0;text-align:center}
 @media(orientation:landscape){.bc-phone-recent-card{flex-basis:min(37vw,230px)}}
 @media(prefers-reduced-motion:no-preference){.bc-phone-recent-card{transition:transform .1s linear}}
+
+/* Phone chat bubble: keep the underlying app visible, with a readable sheet. */
+html.bc-os-phone #desktop.bc-springboard-ready:has(>.os-chat-popout:not([hidden])):not(:has(>.os-window:not(.os-chat-popout):not([hidden])))>.bc-sb{display:flex!important}
+html.bc-os-phone #desktop>.os-window.os-chat-popout[data-os-app]:not([hidden]){
+ top:auto!important;bottom:calc(var(--bc-phone-app-bottom) + 5px)!important;
+ left:max(7px,env(safe-area-inset-left,0px))!important;
+ right:max(7px,env(safe-area-inset-right,0px))!important;
+ height:min(78dvh,calc(100% - var(--bc-phone-app-top) - var(--bc-phone-app-bottom) - 12px))!important;
+ grid-template-rows:40px minmax(0,1fr)!important;
+ border:1px solid #ffffff28!important;border-radius:24px!important;overflow:hidden!important;
+ background:#080809!important;box-shadow:0 -10px 48px #000a!important;z-index:10002!important;
+}
+html.bc-os-phone #desktop>.os-chat-popout[data-os-app]:not([hidden])>.os-window-head{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ padding:0 10px!important;height:40px!important;min-height:40px!important;
+ background:#17181b!important;border-bottom:1px solid #ffffff12!important;
+}
+html.bc-os-phone #desktop>.os-chat-popout[data-os-app]:not([hidden])>.os-window-head>.traffic{
+ position:static!important;transform:none!important;width:auto!important;flex:none!important;
+}
+html.bc-os-phone #desktop>.os-chat-popout[data-os-app]:not([hidden])>.os-window-head>span{
+ position:static!important;transform:none!important;text-align:center!important;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px!important;
+}
+html.bc-os-phone #desktop>.os-chat-popout .traffic>.os-chat-park-button,
+html.bc-os-phone #desktop>.os-chat-popout .bc-phone-chat-end{
+ display:grid!important;place-items:center;flex:none;width:38px!important;height:36px!important;
+ min-width:38px!important;border:0!important;border-radius:12px!important;background:#ffffff12!important;color:#f2f3f5!important;font:24px/1 system-ui!important;cursor:pointer;
+}
+html.bc-os-phone #desktop>.os-chat-popout .os-window-body{min-height:0!important;overflow:hidden!important}
+html.bc-os-phone #desktop>.os-chat-popout .os-window-body iframe{width:100%!important;height:100%!important;min-height:0!important}
+html.bc-os-phone #desktop>#osParkedChatRail:not([hidden]){
+ top:calc(var(--bc-phone-app-top) + 64px)!important;bottom:calc(var(--bc-phone-app-bottom) + 12px)!important;
+ right:max(3px,env(safe-area-inset-right,0px))!important;z-index:10003!important;
+ padding:8px!important;max-width:68px;pointer-events:none!important;
+}
+html.bc-os-phone #desktop>#osParkedChatRail .os-parked-chat-bubble{pointer-events:auto!important;width:48px;height:48px;border-color:#83bfff66;background:linear-gradient(145deg,#243f5b,#101a2a)}
+html.bc-os-phone.bc-os-keyboard #desktop>.os-chat-popout[data-os-app]:not([hidden]){
+ top:var(--bc-phone-app-top)!important;bottom:0!important;height:auto!important;
+ border-radius:18px 18px 0 0!important;
+}
+html.bc-os-phone.bc-os-keyboard #desktop>#osParkedChatRail{visibility:hidden!important}
+@media(prefers-reduced-motion:no-preference){
+ html.bc-os-phone #desktop>.os-chat-popout[data-os-app]:not([hidden]){animation:bc-mobile-chat-slide .22s cubic-bezier(.2,.8,.2,1)}
+ @keyframes bc-mobile-chat-slide{from{transform:translateY(36px);opacity:.5}to{transform:translateY(0);opacity:1}}
+}
