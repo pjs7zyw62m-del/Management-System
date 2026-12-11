@@ -5,7 +5,8 @@ export function mountBrowser(host,record,external,activity,options={}){
  root.className='bc-selfhosted-browser';
  root.style.cssText='position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;background:#08090b;color:#f1f2f4;overflow:hidden';
  host.append(root);
- external.hidden=true;external.removeAttribute('href');
+ external.hidden=true;external.removeAttribute('href');external.remove();
+ const titlebar=record.el?.querySelector('.os-window-head');
  const note=document.createElement('p');
  note.style.cssText='margin:auto;padding:24px;text-align:center;max-width:440px';
  let frame=null,disposed=false,busy=false,opened=false,renew=null,controller=null;
@@ -50,8 +51,10 @@ export function mountBrowser(host,record,external,activity,options={}){
  reconnect.title='Reconnect BLACKCELL Browser';reconnect.setAttribute('aria-label',reconnect.title);
  reconnect.style.cssText='flex:none;background:transparent;border:1px solid #ffffff28;border-radius:6px;color:inherit;cursor:pointer';
  reconnect.addEventListener('click',()=>{if(busy||disposed)return;frame?.remove();frame=null;void connect()});
- if(options.allowed){external.parentElement?.insertBefore(reconnect,external);void connect()}
+ const fullscreen=document.createElement('button');fullscreen.type='button';fullscreen.textContent='⛶';fullscreen.title='Toggle browser fullscreen';fullscreen.setAttribute('aria-label',fullscreen.title);fullscreen.style.cssText='flex:none;background:transparent;border:1px solid #ffffff28;border-radius:6px;color:inherit;cursor:pointer';
+ fullscreen.addEventListener('click',()=>{if(!disposed)options.toggleFullscreen?.()});
+ if(options.allowed){titlebar?.append(reconnect,fullscreen);void connect()}
  else show('BLACKCELL Browser requires an authorized corporate account.');
  const touch=()=>activity?.();root.addEventListener('pointerdown',touch,{passive:true});
- record.cleanup=()=>{disposed=true;clearInterval(renew);controller?.abort();root.removeEventListener('pointerdown',touch);drop();reconnect.remove();root.remove()};
+ record.cleanup=()=>{disposed=true;clearInterval(renew);controller?.abort();root.removeEventListener('pointerdown',touch);drop();reconnect.remove();fullscreen.remove();root.remove()};
 }
