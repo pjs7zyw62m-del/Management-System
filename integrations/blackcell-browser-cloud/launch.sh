@@ -5,10 +5,20 @@ umask 077
 # an untrusted URL or by browser content. Use a separate per-account container
 # and volume for phone mode; do not switch the mode of an active desktop.
 case "${BLACKCELL_BROWSER_MODE:-desktop}" in
-  desktop|tablet) profile=/config/blackcell-gecko ;;
-  phone) profile=/config/blackcell-gecko-phone ;;
+  desktop|tablet) mode=desktop ;;
+  phone) mode=phone ;;
   *) echo 'Invalid BLACKCELL_BROWSER_MODE' >&2; exit 1 ;;
 esac
+# Keep the existing disconnect-reset process selector valid. Isolation is
+# achieved by a dedicated container and /config volume, not a changed path.
+profile=/config/blackcell-gecko
+marker=/config/.blackcell-browser-mode
+if [ -f "$marker" ]; then
+  [ "$(cat "$marker")" = "$mode" ] || { echo 'Browser volume mode mismatch' >&2; exit 1; }
+elif [ "$mode" = phone ] && [ -d "$profile" ]; then
+  echo 'Phone mode requires a new dedicated config volume' >&2; exit 1
+fi
+printf '%s\n' "$mode" > "$marker"
 mkdir -p "$profile/chrome"
 cp /opt/blackcell/cloud/user.js "$profile/user.js"
 cp /opt/blackcell/cloud/userChrome.css "$profile/chrome/userChrome.css"
