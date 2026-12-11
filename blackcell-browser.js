@@ -1,39 +1,57 @@
-/* BLACKCELL private remote browser. The server supplies the actual browser chrome.
- * Keep the OS titlebar, without a second toolbar or direct external-site frames.
- * Cloudflare Access remains authoritative; the corporate owner gate is additional. */
-const REMOTE='https://browser.blackcellcorp.com/';
+/* BLACKCELL Browser: corporate gateway only. Never fall back to the raw owner endpoint. */
+const GATEWAY='https://browser-session.blackcellcorp.com';
 export function mountBrowser(host,record,external,activity,options={}){
  const root=document.createElement('section');
  root.className='bc-selfhosted-browser';
  root.style.cssText='position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;background:#08090b;color:#f1f2f4;overflow:hidden';
  host.append(root);
- external.hidden=true;
- let frame=null, reconnect=null,disposed=false;
- if(!options.allowed){
-  const note=document.createElement('p');note.style.cssText='margin:auto;padding:24px;text-align:center;max-width:440px';
-  note.textContent='Private browser pilot: only the verified corporate owner can connect.';
-  root.append(note);
- }else{
-  external.href=REMOTE;external.target='_blank';external.rel='noopener noreferrer';external.textContent='Sign in ↗';external.title='Authenticate with Cloudflare if the embedded browser cannot connect';external.hidden=false;
-  const connect=()=>{
+ external.hidden=true;external.removeAttribute('href');
+ const note=document.createElement('p');
+ note.style.cssText='margin:auto;padding:24px;text-align:center;max-width:440px';
+ let frame=null,disposed=false,busy=false,opened=false,renew=null,controller=null;
+ const show=message=>{note.textContent=message;root.replaceChildren(note)};
+ const revoke=()=>fetch(GATEWAY+'/_bc/close',{method:'POST',credentials:'include',keepalive:true}).catch(()=>{});
+ function drop(){frame?.remove();frame=null;if(opened){opened=false;void revoke()}}
+ async function connect(){
+  if(disposed||busy||!options.allowed)return;
+  busy=true;reconnect.disabled=true;
+  if(!frame)show('Connecting securely with your BLACKCELL account…');
+  try{
+   const client=options.client||(await import('./corp-auth.js?v=20261114-transport-classification')).corporateClient();
+   const {data,error}=await client.auth.getSession();
    if(disposed)return;
-   frame?.remove();
-   frame=document.createElement('iframe');
-   frame.title='BLACKCELL private browser display';
-   frame.referrerPolicy='no-referrer';
-   frame.setAttribute('allow','fullscreen; autoplay');
-   frame.setAttribute('allowfullscreen','');
-   frame.style.cssText='display:block;flex:1;width:100%;height:100%;min-height:0;border:0;background:#08090b';
-   frame.src=REMOTE;
-   root.replaceChildren(frame);
-   activity?.();
-  };
-  reconnect=document.createElement('button');reconnect.type='button';reconnect.textContent='↻';reconnect.title='Reconnect browser display';reconnect.setAttribute('aria-label','Reconnect browser display');
-  reconnect.style.cssText='flex:none;background:transparent;border:1px solid #ffffff28;border-radius:6px;color:inherit;cursor:pointer';
-  reconnect.addEventListener('click',connect);
-  external.parentElement?.insertBefore(reconnect,external);
-  connect();
+   if(error||!data?.session?.access_token)throw Error('Your BLACKCELL session has ended. Sign in again.');
+   controller=new AbortController();
+   const timer=setTimeout(()=>controller?.abort(),15000);
+   let response;
+   try{response=await fetch(GATEWAY+'/_bc/session',{method:'POST',credentials:'include',headers:{Authorization:'Bearer '+data.session.access_token},signal:controller.signal,redirect:'error'})}
+   finally{clearTimeout(timer)}
+   if(disposed){if(response.ok)void revoke();return}
+   if(response.status===503)throw Error('Your private browser is not provisioned or is temporarily unavailable.');
+   if(response.status===401||response.status===403)throw Error('BLACKCELL browser authorization was denied. Verify your corporate session.');
+   if(!response.ok)throw Error('Browser gateway unavailable (HTTP '+response.status+'). Tap reconnect to retry.');
+   const result=await response.json();
+   if(disposed){void revoke();return}
+   if(result.ok!==true)throw Error('The BLACKCELL gateway did not authorize this connection.');
+   opened=true;
+   if(!frame){
+    frame=document.createElement('iframe');frame.title='BLACKCELL private browser display';
+    frame.referrerPolicy='no-referrer';
+    frame.setAttribute('allow','fullscreen; autoplay');frame.setAttribute('allowfullscreen','');
+    frame.style.cssText='display:block;flex:1;width:100%;height:100%;min-height:0;border:0;background:#08090b';
+    frame.src=GATEWAY+'/';root.replaceChildren(frame);activity?.();
+   }
+   if(!renew)renew=setInterval(connect,60000);
+  }catch(error){
+   if(!disposed){clearInterval(renew);renew=null;drop();show(error instanceof TypeError||error.name==='AbortError'?'Cannot reach the BLACKCELL browser gateway. Tap reconnect to retry.':error.message||'Browser connection failed.')}
+  }finally{busy=false;controller=null;reconnect.disabled=false}
  }
+ const reconnect=document.createElement('button');reconnect.type='button';reconnect.textContent='↻';
+ reconnect.title='Reconnect BLACKCELL Browser';reconnect.setAttribute('aria-label',reconnect.title);
+ reconnect.style.cssText='flex:none;background:transparent;border:1px solid #ffffff28;border-radius:6px;color:inherit;cursor:pointer';
+ reconnect.addEventListener('click',()=>{if(busy||disposed)return;frame?.remove();frame=null;void connect()});
+ if(options.allowed){external.parentElement?.insertBefore(reconnect,external);void connect()}
+ else show('BLACKCELL Browser requires an authorized corporate account.');
  const touch=()=>activity?.();root.addEventListener('pointerdown',touch,{passive:true});
- record.cleanup=()=>{disposed=true;root.removeEventListener('pointerdown',touch);frame?.remove();frame=null;reconnect?.remove();root.remove()};
+ record.cleanup=()=>{disposed=true;clearInterval(renew);controller?.abort();root.removeEventListener('pointerdown',touch);drop();reconnect.remove();root.remove()};
 }
