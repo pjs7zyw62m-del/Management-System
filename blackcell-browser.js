@@ -3,7 +3,7 @@ const GATEWAY='https://browser-session.blackcellcorp.com';
 export function mountBrowser(host,record,external,activity,options={}){
  const root=document.createElement('section');
  root.className='bc-selfhosted-browser';
- root.style.cssText='position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;background:#08090b;color:#f1f2f4;overflow:hidden';
+ root.style.cssText='position:absolute;inset:0;display:flex;flex-direction:column;min-width:0;min-height:0;background:#08090b;color:#f1f2f4;overflow:hidden';
  host.append(root);
  external.hidden=true;external.removeAttribute('href');external.remove();
  const titlebar=record.el?.querySelector('.os-window-head');
@@ -39,7 +39,7 @@ export function mountBrowser(host,record,external,activity,options={}){
     frame=document.createElement('iframe');frame.title='BLACKCELL private browser display';
     frame.referrerPolicy='no-referrer';
     frame.setAttribute('allow','fullscreen; autoplay');frame.setAttribute('allowfullscreen','');
-    frame.style.cssText='display:block;flex:1;width:100%;height:100%;min-height:0;border:0;background:#08090b';
+    frame.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;border:0;background:#08090b';
     frame.src=GATEWAY+'/';root.replaceChildren(frame);activity?.();
    }
    if(!renew)renew=setInterval(connect,60000);
@@ -53,6 +53,7 @@ export function mountBrowser(host,record,external,activity,options={}){
  reconnect.addEventListener('click',()=>{if(busy||disposed)return;frame?.remove();frame=null;void connect()});
  const fullscreen=document.createElement('button');fullscreen.type='button';fullscreen.textContent='⛶';fullscreen.title='Toggle browser fullscreen';fullscreen.setAttribute('aria-label',fullscreen.title);fullscreen.style.cssText='flex:none;background:transparent;border:1px solid #ffffff28;border-radius:6px;color:inherit;cursor:pointer';
  fullscreen.addEventListener('click',()=>{if(!disposed)options.toggleFullscreen?.()});
+ for(const button of [reconnect,fullscreen]){button.style.minWidth='40px';button.style.minHeight='36px';button.style.touchAction='manipulation';button.addEventListener('pointerdown',event=>event.stopPropagation())}
  if(options.allowed){titlebar?.append(reconnect,fullscreen);void connect()}
  else show('BLACKCELL Browser requires an authorized corporate account.');
  const touch=()=>activity?.();root.addEventListener('pointerdown',touch,{passive:true});
