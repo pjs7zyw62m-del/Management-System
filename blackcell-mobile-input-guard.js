@@ -4,7 +4,7 @@
 (()=>{
  'use strict';
  const ua=navigator.userAgent||'',appleTouch=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
- const touch=appleTouch||navigator.maxTouchPoints>0;
+ const touch=appleTouch||/Android|Mobile/i.test(ua)||window.matchMedia('(pointer: coarse)').matches;
  if(!touch)return;
  const installed=new WeakSet();
  const fields='textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]):not([type=color]),[contenteditable]:not([contenteditable=false])';
@@ -19,8 +19,8 @@
   if(meta.content!==value)meta.content=value;
  }
  function install(doc){
-  if(!doc?.documentElement||installed.has(doc))return;
-  installed.add(doc);
+  if(!doc?.documentElement||installed.has(doc)||doc.documentElement.dataset.bcTouchInputGuard==='1')return;
+  installed.add(doc);doc.documentElement.dataset.bcTouchInputGuard='1';
   applyViewport(doc);
   let style=doc.getElementById('bc-global-touch-input-guard');
   if(!style){style=doc.createElement('style');style.id='bc-global-touch-input-guard';style.textContent=rules;(doc.head||doc.documentElement).append(style);}
