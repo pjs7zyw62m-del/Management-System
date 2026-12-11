@@ -244,7 +244,7 @@ function start(){
   for(const x of all){if(dockAll.length>=4)break;if(storeOnHome&&x.id==='store')continue;if(!dockAll.some(y=>y.id===x.id))dockAll.push(x)}
   const exclude=new Set(dockAll.map(x=>x.id));
   const allowedHomes=savedPins.length&&customized?new Set(savedPins):null;
-  const homes=all.filter(x=>!exclude.has(x.id)&&!hiddenHome.includes(x.id)&&(!allowedHomes||allowedHomes.has(x.id)));
+  const homes=all.filter(x=>!exclude.has(x.id)&&(x.id==='settings'||(!hiddenHome.includes(x.id)&&(!allowedHomes||allowedHomes.has(x.id)))));
   return {dockAll,homes};
  }
  function render(){
