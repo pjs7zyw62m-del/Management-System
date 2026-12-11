@@ -80,3 +80,12 @@ test('New verified build and update release assets are consistent',()=>{
  const raw=readFileSync('blackcell-site-version.json','utf8');assert.ok(raw.includes(build));
  assert.match(html,/localStorage\.setItem\("bc\.os\.auto-updates\.v1","off"\)/);
 });
+
+test('Release checks distinguish a partial deployment and reserve reload only after safety checks',()=>{
+ assert.match(updater,/release\.build!==deployedBuild/);
+ const refresh=extract('async function refresh(){','async function releaseManifest(){');
+ assert.ok(refresh.indexOf('!safe(true)')<refresh.indexOf('!reserveReload(pending)'));
+ assert.equal((refresh.match(/reserveReload\(pending\)/g)||[]).length,1);
+ assert.match(refresh,/_bc_install/);
+ assert.match(readFileSync('blackcell-site-version.json','utf8'),/"os_build":"/);
+});
