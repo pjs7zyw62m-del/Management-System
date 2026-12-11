@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#08090b"><title>BLACKCELL | Browser connection test</title><script src="./corp-config.js"></script>
+<style> *{box-sizing:border-box}body{margin:0;background:#08090b;color:#f1f2f4;font:16px system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column}header{padding:16px 20px;border-bottom:1px solid #333}small{color:#aaa}h1{font-size:20px;margin:6px 0}main{flex:1;display:flex;flex-direction:column;min-height:0;padding:12px;gap:10px}nav{display:flex;flex-wrap:wrap;gap:10px}button,a{color:inherit;background:#222630;border:1px solid #434955;border-radius:10px;padding:12px 16px;font:inherit;text-decoration:none}button:disabled{opacity:.45}#display{flex:1;min-height:65dvh;display:flex;border:1px solid #333;border-radius:12px;overflow:hidden}iframe{flex:1;width:100%;border:0;min-height:65dvh}#status{margin:0;color:#c8cdd6}</style></head>
+<body><header><small>BLACKCELL CORPORATION · CONTROLLED PILOT</small><h1>Browser connection test</h1><p id="status" role="status" aria-live="polite">Tap Connect after signing in to BLACKCELL.</p></header><main><nav><button id="connect">Connect using BLACKCELL login</button><button id="close" disabled>Close test browser</button><a href="./login.html">Corporate login</a></nav><div id="display"></div></main>
+<script type="module">
+import {corporateClient,corporateAuthorize} from './corp-auth.js';
+const gateway='https://browser-session.blackcellcorp.com';
+const status=document.querySelector('#status'),display=document.querySelector('#display'),connect=document.querySelector('#connect'),close=document.querySelector('#close');
+let frame=null,opened=false,busy=false,renew=null;
+const say=text=>status.textContent=text;
+async function revoke(){if(!opened)return;opened=false;try{await fetch(gateway+'/_bc/close',{method:'POST',credentials:'include',keepalive:true})}catch{}}
+function stop(){clearInterval(renew);renew=null;frame?.remove();frame=null;close.disabled=true;connect.disabled=false;void revoke();say('Test browser closed.')}
+async function authorize(){
+ if(busy)return;busy=true;connect.disabled=true;
+ try{
+  const client=corporateClient();
+  const grant=await corporateAuthorize(client);
+  if(!grant.ok)throw Error('Sign in to BLACKCELL first, then reopen this test page.');
+  const {data,error}=await client.auth.getSession();
+  if(error||!data?.session?.access_token)throw Error('Corporate session not available. Sign in again.');
+  const response=await fetch(gateway+'/_bc/session',{method:'POST',credentials:'include',headers:{Authorization:'Bearer '+data.session.access_token}});
+  if(!response.ok)throw Error('Gateway denied or unavailable (HTTP '+response.status+').');
+  const result=await response.json();
+  if(result.ok!==true)throw Error('Gateway did not authorize the browser.');
+  opened=true;
+  if(!frame){frame=document.createElement('iframe');frame.title='BLACKCELL private browser display';frame.referrerPolicy='no-referrer';frame.setAttribute('allow','fullscreen; autoplay');frame.src=gateway+'/';display.replaceChildren(frame)}
+  say('Corporate gateway authorized. Check whether your browser appears below. No Cloudflare login should appear.');
+  close.disabled=false;
+  if(!renew)renew=setInterval(authorize,60000);
+ }catch(e){clearInterval(renew);renew=null;frame?.remove();frame=null;void revoke();close.disabled=true;connect.disabled=false;say(e instanceof TypeError?'Connection failed. The gateway may be unreachable or blocked.':e.message)}
+ finally{busy=false}
+}
+connect.addEventListener('click',authorize);close.addEventListener('click',stop);
+addEventListener('pagehide',()=>{clearInterval(renew);frame?.remove();void revoke()});
+</script></body></html>
