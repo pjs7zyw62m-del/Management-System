@@ -137,28 +137,29 @@ export function mountSettings(host,api){
   }else if(section==='updates'){
     const p=panel('BLACKCELL OS Software Update','Published releases update the web-app interface and catalog. Your account, photos, videos and files are preserved.');
     const notice=el('p','bc-settings-muted');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
-    const auto=el('input','bc-settings-autoupdate');
-    auto.type='checkbox';auto.checked=window.BLACKCELL_LIVE_UPDATE?.autoEnabled?.()??true;
-    auto.setAttribute('aria-label','Automatically save the OS workspace and install updates when idle');
-    auto.onchange=()=>{
-      auto.checked=window.BLACKCELL_LIVE_UPDATE?.setAutoEnabled?.(auto.checked)??auto.checked;
-      notice.textContent=auto.checked?'Automatic updates enabled. BLACKCELL installs when idle and saves your workspace first.':'Automatic updates disabled. You can still install updates manually.';
-    };
-    const check=btn('Check for updates',async()=>{
-      check.disabled=true;notice.textContent='Checking the published release…';
-      try{
-       const result=await window.BLACKCELL_LIVE_UPDATE?.show?.();
-       notice.textContent=result?.available
-        ?result.automatic?(result.blockedBy?'An update is waiting safely: '+result.blockedBy:'An update will install automatically when the workspace is idle.'):'An update is available. Choose Update Now.'
-        :'Your BLACKCELL OS is up to date.';
-      }catch(_){notice.textContent='Unable to check for updates. Retry.'}
+    const installed=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'Unknown';
+    const available=el('span','bc-settings-value','Not checked');
+    const install=btn('Install Update',async()=>{
+      install.disabled=true;check.disabled=true;notice.textContent='Saving your workspace and checking update safety…';
+      try{const r=await window.BLACKCELL_LIVE_UPDATE?.install?.();if(!r?.ok)notice.textContent=r?.error||'Update unavailable. Try again.'}
+      catch(_){notice.textContent='Update failed. Your current session has been retained.'}
+      finally{install.disabled=false;check.disabled=false}
+    });install.hidden=true;
+    const check=btn('Check for Updates',async()=>{
+      check.disabled=true;install.hidden=true;notice.textContent='Checking the published release…';
+      try{const r=await window.BLACKCELL_LIVE_UPDATE?.show?.();
+       if(!r||r.error){available.textContent='Unavailable';notice.textContent=r?.error||'Update service unavailable.';return}
+       available.textContent=r.build||installed;install.hidden=!r.available;
+       notice.textContent=r.available?'An update is available. Choose Install Update when ready.':'Your BLACKCELL OS is up to date.';
+      }catch(_){available.textContent='Unavailable';notice.textContent='Unable to check for updates. Retry.'}
       finally{check.disabled=false}
     });
-    row(p,'Platform','BLACKCELL OS web app','Updates are for the BLACKCELL interface, not Apple iOS.');
-    row(p,'Automatic updates',auto,'On by default. Saves desktop positions, open windows and settings before updating without extra prompts. Real uploads and unsaved app forms are not interrupted.');
-    const build=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'Legacy interface';
-    row(p,'Installed interface build',build,'This is the exact interface code loaded on this device. If it differs from your computer, the device may still be showing an older cached version.');
-    row(p,'Published release',check,'Check for a new version.');
+    row(p,'Platform','BLACKCELL OS web app','Updates apply to BLACKCELL, not your device operating system.');
+    row(p,'Automatic updates','Off','Updates never install automatically. Open Software Update to check and install when convenient.');
+    row(p,'Installed version',installed);
+    row(p,'Available version',available);
+    row(p,'Software update',check);
+    p.append(install);
     p.append(notice);
    }else{const p=panel('BLACKCELL OS','Obsidian Edition');row(p,'Platform','Cloud workspace');row(p,'Version',document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'Obsidian');row(p,'Storage','BLACKCELL Storage');p.append(el('p','bc-settings-motto','CONTROL IS EVERYTHING.'))}
   body.scrollTop=previous;
