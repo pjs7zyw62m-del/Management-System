@@ -53,7 +53,7 @@ export function mountBrowser(host,record,external,activity,options={}){
    controller=new AbortController();
    const timer=setTimeout(()=>controller?.abort(),15000);
    let response;
-   try{response=await fetch(GATEWAY+'/_bc/session',{method:'POST',credentials:'include',headers:{Authorization:'Bearer '+data.session.access_token},signal:controller.signal,redirect:'error'})}
+   try{response=await fetch(GATEWAY+'/_bc/session?device='+(phone?'phone':tablet?'tablet':'desktop'),{method:'POST',credentials:'include',headers:{Authorization:'Bearer '+data.session.access_token},signal:controller.signal,redirect:'error'})}
    finally{clearTimeout(timer)}
    if(disposed){if(response.ok)void revoke();return}
    if(response.status===503)throw Error('Your private browser is not provisioned or is temporarily unavailable.');
@@ -63,6 +63,9 @@ export function mountBrowser(host,record,external,activity,options={}){
    if(disposed){void revoke();return}
    if(result.ok!==true)throw Error('The BLACKCELL gateway did not authorize this connection.');
    opened=true;
+   // The phone backend already uses native-width display negotiation.
+   // Avoid doubling the scale and shrinking its logical viewport again.
+   if(phone&&result.mode==='phone'){displayPercent=100;root.dataset.browserMode='phone';applyDisplayScale()}
    if(!frame){
     frame=document.createElement('iframe');frame.title='BLACKCELL private browser display';
     frame.referrerPolicy='no-referrer';
