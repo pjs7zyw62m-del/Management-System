@@ -41,7 +41,8 @@ const chatScroll=createChatScroll($('messages'));
 const tubeCards=createChatTubeCards(client,()=>ready&&!!self&&!!peer),pulseCards=createChatPulseCards(client,()=>ready&&!!self&&!!peer);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){tubeCards.clear();pulseCards.clear()}});
 let chatBlocked=false,blockKnown=false,blockBusy=false,blockGeneration=0,blockReadSerial=0,sendingMessage=false;
 const popButton=$('popoutChat');
-if(popout){document.querySelector('.chat').classList.add('bc-thread-active');$('backToInbox').hidden=true;popButton.hidden=true;}
+if(popout){document.querySelector('.chat').classList.add('bc-thread-active');$('backToInbox').hidden=true;popButton.hidden=true;$('messages').replaceChildren(text('p','empty','Opening your authorized conversation…'));}
+if(popout&&embedParams.get('phoneBubble')==='1')document.documentElement.classList.add('bc-phone-chat-bubble');
 function openChatPopout(){
  if(!ready||!peer||popout||mediaPanelMode)return;
  let parentOS=false;try{parentOS=window.parent!==window&&window.parent.location.origin===location.origin&&/\/blackcell-os(?:-preview)?\.html$/.test(window.parent.location.pathname)}catch(_){}
@@ -513,7 +514,7 @@ async function deleteSentMessage(m){
   const header=document.querySelector('.chat-title');
   const back=document.createElement('button');back.type='button';back.className='bc-pop-nav bc-pop-back';back.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';back.setAttribute('aria-label','Close pop-out and return to messages');
   back.addEventListener('click',()=>{
-   if(window.parent!==window&&osChat){window.parent.postMessage({type:'blackcell-chat-popout-close'},location.origin);return}
+   if(window.parent!==window&&osChat){window.parent.postMessage({type:embedParams.get('phoneBubble')==='1'?'blackcell-chat-popout-park':'blackcell-chat-popout-close'},location.origin);return}
    if($('messageInput').value.trim()&&!confirm('Close this conversation? Your unsent draft may be lost.'))return;
    window.close();
    if(!window.closed)location.assign('corporate-chat.html?v=20261115-contact-axis1');
@@ -605,6 +606,7 @@ function showInboxStartupProblem(message,{retry=false,link=null}={}){
   $('returnLink').textContent=link==='dashboard.html'?'ADMINISTRATION':'EMPLOYEE ACCESS';
  }
  status(note);
+ if(popout){const box=$('messages');box.replaceChildren(text('p','empty',note));if(retry){const retryButton=text('button','bc-pop-retry','Retry conversation');retryButton.type='button';retryButton.onclick=()=>window.BLACKCELL_CHAT_RETRY?.();box.append(retryButton)}}
  if(retry&&bootAttempt<4&&!bootRetryTimer){
   const delay=Math.min(18000,3500*bootAttempt);
   bootRetryTimer=setTimeout(()=>{
@@ -669,15 +671,16 @@ async function boot(){
   if(data?.ok!==true||!Array.isArray(data.peers)){
    showInboxStartupProblem('The secure contact service did not authorize this session. Return to BLACKCELL Access to verify it.',{link:m.role==='owner'?'dashboard.html':'employee.html'});return;
   }
-  contacts=data.peers;ready=true;inboxPins=readInboxPins();void groups?.refresh();callHistory?.sync();void callHistory?.refresh();
+  contacts=data.peers;ready=true;inboxPins=readInboxPins();
+   if(popout){const selected=contacts.find(x=>x.user_id===popoutId);if(!selected){ready=false;status('This conversation is no longer authorized.');$('messages').replaceChildren(text('p','empty','Conversation unavailable.'));return;}choose(popoutId);}
+   void groups?.refresh();callHistory?.sync();void callHistory?.refresh();
   clearTimeout(bootRetryTimer);bootRetryTimer=null;
   $('chatStartupRecovery').hidden=true;
   status('');
   if(osChat){sidebarClosed=readSidebarPreference();applySidebarPreference()}
   // Display the authenticated contact list FIRST. An Android 11 WebSocket or
   // Realtime startup failure must never erase / delay stored conversations.
-  renderPeers();
-  void refreshInboxSummaries();
+  if(!popout){renderPeers();void refreshInboxSummaries();}
   try{
    client.channel('blackcell-chat-'+self)
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'corp_chat_messages'},payload=>{
@@ -710,7 +713,7 @@ async function boot(){
    const requested=embedParams.get('peer');
    // A normal launch always opens the inbox with no selected recipient.
    // Only explicit, authorized conversation links may open a thread.
-   if(requested&&contacts.some(x=>x.user_id===requested))choose(requested);
+   if(requested&&contacts.some(x=>x.user_id===requested)&&peer?.user_id!==requested)choose(requested);
    else if(mediaPanelMode&&!requested)choose(contacts[0].user_id);
    if(mediaPanelMode==='share'&&canShowFullMedia())sharedMedia.openShare();
    else if(mediaPanelMode==='library'&&canShowFullMedia()){
@@ -721,7 +724,8 @@ async function boot(){
    }
   }else $('messages').replaceChildren(text('p','empty',m.role==='owner'?'No employees yet. Invite your first employee from User Management → Accounts.':'Your administrator is not available for chat.'));
  }catch(error){
-  if(!ready){
+  if(popout&&ready){console.warn('[BLACKCELL iMessage] pop-out startup',String(error?.message||error).slice(0,150));if(!peer){ready=false;showInboxStartupProblem('The authorized conversation could not open. Tap Retry conversation.',{retry:true});}else{status('Conversation opened. Retrying message history…');void loadMessages();}}
+   if(!ready){
    // The sidebar must never remain stuck on "Checking contacts…" after
    // a mobile network, auth server, or browser startup error.
    const message='Unable to load BLACKCELL contacts on this device. Check the connection and tap Retry Contacts. Your messages have not been deleted.';
@@ -873,7 +877,7 @@ function choose(userId){
  $('peerProfileLink').hidden=false;
  if(popout&&popoutActions){const profile=$('popoutProfile');profile.href=$('peerProfileLink').href;$('popoutInfo').hidden=false;$('popoutCamera').hidden=false;}
  if(popButton){popButton.hidden=popout||!!mediaPanelMode;popButton.disabled=false;}
- syncBlockControls();renderPeers();void refreshCurrentBlock();void loadMessages();
+ syncBlockControls();void refreshCurrentBlock();void loadMessages();if(!popout)renderPeers();
 }
 async function loadMessages(){
  if(!ready||!peer||isLoading||document.hidden)return;
@@ -1034,9 +1038,9 @@ window.addEventListener('message',event=>{
  }else if(event.data?.type==='blackcell-chat-shared-activity'&&employeeSession&&!sessionEnded){
   lastActivity=Date.now();
  }else if(event.data?.type==='blackcell-chat-open-inbox'){returnToDesktopInbox();
- }else if(event.data?.type==='blackcell-select-peer'&&ready&&!popout){
+ }else if(event.data?.type==='blackcell-select-peer'&&ready){
   const id=event.data.peerId;
-  if(typeof id==='string'&&contacts.some(x=>x.user_id===id))choose(id);
+  if(typeof id==='string'&&(!popout||id===popoutId)&&contacts.some(x=>x.user_id===id)&&peer?.user_id!==id)choose(id);
  }
 });
 let chatScopeChecking=false;
