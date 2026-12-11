@@ -16,15 +16,17 @@ const redlineLiveThread=/\/private-photo-ledger(?:\.html)?\/?$/i.test(location.p
 const OS_APPLIED='bc.os.applied-release.v1', OS_TARGET='bc.os.update-target.v1', OS_EXPECTED_BUILD='bc.os.expected-build.v1', OS_AUTO='bc.os.auto-updates.v1';
 const RELOAD_ATTEMPT='bc.live-update.reload-attempt.v2';
 const manualOnly=new URLSearchParams(location.search).get('bc_no_auto_update')==='1';
-// Fail closed during OS startup. Employees never receive automatic update
-// overlays or reloads. Only a verified owner may enable automatic updates.
-// The public login/employee entry pages are also manual-refresh only.
+// All production OS updates require an explicit user action in Software Update.
 const employeeEntry=/\/(employee|login)(?:\.html)?\/?$/.test(location.pathname);
-let verifiedOwner=false;
-function manualPolicy(){return !testMode&&(manualOnly||redlineLiveThread||employeeEntry||!osMode||!verifiedOwner)}
-function mayReloadAutomatically(){return !manualPolicy()}
-function setVerifiedRole(role){const was=verifiedOwner;verifiedOwner=osMode&&role==='owner';if(!verifiedOwner){osRequested=false;pending='';if(osNotice)osNotice.hidden=true;if(screen){screen.remove();screen=null}}else if(!was&&!manualOnly){restore();void check()}return verifiedOwner}
-function policyAllowsReload(){return testing||(!manualOnly&&!redlineLiveThread&&!employeeEntry&&osMode&&verifiedOwner)}
+let verifiedOwner=false,verifiedMember=false,checkedBuild='',checkError='';
+function manualPolicy(){return !testMode}
+function mayReloadAutomatically(){return false}
+function setVerifiedRole(role){
+ verifiedOwner=osMode&&role==='owner';verifiedMember=osMode&&(role==='owner'||role==='employee');
+ if(!verifiedMember){osRequested=false;pending='';checkedBuild='';if(osNotice)osNotice.hidden=true;if(screen){screen.remove();screen=null}}
+ return verifiedOwner;
+}
+function policyAllowsReload(){return testing||(!manualOnly&&!redlineLiveThread&&!employeeEntry&&osMode&&verifiedMember)}
 function releaseToken(value){return String(value||'').replace(/[^a-z0-9_-]/gi,'').slice(0,48)}
 function reloadGuard(revision,attempt,loadedToken,now){
  if(!revision)return 'No confirmed release.';
@@ -52,13 +54,8 @@ function activeRedline(){
  }
  return false
 }
-function autoEnabled(){if(!mayReloadAutomatically())return false;try{return localStorage.getItem(OS_AUTO)!=='off'}catch(_){return false}}
-function setAutoEnabled(on){
- if(osMode&&!verifiedOwner)return false;
- try{localStorage.setItem(OS_AUTO,on?'on':'off')}catch(_){}
- if(on&&pending)maybeRefresh();
- return autoEnabled();
-}
+function autoEnabled(){return false}
+function setAutoEnabled(){try{localStorage.setItem(OS_AUTO,'off')}catch(_){}return false}
 let osDeferred='',osRequested=false,osNotice=null;
 let testing=false,baseline='',pending='',checking=false,refreshing=false,last=Date.now(),interrupted=false,screen=null;
 const dirty=new Map(),original=new WeakMap(),holds=new Map(),$=id=>document.getElementById(id);
@@ -73,18 +70,19 @@ window.BLACKCELL_LIVE_UPDATE=Object.freeze({
  hold(reason='operation',owner=window){const t=Symbol(reason);holds.set(t,owner);return()=>holds.delete(t)},
  clean(element){if(element&&typeof element.contains==='function')for(const t of dirty.keys())if(t===element||element.contains(t)){dirty.delete(t);original.set(t,value(t))}},
  check:()=>void check(),autoEnabled,setAutoEnabled,setVerifiedRole,
- status:()=>({available:!!pending,automatic:osMode&&autoEnabled(),blockedBy:pending?blockingReason():''}),
- show:async()=>{
-  if(!policyAllowsReload())return {available:false,automatic:false};
+ status:()=>({available:!!pending,automatic:false,build:checkedBuild,error:checkError,blockedBy:pending?blockingReason():''}),
+ show:async()=>{await check();return window.BLACKCELL_LIVE_UPDATE.status()},
+ install:async()=>{
+  if(!policyAllowsReload())return {ok:false,error:'Verify your BLACKCELL session first.'};
   await check();
-  if(!osMode)return {available:false};
-  if(pending){
-   osDeferred='';
-   if(autoEnabled()){maybeRefresh();return {available:true,automatic:true,blockedBy:blockingReason()}}
-   showOSNotice();return {available:true,automatic:false};
-  }
-  return {available:false,automatic:autoEnabled()};
+  if(checkError)return {ok:false,error:checkError};
+  if(!pending)return {ok:false,error:'No verified update is available.'};
+  const reason=blockingReason();if(reason)return {ok:false,error:reason};
+  osRequested=true;
+  try{await refresh();return refreshing?{ok:true}:{ok:false,error:blockingReason()||'Update could not safely preserve your workspace. Try again.'}}
+  finally{osRequested=false}
  }
+
 });
 /* Hidden/minimized apps, cached input controls and decorative players must not
    block an idle update. Explicit active-operation holds still block every update. */
@@ -144,23 +142,7 @@ function blockingReason(){
  return '';
 }
 function safe(explicit=false){return !blockingReason()&&(explicit||Date.now()-last>=12000)}
-function maybeRefresh(){
- if(!pending||refreshing)return;
- if(!policyAllowsReload()||guardReason(pending))return;
- if(osMode){
-  if(autoEnabled()){
-   if(osNotice)osNotice.hidden=true;
-   if(safe())void refresh();
-   return;
-  }
-  if(osRequested){
-   if(safe(true))void refresh();
-   else setOSNoticeStatus(blockingReason()||'Finish the current action to continue.');
-  }else showOSNotice();
-  return;
- }
- if(safe())void refresh();
-}
+function maybeRefresh(){/* Never queue or automatically start a production update. */}
 function setOSNoticeStatus(message){const p=osNotice?.querySelector('[data-bc-update-status]');if(p)p.textContent=message}
 function showOSNotice(){
  if(!osMode||!pending||refreshing||osDeferred===pending)return;
@@ -208,14 +190,14 @@ function restore(){if(!policyAllowsReload())return;let r;try{r=JSON.parse(sessio
 interrupted=false;overlay('Restoring your corporate workspace…');const move=()=>{if(interrupted||location.pathname!==r.path)return;scrollTo(r.x||0,r.y||0);for(const item of r.scroll||[]){const el=$(item.id);if(el){el.scrollTop=item.top;el.scrollLeft=item.left}}};
 move();setTimeout(move,300);setTimeout(move,1100);setTimeout(()=>{screen?.remove();screen=null;move()},400);setTimeout(move,2600)}
 async function refresh(){
- if(!policyAllowsReload()||guardReason(pending))return;
+ if(!policyAllowsReload()||(!testing&&!osRequested)||guardReason(pending))return;
  if(refreshing||!pending||(testing?busy():!safe(osMode&&osRequested&&!autoEnabled())))return;
  refreshing=true;if(osNotice)osNotice.hidden=true;
  overlay(osMode?'Saving your BLACKCELL workspace and installing the update…':'Applying the latest corporate system update…');
  await new Promise(r=>setTimeout(r,850));
  if(!policyAllowsReload()||(testing?busy():!safe(osMode&&osRequested&&!autoEnabled()))){
   screen?.remove();screen=null;refreshing=false;
-  if(osMode&&!autoEnabled()&&(verifiedOwner||osRequested))showOSNotice();
+  /* Return control to the Software Update page; no popup or queued reload. */
   return;
  }
  if(osMode&&typeof window.BLACKCELL_OS_AUTOSAVE_WORKSPACE==='function'){
@@ -223,11 +205,11 @@ async function refresh(){
   try{preserved=(await window.BLACKCELL_OS_AUTOSAVE_WORKSPACE())===true}catch(_){}
   if(!preserved){
    screen?.remove();screen=null;refreshing=false;
-   if(osMode&&!autoEnabled()&&(verifiedOwner||osRequested))showOSNotice();
+   /* Return control to the Software Update page; no popup or queued reload. */
    return;
   }
  }
- if(!policyAllowsReload()||!reserveReload(pending)){screen?.remove();screen=null;refreshing=false;return}
+ if(!policyAllowsReload()||(!testing&&!osRequested)||!reserveReload(pending)){screen?.remove();screen=null;refreshing=false;return}
  save();
  if(testing){try{sessionStorage.setItem('bc.live-update.test-complete',location.pathname+location.search+location.hash)}catch(_){}}
  if(osMode){
@@ -244,49 +226,20 @@ async function refresh(){
 }
 async function version(){const url=new URL('blackcell-site-version.json',location.href);url.searchParams.set('_bc',String(Date.now()));const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('Version unavailable');const text=await r.text(),json=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));const rev=String(json.revision||'');if(/^[a-f0-9]{7,64}$/i.test(rev))return rev;const build=String(json.built||'');if(/^\d{14}$/.test(build))return build;return String(json.fallback||'')}
 async function check(){
- if(!policyAllowsReload()||checking||refreshing||document.hidden||!navigator.onLine)return;
+ if(checking||refreshing)return;
+ checkError='';
+ if(!policyAllowsReload()){checkError='Verify your BLACKCELL session first.';return}
+ if(document.hidden||!navigator.onLine){checkError='An internet connection and active window are required.';return}
  checking=true;
  try{
-  const v=await version();if(!v||!policyAllowsReload())return;
-  if(osMode){
-   try{
-    const target=sessionStorage.getItem(OS_TARGET);
-    const expected=sessionStorage.getItem(OS_EXPECTED_BUILD);
-    const current=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'';
-    if(target===v&&(!expected||expected===current)){
-     localStorage.setItem(OS_APPLIED,v);
-     sessionStorage.removeItem(OS_TARGET);sessionStorage.removeItem(OS_EXPECTED_BUILD);
-    }
-   }catch(_){}
-  }
-  if(!baseline){
-   baseline=v;
-   if(osMode){
-    // A fresh session may still have an old cached HTML document. Compare
-    // the actual deployed OS build instead of assuming the first manifest matches.
-    const deployedBuild=await latestOSBuild();
-    const currentBuild=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'';
-    if(deployedBuild&&currentBuild&&deployedBuild===currentBuild&&new URLSearchParams(location.search).get('bc_os_release')===releaseToken(v)){
-     try{localStorage.setItem(OS_APPLIED,v);sessionStorage.removeItem(OS_TARGET);sessionStorage.removeItem(OS_EXPECTED_BUILD)}catch(_){}
-    }
-    if(deployedBuild&&currentBuild&&deployedBuild!==currentBuild){
-     try{sessionStorage.setItem(OS_TARGET,v);sessionStorage.setItem(OS_EXPECTED_BUILD,deployedBuild)}catch(_){}
-     pending=v;
-    }
-    try{const applied=localStorage.getItem(OS_APPLIED);if(!applied)localStorage.setItem(OS_APPLIED,v);else if(applied!==v)pending=v}catch(_){}
-    if(sessionStorage.getItem(OS_TARGET)===v&&sessionStorage.getItem(OS_EXPECTED_BUILD)&&sessionStorage.getItem(OS_EXPECTED_BUILD)!==(document.querySelector('meta[name="blackcell-os-client-build"]')?.content||''))pending=v;
-    if(pending)maybeRefresh();
-   }
-   return;
-  }
-  let storedDifferent=false;
-  if(osMode)try{storedDifferent=!!localStorage.getItem(OS_APPLIED)&&localStorage.getItem(OS_APPLIED)!==v}catch(_){}
-  const target=sessionStorage.getItem(OS_TARGET),expected=sessionStorage.getItem(OS_EXPECTED_BUILD),current=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'';
-  const buildMismatch=target===v&&!!expected&&expected!==current;
-  const next=v!==baseline||storedDifferent||buildMismatch?v:'';
-  if(next!==pending){osRequested=false;osDeferred='';if(!next&&osNotice)osNotice.hidden=true}
-  pending=next;if(pending)maybeRefresh();
- }catch(_){/* Do not interrupt the user's session when release checks fail */}finally{checking=false}
+  const [v,deployedBuild]=await Promise.all([version(),latestOSBuild()]);
+  if(!policyAllowsReload())return;
+  const current=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'';
+  if(!v||!deployedBuild||!current)throw Error('The published software version could not be verified.');
+  checkedBuild=deployedBuild;baseline=v;pending=deployedBuild!==current?v:'';
+  if(!pending){try{localStorage.setItem(OS_APPLIED,v);sessionStorage.removeItem(OS_TARGET);sessionStorage.removeItem(OS_EXPECTED_BUILD)}catch(_){}}
+ }catch(_){pending='';checkedBuild='';checkError='Unable to verify the published release. Check your connection and retry.'}
+ finally{checking=false}
 }
 if(testMode){
  const button=$('bcRunUpdateTest');
@@ -305,7 +258,7 @@ if(testMode){
   $('bcTestResult').textContent='TEST COMPLETE — returned to the same page after refresh.';
  }}catch(_){}
 }
-if(!testMode&&osMode&&!manualOnly){setInterval(()=>{if(policyAllowsReload())void check()},30000);setInterval(()=>{if(policyAllowsReload())maybeRefresh()},2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&policyAllowsReload())void check()});addEventListener('online',()=>{if(policyAllowsReload())void check()});}
+// No release polling, online-triggered checks, or automatic reloads in production.
 })();
 
 
