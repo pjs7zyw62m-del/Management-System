@@ -1,5 +1,5 @@
-import {createPrivateDrive} from './blackcell-private-drive.js?v=20261208-folder-move1';
-import {mediaType,createPrivateViewer,PRIVATE_FILE_LIMIT,uploadPrivateFile,privateUploadError} from './blackcell-private-media.js?v=20261128-separate-library1';
+import {createPrivateDrive} from './blackcell-private-drive.js?v=20261211-private-library-recovery1';
+import {mediaType,createPrivateViewer,PRIVATE_FILE_LIMIT,uploadPrivateFile,privateUploadError} from './blackcell-private-media.js?v=20261211-library-recovery1';
 const MARK='.blackcell-folder',LIMIT=PRIVATE_FILE_LIMIT;
 // Photos owns this reserved library; Files is the independent general drive.
 export const filesPathAllowed=parts=>Array.isArray(parts)&&parts[0]!=='Photos';
@@ -18,7 +18,7 @@ export function mountFiles(host,{client,userId,preview,onBusy,alive,initialState
  let path=validPath(initialState?.path)&&filesPathAllowed(initialState.path)?[...initialState.path]:[],entries=[],working=false,sequence=0,action=null,disposed=false,layout=initialState?.layout==='list'?'list':'grid';
  function persistLocation(){onState({path:[...path],layout})}
  const memory=new Map([['Desktop',[]],['Documents',[]],['Pictures',[]],['Downloads',[]]]);
- const storage=createPrivateDrive(client,userId);const viewer=createPrivateViewer(host,storage,()=>usable());
+ const storage=createPrivateDrive(client,userId,{recoverCloudflare:true});const viewer=createPrivateViewer(host,storage,()=>usable());
  const root=()=>[userId,...path].join('/');
  const key=name=>root()+'/'+name;
  const report=t=>{if(!disposed)status.textContent=t};
@@ -122,7 +122,7 @@ export function mountFiles(host,{client,userId,preview,onBusy,alive,initialState
   if(preview){const p=path.join('/');const folders=[...memory.keys()].filter(k=>k.startsWith(p?p+'/':'')&&k!==p).map(k=>k.slice(p?p.length+1:0)).filter(k=>!k.includes('/'));rows=folders.map(name=>({name,folder:true}));for(const f of memory.get(p)||[])rows.push(f)}
   else{if(!storage||!userId)throw Error('Corporate access required.');for(let offset=0;offset<5000;offset+=100){const page=check(await storage.list(root(),{limit:100,offset,sortBy:{column:'name',order:'asc'}}))||[];rows.push(...page.filter(x=>x.name!==MARK).map(x=>({name:x.name,folder:!x.id,size:x.metadata?.size||0,date:x.updated_at||x.created_at})));if(page.length<100)break}}
   if(seq!==sequence||!usable())return;entries=visibleDriveRows(rows,path).sort((a,b)=>Number(b.folder)-Number(a.folder)||a.name.localeCompare(b.name));selected=new Set([...selected].filter(name=>entries.some(r=>r.name===name)));loading=false;report((preview?'Design preview · ':'Private cloud drive · ')+entries.length+' item'+(entries.length===1?'':'s'));render();
- }catch(e){if(seq===sequence){entries=[];selected.clear();loading=false;render();report('Could not load files: '+String(e.message||e).slice(0,160))}}}
+ }catch(e){if(seq===sequence){entries=[];selected.clear();loading=false;render();report('Could not load files: '+(/configuration unavailable/i.test(String(e.message||e))?'Private storage server is not configured. Contact the administrator; your files have not been deleted by this request.':String(e.message||e).replace(/https?:\/\/\S+/g,'[storage endpoint]').slice(0,160))+' Use Refresh to retry.')}}}
  function navigate(next,record=true){if(working||!filesPathAllowed(next))return;closeItemMenu();closeInfo();if(record&&!samePath(path,next)){history=history.slice(0,historyIndex+1);history.push([...next]);historyIndex=history.length-1;}view.querySelectorAll('.bc-files-delete').forEach(x=>x.remove());path=next;persistLocation();selected.clear();entries=[];search.value='';editor.hidden=true;closeMove();void refresh()}
  function edit(label,initial,fn){if(working)return;action=fn;field.placeholder=label;field.value=initial;editor.hidden=false;field.focus();field.select()}
  editor.onsubmit=e=>{e.preventDefault();const name=clean(field.value);if(!name||name===MARK||(!path.length&&name==='Photos')){report('Choose a valid name. Photos is reserved for BLACKCELL Photos.');return}if(entries.some(x=>x.name===name)){report('That name already exists in this folder.');return}const fn=action;editor.hidden=true;void run(()=>fn(name))};
