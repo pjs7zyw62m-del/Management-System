@@ -381,7 +381,7 @@ function saveWorldInstalls(next){
 const trainingApp=id=>id==='trainingground'||id==='militarytraining'||id==='imagediscovery'||id==='globaluniform';
 function trainingAllowed(){return !preview&&active&&owner&&!leaving&&computerDesktop()}
 function militaryPhone(){return !document.documentElement.classList.contains('bc-os-tablet')&&(document.documentElement.classList.contains('bc-os-phone')||innerWidth<=620)}
-function trainingAccess(id){if(id!=='globaluniform')return false;if(id==='globaluniform')return !preview&&active&&owner&&!leaving;if(id==='imagediscovery')return !preview&&active&&owner&&!leaving&&!militaryPhone()&&(computerDesktop()||document.documentElement.classList.contains('bc-os-tablet'));return trainingAllowed()||(id==='militarytraining'&&!preview&&active&&owner&&!leaving&&militaryPhone())}
+function trainingAccess(id){return id==='globaluniform'&&!preview&&active&&owner&&!leaving}
 // Retained OS applications. System functions and Armed Forces sub-world routes
 // remain available internally; they are not standalone catalog applications.
 const retainedAppIds=new Set(["creativestudio","gunner","community","administration","personalphotos","files","photoledger","browser","network","chat","forces","film","person","calendar","mail","globaluniform"]);
@@ -1266,7 +1266,7 @@ function appFrameLoading(frame,content,title,url,alive){
 }
 function warmAppComponents(){
  if(navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType||''))return;
- const run=()=>{if(!active||leaving||document.hidden||workspaceLock?.isLocked())return;for(const href of ['./blackcell-app-store.js?v=20261208-imessage-icon1','./blackcell-os-settings.js?v=20261208-system1','./blackcell-private-media.js?v=20261208-goldenphotos2','./blackcell-files.js?v=20261208-finder-actions1']){const link=document.createElement('link');link.rel='modulepreload';link.href=href;document.head.append(link)}};
+ const run=()=>{if(!active||leaving||document.hidden||workspaceLock?.isLocked())return;for(const href of ['./blackcell-app-store.js?v=20261211-consolidated-catalog2','./blackcell-os-settings.js?v=20261208-system1','./blackcell-private-media.js?v=20261208-goldenphotos2','./blackcell-files.js?v=20261208-finder-actions1']){const link=document.createElement('link');link.rel='modulepreload';link.href=href;document.head.append(link)}};
  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:5000});else setTimeout(run,2500);
 }
 
