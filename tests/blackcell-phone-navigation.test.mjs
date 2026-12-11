@@ -73,3 +73,16 @@ test('Desktop Genie preserves the existing window and respects reduced motion an
  assert.match(os,/startGenie\(r,restoreTarget,true\)/);
  assert.match(os,/function suspend\(r\)\{cancelGenie\(r\);r.el.hidden=true/);
 });
+
+// The same final viewport contract covers unknown future app IDs.
+test('Full-size phone windows reserve real hardware insets only and share one app contract',()=>{
+ const page=readFileSync('blackcell-os.html','utf8');
+ const block=page.match(/<style id="bc-universal-mobile-fullscreen-20261211">([\s\S]*?)<\/style>/)?.[1];assert.ok(block);
+ assert.match(block,/--bc-phone-app-top:env\(safe-area-inset-top,0px\)/);
+ assert.match(block,/--bc-phone-app-bottom:calc\(env\(safe-area-inset-bottom,0px\) \+ var\(--bc-app-gesture-height\)\)/);
+ assert.match(block,/\.os-window\[data-os-app\]:not\(\.os-chat-popout\):not\(\[hidden\]\)/);
+ assert.match(block,/height:var\(--bc-touch-height,100dvh\)!important/);
+ assert.match(block,/\.bc-os-keyboard[\s\S]*bottom:0!important/);
+ assert.doesNotMatch(block,/data-os-app="/);
+ assert.doesNotMatch(readFileSync('blackcell-os-phone-navigation.css','utf8'),/--bc-phone-app-top:max\(44px/);
+});
