@@ -167,7 +167,7 @@ function start(){
   dateNum.textContent=String(now.getDate());
   month.textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(now).toUpperCase();
  }
- function pageSize(){return window.innerWidth>window.innerHeight&&window.innerHeight<600?8:12}
+ function pageSize(){const landscape=window.innerWidth>window.innerHeight&&window.innerHeight<600;const rail=$('#osParkedChatRail',shell);const reserved=!!rail&&!rail.hidden&&rail.dataset.phoneLane==='true';return reserved?(landscape?6:9):(landscape?8:12)}
  function enterEdit(){if(edit)return;edit=true;picked=null;root.classList.add('bc-sb-editing');editButton.hidden=false;render()}
  function leaveEdit(){edit=false;picked=null;root.classList.remove('bc-sb-editing');editButton.hidden=true;render()}
  function moveIcon(from,to){
@@ -346,6 +346,7 @@ function start(){
  window.addEventListener('focus',clock);
  window.addEventListener('resize',()=>{if(document.documentElement.classList.contains('bc-os-phone'))render()},{passive:true});
  window.addEventListener('blackcell:desktop-layout-updated',()=>{if(!shell.hidden)requestAnimationFrame(render)});
+ window.addEventListener('blackcell:phone-chat-lane-change',()=>{if(!shell.hidden&&document.documentElement.classList.contains('bc-os-phone'))requestAnimationFrame(render)});
    const obs=new MutationObserver(()=>{if(!shell.hidden)requestAnimationFrame(render)});
  obs.observe(src,{childList:true,attributes:true,subtree:true,attributeFilter:['hidden','disabled','class']});
  obs.observe(shell,{attributes:true,attributeFilter:['hidden','class']});
