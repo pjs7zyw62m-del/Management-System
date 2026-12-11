@@ -14,10 +14,14 @@ export function mountBrowser(host,record,external,activity,options={}){
  // Reduce the iframe's logical viewport and scale it back to its full host area.
  // Selkies can then negotiate a smaller remote resolution without clipping the display.
  const tablet=document.documentElement.classList.contains('bc-os-tablet');
+ const phone=document.documentElement.classList.contains('bc-os-phone');
  const levels=[100,125,150,175,200];
- const scaleKey='bc-browser-tablet-display-percent-v1';
- let displayPercent=tablet?175:100;
- if(tablet){try{const saved=Number(localStorage.getItem(scaleKey));if(levels.includes(saved))displayPercent=saved}catch(_){}}
+ const scaleKey=phone?'bc-browser-phone-display-percent-v1':'bc-browser-tablet-display-percent-v1';
+ // Mobile displays need readable sizing even before the gateway supports
+ // a dedicated mobile profile. Keep tablet and desktop preferences separate.
+ let displayPercent=phone?200:tablet?175:100;
+ if(phone||tablet){try{const saved=Number(localStorage.getItem(scaleKey));if(levels.includes(saved))displayPercent=saved}catch(_){}}
+ root.dataset.browserDevice=phone?'phone':tablet?'tablet':'desktop';
  function applyDisplayScale(){
   const zoom=displayPercent/100;
   if(frame){
@@ -89,7 +93,7 @@ export function mountBrowser(host,record,external,activity,options={}){
  scaleValue.style.cssText='min-width:42px;text-align:center;font-variant-numeric:tabular-nums';
  scaleValue.setAttribute('aria-live','polite');scaleGroup.append(smaller,scaleValue,larger);applyDisplayScale();
  for(const button of [reconnect,fullscreen]){button.style.minWidth='40px';button.style.minHeight='36px';button.style.touchAction='manipulation';button.addEventListener('pointerdown',event=>event.stopPropagation())}
- if(options.allowed){if(tablet)titlebar?.append(scaleGroup);titlebar?.append(reconnect,fullscreen);void connect()}
+ if(options.allowed){if(tablet)titlebar?.append(scaleGroup);if(phone){reconnect.title='Reconnect mobile browser';reconnect.setAttribute('aria-label',reconnect.title)}titlebar?.append(reconnect,fullscreen);void connect()}
  else show('BLACKCELL Browser requires an authorized corporate account.');
  const touch=()=>activity?.();root.addEventListener('pointerdown',touch,{passive:true});
  record.cleanup=()=>{disposed=true;clearInterval(renew);controller?.abort();root.removeEventListener('pointerdown',touch);drop();scaleGroup.remove();reconnect.remove();fullscreen.remove();root.remove()};
