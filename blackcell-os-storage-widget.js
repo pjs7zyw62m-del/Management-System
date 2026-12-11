@@ -19,7 +19,9 @@ export function mountStorageWidget(client,{preview=false,alive=()=>true}={}){
  if(preview){render({usedBytes:0,reservedBytes:0,quotaBytes:2147483648,maxBytes:268435456,fileCount:0});state('Design preview','preview');$('bcStorageUpdated').textContent='Example';button.disabled=true;return ()=>{}}
  async function refresh(force=false){
   if(disposed||!alive())return;
-  if(document.hidden&&!force)return;
+  if(document.hidden)return;
+  if(!force&&(!button.getClientRects().length||button.closest('[hidden]')))return;
+  if(document.documentElement.classList.contains('bc-os-phone')&&!button.getClientRects().length)return;
   if(busy){queued=true;return}busy=true;button.disabled=true;
   const check=force||Date.now()-lastCheck>300000;
   if(check)state('Checking connection…','checking');
@@ -33,6 +35,6 @@ export function mountStorageWidget(client,{preview=false,alive=()=>true}={}){
   }catch(_){if(!disposed&&alive()){clearUsage();state('Unavailable','offline');lastCheck=0;$('bcStorageUpdated').textContent='Retry'}}
   finally{busy=false;button.disabled=false;if(queued&&!disposed&&alive()){queued=false;void refresh()}}
  }
- const click=()=>void refresh(true),change=()=>void refresh(),visible=()=>{if(!document.hidden)void refresh()};button.addEventListener('click',click);window.addEventListener('bc-private-files-changed',change);document.addEventListener('visibilitychange',visible);const timer=setInterval(()=>void refresh(),30000);void refresh(true);
+ const click=()=>void refresh(true),change=()=>void refresh(),visible=()=>{if(!document.hidden)void refresh()};button.addEventListener('click',click);window.addEventListener('bc-private-files-changed',change);document.addEventListener('visibilitychange',visible);const timer=setInterval(()=>void refresh(),60000);void refresh();
  return ()=>{disposed=true;clearInterval(timer);button.removeEventListener('click',click);window.removeEventListener('bc-private-files-changed',change);document.removeEventListener('visibilitychange',visible);clearUsage();state('Session ended','offline')}
 }
