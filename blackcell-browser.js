@@ -10,6 +10,7 @@ export function mountBrowser(host,record,external,activity,options={}){
  const note=document.createElement('p');
  note.style.cssText='margin:auto;padding:24px;text-align:center;max-width:440px';
  let frame=null,disposed=false,busy=false,opened=false,renew=null,controller=null;
+ const diagnostic=type=>window.dispatchEvent(new CustomEvent('blackcell:browser:diagnostic',{detail:{type}}));
  // Remote display density is independent of Firefox's web-page zoom.
  // Reduce the iframe's logical viewport and scale it back to its full host area.
  // Selkies can then negotiate a smaller remote resolution without clipping the display.
@@ -28,6 +29,7 @@ export function mountBrowser(host,record,external,activity,options={}){
    const size=(100/zoom)+'%';
    Object.assign(frame.style,{inset:'0 auto auto 0',width:size,height:size,transform:'scale('+zoom+')',transformOrigin:'0 0',maxWidth:'none',maxHeight:'none'});
   }
+  diagnostic('display-scale');
   scaleValue.textContent=displayPercent+'%';
   smaller.disabled=displayPercent===levels[0];
   larger.disabled=displayPercent===levels[levels.length-1];
@@ -43,7 +45,7 @@ export function mountBrowser(host,record,external,activity,options={}){
  function drop(){frame?.remove();frame=null;if(opened){opened=false;void revoke()}}
  async function connect(){
   if(disposed||busy||!options.allowed)return;
-  busy=true;reconnect.disabled=true;
+  busy=true;reconnect.disabled=true;diagnostic(opened?'session-renew':'session-connect');
   if(!frame)show('Connecting securely with your BLACKCELL account…');
   try{
    const client=options.client||(await import('./corp-auth.js?v=20261114-transport-classification')).corporateClient();
@@ -62,7 +64,7 @@ export function mountBrowser(host,record,external,activity,options={}){
    const result=await response.json();
    if(disposed){void revoke();return}
    if(result.ok!==true)throw Error('The BLACKCELL gateway did not authorize this connection.');
-   opened=true;
+   opened=true;diagnostic('session-authorized');
    // The phone backend already uses native-width display negotiation.
    // Avoid doubling the scale and shrinking its logical viewport again.
    if(phone&&result.mode==='phone'){displayPercent=100;root.dataset.browserMode='phone';applyDisplayScale()}
@@ -71,17 +73,18 @@ export function mountBrowser(host,record,external,activity,options={}){
     frame.referrerPolicy='no-referrer';
     frame.setAttribute('allow','fullscreen; autoplay');frame.setAttribute('allowfullscreen','');
     frame.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;border:0;background:#08090b';
+    frame.addEventListener('load',()=>diagnostic('stream-frame-loaded'));
     applyDisplayScale();frame.src=GATEWAY+'/';root.replaceChildren(frame);activity?.();
    }
    if(!renew)renew=setInterval(connect,60000);
   }catch(error){
-   if(!disposed){clearInterval(renew);renew=null;drop();show(error instanceof TypeError||error.name==='AbortError'?'Cannot reach the BLACKCELL browser gateway. Tap reconnect to retry.':error.message||'Browser connection failed.')}
+   if(!disposed){diagnostic('session-error');clearInterval(renew);renew=null;drop();show(error instanceof TypeError||error.name==='AbortError'?'Cannot reach the BLACKCELL browser gateway. Tap reconnect to retry.':error.message||'Browser connection failed.')}
   }finally{busy=false;controller=null;reconnect.disabled=false}
  }
  const reconnect=document.createElement('button');reconnect.type='button';reconnect.textContent='↻';
  reconnect.title='Reconnect BLACKCELL Browser';reconnect.setAttribute('aria-label',reconnect.title);
  reconnect.style.cssText='flex:none;background:transparent;border:1px solid #ffffff28;border-radius:6px;color:inherit;cursor:pointer';
- reconnect.addEventListener('click',()=>{if(busy||disposed)return;frame?.remove();frame=null;void connect()});
+ reconnect.addEventListener('click',()=>{if(busy||disposed)return;diagnostic('manual-reconnect');frame?.remove();frame=null;void connect()});
  const fullscreen=document.createElement('button');fullscreen.type='button';fullscreen.textContent='⛶';fullscreen.title='Toggle browser fullscreen';fullscreen.setAttribute('aria-label',fullscreen.title);fullscreen.style.cssText='flex:none;background:transparent;border:1px solid #ffffff28;border-radius:6px;color:inherit;cursor:pointer';
  fullscreen.addEventListener('click',()=>{if(!disposed)options.toggleFullscreen?.()});
  const scaleGroup=document.createElement('div');scaleGroup.setAttribute('role','group');scaleGroup.setAttribute('aria-label','Remote browser display size');
@@ -99,5 +102,5 @@ export function mountBrowser(host,record,external,activity,options={}){
  if(options.allowed){if(tablet)titlebar?.append(scaleGroup);if(phone){reconnect.title='Reconnect mobile browser';reconnect.setAttribute('aria-label',reconnect.title)}titlebar?.append(reconnect,fullscreen);void connect()}
  else show('BLACKCELL Browser requires an authorized corporate account.');
  const touch=()=>activity?.();root.addEventListener('pointerdown',touch,{passive:true});
- record.cleanup=()=>{disposed=true;clearInterval(renew);controller?.abort();root.removeEventListener('pointerdown',touch);drop();scaleGroup.remove();reconnect.remove();fullscreen.remove();root.remove()};
+ record.cleanup=()=>{diagnostic('browser-close');disposed=true;clearInterval(renew);controller?.abort();root.removeEventListener('pointerdown',touch);drop();scaleGroup.remove();reconnect.remove();fullscreen.remove();root.remove()};
 }
