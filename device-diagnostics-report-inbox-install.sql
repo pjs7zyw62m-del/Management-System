@@ -9,8 +9,9 @@ CREATE TABLE public.corp_device_diagnostic_reports (
  reviewed_at timestamptz,
  payload jsonb NOT NULL CHECK (
    jsonb_typeof(payload)='object' AND
-   payload->>'schema' IN ('blackcell-device-diagnostics','blackcell-site-device-test') AND
-   payload->>'version' IS NOT NULL AND
+   COALESCE(payload->>'schema' IN ('blackcell-device-diagnostics','blackcell-site-device-test'),false) AND
+   (payload->>'schema'<>'blackcell-site-device-test' OR COALESCE(jsonb_typeof(payload->'reports')='array',false)) AND
+   jsonb_typeof(payload->'device')='object' AND payload->>'version' IS NOT NULL AND
    octet_length(payload::text)<=262144
  ),
  UNIQUE(user_id,client_report_id)
