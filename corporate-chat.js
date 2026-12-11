@@ -530,7 +530,10 @@ async function deleteSentMessage(m){
   info.addEventListener('click',()=>{if(!ready||!peer)return;const open=menu.hidden;menu.hidden=!open;info.setAttribute('aria-expanded',String(open));if(open){syncBlockControls();void refreshCurrentBlock();}});
   document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!info.contains(e.target))closeInfoMenu()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){closeInfoMenu();info.focus()}});
-  header.append(back,connectButton('voice'),camera,info,menu);
+  // Dedicated conversations must not depend on the inbox-only call menu.
+  const audio=document.createElement('button');audio.type='button';audio.id='popoutVoice';audio.className='bc-pop-nav bc-pop-voice bc-connect-button';audio.disabled=true;audio.hidden=true;
+  audio.title='Audio Call';audio.setAttribute('aria-label','Audio Call');audio.innerHTML=callGlyph('voice');audio.addEventListener('click',()=>{closeInfoMenu();void requestConnect('voice')});
+  header.append(back,audio,camera,info,menu);
  }
 const blockNotice=document.createElement('div');blockNotice.className='bc-chat-block-notice';blockNotice.hidden=true;blockNotice.setAttribute('role','status');
 const blockNoticeText=document.createElement('span');blockNoticeText.textContent='You blocked this contact. New messages and attachments are disabled.';
@@ -875,7 +878,7 @@ function choose(userId){
  $('imessagePortrait').textContent=String(peer.display_name||'B').trim().slice(0,1).toUpperCase();
  $('peerProfileLink').href='corporate-network.html?user='+encodeURIComponent(userId);
  $('peerProfileLink').hidden=false;
- if(popout&&popoutActions){const profile=$('popoutProfile');profile.href=$('peerProfileLink').href;$('popoutInfo').hidden=false;$('popoutCamera').hidden=false;}
+ if(popout&&popoutActions){const profile=$('popoutProfile');profile.href=$('peerProfileLink').href;$('popoutInfo').hidden=false;$('popoutCamera').hidden=false;$('popoutVoice').hidden=false;}
  if(popButton){popButton.hidden=popout||!!mediaPanelMode;popButton.disabled=false;}
  syncBlockControls();void refreshCurrentBlock();void loadMessages();if(!popout)renderPeers();
 }
