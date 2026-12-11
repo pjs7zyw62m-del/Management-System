@@ -307,3 +307,12 @@ if(testMode){
 }
 if(!testMode&&osMode&&!manualOnly){setInterval(()=>{if(policyAllowsReload())void check()},30000);setInterval(()=>{if(policyAllowsReload())maybeRefresh()},2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&policyAllowsReload())void check()});addEventListener('online',()=>{if(policyAllowsReload())void check()});}
 })();
+
+
+/* Shared site-wide diagnostic hook: inert unless a user explicitly starts a test. */
+(()=>{try{
+ if(window.__bcSiteDeviceTestLoaded||window.__bcSiteDeviceTestRequested)return;
+ const key='bc.device-test.session.v1';
+ const load=()=>{try{const s=JSON.parse(localStorage.getItem(key));if(!s||s.until<=Date.now()||s.until-Date.now()>20*60*1000||window.__bcSiteDeviceTestRequested)return;window.__bcSiteDeviceTestRequested=true;const tag=document.createElement('script');tag.src=new URL('/blackcell-site-device-test.js?v=20261211-2',location.origin).href;tag.onerror=()=>{window.__bcSiteDeviceTestRequested=false};(document.head||document.documentElement).append(tag)}catch{}};
+ window.addEventListener('storage',e=>{if(e.key===key)load()});load();
+}catch{}})();
