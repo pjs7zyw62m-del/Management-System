@@ -1,7 +1,7 @@
 """Staging-only BLACKCELL corporate browser gateway.
 
 Run behind an HTTPS tunnel on a dedicated hostname. Only configured, isolated
-loopback backends are routable. Never route the existing private owner port.
+loopback backends are routable. The owner port is reserved for the explicitly configured owner UUID.
 """
 import asyncio
 import contextlib
@@ -23,8 +23,13 @@ TTL = 45 * 60
 MAX_SESSIONS = 100
 ROUTES = {str(uuid.UUID(k)): int(v) for k, v in json.loads(
     os.environ.get("BLACKCELL_BROWSER_ROUTES", "{}")).items()}
-if len(set(ROUTES.values())) != len(ROUTES) or any(not 3192 <= p <= 3999 for p in ROUTES.values()):
-    raise RuntimeError("Each user requires a unique non-owner loopback port")
+OWNER_UID = os.environ.get("BLACKCELL_BROWSER_OWNER_UID", "")
+if OWNER_UID:
+    OWNER_UID = str(uuid.UUID(OWNER_UID))
+if len(set(ROUTES.values())) != len(ROUTES) or any(not 3191 <= p <= 3999 for p in ROUTES.values()):
+    raise RuntimeError("Each user requires a unique loopback port")
+if any(p == 3191 and uid != OWNER_UID for uid, p in ROUTES.items()):
+    raise RuntimeError("Owner port requires the explicitly configured owner UUID")
 
 @dataclass
 class Grant:
@@ -63,6 +68,8 @@ async def verify(http, token):
             return None
         if not (member["role"] == "owner" and level == 7 or
                 member["role"] == "employee" and 1 <= level <= 6 and member.get("password_activated_at")):
+            return None
+        if ROUTES.get(uid) == 3191 and not (uid == OWNER_UID and member["role"] == "owner" and level == 7):
             return None
         return uid
     except (Exception,):
@@ -147,7 +154,7 @@ async def proxy(request):
             raise web.HTTPForbidden()
         protocols = [p.strip() for p in request.headers.get("Sec-WebSocket-Protocol", "").split(",") if p.strip()]
         async with client.ws_connect(upstream, ssl=False, protocols=protocols,
-                                     origin=GATEWAY_ORIGIN, max_msg_size=16*1024*1024) as remote:
+                                     origin=("https://browser.blackcellcorp.com" if ROUTES[grant.uid] == 3191 else "https://browser-beta.blackcellcorp.com" if ROUTES[grant.uid] == 3192 else GATEWAY_ORIGIN), max_msg_size=16*1024*1024) as remote:
             ws = web.WebSocketResponse(protocols=[remote.protocol] if remote.protocol else [],
                                        max_msg_size=16*1024*1024, heartbeat=25)
             await ws.prepare(request)
