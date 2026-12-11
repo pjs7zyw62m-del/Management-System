@@ -20,7 +20,7 @@ function start(){
  const root=E('section','bc-sb');root.setAttribute('aria-label','BLACKCELL Mobile Home Screen');
  const status=E('header','bc-sb-status');
  const time=E('time','bc-sb-time');
- const brand=E('span','bc-sb-status-brand','BLACKCELL OS MOBILE');
+ const brand=E('button','bc-sb-status-brand','BLACKCELL OS');brand.type='button';brand.setAttribute('aria-label','BLACKCELL OS system menu');brand.setAttribute('aria-haspopup','menu');brand.setAttribute('aria-expanded','false');brand.setAttribute('aria-controls','osMenu');brand.addEventListener('click',()=>{if(phoneAllowed())brand.dispatchEvent(new Event('blackcell:mobile-system-menu',{bubbles:true}))});
  const actions=E('div','bc-sb-status-actions');
  const searchTop=E('button','bc-sb-status-button');searchTop.type='button';searchTop.setAttribute('aria-label','Search apps');searchTop.innerHTML=S(GLYPHS.search);
  const lock=E('button','bc-sb-status-button');lock.type='button';lock.setAttribute('aria-label','Lock BLACKCELL');lock.innerHTML=S(GLYPHS.lock);
