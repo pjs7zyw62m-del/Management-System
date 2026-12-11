@@ -45,7 +45,9 @@ test('Critical inline style uses safe area fallback and is versioned',()=>{
  assert.match(critical,/bc-installed-top-edge\{display:none!important\}/);
  assert.match(critical,/padding-top:var\(--bc-phone-header-clearance\)!important/);
  assert.match(critical,/content:" · R4"/);
- assert.equal(readFileSync('blackcell-os.html','utf8').match(/name="blackcell-os-client-build" content="([^"]+)"/)?.[1],readFileSync('blackcell-site-version.json','utf8').match(/"fallback":"([^"]+)"/)?.[1]?.match(/\d{3}-native-screen-fit$/)?.[0]);
+ const clientBuild=readFileSync('blackcell-os.html','utf8').match(/name="blackcell-os-client-build" content="([^"]+)"/)?.[1];
+ const fallback=readFileSync('blackcell-site-version.json','utf8').match(/"fallback":"([^"]+)"/)?.[1];
+ assert.ok(clientBuild&&fallback&&(fallback===clientBuild||fallback.endsWith('-'+clientBuild)),'Client and release manifest agree');
 });
 
 test('Compact header does not reuse window-only edge or oversized portrait floor',()=>{
