@@ -825,6 +825,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWorkspa
 
 const menus=$('osMenu'),menuButtons=[...document.querySelectorAll('[data-menu]')];
 let lastMenuTrigger=null;
+const desktopMenuParent=menus.parentElement;
+let mobileSystemTrigger=null;
 function currentMenuWindow(){
  if(selectedWindow&&windows.get(selectedWindow.id)===selectedWindow&&!selectedWindow.el.hidden&&!selectedWindow.suspended)return selectedWindow;
  return [...windows.values()].filter(r=>!r.el.hidden&&!r.suspended&&!r.chatParked).sort((a,b)=>(Number(b.el.style.zIndex)||0)-(Number(a.el.style.zIndex)||0))[0]||null;
@@ -834,13 +836,22 @@ function updateActiveAppMenu(){
  const r=currentMenuWindow();button.textContent=r?(r.title||'Application'):'Desktop';
  button.title=r?'Active application: '+(r.title||'Application'):'BLACKCELL desktop';
 }
-function closeMenu(){menus.hidden=true;for(const btn of menuButtons)btn.setAttribute('aria-expanded','false')}
+function closeMenu(){menus.hidden=true;for(const btn of menuButtons)btn.setAttribute('aria-expanded','false');mobileSystemTrigger?.setAttribute('aria-expanded','false');if(menus.parentElement!==desktopMenuParent)desktopMenuParent.append(menus);menus.classList.remove('bc-phone-system-menu');menus.style.removeProperty('top');mobileSystemTrigger=null;}
 function menuAction(label,fn,{disabled=false}={}){
  const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('role','menuitem');button.disabled=!!disabled;
  button.onclick=()=>{closeMenu();try{const result=fn();if(result&&typeof result.catch==='function')void result.catch(()=>osNotice('This action is unavailable. Please try within the application.'))}catch(_){osNotice('This action is unavailable. Please try within the application.')}};
  menus.append(button);return button;
 }
 function menuDivider(){const el=document.createElement('div');el.className='bc-os-menu-divider';el.setAttribute('role','separator');menus.append(el)}
+async function refreshOSFromMenu(){
+ if((!active&&!preview)||leaving||workspaceLock?.isLocked())return;
+ if([...windows.values()].some(appBusy)){osNotice('Finish active operations before refreshing.');return}
+ if(!confirm('Refresh BLACKCELL OS? Save unfinished work in your applications first. Your corporate login is preserved.'))return;
+ if([...windows.values()].some(appBusy)){osNotice('Finish active operations before refreshing.');return}
+ if(!preview&&typeof window.BLACKCELL_OS_AUTOSAVE_WORKSPACE==='function'){const saved=await window.BLACKCELL_OS_AUTOSAVE_WORKSPACE();if(saved!==true){osNotice('Workspace could not be saved. Refresh cancelled.');return}}
+ if([...windows.values()].some(appBusy)){osNotice('Finish active operations before refreshing.');return}
+ saveWorkspace();const url=new URL(location.href);url.searchParams.set('releaseCheck',String(Date.now()));location.replace(url.href);
+}
 function menuOpenApp(id,section=null){openAppOrStore(id,section)}
 function editDocument(){try{const doc=currentMenuWindow()?.frame?.contentDocument;if(doc)return doc}catch(_){}return document}
 function editTarget(doc){const node=doc.activeElement;return node&&(node.matches?.('input:not([type=hidden]),textarea')||node.isContentEditable)?node:null}
@@ -899,7 +910,7 @@ function menu(name,trigger){
  if(name==='system'){
   if(owner&&installedApp('administration'))menuAction('Administration',returnAdmin);
   if(preview||installedApp('settings'))menuAction('System Settings…',()=>showApp('settings'));
-  menuDivider();menuAction('Show Desktop',showDesktop);
+  menuAction('Refresh BLACKCELL OS',refreshOSFromMenu);menuDivider();menuAction('Show Desktop',showDesktop);
   if(preview||installedApp('person'))menuAction('My Profile',()=>showApp('person'));
   menuDivider();menuAction('Lock Screen',()=>lockWorkspace());menuAction('Window Manager…',()=>window.dispatchEvent(new Event('blackcell:mission-open')));menuAction('Log Off',()=>lockWorkspace('logoff'));menuAction('Restart…',restartWorkspace);
   menuDivider();menuAction(preview?'Exit Preview':'Sign Out',()=>void signOut());
@@ -963,11 +974,16 @@ function menu(name,trigger){
   menuAction('Window · Show Desktop',showDesktop);
   menuAction('Help · Desktop Guide',openShortcutsGuide);
  }
- menus.style.left=trigger.offsetLeft+'px';menus.hidden=false;
- menus.style.left=Math.max(0,Math.min(trigger.offsetLeft,Math.max(0,innerWidth-menus.getBoundingClientRect().width-document.querySelector('.menubar').getBoundingClientRect().left-10)))+'px';
+ if(trigger.matches('.bc-sb-status-brand')){
+  mobileSystemTrigger=trigger;trigger.closest('.bc-sb').append(menus);menus.classList.add('bc-phone-system-menu');menus.style.top=(trigger.getBoundingClientRect().bottom+8)+'px';menus.style.left='';menus.hidden=false;
+ }else{
+  menus.style.left=trigger.offsetLeft+'px';menus.hidden=false;
+  menus.style.left=Math.max(0,Math.min(trigger.offsetLeft,Math.max(0,innerWidth-menus.getBoundingClientRect().width-document.querySelector('.menubar').getBoundingClientRect().left-10)))+'px';
+ }
 }
 for(const btn of menuButtons)btn.addEventListener('click',()=>menu(btn.dataset.menu,btn));
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menubar'))closeMenu()});
+document.addEventListener('blackcell:mobile-system-menu',e=>{const trigger=e.target;if(!active&&!preview||leaving||workspaceLock?.isLocked()||!document.documentElement.classList.contains('bc-os-phone')||!trigger.matches?.('.bc-sb-status-brand')||!trigger.closest('#desktop .bc-sb'))return;menu('system',trigger)});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menubar,.bc-sb-status-brand,#osMenu'))closeMenu()});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!menus.hidden){e.preventDefault();closeMenu();lastMenuTrigger?.focus();return}
  if(menus.hidden||!menus.contains(document.activeElement))return;
