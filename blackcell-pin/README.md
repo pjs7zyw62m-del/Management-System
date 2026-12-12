@@ -28,3 +28,6 @@ onOpenRedline(boardId) resolves the same participant pair; create/reactivate a r
 5. Confirm no existing media app or REDLINE regression before publication; update build marker only after release gates pass.
 
 Current UI supports an injected API adapter; no fake data or local storage fallback. Neither database nor gateway has been deployed or runtime-tested.
+
+## Retention staging update
+The new staging-retention.sql and blackcell-pin-media Edge Function implement a separate PIN-only AES-GCM original namespace with per-object keys, membership checks, bounded uploads, verified read-back, and atomic pin publication. Existing media deletion handlers are untouched. This is an explicit interim isolation tradeoff: importing an existing private-drive photo will require a one-time retained copy until cross-app reference counting is implemented. Current media endpoint only accepts a direct upload and serves full originals; it does not yet implement library import, thumbnail generation, deduplication, gallery pagination, orphan reconciliation, or REDLINE delivery. Unfinished reservations are capped and must be reconciled before release. No production install or runtime test has been performed. Test the combined SQL in a rollback transaction and the edge gateway against an isolated storage prefix before enabling any live app.
