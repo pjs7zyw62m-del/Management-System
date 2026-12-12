@@ -925,11 +925,61 @@ function updateActiveAppMenu(){
  const r=currentMenuWindow();button.textContent=r?(r.title||'Application'):'Desktop';
  button.title=r?'Active application: '+(r.title||'Application'):'BLACKCELL desktop';
 }
-function closeMenu(){menus.hidden=true;for(const btn of menuButtons)btn.setAttribute('aria-expanded','false');mobileSystemTrigger?.setAttribute('aria-expanded','false');if(menus.parentElement!==desktopMenuParent)desktopMenuParent.append(menus);menus.classList.remove('bc-phone-system-menu','bc-redline-title-menu');menus.style.removeProperty('top');redlineMenuBackdrop?.remove();redlineMenuBackdrop=null;mobileSystemTrigger=null;}
+function closeMenu(){menus.hidden=true;for(const btn of menuButtons)btn.setAttribute('aria-expanded','false');mobileSystemTrigger?.setAttribute('aria-expanded','false');if(menus.parentElement!==desktopMenuParent)desktopMenuParent.append(menus);menus.classList.remove('bc-phone-system-menu','bc-redline-title-menu','bc-system-menu');menus.style.removeProperty('top');redlineMenuBackdrop?.remove();redlineMenuBackdrop=null;mobileSystemTrigger=null;}
 function menuAction(label,fn,{disabled=false}={}){
  const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('role','menuitem');button.disabled=!!disabled;
  button.onclick=()=>{closeMenu();try{const result=fn();if(result&&typeof result.catch==='function')void result.catch(()=>osNotice('This action is unavailable. Please try within the application.'))}catch(_){osNotice('This action is unavailable. Please try within the application.')}};
  menus.append(button);return button;
+}
+// The system menu uses the existing authorized command handlers, not a second
+// set of settings, session, or window-management implementations.
+const systemMenuIcons={
+ info:'M12 11v5 M12 7h.01 M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20',
+ admin:'M12 3l8 4v5c0 5-4 8-8 10-4-2-8-5-8-10V7l8-4z M9 12l2 2 4-4',
+ settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2',
+ update:'M20 8a8 8 0 1 0 0 8 M20 3v5h-5 M12 8v5l3 2',
+ store:'M4 8h16l1 13H3L4 8z M8 8V6a4 4 0 0 1 8 0v2',
+ desktop:'M3 4h18v13H3z M8 21h8 M12 17v4',
+ windows:'M3 3h11v8H3z M10 13h11v8H10z M16 3h5v8h-5 M3 13h5v8H3',
+ profile:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a8 8 0 0 1 16 0v2',
+ lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+ restart:'M20 8a8 8 0 1 0 0 8 M20 3v5h-5',
+ logout:'M10 4H4v16h6 M9 12h12 M17 8l4 4-4 4'
+};
+function systemMenuGroup(label){
+ const el=document.createElement('div');el.className='bc-system-group-label';el.textContent=label;el.setAttribute('role','presentation');menus.append(el);
+}
+function systemMenuAction(label,icon,fn,{destructive=false}={}){
+ const button=menuAction(label,fn);
+ button.classList.add('bc-system-command');if(destructive)button.classList.add('bc-system-destructive');
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');path.setAttribute('d',systemMenuIcons[icon]);svg.append(path);
+ const text=document.createElement('span');text.textContent=label;button.replaceChildren(svg,text);
+ return button;
+}
+function buildSystemMenu(compact=false){
+ menus.classList.add('bc-system-menu');
+ const header=document.createElement('div');header.className='bc-system-menu-header';header.setAttribute('role','presentation');
+ const title=document.createElement('strong');title.textContent='BLACKCELL OS';const caption=document.createElement('span');caption.textContent='System';header.append(title,caption);menus.append(header);
+ systemMenuGroup('SYSTEM');
+ if(preview||installedApp('settings')){
+  systemMenuAction('About BLACKCELL OS','info',()=>showApp('settings',{section:'about'}));
+  systemMenuAction('System Settings…','settings',()=>showApp('settings'));
+  systemMenuAction('Software Update…','update',()=>showApp('settings',{section:'updates'}));
+ }
+ if(owner&&installedApp('administration'))systemMenuAction('Administration','admin',returnAdmin);
+ systemMenuAction('App Store','store',()=>showApp('store'));
+ // Phone SpringBoard has no separate Go / Window menu; retain one shortcut
+ // per function there. Desktop users already have those dedicated menus.
+ if(compact){menuDivider();systemMenuGroup('WORKSPACE');
+  if(preview||installedApp('person'))systemMenuAction('My Profile','profile',()=>showApp('person'));
+  systemMenuAction('Show Desktop','desktop',showDesktop);
+  systemMenuAction('Mission Control…','windows',()=>window.dispatchEvent(new Event('blackcell:mission-open')));
+ }
+ menuDivider();systemMenuGroup('SESSION');
+ systemMenuAction('Lock Screen','lock',()=>lockWorkspace());
+ systemMenuAction('Restart…','restart',restartWorkspace);
+ systemMenuAction(preview?'Exit Preview':'Sign Out…','logout',()=>void signOut(),{destructive:true});
 }
 function menuDivider(){const el=document.createElement('div');el.className='bc-os-menu-divider';el.setAttribute('role','separator');menus.append(el)}
 async function refreshOSFromMenu(){
@@ -1008,13 +1058,7 @@ function menu(name,trigger){
   if(rooms&&!rooms.disabled)menuAction('All Rooms',()=>rooms.click());
   menuDivider();menuAction('Close Menu',()=>trigger.focus());
  }else if(name==='system'){
-  if(owner&&installedApp('administration'))menuAction('Administration',returnAdmin);
-  if(preview||installedApp('settings')){menuAction('System Settings…',()=>showApp('settings'));menuAction('Software Update…',()=>showApp('settings',{section:'updates'}));}
-  menuAction('App Store',()=>showApp('store'));
-  menuAction('Check for Software Update…',()=>showApp('settings',{section:'updates'}));menuDivider();menuAction('Show Desktop',showDesktop);
-  if(preview||installedApp('person'))menuAction('My Profile',()=>showApp('person'));
-  menuDivider();menuAction('Lock Screen',()=>lockWorkspace());menuAction('Window Manager…',()=>window.dispatchEvent(new Event('blackcell:mission-open')));menuAction('Log Off',()=>lockWorkspace('logoff'));menuAction('Restart…',restartWorkspace);
-  menuDivider();menuAction(preview?'Exit Preview':'Sign Out',()=>void signOut());
+  buildSystemMenu(trigger.matches('.bc-sb-status-brand'));
  }else if(name==='application'){
   if(activeWindow){
    menuAction(activeWindow.title||'Application',()=>raise(activeWindow));menuDivider();
