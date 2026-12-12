@@ -86,6 +86,50 @@ Deno.serve(async req=>{
    if(finish.error||typeof finish.data!=="string"||!uuid.test(finish.data))return respond(503,{ok:false,code:"PIN_SAVE_UNCONFIRMED"});
    return respond(200,{ok:true,pinId:finish.data});
   }
+  if(action==="thumbnail"||action==="write-thumbnail"){
+   const pin=req.headers.get("x-pin-id")||"",write=action==="write-thumbnail";
+   if(!uuid.test(pin))return respond(400,{ok:false,code:"INVALID_PIN"});
+   const lookup=()=>admin.rpc("bc_pin_thumbnail_access",{p_actor:actor,p_board:board,p_pin:pin,p_write:write});
+   const record=await lookup(),m=record.data;
+   if(record.error||!m||!uuid.test(m.id)||typeof m.key!=="string")return respond(403,{ok:false,code:"PIN_DENIED"});
+   const maxThumb=262144,thumbAad=encoder.encode("blackcell-pin-thumbnail-v1:"+m.id);
+   const key=await crypto.subtle.importKey("raw",unhex(m.key),{name:"AES-GCM"},false,write?["encrypt"]:["decrypt"]);
+   const request=(method:"GET"|"PUT",body?:Uint8Array)=>fetch(root+m.id+".thumb.bin",{
+    method,headers:{AccessKey:secret,"Content-Type":"application/octet-stream"},
+    ...(body?{body}:{}),redirect:"error",signal:AbortSignal.timeout(15000)});
+   if(write){
+    if(req.headers.get("content-type")!=="image/jpeg")return respond(415,{ok:false,code:"INVALID_THUMBNAIL"});
+    let bytes;try{bytes=await bounded(req.body,maxThumb)}catch{return respond(413,{ok:false,code:"THUMBNAIL_TOO_LARGE"})}
+    if(!magic(bytes,"image/jpeg"))return respond(415,{ok:false,code:"INVALID_THUMBNAIL"});
+    // Accept only bounded JPEG dimensions, rejecting malformed segment lengths.
+    let width=0,height=0,i=2;
+    while(i+3<bytes.length){
+     if(bytes[i++]!==255)break;
+     while(bytes[i]===255)i++;
+     const marker=bytes[i++];if(marker===0xda||marker===0xd9)break;
+     if(i+1>=bytes.length)break;
+     const n=(bytes[i]<<8)|bytes[i+1];if(n<2||i+n>bytes.length)break;
+     if(marker===0xc0||marker===0xc1||marker===0xc2){
+      if(n<8)break;height=(bytes[i+3]<<8)|bytes[i+4];width=(bytes[i+5]<<8)|bytes[i+6];break;
+     }
+     i+=n;
+    }
+    if(width<1||height<1||width>480||height>480)return respond(415,{ok:false,code:"INVALID_THUMBNAIL_DIMENSIONS"});
+    const final=await lookup();if(final.error||final.data?.id!==m.id)return respond(403,{ok:false,code:"PIN_DENIED"});
+    const iv=crypto.getRandomValues(new Uint8Array(12)),cipher=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:thumbAad},key,bytes));
+    const packed=new Uint8Array(12+cipher.length);packed.set(iv);packed.set(cipher,12);
+    const put=await request("PUT",packed);await put.body?.cancel();
+    if(!put.ok)return respond(502,{ok:false,code:"THUMBNAIL_WRITE_FAILED"});
+    return respond(200,{ok:true});
+   }
+   const response=await request("GET");
+   if(!response.ok){await response.body?.cancel();return respond(response.status===404?404:502,{ok:false,code:"THUMBNAIL_UNAVAILABLE"})}
+   const packed=await bounded(response.body,maxThumb+28);if(packed.length<=28)throw Error("INVALID_THUMBNAIL");
+   const clear=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.subarray(0,12),additionalData:thumbAad},key,packed.subarray(12)));
+   if(!magic(clear,"image/jpeg"))throw Error("INVALID_THUMBNAIL");
+   const final=await lookup();if(final.error||final.data?.id!==m.id)return respond(403,{ok:false,code:"PIN_DENIED"});
+   return new Response(clear,{headers:{...headers,"Content-Type":"image/jpeg","Content-Length":String(clear.length)}});
+  }
   if(action==="read"){
    const pin=req.headers.get("x-pin-id")||"";if(!uuid.test(pin))return respond(400,{ok:false,code:"INVALID_PIN"});
    const lookup=()=>admin.rpc("bc_pin_read_original",{p_actor:actor,p_board:board,p_pin:pin});
