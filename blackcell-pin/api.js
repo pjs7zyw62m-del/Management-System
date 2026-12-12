@@ -1,12 +1,12 @@
 // Staging adapter: uses the existing corporate session and same configured API host.
-// REDLINE send must be provided by a tested, server-confirmed delivery adapter.
-export function createPinApi({client,userId,send,alive=()=>true,onProgress=()=>{}}){
- if(!client||!userId||typeof send!=='function')throw Error('PIN delivery integration is not ready');
+// Do not mount before the server-confirmed delivery adapter is runtime-tested.
+export function createPinApi({client,userId,alive=()=>true,onProgress=()=>{}}){
+ if(!client||!userId)throw Error('PIN delivery integration is not ready');
  const config=window.BLACKCELL_CORP_CONFIG||{};
  const host=client.supabaseUrl||config.url,key=client.supabaseKey||config.publishableKey;
  if(!host||!key||new URL(host).protocol!=='https:')throw Error('Private PIN API not configured');
  const check=()=>{if(!alive())throw Error('PIN session closed')};
- async function request(service,{action,board,pin,name,body,type,binary=false}={}){
+ async function request(service,{action,board,pin,name,body,type,requestId,binary=false}={}){
   check();
   const {data,error}=await client.auth.getSession();
   const session=data?.session;
@@ -15,8 +15,8 @@ export function createPinApi({client,userId,send,alive=()=>true,onProgress=()=>{
   const url=new URL('/functions/v1/blackcell-pin-'+service,host);
   if(action)url.searchParams.set('action',action);
   const headers={Authorization:'Bearer '+session.access_token,apikey:key,'Content-Type':type||'application/json'};
-  if(board)headers['x-pin-board']=board;if(pin)headers['x-pin-id']=pin;if(name)headers['x-pin-name']=encodeURIComponent(name);
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),service==='media'&&action==='upload'?90000:25000);
+  if(board)headers['x-pin-board']=board;if(pin)headers['x-pin-id']=pin;if(name)headers['x-pin-name']=encodeURIComponent(name);if(requestId)headers['x-pin-request']=requestId;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),service==='media'&&['upload','send'].includes(action)?90000:25000);
   try{
    const response=await fetch(url,{method:'POST',headers,body:body??'{}',signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
    check();
@@ -84,6 +84,6 @@ export function createPinApi({client,userId,send,alive=()=>true,onProgress=()=>{
   pins:(boardId,{filter='all',cursor=null,limit=24}={})=>rpc('pins',{boardId,filter,cursor,limit}),
   favorite:(boardId,pinId,value)=>rpc('favorite',{boardId,pinId,value}),
   thumbnail:(boardId,pinId)=>request('media',{action:'thumbnail',board:boardId,pin:pinId,binary:true}),
-  chooseAndAdd,send:(boardId,pinId,options)=>{check();return send(boardId,pinId,options)}
+  chooseAndAdd,send:(boardId,pinId,{requestId})=>request('media',{action:'send',board:boardId,pin:pinId,requestId})
  };
 }
