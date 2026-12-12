@@ -1,0 +1,15 @@
+{
+  "name": "blackcell-uniform-intelligence",
+  "main": "index.js",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "OWNER_SCOPE": "REPLACE_WITH_PRIVATE_OWNER_SCOPE" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "blackcell-uniform-intelligence", "database_id": "REPLACE_WITH_NEW_D1_ID", "migrations_dir": "migrations" }
+  ],
+  "queues": {
+    "producers": [{ "binding": "SCAN_QUEUE", "queue": "blackcell-uniform-intelligence-staging" }],
+    "consumers": [{ "queue": "blackcell-uniform-intelligence-staging", "max_batch_size": 5, "max_batch_timeout": 5, "max_retries": 3, "dead_letter_queue": "blackcell-uniform-intelligence-staging-dlq" }]
+  }
+}
