@@ -1539,7 +1539,7 @@ async function drainRedlinePhotoQueue(){
   while(redlinePhotoQueue.length&&!redlineStopAfterCurrent){
    const item=redlinePhotoQueue.shift();
    if(!redlinePhotoEligible()||state.room?.id!==item.roomId){
-    redlinePhotoQueue.length=0;redlineBatchFailed++;
+    item.onResult?.(false);for(const waiting of redlinePhotoQueue)waiting.onResult?.(false);redlinePhotoQueue.length=0;redlineBatchFailed++;
     interruptedReason='REDLINE photo sending stopped because the room changed, closed, or the receiver paused uploads.';
     redlineQueueStatus(interruptedReason);
     break;
@@ -1552,6 +1552,7 @@ async function drainRedlinePhotoQueue(){
    const index=redlineBatchDone+redlineBatchFailed+redlineBatchDuplicates+1;
    redlineQueueStatus('Uploading photo '+index+' of '+redlineBatchTotal+' · '+String(item.label||'Photo').slice(0,65),true);
    let file=item.file;
+   let delivered=false;
    const library=item.library||null;
    try{
     if(library){
@@ -1561,7 +1562,7 @@ async function drainRedlinePhotoQueue(){
      if(redlineBatchHashes.has(selectionKey))redlineBatchDuplicates++;
      else{
       const success=await uploadPhoto({preventDefault(){},detail:{library}});
-      if(success===true){redlineBatchDone++;redlineBatchHashes.add(selectionKey)}else redlineBatchFailed++;
+      if(success===true){delivered=true;redlineBatchDone++;redlineBatchHashes.add(selectionKey)}else redlineBatchFailed++;
      }
     }else{
     if(!file&&typeof item.readFile==='function')file=await item.readFile();
@@ -1577,14 +1578,14 @@ async function drainRedlinePhotoQueue(){
     if(hash&&redlineBatchHashes.has(hash)){redlineBatchDuplicates++}
     else{
      const success=await uploadPhoto({preventDefault(){},detail:{file}});
-     if(success===true){redlineBatchDone++;if(hash)redlineBatchHashes.add(hash)}
+     if(success===true){delivered=true;redlineBatchDone++;if(hash)redlineBatchHashes.add(hash)}
      else redlineBatchFailed++;
     }
     }
    }catch(error){
     redlineBatchFailed++;
     show('uploadFeedback','Photo '+index+' not sent: '+fail(error));
-   }finally{file=null}
+   }finally{file=null;item.onResult?.(delivered)}
    redlineQueueStatus('REDLINE photos: '+redlineBatchDone+' uploaded · '+redlineBatchFailed+
     ' failed · '+redlineBatchDuplicates+' duplicates skipped · '+redlinePhotoQueue.length+' remaining',redlinePhotoQueue.length>0);
   }
@@ -1594,7 +1595,7 @@ async function drainRedlinePhotoQueue(){
   const note='REDLINE upload finished: '+redlineBatchDone+' photo'+(redlineBatchDone===1?'':'s')+
    ' sent privately'+(redlineBatchDuplicates?' · '+redlineBatchDuplicates+' identical batch duplicates skipped':'')+(redlineBatchFailed?' · '+redlineBatchFailed+' not sent; select failed photos again':'')+'.';
   redlineQueueStatus(redlineStopAfterCurrent?'Remaining photo uploads stopped. '+note:interruptedReason?interruptedReason+' '+note:note);
-  redlineStopAfterCurrent=false;redlinePhotoQueue.length=0;redlineBatchHashes.clear();
+  redlineStopAfterCurrent=false;for(const waiting of redlinePhotoQueue)waiting.onResult?.(false);redlinePhotoQueue.length=0;redlineBatchHashes.clear();
   show('selectedPhotoName','Choose photos from your device or BLACKCELL Photos.');
   if(refreshAfterBatch)void loadEntries({force:true}).catch(()=>{});
  }
@@ -1652,31 +1653,31 @@ function openRedlinePhotoChooser(){
   const dismiss=button('✕',closeRedlinePhotoChooser,'redline-source-close');
   dismiss.setAttribute('aria-label','Close photo choices');header.append(dismiss);
   panel.append(header,node('p','redline-source-intro',
-   'Choose photos from your phone or BLACKCELL Photos. All selected photos upload automatically to this private room.'));
+   'Choose your phone gallery or browse BLACKCELL Photos. Tap a library photo to send it directly to this room.'));
   const device=button('＋  Camera Roll',()=>{
    closeRedlinePhotoChooser();
    // Triggered directly within the Android user's tap (not after an await).
    openRedlinePhonePicker();
   },'redline-source-device');
   device.id='redlineSourceDevice';
-  const library=button('▣  BLACKCELL Photos',()=>{
+  const library=button('▣  Browse & Send Photos',()=>{
    closeRedlinePhotoChooser();
    const roomId=state.room?.id,uid=state.user?.id;
    void (async()=>{
     try{
-     const {choosePrivateMedia}=await import('./blackcell-private-media.js?v=20261122-redline-bunny-library1');
-     if(!redlinePhotoEligible()||state.room?.id!==roomId||state.user?.id!==uid)return;
-     await choosePrivateMedia({
-      client:db,userId:uid,max:Number.POSITIVE_INFINITY,photoOnly:true,
-      actionLabel:'SEND SELECTED PHOTOS TO REDLINE',
-      onSelectRows:async(rows,readFile)=>{
-       if(!redlinePhotoEligible()||state.room?.id!==roomId)return;
-       enqueueRedlineFiles(rows.map(row=>row.provider==='bunny'&&row.objectId&&Number(row.size)>0?{label:row.name,library:{objectId:row.objectId,name:row.name,type:row.type,size:Number(row.size)}}:{label:row.name,readFile:()=>readFile(row)}));
-      },
-      onDeviceUpload:()=>{
-       if(!redlinePhotoEligible()||state.room?.id!==roomId)return;
-       openRedlinePhonePicker();
-      }
+     const {browseRedlinePhotos}=await import('./blackcell-private-media.js?v=20261211-redline-quick-browse1');
+     const allowed=()=>redlinePhotoEligible()&&state.room?.id===roomId&&state.user?.id===uid;
+     if(!allowed())return;
+     await browseRedlinePhotos({
+      client:db,userId:uid,allowed,
+      onSend:(row,readFile)=>new Promise(resolve=>{
+       if(!allowed()){resolve(false);return}
+       const item=row.provider==='bunny'&&row.objectId&&Number(row.size)>0
+        ?{label:row.name,library:{objectId:row.objectId,name:row.name,type:row.type,size:Number(row.size)}}
+        :{label:row.name,readFile};
+       if(!enqueueRedlineFiles([{...item,onResult:resolve}]))resolve(false);
+      }),
+      onDeviceUpload:()=>{if(allowed())openRedlinePhonePicker()}
      });
     }catch(error){show('uploadFeedback','BLACKCELL Photos could not open: '+fail(error))}
    })();
