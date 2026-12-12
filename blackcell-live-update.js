@@ -69,10 +69,14 @@ window.BLACKCELL_LIVE_UPDATE=Object.freeze({
  show:async()=>{await check();return window.BLACKCELL_LIVE_UPDATE.status()},
  install:async(expected=null)=>{
   if(!policyAllowsReload())return {ok:false,error:'Verify your BLACKCELL session first.'};
+  // A check is read-only. Installation requires the exact build already shown
+  // to the user in Software Update, plus a fresh user activation where supported.
+  if(typeof expected!=='string'||!expected||expected!==checkedBuild||!pending||checkError)return {ok:false,error:'Check for Updates and choose Update Now for the verified release.'};
+  if(navigator.userActivation&&navigator.userActivation.isActive!==true)return {ok:false,error:'Press Update Now to authorize this installation.'};
   await check();
   if(checkError)return {ok:false,error:checkError};
   if(!pending)return {ok:false,error:'No verified update is available.'};
-  if(expected&&expected!==checkedBuild)return {ok:false,error:'A different release is now available. Check for Updates again before installing.'};
+  if(expected!==checkedBuild)return {ok:false,error:'A different release is now available. Check for Updates again before installing.'};
   if(osRequested||refreshing)return {ok:false,error:'Software update is already in progress.'};
   osRequested=true;
   try{

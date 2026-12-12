@@ -1,5 +1,12 @@
-# Live website updates
-The browser polls the deployed same-origin blackcell-site-version.json every 30 seconds while visible. GitHub Pages/Jekyll renders the build revision or build timestamp. If the production host serves the template raw, increment the fallback value with every future release. No polling of unpublished commits.
-All enabled pages automatically refresh without a prompt after 12 seconds of inactivity, only when no tracked unsaved changes, active operations, or open modal are present. Pending releases are retried silently every two seconds. The updater keeps the exact browser URL and valid auth session, restores window scroll and identified scroll containers best-effort. No passwords, account info or drafts are persisted. Dynamic UI without URL state is not restored. Apps can use BLACKCELL_LIVE_UPDATE.hold(reason) (returns release function) to explicitly block reload during async work and clean(element) once edits are saved. The animation is indeterminate. Browser and deployment testing are required.
+# BLACKCELL Software Update policy
 
-The updater also holds active cinema sessions (including pause), visible streaming players, in-progress video/audio, and explicit upload wrappers for social posts, movie uploads, photo collections, chat media, Bunny/B2 bulk batches and private photo ledger uploads. Active operations defer the refresh silently; closed cinema and completed operations release their holds. The existing media administration busy marker is respected. These are in-browser safeguards, not durable resumable-upload or movie-position persistence. Reloading or closing the browser manually can still interrupt work.
+## Production BLACKCELL OS
+- Automatic installation and unattended Update Tonight are disabled.
+- Opening Software Update or choosing Check for Updates verifies the deployed same-origin manifest and HTML build. Checking does not reload the OS.
+- Update Now is the supported installation entry point. The selected build must match the verified available release; browsers supporting transient user activation require it before installation begins.
+- Installation rechecks the published build, prepares applications, respects active-operation holds and unsaved work safeguards, saves workspace state, and reloads only after the existing safety checks pass. A changed or partially deployed release must be checked again.
+- These rules apply to the in-session updater. Because BLACKCELL is served as a web application, ordinary browser navigation, reopening the site, explicit restart or app refresh can still load the latest published assets. Strict cross-reload version pinning would require immutable release bundles and a separate installed-version routing mechanism; this policy does not claim that those exist.
+- No passwords, private files, or arbitrary drafts are stored by the updater. Manual navigation can interrupt active work.
+
+## Testing
+The dedicated site update test page retains its isolated test mode. Validate owner and employee access, update check without reload, explicit installation, stale selection rejection, active-operation holds, and workspace restoration before declaring a release fully verified.
