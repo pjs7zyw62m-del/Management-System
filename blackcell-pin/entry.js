@@ -1,8 +1,13 @@
 import {corporateClient,corporateAuthorize} from '../corp-auth.js?v=20261114-transport-classification';
 import {createPinApi} from './api.js';
-import {mountPinWorkspace} from './workspace.js';
+import {mountPinWorkspace} from './workspace.js?v=20261211-pin-nav1';
 const host=document.getElementById('pinHost'),gate=document.getElementById('pinGate'),refresh=document.getElementById('pinRefresh');
-let client,userId,dispose=null,closed=true,checking=false,api,boardSignature='';
+let client,userId,dispose=null,closed=true,checking=false,api,boardSignature='',receiver=false,busy=0;
+const embedded=new URLSearchParams(location.search).get('osApp')==='pin'&&window.parent!==window;
+const returnToRedline=()=>window.parent.postMessage({type:'blackcell-pin-return-redline'},location.origin);
+if(embedded)document.querySelector('#pinNav a')?.addEventListener('click',e=>{e.preventDefault();returnToRedline()});
+window.BLACKCELL_OS_CAN_RELOAD=()=>busy===0;
+window.BLACKCELL_OS_BEFORE_CLOSE=()=>busy?{ok:false,message:'PIN is finishing a photo operation.'}:{ok:true};
 const signature=boards=>JSON.stringify(boards.map(b=>[b.id,b.status,b.incoming]).sort((a,b)=>a[0].localeCompare(b[0])));
 function lock(message){
  closed=true;dispose?.();dispose=null;host.hidden=true;host.replaceChildren();gate.hidden=false;gate.textContent=message;refresh.hidden=true;
@@ -13,7 +18,7 @@ async function verify(){
  if(!(a.member.role==='owner'&&a.member.clearance_level===7)&&a.member.role!=='employee')throw Error('Private board access denied.');
  const result=await client.rpc(a.member.role==='owner'?'corp_code_status':'corp_employee_code_status');
  if(result.error||result.data?.ok!==true||result.data?.verified!==true)throw Error('Complete REDLINE security verification first.');
- userId=a.user.id;
+ userId=a.user.id;receiver=a.member.role==='owner';
 }
 async function openRoom(boardId){
  const r=await api.route(boardId);
@@ -21,13 +26,13 @@ async function openRoom(boardId){
  if(r.status==='active'&&/^[0-9a-f-]{36}$/i.test(r.roomId)){
   const url=new URL('../private-photo-ledger.html',import.meta.url);url.searchParams.set('room',r.roomId);
   // Use the existing REDLINE room entry; its own permission check runs again.
-  location.assign(url.href);return;
+  if(embedded)returnToRedline();else location.assign(url.href);return;
  }
  if(r.status==='ambiguous')throw Error('Multiple active rooms found. Open REDLINE and select the correct room.');
  if(r.owner){
   // Owner must explicitly use existing room creation/review, never bypass it.
   if(confirm('No active room exists. Open REDLINE to create or manage this participant’s room?')){
-   const url=new URL('../private-photo-ledger.html',import.meta.url);url.searchParams.set('rdHome','1');location.assign(url.href);
+   const url=new URL('../private-photo-ledger.html',import.meta.url);url.searchParams.set('rdHome','1');if(embedded)returnToRedline();else location.assign(url.href);
   }return;
  }
  if(r.status==='requested'){alert('Room reactivation requested. Check again after the receiver opens a room.');return}
@@ -37,15 +42,15 @@ async function openRoom(boardId){
  }
 }
 function mount(){
- dispose?.();dispose=mountPinWorkspace(host,{api,onOpenRedline:openRoom,alive:()=>!closed});host.hidden=false;gate.hidden=true;refresh.hidden=false;
+ dispose?.();dispose=mountPinWorkspace(host,{api,onOpenRedline:openRoom,alive:()=>!closed,receiver});host.hidden=false;gate.hidden=true;refresh.hidden=false;
 }
 async function recheck(){
- if(closed||checking)return;checking=true;try{await verify();const current=signature(await api.boards());if(!closed&&current!==boardSignature){boardSignature=current;mount()}}catch(e){lock(e.message)}finally{checking=false}
+ if(closed||checking)return;checking=true;try{await verify();const current=signature(await api.boards());if(!closed&&!busy&&current!==boardSignature){boardSignature=current;mount()}}catch(e){lock(e.message)}finally{checking=false}
 }
 try{
  client=corporateClient();await verify();closed=false;
- api=createPinApi({client,userId,alive:()=>!closed});boardSignature=signature(await api.boards());if(closed)throw Error('Workspace closed.');mount();
- refresh.addEventListener('click',()=>{if(!closed)mount()});
+ api=createPinApi({client,userId,alive:()=>!closed});for(const action of ['chooseAndAdd','send']){const run=api[action];api[action]=async(...args)=>{busy++;try{return await run(...args)}finally{busy--}}}boardSignature=signature(await api.boards());if(closed)throw Error('Workspace closed.');mount();
+ refresh.addEventListener('click',()=>{if(!closed&&!busy)mount()});
  client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')lock('Signed out. Return to REDLINE.')});
  setInterval(()=>{if(!document.hidden)void recheck()},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void recheck()});
