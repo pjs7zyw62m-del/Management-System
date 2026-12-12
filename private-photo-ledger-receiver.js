@@ -826,6 +826,8 @@
   const phone=document.body.classList.contains('bc-ledger-mobile');
   const chatHead=phone&&!room.hidden?chatMount.querySelector('.redline-message-header'):null;
   const host=chatHead||defaultHost;
+  const composer=!room.hidden?chatMount.querySelector('.redline-message-composer'):null;
+  if(composer&&premiumAdd.parentNode!==composer)composer.prepend(premiumAdd);else if(!composer)premiumAdd.remove();
   if(stats.parentNode!==host){
    if(host===dashboard&&nav.parentNode===dashboard)dashboard.insertBefore(stats,nav);
    else host.append(stats);
@@ -835,15 +837,14 @@
   if(chatHead){
    if(premiumBrand.parentNode!==chatHead)chatHead.prepend(premiumBrand);
    if(payColumn.parentNode!==chatHead)chatHead.append(payColumn);
-   const composer=chatMount.querySelector('.redline-message-composer');
-   if(composer&&premiumAdd.parentNode!==composer)composer.prepend(premiumAdd);
+
   }else{
-   premiumBrand.remove();premiumAdd.remove();
+   premiumBrand.remove();
    if(payColumn.parentNode!==nav)nav.append(payColumn);
   }
  }
  const chatStatsObserver=new MutationObserver(()=>{
-  if(!app.hidden&&!owner.hidden&&document.body.classList.contains('bc-ledger-mobile'))placeStats(dashboard);
+  if(!app.hidden&&!owner.hidden){const composer=!room.hidden?chatMount.querySelector('.redline-message-composer'):null;if(composer&&premiumAdd.parentNode!==composer)composer.prepend(premiumAdd);if(document.body.classList.contains('bc-ledger-mobile'))placeStats(dashboard);}
  });
  chatStatsObserver.observe(chatMount,{childList:true});
  function placeWorkspace(hasRoom){
