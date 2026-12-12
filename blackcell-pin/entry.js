@@ -20,13 +20,13 @@ async function openRoom(boardId){
  if(r.status==='active'&&/^[0-9a-f-]{36}$/i.test(r.roomId)){
   const url=new URL('../private-photo-ledger.html',import.meta.url);url.searchParams.set('room',r.roomId);
   // Use the existing REDLINE room entry; its own permission check runs again.
-  window.open(url.href,'_blank','noopener');return;
+  location.assign(url.href);return;
  }
  if(r.status==='ambiguous')throw Error('Multiple active rooms found. Open REDLINE and select the correct room.');
  if(r.owner){
   // Owner must explicitly use existing room creation/review, never bypass it.
   if(confirm('No active room exists. Open REDLINE to create or manage this participant’s room?')){
-   const url=new URL('../private-photo-ledger.html',import.meta.url);url.searchParams.set('rdHome','1');window.open(url.href,'_blank','noopener');
+   const url=new URL('../private-photo-ledger.html',import.meta.url);url.searchParams.set('rdHome','1');location.assign(url.href);
   }return;
  }
  if(r.status==='requested'){alert('Room reactivation requested. Check again after the receiver opens a room.');return}
