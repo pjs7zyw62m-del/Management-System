@@ -1193,6 +1193,12 @@
  const earningsMenu=button('Earnings & Records',()=>openReceiverPanel('earnings'),'rr-nav-button');earningsMenu.dataset.rrMenuIcon='money';
  if(popupMode)menuItems.insertBefore(earningsMenu,tools);
  function sync(){
+  // Distinguish the physical tablet from its responsive mobile-style frame.
+  // An iPad can advertise a Macintosh UA and a tablet can have a narrow window.
+  const ua=navigator.userAgent||'',touches=navigator.maxTouchPoints||0;
+  let tablet=/iPad/i.test(ua)||(/Macintosh|MacIntel/i.test(ua)&&touches>1)||(/Android/i.test(ua)&&!/Mobile/i.test(ua));
+  try{if(parent!==window&&parent.location.origin===location.origin){const root=parent.document.documentElement;if(root.classList.contains('bc-os-tablet'))tablet=true;else if(root.classList.contains('bc-os-phone'))tablet=false}}catch(_){}
+  document.body.classList.toggle('rr-premium-tablet',tablet);
   const visible=!app.hidden&&!owner.hidden;
   dashboard.hidden=!visible;
   document.body.classList.toggle('bc-redline-receiver',visible);
