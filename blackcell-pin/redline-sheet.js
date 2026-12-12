@@ -1,6 +1,6 @@
 // In-place PIN sheet: use the parent REDLINE session and never navigate away.
-import {createPinApi} from './api.js';
-import {mountPinWorkspace} from './workspace.js';
+import {createPinApi} from './api.js?v=20261211-pin-fast1';
+import {mountPinWorkspace} from './workspace.js?v=20261211-pin-fast1';
 export async function openPinSheet({client,userId,roomId,receiver=false,picker=true,allowed,onSent,onClose}){
  const existing=document.getElementById('bcPinSheet');if(existing)return;
  if(!allowed())return;
@@ -12,15 +12,15 @@ export async function openPinSheet({client,userId,roomId,receiver=false,picker=t
  const host=document.createElement('main');host.style.cssText='flex:1;min-height:0;overflow:auto;overscroll-behavior:contain';
  bar.append(back,note);shell.append(bar,host);document.body.append(shell);
  const priorFocus=document.activeElement,priorOverflow=document.body.style.overflow;document.body.style.overflow='hidden';back.focus({preventScroll:true});
- let closed=false,dispose=null,busy=0,timer;
+ let closed=false,dispose=null,busy=0,timer,workspaceBusy=false;
  const alive=()=>!closed&&allowed();
- const close=(force=false)=>{if(closed||busy&&!force)return;closed=true;clearInterval(timer);document.removeEventListener('keydown',escape);window.removeEventListener('pagehide',gone);dispose?.();shell.remove();document.body.style.overflow=priorOverflow;priorFocus?.focus?.({preventScroll:true});onClose?.()};
+ const close=(force=false)=>{if(closed||(busy||workspaceBusy)&&!force)return;closed=true;clearInterval(timer);document.removeEventListener('keydown',escape);window.removeEventListener('pagehide',gone);dispose?.();shell.remove();document.body.style.overflow=priorOverflow;priorFocus?.focus?.({preventScroll:true});onClose?.()};
  const escape=e=>{if(e.key==='Escape'&&!shell.querySelector('dialog[open]')){e.preventDefault();close()}};
  const gone=()=>close(true);back.addEventListener('click',()=>close());document.addEventListener('keydown',escape);window.addEventListener('pagehide',gone);
  timer=setInterval(()=>{if(!alive())close(true)},500);
- const track=async run=>{busy++;back.disabled=true;note.textContent='Finishing operation…';try{return await run()}finally{busy--;if(!closed){back.disabled=busy>0;note.textContent='Private collection'}}};
+ const track=async run=>{busy++;back.disabled=true;note.textContent='Finishing operation…';try{return await run()}finally{busy--;if(!closed){back.disabled=busy>0||workspaceBusy;note.textContent='Private collection'}}};
  try{
-  if(!document.querySelector('link[data-pin-sheet-css]')){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./workspace.css?v=20261211-pin-nav1',import.meta.url).href;link.dataset.pinSheetCss='1';document.head.append(link)}
+  if(!document.querySelector('link[data-pin-sheet-css]')){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./workspace.css?v=20261211-pin-fast1',import.meta.url).href;link.dataset.pinSheetCss='1';document.head.append(link)}
   const api=createPinApi({client,userId,alive});
   const baseBoards=api.boards;
   // Only accepted boards that route to the current room appear in sender mode.
@@ -30,7 +30,7 @@ export async function openPinSheet({client,userId,roomId,receiver=false,picker=t
   }
   const add=api.chooseAndAdd;api.chooseAndAdd=board=>track(()=>add(board));
   await api.boards();if(!alive()){close(true);return}
-  dispose=mountPinWorkspace(host,{api,onOpenRedline:()=>close(),alive,pickerMode:picker,receiver});
+  dispose=mountPinWorkspace(host,{api,onOpenRedline:()=>close(),alive,pickerMode:picker,receiver,onBusyChange:value=>{workspaceBusy=value;back.disabled=busy>0||value;note.textContent=value?'Finishing operation…':'Private collection'}});
  }catch(error){
   if(!closed){host.textContent='BLACKCELL PIN unavailable: '+String(error?.message||error).slice(0,150);host.style.padding='20px';}
  }
