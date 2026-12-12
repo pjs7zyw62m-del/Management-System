@@ -174,7 +174,7 @@ export function mountSettings(host,api){
     finally{working=false;if(live()){check.disabled=false;progress.hidden=true}}
    },'bc-update-secondary');
    const tonight=btn('Update Tonight',()=>{},'bc-update-secondary');tonight.disabled=true;tonight.title='Unattended installation is not supported in BLACKCELL OS.';
-   const footer=el('p','bc-update-footnote','Updates refresh the BLACKCELL web workspace, not your device operating system. Update Tonight is unavailable because a browser cannot guarantee unattended installation. Save unfinished work before updating.');
+   const footer=el('p','bc-update-footnote','Checking for updates never installs them. Choose Update Now to install the verified release without manually refreshing. Automatic installation is off. Restarting or reloading the website can still load newly published web assets. Update Tonight is unavailable. Save unfinished work before updating.');
    actions.append(install,check,tonight);card.append(releaseHead,summary,notes,progress,notice,actions);wrap.append(policy,card,footer);body.append(wrap);
    if(api.preview){check.disabled=true;summary.textContent='Design preview only. Sign in to verify and install published releases.';notice.textContent='No update will be installed in preview.'}
    else queueMicrotask(()=>{if(live())check.click()});
