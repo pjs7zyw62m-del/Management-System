@@ -16,7 +16,7 @@ export function createPinApi({client,userId,alive=()=>true,onProgress=()=>{}}){
   if(action)url.searchParams.set('action',action);
   const headers={Authorization:'Bearer '+session.access_token,apikey:key,'Content-Type':type||'application/json'};
   if(board)headers['x-pin-board']=board;if(pin)headers['x-pin-id']=pin;if(name)headers['x-pin-name']=encodeURIComponent(name);if(requestId)headers['x-pin-request']=requestId;
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),service==='media'&&['upload','send'].includes(action)?90000:25000);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),(service==='import'||service==='media'&&['upload','send'].includes(action))?120000:25000);
   try{
    const response=await fetch(url,{method:'POST',headers,body:body??'{}',signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
    check();
@@ -84,6 +84,14 @@ export function createPinApi({client,userId,alive=()=>true,onProgress=()=>{}}){
   pins:(boardId,{filter='all',cursor=null,limit=24}={})=>rpc('pins',{boardId,filter,cursor,limit}),
   favorite:(boardId,pinId,value)=>rpc('favorite',{boardId,pinId,value}),
   thumbnail:(boardId,pinId)=>request('media',{action:'thumbnail',board:boardId,pin:pinId,binary:true}),
+  async importRated(entryId,previewBlob){
+   const r=await request('import',{body:JSON.stringify({entryId})});
+   if(r.status==='saved'&&!r.reused&&previewBlob instanceof Blob){
+    const preview=await thumb(previewBlob);
+    if(preview){try{await request('media',{action:'write-thumbnail',board:r.boardId,pin:r.pinId,type:'image/jpeg',body:preview});r.previewSaved=true}catch(_){r.previewSaved=false}}
+   }
+   return r;
+  },
   chooseAndAdd,send:(boardId,pinId,{requestId})=>request('media',{action:'send',board:boardId,pin:pinId,requestId})
  };
 }
