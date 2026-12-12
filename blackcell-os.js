@@ -241,6 +241,7 @@ let dockOverrides=new Map();
 let storeModule,storeProfile=null,widgetState=null,storeInstalled=new Set(),storeRules=new Map(),storeAdmin=false,storeLevel=null,storeError='',storeSequence=0,storeMutating=false,catalogPending=null;
 // Catalog metadata for recently released apps. Permissions always come from corp_app_store.
 const releasedApps={
+ pin:{title:'BLACKCELL PIN',sub:'Private shared photo boards',url:'blackcell-pin.html?osApp=pin',desc:'Permanent invitation-only collections and authorized REDLINE transfers.',artwork:'blackcell-pin-icon.svg',path:'M8 3h8v3l-2 3v4l4 4H6l4-4V9L8 6z M12 17v5'},
  community:{title:'Community',sub:'Community management & Concierge · Preview',url:'blackcell-community.html?v=8-resident-details',desc:'Optional administrator preview: Explore concierge authorizations, access control, demo guest logs and invitation scanning, plus announcements, maintenance requests and resident workspaces with fictional sample data. No live residents, payments, cloud saving or messaging. Changes reset when reloaded.',path:'M3 21V8l9-5 9 5v13H3z M8 21v-6h8v6 M8 9h2 M14 9h2 M8 12h2 M14 12h2'},
  notes:{"title":"Notes","sub":"Notes & notebooks · Beta","url":"blackcell-os-app-suite.html?app=notes","desc":"Optional beta: Notes, notebooks, search, text/JSON export. Still pending: Account storage, import. Export before restarting or uninstalling; no automatic cloud saving.","path":"M4 3h16v18H4z M8 3v18 M11 7h6 M11 11h6 M11 15h6"},
  calendar:{"title":"Calendar","artwork":"blackcell-calendar-icon.svg?v=1","sub":"Private calendar · Work schedules","url":"blackcell-os-app-suite.html?app=calendar&v=private10-combined-profiles&goldenCalendar=20261208-1","desc":"Private account calendar with recurring schedules, overnight shifts, event editing and JSON export. Saves to your BLACKCELL account; external integrations and background reminders are not enabled.","path":"M3 5h18v16H3z M3 10h18 M7 2v6 M17 2v6 M7 14h2 M15 14h2"},
@@ -385,7 +386,7 @@ function militaryPhone(){return !document.documentElement.classList.contains('bc
 function trainingAccess(id){return id==='globaluniform'&&!preview&&active&&owner&&!leaving}
 // Retained OS applications. System functions and Armed Forces sub-world routes
 // remain available internally; they are not standalone catalog applications.
-const retainedAppIds=new Set(["settings","creativestudio","gunner","community","administration","personalphotos","files","photoledger","browser","network","chat","forces","film","person","calendar","mail","globaluniform"]);
+const retainedAppIds=new Set(["settings","creativestudio","gunner","community","administration","personalphotos","files","photoledger","pin","browser","network","chat","forces","film","person","calendar","mail","globaluniform"]);
 const internalAppIds=new Set(["store",...worldAppIds]);
 const catalogApp=id=>retainedAppIds.has(id);
 const supportedApp=id=>catalogApp(id)||internalAppIds.has(id);
