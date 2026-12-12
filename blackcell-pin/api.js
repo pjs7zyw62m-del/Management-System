@@ -78,7 +78,7 @@ export function createPinApi({client,userId,alive=()=>true,onProgress=()=>{}}){
   return summary;
  }
  return {
-  boards:()=>rpc('boards'),invite:({peerId,title})=>rpc('invite',{peerId,title}),
+  boards:()=>rpc('boards'),peers:()=>rpc('peers'),route:boardId=>rpc('route',{boardId}),requestRoom:boardId=>rpc('request',{boardId}),cancelRoom:boardId=>rpc('cancel',{boardId}),invite:({peerId,title})=>rpc('invite',{peerId,title}),
   respond:(boardId,accept)=>rpc('respond',{boardId,accept}),
   revoke:boardId=>rpc('revoke',{boardId}),
   pins:(boardId,{filter='all',cursor=null,limit=24}={})=>rpc('pins',{boardId,filter,cursor,limit}),
