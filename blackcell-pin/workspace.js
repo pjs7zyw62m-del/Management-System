@@ -2,7 +2,7 @@
 // implements the complete contract. Never substitute browser/local storage.
 export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
  if(!host||!api)throw new Error('PIN workspace requires an authenticated API');
- const required=['boards','invite','respond','pins','thumbnail','chooseAndAdd','favorite','send'];
+ const required=['boards','peers','invite','respond','pins','thumbnail','chooseAndAdd','favorite','send'];
  if(required.some(k=>typeof api[k]!=='function')||typeof onOpenRedline!=='function')
    throw new Error('PIN gateway is not ready');
  let disposed=false,generation=0,selected=null,filter='all',cursor=null,loading=false;
@@ -24,10 +24,20 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
  const release=()=>{observer?.disconnect();thumbQueue.length=0;for(const u of urls)URL.revokeObjectURL(u);urls.clear()};
  const report=e=>{if(active())status.textContent=String(e?.message||'PIN request failed. Retry.').slice(0,180)};
  const invite=btn('＋ New shared board',async()=>{
-   const peer=window.prompt('Enter the authorized participant ID');
-   if(!peer)return;
-   const title=window.prompt('Name your private board');if(!title?.trim())return;
-   await api.invite({peerId:peer.trim(),title:title.trim()});if(active())await loadBoards();
+   const peers=await api.peers();if(!active())return;
+   if(!peers.length){status.textContent='No assigned REDLINE participants found.';return}
+   const dialog=el('dialog','bc-pin-invite'),form=el('form','bc-pin-invite-form');
+   const select=el('select','bc-pin-button'),title=el('input','bc-pin-button');
+   select.setAttribute('aria-label','Choose REDLINE participant');
+   for(const peer of peers){const option=el('option','',peer.name);option.value=peer.id;select.append(option)}
+   title.placeholder='Board name';title.setAttribute('aria-label','Board name');title.required=true;title.maxLength=100;
+   const save=el('button','bc-pin-button','Send invitation');save.type='submit';
+   form.append(el('h2','','New private board'),select,title,save,btn('Cancel',()=>dialog.close()));
+   dialog.append(form);root.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+   form.addEventListener('submit',async e=>{e.preventDefault();if(save.disabled||!active())return;save.disabled=true;try{
+     await api.invite({peerId:select.value,title:title.value.trim()});dialog.close();if(active())await loadBoards();
+   }catch(e){report(e);save.disabled=false}});
+   dialog.showModal();
  });
  header.append(heading,sub,invite);panel.append(toolbar,grid,more);
  root.append(header,status,boards,panel);host.replaceChildren(root);
