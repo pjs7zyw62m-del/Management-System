@@ -3,7 +3,7 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true,pickerM
  if(!host||!api||['boards','peers','invite','respond','pins','thumbnail','chooseAndAdd','favorite','send'].some(k=>typeof api[k]!=='function')||typeof onOpenRedline!=='function')throw Error('PIN gateway is not ready');
  let disposed=false,generation=0,boardList=[],selected=null,filter='all',cursor=null,loading=false,uploading=false,sending=false,selecting=false;
  const pending=[],jobs=new Map(),picked=new Map(),urls=new Set(),thumbQueue=[],shown=new Map();
- let thumbActive=0,menu=null,menuCleanup=null,resize=null;
+ let thumbActive=0,menu=null,menuCleanup=null,resize=null,lastGridWidth=0,layoutFrame=0;
  const active=()=>!disposed&&alive();
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
  const btn=(label,run,cls='bc-pin-button')=>{const n=el('button',cls,label);n.type='button';n.addEventListener('click',e=>{if(!active()||n.disabled)return;try{Promise.resolve(run(e)).catch(report)}catch(e){report(e)}});return n};
@@ -40,7 +40,7 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true,pickerM
  }
  const add=btn('+',()=>{const d=dialog('Add to BLACKCELL PIN');if(selected?.status==='accepted')d.append(btn('＋ Add photos',()=>{closeMenu();void upload().catch(report)},'bc-pin-action'));if(!pickerMode)d.append(btn('＋ New shared board',()=>{closeMenu();void inviteBoard().catch(report)},'bc-pin-action'));if(!pickerMode&&selected?.status==='accepted')d.append(btn('Open / reactivate REDLINE',()=>{closeMenu();void onOpenRedline(selected.id)},'bc-pin-action'));openDialog(d)},'bc-pin-top-action');add.setAttribute('aria-label','Add photos or board');
  const refresh=btn('↻',()=>refreshBoards(),'bc-pin-top-action');refresh.setAttribute('aria-label','Refresh collection');
- header.append(brand,add,refresh);panel.append(toolbar,search,grid,more);root.append(header,boards,panel,status,queueBar,footer);host.replaceChildren(root);
+ header.append(brand,add,refresh);panel.append(toolbar,search,grid,more);root.append(header,boards,status,panel,queueBar,footer);host.replaceChildren(root);
  const home=btn('⌂',()=>{search.hidden=true;search.value='';applySearch();root.scrollIntoView({block:'start'});},'bc-pin-dock-button');home.setAttribute('aria-label','Collection home');
  const find=btn('⌕',()=>{search.hidden=!search.hidden;if(!search.hidden){search.focus();search.scrollIntoView({block:'nearest'})}else{search.value='';applySearch()}},'bc-pin-dock-button');find.setAttribute('aria-label','Search loaded photos');
  const rd=btn('↗',()=>{if(selected?.status==='accepted')return onOpenRedline(selected.id);tell('Select an accepted board first.')},'bc-pin-dock-button');rd.setAttribute('aria-label','Open REDLINE');rd.title='Open REDLINE';
@@ -77,8 +77,9 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true,pickerM
   catch(e){if(valid())report(e)}finally{if(valid()){loading=false;more.disabled=false}}
  }
  // CSS grid with measured row spans. New pages append without rebuilding earlier cards.
- function layout(){if(!active())return;for(const x of shown.values()){if(x.tile.hidden)continue;const w=x.tile.getBoundingClientRect().width;if(w>0)x.tile.style.gridRowEnd='span '+Math.max(8,Math.ceil((w/(x.ratio||.72)+26+6)/8))}}
- if(typeof ResizeObserver==='function'){resize=new ResizeObserver(()=>layout());resize.observe(grid)}
+ function layoutTile(x){if(!active()||x.tile.hidden)return;const w=x.tile.getBoundingClientRect().width;if(w>0){const span='span '+Math.max(8,Math.ceil((w/(x.ratio||.72)+26+6)/8));if(x.tile.style.gridRowEnd!==span)x.tile.style.gridRowEnd=span}}
+ function layout(){if(!active()||layoutFrame)return;layoutFrame=requestAnimationFrame(()=>{layoutFrame=0;if(active())for(const x of shown.values())layoutTile(x)})}
+ if(typeof ResizeObserver==='function'){resize=new ResizeObserver(entries=>{const w=entries[0]?.contentRect?.width||0;if(w!==lastGridWidth){lastGridWidth=w;layout()}});resize.observe(grid)}
  else window.addEventListener('resize',layout);
  function paintJob(j){const x=shown.get(j.key);if(!x)return;x.p.sent=j.p.sent;x.badge.textContent=j.state==='queued'?'Queued':j.state==='sending'?'Sending…':j.state==='sent'?'Sent ✓':j.state==='pending'?'Verify':j.state==='error'?'Retry':x.p.sent?'Sent':'';
   x.badge.hidden=!x.badge.textContent;x.tile.dataset.delivery=j.state;x.tile.classList.toggle('is-favorite',!!x.p.favorite)}
@@ -125,7 +126,7 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true,pickerM
   const key=keyOf(board,p),tile=el('article','bc-pin-tile'),img=el('img','bc-pin-image'),hit=btn('',()=>openActions(p,board,img),'bc-pin-photo-hit'),badge=el('span','bc-pin-delivery-badge'),dots=btn('•••',()=>openActions(p,board,img),'bc-pin-dots');
   hit.setAttribute('aria-label','Photo actions: '+(p.name||'Photo'));dots.setAttribute('aria-label','More photo actions');img.alt=p.name||'Private photo';img.decoding='async';img.loading='lazy';img.draggable=false;
   const fav=el('span','bc-pin-favorite-mark','★');fav.setAttribute('aria-hidden','true');hit.append(img,badge,fav);tile.append(hit,dots);tile.classList.toggle('is-favorite',!!p.favorite);
-  const x={tile,hit,p,badge,ratio:.72};shown.set(key,x);const old=jobs.get(key);if(old){if(old.state==='sent')p.sent=true;paintJob(old)}else{badge.textContent=p.sent?'Sent':'';badge.hidden=!p.sent}
+  const x={tile,hit,p,badge,ratio:.72};shown.set(key,x);const old=jobs.get(key);if(old){if(old.state==='sent')p.sent=true;old.p=p;paintJob(old)}else{badge.textContent=p.sent?'Sent':'';badge.hidden=!p.sent}
   let hold=null,origin=null,suppress=0;
   const cancel=()=>{clearTimeout(hold);hold=null;origin=null};
   hit.addEventListener('pointerdown',e=>{if(e.button!==0)return;cancel();origin=[e.clientX,e.clientY];hold=setTimeout(()=>{hold=null;suppress=Date.now()+800;openActions(p,board,img)},360)});
@@ -133,11 +134,11 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true,pickerM
   for(const ev of ['pointerup','pointercancel','pointerleave'])hit.addEventListener(ev,cancel);
   hit.addEventListener('click',e=>{if(Date.now()<suppress){e.preventDefault();e.stopImmediatePropagation()}},true);
   hit.addEventListener('contextmenu',e=>{e.preventDefault();cancel();if(Date.now()>=suppress){suppress=Date.now()+800;openActions(p,board,img)}});
-  img.pinLoad=async()=>{try{if(!valid())return;const blob=await api.thumbnail(board,p.id);if(!valid())return;if(!(blob instanceof Blob)||blob.type!=='image/jpeg'||blob.size>262144)throw Error('Invalid thumbnail');const url=URL.createObjectURL(blob);urls.add(url);img.onload=()=>{if(valid()&&img.naturalWidth&&img.naturalHeight){x.ratio=img.naturalWidth/img.naturalHeight;hit.style.aspectRatio=String(x.ratio);layout()}};img.src=url}catch(_){if(valid()){img.alt='Preview unavailable · Tap photo actions';tile.classList.add('bc-pin-missing')}}};
+  img.pinLoad=async()=>{try{if(!valid())return;const blob=await api.thumbnail(board,p.id);if(!valid())return;if(!(blob instanceof Blob)||blob.type!=='image/jpeg'||blob.size>262144)throw Error('Invalid thumbnail');const url=URL.createObjectURL(blob);urls.add(url);img.onload=()=>{if(valid()&&img.naturalWidth&&img.naturalHeight){x.ratio=img.naturalWidth/img.naturalHeight;hit.style.aspectRatio=String(x.ratio);layoutTile(x)}};img.src=url}catch(_){if(valid()){img.alt='Preview unavailable · Tap photo actions';tile.classList.add('bc-pin-missing')}}};
   if(observer)observer.observe(img);else queueThumb(()=>img.pinLoad());
   return tile
  }
  void loadBoards().catch(report);
- const dispose=()=>{disposed=true;generation++;pending.length=0;closeMenu();release();resize?.disconnect();window.removeEventListener('resize',layout);root.remove();onBusyChange(false)};
+ const dispose=()=>{disposed=true;generation++;pending.length=0;closeMenu();release();resize?.disconnect();if(layoutFrame)cancelAnimationFrame(layoutFrame);window.removeEventListener('resize',layout);root.remove();onBusyChange(false)};
  dispose.refresh=refreshBoards;dispose.busy=busy;return dispose
 }
