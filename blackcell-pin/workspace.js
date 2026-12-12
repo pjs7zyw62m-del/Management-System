@@ -6,7 +6,9 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
  if(required.some(k=>typeof api[k]!=='function')||typeof onOpenRedline!=='function')
    throw new Error('PIN gateway is not ready');
  let disposed=false,generation=0,selected=null,filter='all',cursor=null,loading=false;
- const busyPins=new Set(),urls=new Set();
+ const busyPins=new Set(),urls=new Set(),thumbQueue=[];let thumbActive=0;
+ function pumpThumbs(){while(active()&&thumbActive<2&&thumbQueue.length){const job=thumbQueue.shift();thumbActive++;Promise.resolve().then(job).finally(()=>{thumbActive--;pumpThumbs()})}}
+ const queueThumb=job=>{thumbQueue.push(job);pumpThumbs()};
  const active=()=>!disposed&&alive();
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
  const btn=(text,run)=>{const n=el('button','bc-pin-button',text);n.type='button';n.addEventListener('click',()=>{if(!active()||n.disabled)return;Promise.resolve().then(run).catch(report)});return n};
@@ -17,9 +19,9 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
  const toolbar=el('div','bc-pin-toolbar'),grid=el('div','bc-pin-grid');
  const more=btn('Load more',()=>loadPage(false));more.hidden=true;
  const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
-   for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);entry.target.pinLoad?.()}
+   for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);queueThumb(()=>entry.target.pinLoad?.())}
  },{rootMargin:'150px'}):null;
- const release=()=>{observer?.disconnect();for(const u of urls)URL.revokeObjectURL(u);urls.clear()};
+ const release=()=>{observer?.disconnect();thumbQueue.length=0;for(const u of urls)URL.revokeObjectURL(u);urls.clear()};
  const report=e=>{if(active())status.textContent=String(e?.message||'PIN request failed. Retry.').slice(0,180)};
  const invite=btn('＋ New shared board',async()=>{
    const peer=window.prompt('Enter the authorized participant ID');
@@ -42,8 +44,8 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
      return;
    }
    toolbar.append(btn('Add photos',async()=>{
-      const id=selected.id;await api.chooseAndAdd(id);
-      if(active()&&selected?.id===id)await loadPage(true);
+      const id=selected.id;const result=await api.chooseAndAdd(id);
+      if(active()&&selected?.id===id){await loadPage(true);if(result)status.textContent=result.saved+' saved · '+result.failed+' failed · '+result.missingThumbnail+' previews unavailable';}
    }),btn('Open / reactivate REDLINE',()=>onOpenRedline(selected.id)));
    for(const [label,value] of [['All Pins','all'],['Favorites','favorites'],['Sent','sent'],['Unsent','unsent']]){
      const b=btn(label,async()=>{filter=value;drawToolbar();await loadPage(true)});
@@ -102,7 +104,7 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
       }finally{busyPins.delete(p.id);send.disabled=false}
    });
    tile.append(img,name,tag,favorite,send);
-   if(observer)observer.observe(img);else void img.pinLoad();
+   if(observer)observer.observe(img);else queueThumb(()=>img.pinLoad());
    return tile;
  }
  void loadBoards().catch(report);
