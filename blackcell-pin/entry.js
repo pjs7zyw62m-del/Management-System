@@ -1,13 +1,13 @@
 import {corporateClient,corporateAuthorize} from '../corp-auth.js?v=20261114-transport-classification';
-import {createPinApi} from './api.js';
-import {mountPinWorkspace} from './workspace.js?v=20261211-pin-nav1';
+import {createPinApi} from './api.js?v=20261211-pin-fast1';
+import {mountPinWorkspace} from './workspace.js?v=20261211-pin-fast1';
 const host=document.getElementById('pinHost'),gate=document.getElementById('pinGate'),refresh=document.getElementById('pinRefresh');
-let client,userId,dispose=null,closed=true,checking=false,api,boardSignature='',receiver=false,busy=0;
+let client,userId,dispose=null,closed=true,checking=false,api,boardSignature='',receiver=false,busy=0,workspaceBusy=false;
 const embedded=new URLSearchParams(location.search).get('osApp')==='pin'&&window.parent!==window;
 const returnToRedline=()=>window.parent.postMessage({type:'blackcell-pin-return-redline'},location.origin);
 if(embedded)document.querySelector('#pinNav a')?.addEventListener('click',e=>{e.preventDefault();returnToRedline()});
-window.BLACKCELL_OS_CAN_RELOAD=()=>busy===0;
-window.BLACKCELL_OS_BEFORE_CLOSE=()=>busy?{ok:false,message:'PIN is finishing a photo operation.'}:{ok:true};
+window.BLACKCELL_OS_CAN_RELOAD=()=>busy===0&&!workspaceBusy;
+window.BLACKCELL_OS_BEFORE_CLOSE=()=>busy||workspaceBusy?{ok:false,message:'PIN is finishing a photo operation.'}:{ok:true};
 const signature=boards=>JSON.stringify(boards.map(b=>[b.id,b.status,b.incoming]).sort((a,b)=>a[0].localeCompare(b[0])));
 function lock(message){
  closed=true;dispose?.();dispose=null;host.hidden=true;host.replaceChildren();gate.hidden=false;gate.textContent=message;refresh.hidden=true;
@@ -42,15 +42,15 @@ async function openRoom(boardId){
  }
 }
 function mount(){
- dispose?.();dispose=mountPinWorkspace(host,{api,onOpenRedline:openRoom,alive:()=>!closed,receiver});host.hidden=false;gate.hidden=true;refresh.hidden=false;
+ dispose?.();dispose=mountPinWorkspace(host,{api,onOpenRedline:openRoom,alive:()=>!closed,receiver,onBusyChange:value=>{workspaceBusy=value}});host.hidden=false;gate.hidden=true;refresh.hidden=false;
 }
 async function recheck(){
- if(closed||checking)return;checking=true;try{await verify();const current=signature(await api.boards());if(!closed&&!busy&&current!==boardSignature){boardSignature=current;mount()}}catch(e){lock(e.message)}finally{checking=false}
+ if(closed||checking)return;checking=true;try{await verify();const current=signature(await api.boards());if(!closed&&!busy&&!workspaceBusy&&current!==boardSignature){boardSignature=current;mount()}}catch(e){lock(e.message)}finally{checking=false}
 }
 try{
  client=corporateClient();await verify();closed=false;
  api=createPinApi({client,userId,alive:()=>!closed});for(const action of ['chooseAndAdd','send']){const run=api[action];api[action]=async(...args)=>{busy++;try{return await run(...args)}finally{busy--}}}boardSignature=signature(await api.boards());if(closed)throw Error('Workspace closed.');mount();
- refresh.addEventListener('click',()=>{if(!closed&&!busy)mount()});
+ refresh.addEventListener('click',()=>{if(!closed&&!busy&&!workspaceBusy)void dispose?.refresh?.()});
  client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')lock('Signed out. Return to REDLINE.')});
  setInterval(()=>{if(!document.hidden)void recheck()},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void recheck()});

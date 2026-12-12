@@ -22,11 +22,13 @@ export function createPinApi({client,userId,alive=()=>true,onProgress=()=>{}}){
    check();
    if(!response.ok){let code='';try{code=(await response.json()).code}catch(_){}throw Error('PIN request failed: '+String(code||response.status).slice(0,80))}
    if(binary){
-    if(response.headers.get('content-type')?.split(';')[0]!=='image/jpeg')throw Error('Invalid PIN thumbnail');
+    const mime=response.headers.get('content-type')?.split(';')[0]||'',original=action==='read';
+    if(original?!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(mime):mime!=='image/jpeg')throw Error('Invalid PIN photo');
+    const limit=original?12582912:262144;
     const reader=response.body?.getReader();if(!reader)throw Error('Thumbnail unavailable');
     let size=0;const chunks=[];
-    try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>262144){await reader.cancel();throw Error('Thumbnail too large')}chunks.push(value)}}finally{reader.releaseLock()}
-    check();if(!size)throw Error('Thumbnail unavailable');return new Blob(chunks,{type:'image/jpeg'});
+    try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Photo too large')}chunks.push(value)}}finally{reader.releaseLock()}
+    check();if(!size)throw Error('Thumbnail unavailable');return new Blob(chunks,{type:mime});
    }
    const payload=await response.json();check();
    if(payload?.ok!==true)throw Error('PIN request unconfirmed');
@@ -84,6 +86,7 @@ export function createPinApi({client,userId,alive=()=>true,onProgress=()=>{}}){
   pins:(boardId,{filter='all',cursor=null,limit=24}={})=>rpc('pins',{boardId,filter,cursor,limit}),
   favorite:(boardId,pinId,value)=>rpc('favorite',{boardId,pinId,value}),
   thumbnail:(boardId,pinId)=>request('media',{action:'thumbnail',board:boardId,pin:pinId,binary:true}),
+  original:(boardId,pinId)=>request('media',{action:'read',board:boardId,pin:pinId,binary:true}),
   async importRated(entryId,previewBlob){
    const r=await request('import',{body:JSON.stringify({entryId})});
    if(r.status==='saved'&&!r.reused&&previewBlob instanceof Blob){

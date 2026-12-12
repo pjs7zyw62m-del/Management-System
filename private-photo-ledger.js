@@ -1675,7 +1675,7 @@ async function openRedlinePin(picker=false){
  const allowed=()=>!state.closed&&state.user?.id===uid&&(!picker||(redlinePhotoEligible()&&state.room?.id===roomId));
  try{
   await verify();if(!allowed())return;
-  const {openPinSheet}=await import('./blackcell-pin/redline-sheet.js?v=20261211-pin-nav1');
+  const {openPinSheet}=await import('./blackcell-pin/redline-sheet.js?v=20261211-pin-fast1');
   if(!allowed())return;
   await openPinSheet({client:db,userId:uid,roomId,picker,receiver:state.isOwner,allowed,
    onSent:()=>{state.entryFingerprint='';void loadEntries({force:true}).catch(()=>{})}});
