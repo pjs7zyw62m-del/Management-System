@@ -131,6 +131,7 @@ async function initialize(){
   updateLedgerNavigation();
   $('accessGate').hidden=true;
   $('ledgerApp').hidden=false;
+  $('redlineOpenPin')?.addEventListener('click',()=>void openRedlinePin(false));
   $('ownerSetup').hidden=!state.isOwner;
   if(new URLSearchParams(location.search).get('rdHome')==='1'||(state.isOwner&&!new URLSearchParams(location.search).has('room')))document.body.dataset.redlineRoomHome='loading';
   if(state.isOwner)await loadEmployees();
@@ -1632,7 +1633,23 @@ function openRedlinePhonePicker(){
   show('uploadFeedback','Could not open Android Photos. Try the REDLINE + button again.');
  }
 }
-let redlineSourceOverlay=null;
+let redlineSourceOverlay=null,pinOpening=false;
+async function openRedlinePin(picker=false){
+ if(pinOpening||state.closed||!state.user)return;
+ if(picker&&!redlinePhotoEligible())return;
+ pinOpening=true;
+ const uid=state.user.id,roomId=state.room?.id;
+ const allowed=()=>!state.closed&&state.user?.id===uid&&(!picker||(redlinePhotoEligible()&&state.room?.id===roomId));
+ try{
+  await verify();if(!allowed())return;
+  const {openPinSheet}=await import('./blackcell-pin/redline-sheet.js?v=20261211-pin-nav1');
+  if(!allowed())return;
+  await openPinSheet({client:db,userId:uid,roomId,receiver:!picker&&state.isOwner,allowed,
+   onSent:()=>{state.entryFingerprint='';void loadEntries({force:true}).catch(()=>{})}});
+ }catch(e){show('uploadFeedback','BLACKCELL PIN unavailable: '+fail(e))}
+ finally{pinOpening=false}
+}
+window.addEventListener('blackcell:redline:open-pin',()=>void openRedlinePin(false));
 function closeRedlinePhotoChooser(){
  if(!redlineSourceOverlay)return;
  redlineSourceOverlay.hidden=true;
@@ -1653,7 +1670,7 @@ function openRedlinePhotoChooser(){
   const dismiss=button('✕',closeRedlinePhotoChooser,'redline-source-close');
   dismiss.setAttribute('aria-label','Close photo choices');header.append(dismiss);
   panel.append(header,node('p','redline-source-intro',
-   'Choose your phone gallery or browse BLACKCELL Photos. Tap a library photo to send it directly to this room.'));
+   'Choose Camera Roll, BLACKCELL Photos or your shared BLACKCELL PIN board. Send directly to this room.'));
   const device=button('＋  Camera Roll',()=>{
    closeRedlinePhotoChooser();
    // Triggered directly within the Android user's tap (not after an await).
@@ -1683,7 +1700,9 @@ function openRedlinePhotoChooser(){
    })();
   },'redline-source-library');
   library.id='redlineSourceLibrary';
-  const actions=node('div','redline-source-actions');actions.append(device,library);
+  const pin=button('📌  BLACKCELL PIN',()=>{closeRedlinePhotoChooser();void openRedlinePin(true)},'redline-source-library');
+  pin.id='redlineSourcePin';
+  const actions=node('div','redline-source-actions');actions.append(device,library,pin);
   panel.append(actions,node('small','redline-source-footnote',
    'No selection count limit. Images must be JPEG, PNG, WebP or HEIC, up to 12 MB each. The receiver can pause photo sending.'));
   overlay.append(panel);
