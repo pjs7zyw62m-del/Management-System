@@ -28,6 +28,7 @@ export async function openPinSheet({client,userId,roomId,receiver=false,picker=t
    api.boards=async()=>{const boards=await baseBoards(),matched=[];for(const board of boards){if(!alive())break;if(board.status!=='accepted')continue;const route=await api.route(board.id);if(route.status==='active'&&route.roomId===roomId)matched.push(board)}return matched};
    const send=api.send;api.send=(board,pin,options)=>track(async()=>{const route=await api.route(board);if(!alive()||route.status!=='active'||route.roomId!==roomId)throw Error('This board no longer matches the open REDLINE room.');const result=await send(board,pin,options);if(result.status==='sent')onSent?.(result);return result});
   }
+  if(!picker){const send=api.send;api.send=(board,pin,options)=>track(()=>send(board,pin,options))}
   const add=api.chooseAndAdd;api.chooseAndAdd=board=>track(()=>add(board));
   await api.boards();if(!alive()){close(true);return}
   dispose=mountPinWorkspace(host,{api,onOpenRedline:()=>close(),alive,pickerMode:picker,receiver,onBusyChange:value=>{workspaceBusy=value;back.disabled=busy>0||value;note.textContent=value?'Finishing operation…':'Private collection'}});
