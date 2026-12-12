@@ -140,6 +140,7 @@ function syncOSDeviceLayout(){
  if(mode!=='desktop'&&scaled&&viewport.height>0){root.style.setProperty('--bc-touch-height',Math.round(viewport.height)+'px');root.classList.toggle('bc-os-keyboard',innerHeight-viewport.height>120)}
  else{root.style.removeProperty('--bc-touch-height');root.classList.remove('bc-os-keyboard')}
 }
+const liteDevice=()=>document.documentElement.classList.contains('bc-lite-device');
 const touchOS=()=>document.documentElement.classList.contains('bc-os-phone')||document.documentElement.classList.contains('bc-os-tablet');
 syncOSDeviceLayout();window.addEventListener('resize',syncOSDeviceLayout,{passive:true});window.addEventListener('resize',()=>void wallpaperManager?.sync(),{passive:true});window.addEventListener('orientationchange',syncOSDeviceLayout,{passive:true});window.visualViewport?.addEventListener('resize',syncOSDeviceLayout,{passive:true});
 let client,embeddedAdmin=false,owner=false,active=false,leaving=false,last=Date.now(),touched=Date.now(),touching=false,checking=false;
@@ -159,19 +160,19 @@ function checkedSecurity(){return osDeadline(client.rpc(owner?'corp_code_status'
 let bootStarted=null,bootTarget=0,bootTimer=null;
 function stopBootProgress(){if(bootTimer!==null){clearInterval(bootTimer);bootTimer=null}}
 function drawBootProgress(){const gate=$('gate');if(!gate||gate.dataset.state!=='boot'||bootStarted===null){stopBootProgress();return}const elapsed=Math.max(0,performance.now()-bootStarted);const value=Math.min(bootTarget,100,elapsed/BOOT_MIN_MS*100);const progress=$('osBootProgress');if(progress)progress.style.width=value.toFixed(2)+'%';}
-function bootStage(value,message){const gate=$('gate');if(!gate)return;gate.dataset.state='boot';if(bootStarted===null){bootStarted=performance.now();bootTimer=setInterval(drawBootProgress,45)}bootTarget=Math.max(bootTarget,value);$('gateMessage').textContent=value===100?'Starting your desktop…':message;drawBootProgress();}
+function bootStage(value,message){const gate=$('gate');if(!gate)return;gate.dataset.state='boot';if(bootStarted===null){bootStarted=performance.now();bootTimer=setInterval(drawBootProgress,liteDevice()?180:45)}bootTarget=Math.max(bootTarget,value);$('gateMessage').textContent=value===100?'Starting your desktop…':message;drawBootProgress();}
 async function finishBoot(){
  // A fresh approval triggers the cinematic only after the real OS is ready.
  if(!preview&&active&&!leaving&&!workspaceLock?.isLocked()&&$('gate').dataset.state==='boot'&&window.bcVerifiedOsLaunch){
   let fresh=false;try{fresh=window.bcVerifiedOsLaunch.consume()}catch(_){}
-  if(fresh||(!bootComplete&&recoveryAttempts===0&&window.bcVerifiedOsLaunch.isMobile())){
+  if(!liteDevice()&&(fresh||(!bootComplete&&recoveryAttempts===0&&window.bcVerifiedOsLaunch.isMobile()))){
    stopBootProgress();
    const ready=()=>active&&!leaving&&!workspaceLock?.isLocked()&&$('gate').dataset.state==='boot';
    const reveal=()=>{if(!ready())return false;bootComplete=true;$('gate').hidden=true;$('desktop').hidden=false;applyAppLayout();window.dispatchEvent(new Event('blackcell:desktop-ready'));return true};
    try{return await window.bcVerifiedOsLaunch.run({gate:$('gate'),desktop:$('desktop'),ready,reveal,reduceMotion:desktopPrefs.reduceMotion})}catch(_){if(bootComplete)return true;if(!ready())return false;return reveal()}
   }
  }
- if(!preview&&recoveryAttempts===0&&!workspaceLock?.isLocked()&&!desktopPrefs.reduceMotion&&bootStarted!==null){
+ if(!liteDevice()&&!preview&&recoveryAttempts===0&&!workspaceLock?.isLocked()&&!desktopPrefs.reduceMotion&&bootStarted!==null){
   const remaining=Math.max(0,BOOT_MIN_MS-(performance.now()-bootStarted));if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
   if(!active||leaving||$('gate').dataset.state!=='boot'){stopBootProgress();return false}
   drawBootProgress();$('gateMessage').textContent='Workspace ready';await new Promise(resolve=>setTimeout(resolve,BOOT_COMPLETE_HOLD_MS));
@@ -265,7 +266,7 @@ const releasedApps={
  militarytraining:{title:'Military MAN Training',sub:'Owner desktop · Uniform study',url:'blackcell-os.html',desc:'Local military media theater, uniform knowledge exercises and independent session records.',path:'M12 2l8 4v8l-8 8-8-8V6z M12 6l1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.7-3 1.7.5-3.5L7 9.5 10.5 9z'},
  trainingground:{title:'Male Training Ground',sub:'Owner desktop · Local session preview',url:'blackcell-os.html',desc:'Local media and visual session tools. No media upload or cloud storage.',path:'M12 2l8 4v8l-8 8-8-8V6z M8 12l3 3 5-6'},
  developerpreview:{title:'Developer Preview',sub:'REDLINE · Owner-only test lab',url:'blackcell-developer-preview.html?v=20261127-sender-menu4',desc:'Isolated REDLINE receiver and sender testing with desktop, tablet and mobile modes. No live chat, pricing or payment writes.',path:'M3 4h18v13H3z M8 21h8 M12 17v4 M9 8l-3 3 3 3 M15 8l3 3-3 3'},
- photoledger:{title:'BLACKCELL REDLINE',sub:'Private photo accounts',url:'private-photo-ledger.html?osApp=photoledger&redlineBuild=receiver-photo-history-visible1-20261121&senderPreview=imessage-payday-v2&redlineRelease=20261123-photo-credit-counter-inline1&redlineGallery=20261124-fullscreen7&receiverRestore=20261124-v1&independentReview=20261124-mobile-parity7&desktopReceiver=20261125-parity1&roomDirectory=20261125-redline-review-separation1&senderRelease=20261127-sender-menu4&uploadMode=20261127-volatile-upload-rollback1&negotiate=20261127-chat-negotiate1&focus=20261127-receiver-stationary-focus1&stability=20261127-sender-stability1&sessionLock=20261127-manual-session-lock2&premiumReceiver=20261211-1&premiumTablet=20261211-1',desc:'Open existing private photo rooms, submissions, balances and settlement records. Existing room permissions apply.',path:'M3 3h18v18H3z M8 3v18 M12 8h5 M12 12h5 M12 16h3'},
+ photoledger:{title:'BLACKCELL REDLINE',sub:'Private photo accounts',url:'private-photo-ledger.html?osApp=photoledger&redlineBuild=receiver-photo-history-visible1-20261121&senderPreview=imessage-payday-v2&redlineRelease=20261123-photo-credit-counter-inline1&redlineGallery=20261124-fullscreen7&receiverRestore=20261124-v1&independentReview=20261124-mobile-parity7&desktopReceiver=20261125-parity1&roomDirectory=20261125-redline-review-separation1&senderRelease=20261127-sender-menu4&uploadMode=20261127-volatile-upload-rollback1&negotiate=20261127-chat-negotiate1&focus=20261127-receiver-stationary-focus1&stability=20261127-sender-stability1&sessionLock=20261127-manual-session-lock2&premiumReceiver=20261211-1&premiumTablet=20261211-1&adaptiveLite=20261211-1',desc:'Open existing private photo rooms, submissions, balances and settlement records. Existing room permissions apply.',path:'M3 3h18v18H3z M8 3v18 M12 8h5 M12 12h5 M12 16h3'},
 };
 function releaseIcon(app){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('stroke-linecap','round');svg.setAttribute('aria-hidden','true');if(app.artwork?.startsWith('blackcell-calendar-icon.svg')){svg.setAttribute('viewBox','0 0 128 128');svg.setAttribute('class','bc-calendar-approved-art');svg.setAttribute('stroke','none');const image=document.createElementNS(ns,'image');image.setAttribute('href',app.artwork);image.setAttribute('width','128');image.setAttribute('height','128');svg.append(image);const now=new Date();for(const [value,y,size,fill,weight] of [[now.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase(),37,14,'#fff','700'],[String(now.getDate()),90,48,'#23252b','600']]){const text=document.createElementNS(ns,'text');text.setAttribute('x','64');text.setAttribute('y',String(y));text.setAttribute('text-anchor','middle');text.setAttribute('font-family','-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif');text.setAttribute('font-size',String(size));text.setAttribute('font-weight',weight);text.setAttribute('fill',fill);text.textContent=value;svg.append(text)}}else if(app.artwork){const image=document.createElementNS(ns,'image');image.setAttribute('href',app.artwork);image.setAttribute('width','24');image.setAttribute('height','24');svg.setAttribute('class','bc-mail-approved-art');svg.style.setProperty('width','100%','important');svg.style.setProperty('height','100%','important');svg.style.setProperty('filter','none','important');svg.append(image)}else{path.setAttribute('d',app.path);svg.append(path)}return svg}
 function ensureReleaseTiles(){
@@ -1328,7 +1329,7 @@ function appFrameLoading(frame,content,title,url,alive){
 }
 function warmAppComponents(){
  if(navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType||''))return;
- const run=()=>{if(!active||leaving||document.hidden||workspaceLock?.isLocked()||document.documentElement.classList.contains('bc-os-phone'))return;for(const href of ['./blackcell-app-store.js?v=20261211-consolidated-catalog2','./blackcell-os-settings.js?v=20261211-prepare-update5','./blackcell-private-media.js?v=20261211-library-recovery1','./blackcell-files.js?v=20261211-storage-recovery1']){const link=document.createElement('link');link.rel='modulepreload';link.href=href;document.head.append(link)}};
+ const run=()=>{if(!active||leaving||document.hidden||workspaceLock?.isLocked()||document.documentElement.classList.contains('bc-os-phone'))return;for(const href of ['./blackcell-app-store.js?v=20261211-consolidated-catalog2','./blackcell-os-settings.js?v=20261211-prepare-update5','./blackcell-private-media.js?v=20261211-lite-previews1','./blackcell-files.js?v=20261211-storage-recovery1']){const link=document.createElement('link');link.rel='modulepreload';link.href=href;document.head.append(link)}};
  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:5000});else setTimeout(run,2500);
 }
 
@@ -1475,7 +1476,7 @@ function showApp(id,initialState=null,passwordVerified=null){
  else if(id==='browser'){if(!preview)r.release=window.BLACKCELL_LIVE_UPDATE?.hold('BLACKCELL Browser window');const message=document.createElement('p');message.className='os-window-status';message.textContent='Opening BLACKCELL Browser…';message.style.padding='20px';content.append(message);(browserModule??=import('./blackcell-browser.js?v=20261211-device-diagnostics1')).then(module=>{if(windows.get(id)!==r)return;content.replaceChildren();module.mountBrowser(content,r,external,activity,{client,toggleFullscreen:()=>fullscreenWindow(id),allowed:!preview&&active&&!leaving&&Number(storeLevel)>=1&&Number(storeLevel)<=7})}).catch(()=>{browserModule=null;if(windows.get(id)===r)message.textContent='Browser could not load. Close this window and try again.'});}
  else if(preview){const demo=document.createElement('div');demo.className='os-demo';const box=document.createElement('div');box.append(tile.querySelector('.app-icon').cloneNode(true));const h=document.createElement('h2');h.textContent=r.title;const p=document.createElement('p');p.textContent=tile.dataset.desc;const status=document.createElement('p');status.textContent='DESIGN PREVIEW · No private account data loaded.';status.className='os-window-status';box.append(h,p,status);demo.append(box);content.append(demo)}
  else{r.release=window.BLACKCELL_LIVE_UPDATE?.hold('BLACKCELL OS application window');const frame=document.createElement('iframe');frame.title=r.title;if(id==='photoledger'){if(touchOS())w.classList.add('is-max');frame.id='bcOsPhotoLedgerFrame'}if(id==='administration'){frame.id='bcOsAdministrationFrame';external.hidden=true;external.href='blackcell-administration-app.html';if(touchOS())w.classList.add('is-max');const home=document.createElement('button');home.type='button';home.className='os-admin-home';home.textContent='‹ Administration';home.hidden=true;home.onclick=()=>{r.frameLoading?.begin();frame.src=url.href};r.adminHome=home;bar.insertBefore(home,title)}frame.allow=(baseId==='chat'||id==='photoledger')?'fullscreen; microphone; camera':id==='voicememos'?'fullscreen; microphone':id==='community'?'fullscreen; camera':'fullscreen';frame.setAttribute('allowfullscreen','');r.frame=frame;const loader=appFrameLoading(frame,content,r.title,url,()=>windows.get(id)===r);r.frameLoading=loader;r.cleanup=loader.dispose;
- frame.addEventListener('load',()=>{try{const child=frame.contentDocument;if(!child)return;const childURL=new URL(frame.contentWindow.location.href);if(childURL.protocol==='about:')return;if(childURL.origin!==location.origin){loader.finish();return;}if(id==='photoledger'&&/\/(?:dashboard|blackcell-administration-app)\.html$/.test(childURL.pathname)){
+ frame.addEventListener('load',()=>{try{const child=frame.contentDocument;if(!child)return;const childURL=new URL(frame.contentWindow.location.href);if(childURL.protocol==='about:')return;if(childURL.origin!==location.origin){loader.finish();return;}if(liteDevice()){child.documentElement.classList.add('bc-lite-device');if(!child.getElementById('bc-adaptive-lite-style-20261211')){const source=document.getElementById('bc-adaptive-lite-style-20261211');if(source)child.head.append(child.importNode(source,true))}}if(id==='photoledger'&&/\/(?:dashboard|blackcell-administration-app)\.html$/.test(childURL.pathname)){
  // A legacy internal link must never replace the REDLINE application.
  // Recover the last valid REDLINE location, then route the owner to their
  // separate Administration window. Authentication and app locks still apply.
@@ -1759,7 +1760,7 @@ window.BLACKCELL_OS_UNIFIED_LAYOUT=Object.freeze({
 });
 let homeSyncInFlight=false,lastHomeSync=0;
 async function refreshCloudHome(){
- if(homeSyncInFlight||Date.now()-lastHomeSync<10000)return false;
+ if(homeSyncInFlight||Date.now()-lastHomeSync<(liteDevice()?60000:10000))return false;
  if(!active||leaving||!storeProfile||!workspaceCloudReady||!document.visibilityState||document.visibilityState!=='visible'||workspaceLock?.isLocked())return false;
  homeSyncInFlight=true;lastHomeSync=Date.now();
  const uid=storeProfile,starting=unifiedHome.changedAt,revision=cloudDesktopRevision;
@@ -1795,7 +1796,7 @@ async function refreshCloudHome(){
 }
 window.addEventListener('focus',()=>{void refreshCloudHome()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshCloudHome()});
-setInterval(()=>{if(!document.hidden&&(!document.documentElement.classList.contains('bc-os-phone')||!$('desktop').querySelector('.os-window:not([hidden])')))void refreshCloudHome()},60000);
+setInterval(()=>{if(!document.hidden&&(!document.documentElement.classList.contains('bc-os-phone')||!$('desktop').querySelector('.os-window:not([hidden])')))void refreshCloudHome()},liteDevice()?120000:60000);
 
 window.BLACKCELL_OS_WIDGET_LAYOUT={
  account:()=>storeProfile,read:()=>widgetState,
