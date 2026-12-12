@@ -1,7 +1,7 @@
 // In-place PIN sheet: use the parent REDLINE session and never navigate away.
 import {createPinApi} from './api.js';
 import {mountPinWorkspace} from './workspace.js';
-export async function openPinSheet({client,userId,roomId,receiver=false,allowed,onSent,onClose}){
+export async function openPinSheet({client,userId,roomId,receiver=false,picker=true,allowed,onSent,onClose}){
  const existing=document.getElementById('bcPinSheet');if(existing)return;
  if(!allowed())return;
  const shell=document.createElement('div');shell.id='bcPinSheet';shell.setAttribute('role','dialog');shell.setAttribute('aria-modal','true');shell.setAttribute('aria-label','BLACKCELL PIN');
@@ -24,13 +24,13 @@ export async function openPinSheet({client,userId,roomId,receiver=false,allowed,
   const api=createPinApi({client,userId,alive});
   const baseBoards=api.boards;
   // Only accepted boards that route to the current room appear in sender mode.
-  if(!receiver){
+  if(picker){
    api.boards=async()=>{const boards=await baseBoards(),matched=[];for(const board of boards){if(!alive())break;if(board.status!=='accepted')continue;const route=await api.route(board.id);if(route.status==='active'&&route.roomId===roomId)matched.push(board)}return matched};
    const send=api.send;api.send=(board,pin,options)=>track(async()=>{const route=await api.route(board);if(!alive()||route.status!=='active'||route.roomId!==roomId)throw Error('This board no longer matches the open REDLINE room.');const result=await send(board,pin,options);if(result.status==='sent')onSent?.(result);return result});
   }
   const add=api.chooseAndAdd;api.chooseAndAdd=board=>track(()=>add(board));
   await api.boards();if(!alive()){close(true);return}
-  dispose=mountPinWorkspace(host,{api,onOpenRedline:()=>close(),alive,pickerMode:!receiver,receiver});
+  dispose=mountPinWorkspace(host,{api,onOpenRedline:()=>close(),alive,pickerMode:picker,receiver});
  }catch(error){
   if(!closed){host.textContent='BLACKCELL PIN unavailable: '+String(error?.message||error).slice(0,150);host.style.padding='20px';}
  }
