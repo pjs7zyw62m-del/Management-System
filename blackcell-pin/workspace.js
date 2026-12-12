@@ -1,6 +1,6 @@
 // BLACKCELL PIN UI component. Mount only after the server-backed gateway
 // implements the complete contract. Never substitute browser/local storage.
-export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
+export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true,pickerMode=false,receiver=false}){
  if(!host||!api)throw new Error('PIN workspace requires an authenticated API');
  const required=['boards','peers','invite','respond','pins','thumbnail','chooseAndAdd','favorite','send'];
  if(required.some(k=>typeof api[k]!=='function')||typeof onOpenRedline!=='function')
@@ -39,7 +39,7 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
    }catch(e){report(e);save.disabled=false}});
    dialog.showModal();
  });
- header.append(heading,sub,invite);panel.append(toolbar,grid,more);
+ header.append(heading,sub);if(!pickerMode)header.append(invite);panel.append(toolbar,grid,more);
  root.append(header,status,boards,panel);host.replaceChildren(root);
  function drawToolbar(){
    toolbar.replaceChildren();
@@ -56,7 +56,7 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
    toolbar.append(btn('Add photos',async()=>{
       const id=selected.id;const result=await api.chooseAndAdd(id);
       if(active()&&selected?.id===id){await loadPage(true);if(result)status.textContent=result.saved+' saved · '+result.failed+' failed · '+result.missingThumbnail+' previews unavailable';}
-   }),btn('Open / reactivate REDLINE',()=>onOpenRedline(selected.id)));
+   }));if(!pickerMode)toolbar.append(btn('Open / reactivate REDLINE',()=>onOpenRedline(selected.id)));
    for(const [label,value] of [['All Pins','all'],['Favorites','favorites'],['Sent','sent'],['Unsent','unsent']]){
      const b=btn(label,async()=>{filter=value;drawToolbar();await loadPage(true)});
      b.setAttribute('aria-pressed',String(filter===value));toolbar.append(b);
@@ -70,7 +70,7 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
    }
    selected=list.find(b=>b.id===selected?.id)||list.find(b=>b.status==='accepted')||list[0]||null;
    drawToolbar();await loadPage(true);
-   if(!selected)status.textContent='Create a shared board to get started.';
+   if(!selected)status.textContent=pickerMode?'No accepted PIN board for this REDLINE room.':'Create a shared board to get started.';
  }
  async function loadPage(reset){
    if(!active())return;
@@ -115,7 +115,7 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
         if(filter==='unsent')tile.remove();
       }finally{busyPins.delete(p.id);send.disabled=false}
    });
-   tile.append(img,name,tag,favorite,send);
+   tile.append(img,name,tag,favorite);if(!receiver)tile.append(send);
    if(observer)observer.observe(img);else queueThumb(()=>img.pinLoad());
    return tile;
  }
