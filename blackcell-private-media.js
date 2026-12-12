@@ -537,3 +537,71 @@ export async function choosePrivateMedia({client,userId,onSelect,onSelectRows=nu
    if(deviceButton)list.append(deviceButton);
   }}
 }
+
+/* REDLINE quick-send: private, lazy, two-column photo feed. No image search
+   outside the user's library; no original download for large previews. */
+export async function browseRedlinePhotos({client,userId,onSend,onDeviceUpload,allowed=()=>true,onClose=()=>{}}){
+ if(!userId||!allowed())return;
+ const storage=createPrivateDrive(client,userId,{recoverCloudflare:true});
+ const overlay=make('section','bc-rd-browse');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','REDLINE Browse Photos');
+ const style=make('style');style.textContent=`
+ .bc-rd-browse{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;flex-direction:column;min-height:0;background:#080809;color:#f5f5f7;font:14px system-ui;box-sizing:border-box;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+ .bc-rd-browse *{box-sizing:border-box}
+ .bc-rd-browse header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px 12px;flex:0 0 auto}
+ .bc-rd-browse header strong{font-size:17px;letter-spacing:.03em}.bc-rd-browse header small{display:block;color:#ff5270;font-size:11px;margin-top:3px}
+ .bc-rd-browse button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation}
+ .bc-rd-browse .bc-rd-close,.bc-rd-browse .bc-rd-device,.bc-rd-browse .bc-rd-more{border:1px solid #ffffff25;border-radius:12px;background:#252528;padding:10px 14px;min-height:44px}
+ .bc-rd-browse .bc-rd-search{width:100%;min-height:42px;flex:0 0 auto;padding:10px 14px;border:1px solid #ffffff25;border-radius:14px;color:#fff;background:#18181b;font-size:16px;margin:0 0 7px}
+ .bc-rd-browse .bc-rd-hint{margin:0 4px 8px;color:#c9c9ce;font-size:12px;line-height:1.4}
+ .bc-rd-browse .bc-rd-scroll{overflow:auto;overscroll-behavior:contain;flex:1 1 0;min-height:0;scrollbar-width:thin}
+ .bc-rd-browse .bc-rd-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}
+ .bc-rd-browse .bc-rd-column{display:flex;flex-direction:column;gap:8px;min-width:0}
+ .bc-rd-browse .bc-rd-tile{display:block;width:100%;min-width:0;position:relative;padding:0;border:1px solid #ffffff20;border-radius:16px;overflow:hidden;text-align:left;background:#1a1a1d}
+ .bc-rd-browse .bc-rd-preview{display:grid;place-items:center;aspect-ratio:4/5;background:#19191c;color:#bcbcc3;overflow:hidden;text-align:center;font-size:12px;padding:0;min-height:80px}
+ .bc-rd-browse .bc-rd-preview img{display:block;width:100%;height:100%;object-fit:cover}
+ .bc-rd-browse .bc-rd-filename{display:block;padding:7px 9px 3px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+ .bc-rd-browse .bc-rd-send-label{display:block;padding:6px 9px 9px;color:#ff819a;font-size:12px;font-weight:700}
+ .bc-rd-browse .bc-rd-tile[data-send="sent"] .bc-rd-send-label{color:#83dfad}
+ .bc-rd-browse .bc-rd-tile[data-send="queued"] .bc-rd-send-label{color:#ddd}
+ .bc-rd-browse .bc-rd-tile:focus-visible{outline:2px solid #ff557b;outline-offset:-3px}
+ .bc-rd-browse .bc-rd-more{display:block;margin:12px auto;width:min(95%,320px)}.bc-rd-browse [hidden]{display:none!important}
+ .bc-rd-browse footer{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 0 0;border-top:1px solid #ffffff15}
+ .bc-rd-browse footer p{flex:1;margin:0;min-width:0;font-size:12px;line-height:1.35;color:#ccc}.bc-rd-browse .bc-rd-device{background:#a20c30;border-color:#e63b61;white-space:nowrap}
+ @media(min-width:760px){.bc-rd-browse .bc-rd-columns{max-width:760px;margin:auto}.bc-rd-browse{padding-inline:18px}}
+ `;
+ const head=make('header'),title=make('div');title.append(make('strong','','REDLINE · Browse Photos'),make('small','','PRIVATE LIBRARY'));
+ const close=button('Back to Chat',remove);close.className='bc-rd-close';head.append(title,close);
+ const search=make('input','bc-rd-search');search.type='search';search.placeholder='Search your photos';search.setAttribute('aria-label','Search your private library');
+ const hint=make('p','bc-rd-hint','Tap a photo to send it to this REDLINE room. You can keep browsing while it sends.');
+ const scroll=make('div','bc-rd-scroll'),columns=make('div','bc-rd-columns'),cols=[make('div','bc-rd-column'),make('div','bc-rd-column')];columns.append(...cols);
+ const empty=make('p','bc-rd-hint','Loading private library…'),more=button('Load more photos',appendPage);more.className='bc-rd-more';more.hidden=true;scroll.append(empty,columns,more);
+ const footer=make('footer'),status=make('p','','Loading…');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ const device=button('＋ Phone Photos',()=>{if(!allowed())return;remove();onDeviceUpload?.()});device.className='bc-rd-device';footer.append(status,device);
+ overlay.append(style,head,search,hint,scroll,footer);
+ let closed=false,rows=[],filtered=[],offset=0,epoch=0,running=0,queue=[],observer=null,moreObserver=null,searchTimer=0,loaded=false;
+ const lite=document.documentElement.classList.contains('bc-lite-device'),states=new Map(),tiles=new Map(),cache=new Map(),visible=new Set(),queued=new Set();
+ const counts=()=>{let pending=0,sent=0,failed=0;for(const x of states.values()){if(x==='queued')pending++;else if(x==='sent')sent++;else if(x==='failed')failed++}return {pending,sent,failed}};
+ function syncStatus(){if(closed)return;const c=counts();status.textContent=c.pending+' sending · '+c.sent+' sent'+(c.failed?' · '+c.failed+' failed (tap to retry)':'')+' · '+filtered.length+' photos'}
+ function remove(){if(closed)return;closed=true;epoch++;clearTimeout(searchTimer);observer?.disconnect();moreObserver?.disconnect();queue=[];for(const entry of cache.values())URL.revokeObjectURL(entry.url);cache.clear();overlay.remove();document.removeEventListener('keydown',escape);onClose()}
+ function escape(e){if(e.key==='Escape'){e.preventDefault();remove()}}
+ function updateTile(row){const tile=tiles.get(row.path);if(!tile)return;const x=states.get(row.path)||'';tile.dataset.send=x;tile.disabled=x==='queued'||x==='sent';tile.querySelector('.bc-rd-send-label').textContent=x==='queued'?'Sending…':x==='sent'?'✓ Sent':x==='failed'?'Retry send':row.size>12*1024*1024?'Over 12 MB — cannot send':'＋ Send photo'}
+ function tap(row){if(closed||!allowed()){status.textContent='This room is no longer accepting photos.';return}if(row.size>12*1024*1024||row.size<=0){status.textContent='Choose a non-empty photo up to 12 MB.';return}if(states.get(row.path)==='queued'||states.get(row.path)==='sent')return;states.set(row.path,'queued');updateTile(row);syncStatus();
+  Promise.resolve().then(()=>onSend(row,()=>getPrivateMedia(storage,row))).then(ok=>{states.set(row.path,ok===true?'sent':'failed')},()=>{states.set(row.path,'failed')}).finally(()=>{updateTile(row);syncStatus()})
+ }
+ function evict(){while(cache.size>36){const old=[...cache.keys()].find(key=>!visible.has(key));if(!old)break;const entry=cache.get(old);URL.revokeObjectURL(entry.url);cache.delete(old);const tile=tiles.get(old);if(tile){delete tile.dataset.previewEpoch;const box=tile.querySelector('.bc-rd-preview');box.replaceChildren(make('span','','Photo preview'));}}}
+ function paint(row,tile,entry){if(closed||!tile.isConnected)return;const box=tile.querySelector('.bc-rd-preview');if(entry.ratio)box.style.aspectRatio=String(Math.min(1.65,Math.max(.56,entry.ratio)));const img=make('img');img.alt='';img.decoding='async';img.src=entry.url;box.replaceChildren(img)}
+ async function preview(row,tile,seq){try{let frame=await cloudFrame(storage,row);if(closed||seq!==epoch||!tile.isConnected)return;
+   if(!frame&&row.size>0&&row.size<= (lite?768*1024:2*1024*1024)){const file=await getPrivateMedia(storage,row);if(closed||seq!==epoch)return;frame=await imageFrame(file)}
+   if(closed||seq!==epoch||!tile.isConnected)return;
+   if(!frame){tile.querySelector('.bc-rd-preview').textContent='Preview unavailable · tap to send';return}
+   const entry={url:URL.createObjectURL(frame.blob),ratio:frame.ratio};cache.set(row.path,entry);paint(row,tile,entry);evict()
+  }catch(_){if(!closed&&seq===epoch&&tile.isConnected)tile.querySelector('.bc-rd-preview').textContent='Preview unavailable · tap to send'}}
+ function pump(){if(closed)return;while(running<(lite?1:2)&&queue.length){const task=queue.shift();queued.delete(task.row.path);if(task.seq!==epoch||!visible.has(task.row.path))continue;running++;void preview(task.row,task.tile,task.seq).finally(()=>{running--;pump()})}}
+ function schedule(row,tile){if(cache.has(row.path)){paint(row,tile,cache.get(row.path));return}if(queued.has(row.path)||tile.dataset.previewEpoch===String(epoch))return;tile.dataset.previewEpoch=String(epoch);queued.add(row.path);queue.push({row,tile,seq:epoch});pump()}
+ function appendPage(){if(closed||!loaded)return;const end=Math.min(filtered.length,offset+16);for(;offset<end;offset++){const row=filtered[offset],tile=make('button','bc-rd-tile');tile.type='button';tile.setAttribute('aria-label','Send '+row.name+' to this REDLINE room');tile.dataset.path=row.path;tile._rdRow=row;tile.append(make('div','bc-rd-preview','Photo preview'),make('span','bc-rd-filename',row.name),make('span','bc-rd-send-label','＋ Send photo'));tile.onclick=()=>tap(row);tiles.set(row.path,tile);cols[offset%2].append(tile);updateTile(row);if(observer)observer.observe(tile);else{visible.add(row.path);schedule(row,tile)}}more.hidden=offset>=filtered.length}
+ function render(){epoch++;queue=[];queued.clear();visible.clear();observer?.disconnect();for(const entry of cache.values())URL.revokeObjectURL(entry.url);cache.clear();tiles.clear();cols.forEach(c=>c.replaceChildren());scroll.scrollTop=0;offset=0;const q=search.value.trim().toLowerCase();filtered=rows.filter(row=>row.name.toLowerCase().includes(q));empty.hidden=filtered.length>0;empty.textContent=q?'No matching photos.':'No photos in your library. Use Phone Photos to send directly.';appendPage();syncStatus()}
+ if(typeof IntersectionObserver==='function'){observer=new IntersectionObserver(entries=>{for(const e of entries){const path=e.target.dataset.path;if(e.isIntersecting){visible.add(path);const row=e.target._rdRow;if(row)schedule(row,e.target)}else{visible.delete(path);if(!cache.has(path)){delete e.target.dataset.previewEpoch;queued.delete(path);queue=queue.filter(job=>job.row.path!==path)}}}evict()},{root:scroll,rootMargin:lite?'0px':'100px'});moreObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&!more.hidden)appendPage()},{root:scroll,rootMargin:'100px'});moreObserver.observe(more)}
+ // Keep row references on visible tiles only, no media bytes or credentials.
+ document.body.append(overlay);document.addEventListener('keydown',escape);search.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(loaded)render()},160)};
+ try{const result=await privateFiles(storage,userId,()=>!closed&&allowed());if(closed)return;if(!allowed()){remove();return}rows=result.rows.filter(row=>['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(row.type));loaded=true;render();if(result.limited)hint.textContent+=' Showing up to 1,000 library items.'}catch(e){if(!closed){empty.hidden=false;empty.textContent='Private library unavailable: '+privateUploadError(e);status.textContent='Use Phone Photos or reopen to retry.'}}
+}
