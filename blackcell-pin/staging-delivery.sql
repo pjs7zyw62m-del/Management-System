@@ -48,6 +48,15 @@ begin
   -- No second writer after an ambiguous outcome. Confirm existing entry only.
   return public.bc_pin_confirm_send(p_actor,p_board,p_pin,p_request);
  end if;
+ -- A new browser request must not bypass an unresolved older reservation.
+ select q.* into s from bc_pin.send_requests q
+ where q.sender_id=p_actor and q.board_id=p_board and q.pin_id=p_pin
+ and not exists(select 1 from bc_pin.deliveries d
+ where d.sender_id=q.sender_id and d.request_id=q.request_id)
+ order by q.created_at desc limit 1;
+ if found then
+  return public.bc_pin_confirm_send(p_actor,p_board,p_pin,s.request_id);
+ end if;
  select u0.* into u from bc_pin.pins p join bc_pin.assets a on a.id=p.asset_id
  join bc_pin.retained_uploads u0 on u0.id=a.storage_object_id
  where p.id=p_pin and p.board_id=p_board and u0.state='ready';
