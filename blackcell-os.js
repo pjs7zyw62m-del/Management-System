@@ -993,11 +993,11 @@ async function refreshOSFromMenu(){
  saveWorkspace();const url=new URL(location.href);url.searchParams.set('releaseCheck',String(Date.now()));location.replace(url.href);
 }
 function menuOpenApp(id,section=null){openAppOrStore(id,section)}
-let menuTextTarget=null;
+let menuTextTarget=null,menuTextWindow=null;
 function editDocument(){try{const doc=currentMenuWindow()?.frame?.contentDocument;if(doc)return doc}catch(_){}return document}
 function editableNode(node){return !!node&&(node.matches?.('textarea,input:not([type]),input[type=text],input[type=search],input[type=email],input[type=url],input[type=tel],input[type=number]')||node.isContentEditable)&&!node.disabled&&!node.readOnly}
-function editTarget(doc){const node=menuTextTarget?.ownerDocument===doc&&menuTextTarget.isConnected?menuTextTarget:doc.activeElement;const r=currentMenuWindow();if(doc===document&&r&&!r.el.contains(node))return null;return editableNode(node)?node:null}
-function captureMenuText(){const doc=editDocument(),node=doc.activeElement;if(editableNode(node))menuTextTarget=node;else if(!menus.contains(document.activeElement)&&!document.activeElement?.closest('.menubar'))menuTextTarget=null}
+function editTarget(doc){const node=menuTextWindow===currentMenuWindow()&&menuTextTarget?.ownerDocument===doc&&menuTextTarget.isConnected?menuTextTarget:doc.activeElement;const r=currentMenuWindow();if(doc===document&&r&&!r.el.contains(node))return null;return editableNode(node)?node:null}
+function captureMenuText(){const doc=editDocument(),node=doc.activeElement;if(editableNode(node)){menuTextTarget=node;menuTextWindow=currentMenuWindow();}else if(!menus.contains(document.activeElement)&&!document.activeElement?.closest('.menubar'))menuTextTarget=null}
 function menuWindowUsable(r){return !!r&&windows.get(r.id)===r&&!r.el.hidden&&!r.suspended&&(active||preview)&&!leaving&&!workspaceLock?.isLocked()}
 function addAppCommands(r,group){
  if(!menuWindowUsable(r)||typeof r.menuCommands!=='function')return false;
@@ -1111,7 +1111,7 @@ function menu(name,trigger){
    menuAction('Close '+(activeWindow.title||'Window'),()=>void requestClose(activeWindow));
   }else{
    menuAction('Desktop Settings…',()=>menuOpenApp('settings','appearance'));
-   menuAction('Change Wallpaper…',()=>{menuOpenApp('settings','appearance');setTimeout(()=>windows.get('settings')?.el.querySelector('.bc-settings-wallpaper-anchor')?.scrollIntoView({block:'start'}),300)});
+   menuAction('Change Wallpaper…',()=>{menuOpenApp('settings','appearance');const r=windows.get('settings');if(!r)return;const reveal=()=>{if(windows.get('settings')!==r)return true;const anchor=r.el.querySelector('.bc-settings-wallpaper-anchor');if(!anchor)return false;anchor.scrollIntoView({block:'start'});return true};if(!reveal()){let attempts=0;const timer=setInterval(()=>{if(reveal()||++attempts>=20)clearInterval(timer)},150)}});
   }
  }else if(name==='file'){
   if(!addAppCommands(activeWindow,'file')){
@@ -1170,7 +1170,7 @@ function menu(name,trigger){
   if(open.length){menuDivider();for(const record of open)menuAction((record===activeWindow?'✓  ':'')+(record.title||'Window')+(record.suspended?' · Resume':''),()=>showApp(record.id))}
  }else if(name==='help'){
   menuAction('BLACKCELL OS User Guide…',()=>openShortcutsGuide());
-  if(activeWindow)menuAction((activeWindow.title||'Application')+' Help…',()=>openShortcutsGuide(activeWindow.title));
+  if(['files','personalphotos'].includes(activeWindow?.id))menuAction((activeWindow.title||'Application')+' Help…',()=>openShortcutsGuide(activeWindow.title));
   menuAction('System Information…',()=>menuOpenApp('settings','about'));
  }else if(name==='more'){
   menuAction('File · Open Files',()=>menuOpenApp('files'));
