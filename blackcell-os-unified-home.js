@@ -73,6 +73,7 @@
   if(result.ok)closeGallery();
  }
  function removeApp(id){
+  if(id==='store')return showNotice('App Store is a built-in system application.');
   const data=snap();data.pins=data.pins.filter(x=>x.id!==id);
   write(data,titleFor(id)+' removed from Desktop. App data remains safe. Synchronizing…');
  }
@@ -179,7 +180,7 @@
     const added=state.pins.some(p=>p.id===app.id);
     const row=create('div','bc-home-gallery-option');
     row.append(iconFor(app.id),create('span','bc-home-gallery-name',app.title),
-     makeButton(added?'Remove':'Add',()=>{added?removeApp(app.id):addApp(app.id);showGallery('apps')},'bc-home-gallery-toggle'));
+     makeButton(app.id==='store'&&added?'Built in':added?'Remove':'Add',()=>{if(app.id==='store'&&added)return;added?removeApp(app.id):addApp(app.id);showGallery('apps')},'bc-home-gallery-toggle'));
     grid.append(row);
    }
   }else for(const [id,w] of Object.entries(widgets)){
@@ -316,7 +317,7 @@
    b.addEventListener('contextmenu',e=>{
     e.preventDefault();if(computer())selectDesktop(p.id);popupAt(e.clientX,e.clientY,[
      ['Open '+titleFor(p.id),()=>service()?.launch?.(p.id)],
-     ['Remove from Desktop',()=>removeApp(p.id)],
+     ...(p.id==='store'?[]:[['Remove from Desktop',()=>removeApp(p.id)]]),
      ...desktopMenuChoices()]);});
    layer.append(b);visiblePinCount++;desktopItemPosition(b,p);attachDrag(b,p.id,'pin');
   }

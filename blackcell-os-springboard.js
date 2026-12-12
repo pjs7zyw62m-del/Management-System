@@ -197,7 +197,7 @@ function start(){
   add('Clean Up Apps',()=>{const data=unified()?.read?.();if(data?.pins?.length){data.pins.sort((a,b)=>(available().find(v=>v.id===a.id)?.label||a.id).localeCompare(available().find(v=>v.id===b.id)?.label||b.id));unified()?.save?.(data)}order=available().slice().sort((a,b)=>a.label.localeCompare(b.label)).map(a=>a.id);saveOrder();render()});
   if(location!=='dock')add('Add to Dock',()=>{const current=phoneHomePlacement(ordered(),homePinned().map(p=>p.id),true).dockAll.map(a=>a.id);customDock=[x.id,...current.filter(id=>id!==x.id)].slice(0,4);hiddenHome=hiddenHome.filter(id=>id!==x.id);savePhoneHome();render()});
   else add('Remove from Dock',()=>{const current=phoneHomePlacement(ordered(),homePinned().map(p=>p.id),true).dockAll.map(a=>a.id);customDock=current.filter(id=>id!==x.id);const substitute=ordered().find(a=>a.id!==x.id&&!customDock.includes(a.id));if(substitute&&customDock.length<4)customDock.push(substitute.id);savePhoneHome();render()});
-  if(location!=='dock')add('Remove from Home Screen',()=>{hiddenHome=[...new Set([...hiddenHome,x.id])];savePhoneHome();render()});
+  if(location!=='dock'&&x.id!=='store')add('Remove from Home Screen',()=>{hiddenHome=[...new Set([...hiddenHome,x.id])];savePhoneHome();render()});
   root.append(menu);const rect=anchor.getBoundingClientRect(),host=root.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(rect.left-host.left,host.width-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(rect.bottom-host.top+6,host.height-menu.offsetHeight-8))+'px';
  }
  document.addEventListener('pointerdown',e=>{if(phoneMenu&&!phoneMenu.contains(e.target))closePhoneMenu()},{passive:true});
@@ -244,7 +244,7 @@ function start(){
   for(const x of all){if(dockAll.length>=4)break;if(storeOnHome&&x.id==='store')continue;if(!dockAll.some(y=>y.id===x.id))dockAll.push(x)}
   const exclude=new Set(dockAll.map(x=>x.id));
   const allowedHomes=savedPins.length&&customized?new Set(savedPins):null;
-  const homes=all.filter(x=>!exclude.has(x.id)&&(x.id==='settings'||(!hiddenHome.includes(x.id)&&(!allowedHomes||allowedHomes.has(x.id)))));
+  const homes=all.filter(x=>!exclude.has(x.id)&&(x.id==='settings'||x.id==='store'||(!hiddenHome.includes(x.id)&&(!allowedHomes||allowedHomes.has(x.id)))));
   return {dockAll,homes};
  }
  function render(){
