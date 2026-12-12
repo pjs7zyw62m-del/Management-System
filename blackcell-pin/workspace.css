@@ -23,10 +23,10 @@
 .bc-pin-favorite-mark{display:none;position:absolute;right:8px;top:8px;color:#ffd34a;font-size:20px;text-shadow:0 1px 4px #000}.bc-pin-tile.is-favorite .bc-pin-favorite-mark{display:block}
 .bc-pin-tile.is-selected .bc-pin-photo-hit{outline:3px solid #f64c69;outline-offset:-3px}.bc-pin-tile.is-selecting .bc-pin-photo-hit::after{content:'○';position:absolute;top:8px;left:8px;border-radius:100%;color:#fff;background:#000a;font-size:20px;width:26px;height:26px}.bc-pin-tile.is-selected .bc-pin-photo-hit::after{content:'✓';background:#d52946}
 .bc-pin-missing .bc-pin-photo-hit{background:#242426}
-.bc-pin-status{margin:12px 12px;color:#bbb;font-size:13px}.bc-pin-status:empty{display:none}.bc-pin-more{display:block;margin:14px auto 0}
+.bc-pin-status{margin:5px 12px;color:#bbb;font-size:13px}.bc-pin-status:empty{display:none}.bc-pin-more{display:block;margin:14px auto 0}
 .bc-pin-float{display:flex;position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);gap:5px;padding:4px;border-radius:18px;background:#1d1d20;z-index:20;box-shadow:0 4px 20px #0009}
 .bc-pin-dock-button{background:#2b2b2d;border:0;border-radius:13px;width:48px;height:48px;font-size:25px!important}.bc-pin-dock-button[aria-pressed=true]{background:#b51d38}
-.bc-pin-queue{position:sticky;bottom:78px;z-index:18;margin:8px 10px 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;background:#202024;border:1px solid #38383b;border-radius:12px;box-shadow:0 4px 14px #0007;font-size:12px}
+.bc-pin-queue{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);z-index:18;margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;background:#202024;border:1px solid #38383b;border-radius:12px;box-shadow:0 4px 14px #0007;font-size:12px}
 .bc-pin-queue-send,.bc-pin-queue-cancel{border:0;border-radius:8px;background:#38383b;padding:8px 12px;font-size:12px!important}.bc-pin-queue-send{background:#bc1d38}
 .bc-pin-dialog{background:#19191b;color:#fff;border:1px solid #414145;border-radius:20px;width:min(90vw,430px);max-height:85vh;overflow:auto;padding:16px;font:14px system-ui;box-shadow:0 8px 44px #0009}
 .bc-pin-dialog::backdrop{background:#0008}.bc-pin-dialog h2{font-size:18px;margin:0 0 12px;color:#fff}
