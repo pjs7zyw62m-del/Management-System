@@ -28,7 +28,7 @@ export function mountSettings(host,api){
  async function loadStorage(){if(closed||loading||!api.alive())return;loading=true;storageError='';if(section==='storage')render();const seq=++generation;try{if(api.preview){storageData={usedBytes:0,quotaBytes:2147483648,maxBytes:268435456,fileCount:0,reservedBytes:0,legacyBytes:0};breakdown={photos:0,videos:0,documents:0,other:0}}else{const [usage,list]=await Promise.all([rpc('usage'),rpc('list')]);if(closed||seq!==generation||!api.alive())return;storageData=usage;breakdown={photos:0,videos:0,documents:0,other:0};for(const file of list.rows||[]){if(file.state!=='ready')continue;const ext=String(file.path).split('.').at(-1).toLowerCase();const type=/^(jpe?g|png|gif|webp|heic|heif|avif|tiff?|bmp)$/.test(ext)?'photos':/^(mp4|mov|m4v|webm|avi|mkv|3gp)$/.test(ext)?'videos':/^(pdf|txt|docx?|xlsx?|pptx?|csv|rtf|pages|numbers|key|md|json)$/.test(ext)?'documents':'other';breakdown[type]+=n(file.size_bytes)}}}catch(e){if(!closed&&seq===generation){storageData=null;breakdown=null;storageError='Storage usage is unavailable. Refresh to retry.'}}finally{loading=false;if(!closed&&seq===generation&&section==='storage'&&api.alive())render()}}
  function render(){
   if(closed||!api.alive())return;if(section==='administrator'&&!api.isOwner?.())section='home';host.dataset.settingsSection=section;const previous=body.scrollTop;body.replaceChildren();for(const [id,b] of buttons){b.classList.toggle('selected',id===section);b.setAttribute('aria-current',id===section?'page':'false')}
-  const group=groups.find(g=>g[0]===section),title=group[1],head=el('header','bc-settings-header'),art=el('span','bc-settings-hero-icon',group[2]);art.style.background=group[3];toolbarTitle.textContent=title;back.disabled=historyIndex<=0;forward.disabled=historyIndex>=history.length-1;head.append(art,el('h1','',title));if(section==='general')head.append(el('p','','Manage your BLACKCELL workspace, software updates, storage and account preferences.'));if(section!=='home')body.append(head);
+  const group=groups.find(g=>g[0]===section),title=group[1],head=el('header','bc-settings-header'),art=el('span','bc-settings-hero-icon',group[2]);art.style.background=group[3];toolbarTitle.textContent=title;back.disabled=historyIndex<=0;forward.disabled=historyIndex>=history.length-1;head.append(art,el('h1','',title));if(section==='general')head.append(el('p','','Manage your BLACKCELL workspace, software updates, storage and account preferences.'));if(section!=='home'&&section!=='updates')body.append(head);
   const account=api.account(),prefs=api.preferences();
   if(section==='home'){
    body.append(el('h1','bc-settings-home-title','Settings'));
@@ -135,32 +135,49 @@ export function mountSettings(host,api){
    }else if(section==='security'){
    const p=panel('Session & screen lock','Choose your preferred BLACKCELL OS idle-lock interval. Your account setting synchronizes across devices where cloud preferences are available.');row(p,'Status',api.preview?'Preview':'Verified');row(p,'Corporate session inactivity limit','60 minutes','The corporate session signs out after 60 minutes of inactivity. This is separate from the adjustable screen lock.');const auto=el('select','bc-settings-button');auto.setAttribute('aria-label','Automatically lock workspace');for(const minutes of [1,5,10,15,30,60,0]){const o=el('option','',minutes===0?'Never':minutes+' minute'+(minutes===1?'':'s'));o.value=String(minutes);auto.append(o)}auto.value=String(prefs.autoLockMinutes??5);const saved=el('p','bc-settings-muted');saved.setAttribute('role','status');auto.onchange=()=>{const result=api.setPreference('autoLockMinutes',Number(auto.value));auto.value=String(api.preferences().autoLockMinutes);saved.textContent=result?.message||'Updated.'};row(p,'Lock workspace after',auto,'Choose 30 or 60 minutes, or another interval. Never disables the workspace lock only; corporate sign-out at 60 minutes still applies.');row(p,'Lock Screen',btn('Lock',api.lock),'Require your account password to resume the desktop.');row(p,'Log Off',btn('Log Off',api.logOff),'Return to OS login while keeping the corporate session and open apps.');row(p,'Restart',btn('Restart',api.restart),'Reload the desktop and restore saved window layout.');p.append(saved);row(p,'Private storage','Encrypted');row(p,'Sign out',btn('Sign out',api.signOut,'bc-settings-button danger'),'End the current corporate session.');if(api.preview){const buttons=p.querySelectorAll('button');if(buttons.length)buttons[buttons.length-1].disabled=true;}
   }else if(section==='updates'){
-    const p=panel('BLACKCELL OS Software Update','Published releases update the web-app interface and catalog. Your account, photos, videos and files are preserved.');
-    const notice=el('p','bc-settings-muted');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
-    const installed=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'Unknown';
-    const available=el('span','bc-settings-value','Not checked');
-    const install=btn('Install Update',async()=>{
-      install.disabled=true;check.disabled=true;notice.textContent='Preparing open applications and saving your workspace…';
-      try{const r=await window.BLACKCELL_LIVE_UPDATE?.install?.();if(!r?.ok)notice.textContent=r?.error||'Update unavailable. Try again.';else notice.textContent='Installing the selected update…'}
-      catch(_){notice.textContent='Update failed. Your current session has been retained.'}
-      finally{install.disabled=false;check.disabled=false}
-    });install.hidden=true;
-    const check=btn('Check for Updates',async()=>{
-      check.disabled=true;install.hidden=true;notice.textContent='Checking the published release…';
-      try{const r=await window.BLACKCELL_LIVE_UPDATE?.show?.();
-       if(!r||r.error){available.textContent=r?.build||'Unavailable';notice.textContent=r?.error||'Update service unavailable.';return}
-       available.textContent=r.build||installed;install.hidden=!r.available;
-       notice.textContent=r.available?'An update is available. Choose Install Update when ready.':'Your device already has '+installed+'. No newer published build was found.';
-      }catch(_){available.textContent='Unavailable';notice.textContent='Unable to check for updates. Retry.'}
-      finally{check.disabled=false}
-    });
-    row(p,'Platform','BLACKCELL OS web app','Updates apply to BLACKCELL, not your device operating system.');
-    row(p,'Automatic updates','Off','Updates never install automatically. Open Software Update to check and install when convenient.');
-    row(p,'Installed version',installed);
-    row(p,'Available version',available);
-    row(p,'Software update',check);
-    p.append(install);
-    p.append(notice);
+   const wrap=el('section','bc-update-screen'),policy=el('section','bc-update-policy'),card=el('section','bc-update-card');
+   const installed=document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'Unknown';
+   const versionNumber=build=>String(build||'Unknown').split('-')[0];
+   const friendly=build=>String(build||'').split('-').slice(1).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+   const notice=el('p','bc-update-notice');notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
+   for(const [label,value] of [['Automatic Updates','Off'],['Release Channel','Published releases'],['Installed Version','BLACKCELL OS '+versionNumber(installed)]]){
+    const line=el('div','bc-update-row');line.append(el('span','',label),el('span','bc-update-value',value));policy.append(line)
+   }
+   const releaseHead=el('div','bc-update-release-head'),mark=el('div','bc-update-mark','BC');mark.setAttribute('aria-hidden','true');
+   const releaseText=el('div','bc-update-release-text'),version=el('h2','','BLACKCELL OS '+versionNumber(installed)),name=el('p','bc-update-name',friendly(installed)||'Current version'),publisher=el('p','bc-update-publisher','BLACKCELL Corporation · Web app update');releaseText.append(version,name,publisher);releaseHead.append(mark,releaseText);
+   const summary=el('p','bc-update-summary','Check for the latest published BLACKCELL OS release.');
+   const notes=el('ul','bc-update-notes');notes.hidden=true;
+   const progress=el('div','bc-update-progress');progress.hidden=true;progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','Software update in progress');progress.append(el('span'));
+   const actions=el('div','bc-update-actions');let verifiedBuild='',working=false,installing=false;
+   const live=()=>!closed&&api.alive()&&section==='updates'&&wrap.isConnected;
+   const install=btn('Update Now',async()=>{
+    if(!live()||working||!verifiedBuild||api.preview)return;
+    working=true;const expected=verifiedBuild;install.disabled=true;check.disabled=true;progress.hidden=false;notice.textContent='Preparing applications and saving your workspace…';
+    try{const result=await window.BLACKCELL_LIVE_UPDATE?.install?.(expected);if(!live())return;
+     if(result?.ok){installing=true;notice.textContent='Installing the verified release…';return}
+     notice.textContent=result?.error||'Update unavailable. Check again.';
+    }catch(_){if(live())notice.textContent='Update failed. Your session has been retained.'}
+    finally{working=false;if(live()&&!installing){verifiedBuild='';install.hidden=true;check.disabled=false;progress.hidden=true}}
+   },'bc-update-primary');install.hidden=true;
+   const check=btn('Check for Updates',async()=>{
+    if(!live()||working||installing)return;
+    working=true;verifiedBuild='';install.hidden=true;check.disabled=true;progress.hidden=false;notes.hidden=true;notes.replaceChildren();notice.textContent='Checking the published release…';summary.textContent='Verifying the release manifest and published website.';
+    try{
+     const result=await window.BLACKCELL_LIVE_UPDATE?.show?.();if(!live())return;
+     if(!result||result.error){summary.textContent='The published release could not be verified.';notice.textContent=result?.error||'Update service unavailable.';return}
+     const build=result.build||installed;version.textContent='BLACKCELL OS '+versionNumber(build);name.textContent=result.release?.title||friendly(build)||'Published release';
+     summary.textContent=result.release?.summary||(result.available?'A verified BLACKCELL OS update is available. Save unfinished work before installing.':'BLACKCELL OS is up to date.');
+     for(const item of result.release?.notes||[])notes.append(el('li','',item));notes.hidden=!notes.childElementCount;
+     if(result.available){verifiedBuild=build;install.hidden=false;install.disabled=false;notice.textContent='Update available. Choose Update Now when ready.';}
+     else notice.textContent='You have the latest verified published release.';
+    }catch(_){if(live()){summary.textContent='Unable to verify the published release.';notice.textContent='Check your connection and retry.'}}
+    finally{working=false;if(live()){check.disabled=false;progress.hidden=true}}
+   },'bc-update-secondary');
+   const tonight=btn('Update Tonight',()=>{},'bc-update-secondary');tonight.disabled=true;tonight.title='Unattended installation is not supported in BLACKCELL OS.';
+   const footer=el('p','bc-update-footnote','Updates refresh the BLACKCELL web workspace, not your device operating system. Update Tonight is unavailable because a browser cannot guarantee unattended installation. Save unfinished work before updating.');
+   actions.append(install,check,tonight);card.append(releaseHead,summary,notes,progress,notice,actions);wrap.append(policy,card,footer);body.append(wrap);
+   if(api.preview){check.disabled=true;summary.textContent='Design preview only. Sign in to verify and install published releases.';notice.textContent='No update will be installed in preview.'}
+   else queueMicrotask(()=>{if(live())check.click()});
    }else{const p=panel('BLACKCELL OS','Obsidian Edition');row(p,'Platform','Cloud workspace');row(p,'Version',document.querySelector('meta[name="blackcell-os-client-build"]')?.content||'Obsidian');row(p,'Storage','BLACKCELL Storage');p.append(el('p','bc-settings-motto','CONTROL IS EVERYTHING.'))}
   body.scrollTop=previous;
  }

@@ -20,12 +20,12 @@ const RELOAD_ATTEMPT='bc.live-update.reload-attempt.v2';
 const manualOnly=new URLSearchParams(location.search).get('bc_no_auto_update')==='1';
 // All production OS updates require an explicit user action in Software Update.
 const employeeEntry=/\/(employee|login)(?:\.html)?\/?$/.test(location.pathname);
-let verifiedOwner=false,verifiedMember=false,checkedBuild='',checkError='';
+let verifiedOwner=false,verifiedMember=false,checkedBuild='',checkError='',checkedRelease=null;
 function manualPolicy(){return !testMode}
 function mayReloadAutomatically(){return false}
 function setVerifiedRole(role){
  verifiedOwner=osMode&&role==='owner';verifiedMember=osMode&&(role==='owner'||role==='employee');
- if(!verifiedMember){osRequested=false;pending='';checkedBuild='';if(screen){screen.remove();screen=null}}
+ if(!verifiedMember){osRequested=false;pending='';checkedBuild='';checkedRelease=null;if(screen){screen.remove();screen=null}}
  return verifiedOwner;
 }
 function policyAllowsReload(){return testing||(!manualOnly&&!redlineLiveThread&&!employeeEntry&&osMode&&verifiedMember)}
@@ -65,13 +65,14 @@ window.BLACKCELL_LIVE_UPDATE=Object.freeze({
  hold(reason='operation',owner=window){const t=Symbol(reason);holds.set(t,owner);return()=>holds.delete(t)},
  clean(element){if(element&&typeof element.contains==='function')for(const t of dirty.keys())if(t===element||element.contains(t)){dirty.delete(t);original.set(t,value(t))}},
  check:()=>void check(),autoEnabled,setAutoEnabled,setVerifiedRole,
- status:()=>({available:!!pending,automatic:false,build:checkedBuild,error:checkError,blockedBy:pending?blockingReason():''}),
+ status:()=>({available:!!pending,automatic:false,build:checkedBuild,release:checkedRelease,error:checkError,blockedBy:pending?blockingReason():''}),
  show:async()=>{await check();return window.BLACKCELL_LIVE_UPDATE.status()},
- install:async()=>{
+ install:async(expected=null)=>{
   if(!policyAllowsReload())return {ok:false,error:'Verify your BLACKCELL session first.'};
   await check();
   if(checkError)return {ok:false,error:checkError};
   if(!pending)return {ok:false,error:'No verified update is available.'};
+  if(expected&&expected!==checkedBuild)return {ok:false,error:'A different release is now available. Check for Updates again before installing.'};
   if(osRequested||refreshing)return {ok:false,error:'Software update is already in progress.'};
   osRequested=true;
   try{
@@ -200,11 +201,16 @@ async function refresh(){
  }
  location.reload();
 }
-async function releaseManifest(){const url=new URL('blackcell-site-version.json',location.href);url.searchParams.set('_bc',String(Date.now()));const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('Version unavailable');const text=await r.text(),json=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));const rev=String(json.revision||''),built=String(json.built||''),fallback=String(json.fallback||''),build=String(json.os_build||fallback.match(/(?:^|-)(\d{3,}-[a-z0-9-]+)$/i)?.[1]||'');return {revision:/^[a-f0-9]{7,64}$/i.test(rev)?rev:/^\d{14}$/.test(built)?built:fallback,build}}
+async function releaseManifest(){const url=new URL('blackcell-site-version.json',location.href);url.searchParams.set('_bc',String(Date.now()));const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('Version unavailable');const text=await r.text(),json=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));const rev=String(json.revision||''),built=String(json.built||''),fallback=String(json.fallback||''),build=String(json.os_build||fallback.match(/(?:^|-)(\d{3,}-[a-z0-9-]+)$/i)?.[1]||'');return {revision:/^[a-f0-9]{7,64}$/i.test(rev)?rev:/^\d{14}$/.test(built)?built:fallback,build,details:parseReleaseDetails(json)}}
+function parseReleaseDetails(json){
+ const meta=json.release;if(!meta||typeof meta!=='object')return null;
+ const clean=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'';
+ return {title:clean(meta.title,100),summary:clean(meta.summary,600),notes:Array.isArray(meta.notes)?meta.notes.filter(x=>typeof x==='string').slice(0,8).map(x=>clean(x,180)).filter(Boolean):[]};
+}
 async function version(){return (await releaseManifest()).revision}
 async function check(){
  if(checking||refreshing){checkError='A software update check is already in progress. Try again.';return}
- checkError='';
+ checkError='';checkedRelease=null;
  if(!policyAllowsReload()){checkError='Verify your BLACKCELL session first.';return}
  if(document.hidden||!navigator.onLine){checkError='An internet connection and active window are required.';return}
  checking=true;
@@ -215,6 +221,7 @@ async function check(){
   if(!v||!deployedBuild||!current)throw Error('The published software version could not be verified.');
   checkedBuild=deployedBuild;
   if(release.build&&release.build!==deployedBuild){pending='';checkError='Release deployment is not synchronized: manifest '+release.build+'; website '+deployedBuild+'. Try again after publication.';return}
+  checkedRelease=release.build===deployedBuild?release.details:null;
   baseline=v;pending=deployedBuild!==current?v:'';checkError='';
   if(!pending){try{localStorage.setItem(OS_APPLIED,v);sessionStorage.removeItem(OS_TARGET);sessionStorage.removeItem(OS_EXPECTED_BUILD)}catch(_){}}
  }catch(_){pending='';checkedBuild='';checkError='Unable to verify the published release. Check your connection and retry.'}
