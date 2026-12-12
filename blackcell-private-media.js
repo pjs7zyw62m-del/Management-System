@@ -137,7 +137,7 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
  const usable=()=>!closed&&alive(),key='bc.photos.layout.v2:'+String(userId||'preview');
  let prefs={favorites:[],albums:[],zoom:144,sidebarClosed:false};
  if(!preview)try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){prefs.favorites=Array.isArray(saved.favorites)?saved.favorites.filter(x=>typeof x==='string'&&x.startsWith(userId+'/')).slice(0,3000):[];prefs.albums=Array.isArray(saved.albums)?saved.albums.filter(a=>typeof a?.id==='string'&&typeof a?.name==='string'&&Array.isArray(a.paths)).slice(0,100).map(a=>({id:a.id,name:a.name.slice(0,80),paths:a.paths.filter(x=>typeof x==='string'&&x.startsWith(userId+'/')).slice(0,3000)})):[];prefs.zoom=Math.min(230,Math.max(80,Number(saved.zoom)||144));prefs.sidebarClosed=saved.sidebarClosed===true}}catch(_){}
- const mobileLayout=document.documentElement.classList.contains('bc-os-phone'),nativeDesktop=!mobileLayout&&!document.documentElement.classList.contains('bc-os-tablet');zoom=nativeDesktop?Math.max(140,prefs.zoom):prefs.zoom;sidebarClosed=mobileLayout?true:prefs.sidebarClosed;host.classList.toggle('ap-golden-desktop',nativeDesktop);let squareGrid=nativeDesktop,photoMenu=null;
+ const liteDevice=document.documentElement.classList.contains('bc-lite-device'),mobileLayout=document.documentElement.classList.contains('bc-os-phone'),nativeDesktop=!mobileLayout&&!document.documentElement.classList.contains('bc-os-tablet');zoom=nativeDesktop?Math.max(140,prefs.zoom):prefs.zoom;sidebarClosed=mobileLayout?true:prefs.sidebarClosed;host.classList.toggle('ap-golden-desktop',nativeDesktop);let squareGrid=nativeDesktop,photoMenu=null;
  const favorites=new Set(prefs.favorites),memberLabels=new Map(),legacyOwners=new Map();
  const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
  const oldAssetId=row=>row.path.slice((userId||'').length+1).match(/^Photos\/BLACKCELL-([0-9a-f-]{36})\.(?:jpg|jpeg|png|webp|gif|heic|heif)$/i)?.[1]||null;
@@ -334,7 +334,7 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
   if(!frame?.small||frame.blob.size>1024*1024||!usable())return;
   if(photoFrames.has(key)){photoFrameBytes-=photoFrames.get(key).blob.size;photoFrames.delete(key)}
   photoFrames.set(key,frame);photoFrameBytes+=frame.blob.size;
-  while(photoFrameBytes>12*1024*1024||photoFrames.size>120){
+  while(photoFrameBytes>(liteDevice?4:12)*1024*1024||photoFrames.size>(liteDevice?40:120)){
    const oldest=photoFrames.keys().next().value;photoFrameBytes-=photoFrames.get(oldest).blob.size;photoFrames.delete(oldest);
   }
  }
@@ -346,6 +346,7 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
    const cloud=await cloudFrame(storage,row);
    if(!usable())throw Error('Photos closed');
    if(cloud){cachePhoto(key,cloud);return cloud}
+   if(liteDevice&&(!row.size||row.size>2*1024*1024))throw Error('Open original to view');
    const file=await getPrivateMedia(storage,row);if(!usable())throw Error('Photos closed');
    try{
     const frame=await imageFrame(file);cachePhoto(key,frame);
@@ -358,7 +359,7 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
   try{return await job}finally{if(photoPending.get(key)===job)photoPending.delete(key)}
  }
  function pumpPhotoQueue(){
-  while(usable()&&photoActive<(mobileLayout?2:3)&&photoQueue.length){
+  while(usable()&&photoActive<(liteDevice?1:mobileLayout?2:3)&&photoQueue.length){
    const run=photoQueue.shift();photoActive++;
    void Promise.resolve().then(run).catch(()=>{}).finally(()=>{photoActive--;pumpPhotoQueue()});
   }
@@ -421,9 +422,9 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
     if(!valid())return;
     try{
      let frame=await cloudFrame(storage,row);if(!valid())return;
-     if(!frame){const file=await getPrivateMedia(storage,row);if(!valid())return;frame=await privateVideoFrame(file);if(!valid())return;if(row.objectId)void storage.writePreview?.(row.objectId,frame).catch(()=>{})}
+     if(!frame){if(liteDevice)return;const file=await getPrivateMedia(storage,row);if(!valid())return;frame=await privateVideoFrame(file);if(!valid())return;if(row.objectId)void storage.writePreview?.(row.objectId,frame).catch(()=>{})}
      videoFrames.set(key,frame);
-     while(videoFrames.size>48)videoFrames.delete(videoFrames.keys().next().value);
+     while(videoFrames.size>(liteDevice?12:48))videoFrames.delete(videoFrames.keys().next().value);
      paint(frame);
     }catch(_){/* Keep the playable video tile if its codec cannot be decoded. */}
    };
@@ -431,7 +432,7 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
    if(typeof IntersectionObserver==='undefined'){enqueue();return}
    if(!videoObserver)videoObserver=new IntersectionObserver(entries=>{
     for(const entry of entries)if(entry.isIntersecting){videoObserver?.unobserve(entry.target);const task=entry.target._bcPreviewTask;delete entry.target._bcPreviewTask;task?.()}
-   },{root:grid,rootMargin:'150px'});
+   },{root:grid,rootMargin:liteDevice?'0px':'150px'});
    thumb._bcPreviewTask=enqueue;videoObserver.observe(thumb);
   }
   function thumbnail(row,thumb){
@@ -454,7 +455,7 @@ export function mountPrivatePhotos(host,{client,userId,preview,alive,onBusy}){
    if(typeof IntersectionObserver==='undefined'){queueMicrotask(enqueue);return}
    if(!photoObserver)photoObserver=new IntersectionObserver(entries=>{
     for(const entry of entries)if(entry.isIntersecting){photoObserver?.unobserve(entry.target);const task=entry.target._bcPhotoTask;delete entry.target._bcPhotoTask;task?.()}
-   },{root:grid,rootMargin:'200px'});
+   },{root:grid,rootMargin:liteDevice?'0px':'200px'});
    thumb._bcPhotoTask=enqueue;photoObserver.observe(thumb);
   }
   function tile(row,parent){const card=button('',e=>{if(busy||loading)return;if(nativeDesktop&&!selecting&&!preview&&e.detail!==0&&e.pointerType!=='touch'&&e.detail<2){if(e.ctrlKey||e.metaKey){if(selected.has(row.path))selected.delete(row.path);else selected.add(row.path)}else selected=new Set([row.path]);paintPhotoSelection();return}if(selecting){if(selected.has(row.path))selected.delete(row.path);else selected.add(row.path);card.classList.toggle('is-selected',selected.has(row.path));card.setAttribute('aria-pressed',String(selected.has(row.path)));check.textContent=selected.has(row.path)?'✓':'';syncControls()}else void viewer.open(row)});card.className='bc-pm-photo ap-photo';card.dataset.ratio=String(ratios.get(row.path)||(row.type.startsWith('video/')?16/9:1));card.setAttribute('aria-label',(selecting?'Select ':'Open ')+row.name);const thumb=make('div','bc-pm-thumb',row.type.startsWith('video/')?'▶':'▧');if(!nativeDesktop)card.title=row.name;card.dataset.photoPath=row.path;card.append(thumb);if(row.type.startsWith('video/'))thumb.append(make('span','ap-video-label','VIDEO'));const check=make('span','bc-pm-selection-check',selected.has(row.path)?'✓':'');if(selecting)card.append(check);if(selecting||nativeDesktop){card.classList.toggle('is-selected',selected.has(row.path));card.setAttribute('aria-pressed',String(selected.has(row.path)))}if(nativeDesktop&&!preview)card.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(!selected.has(row.path)){selected=new Set([row.path]);paintPhotoSelection()}showPhotoMenu(row,e.clientX,e.clientY)});parent.append(card);thumbnail(row,thumb)}
