@@ -30,6 +30,8 @@ Deno.serve(async req=>{
   const m=member.data;
   if(member.error||!m?.active||!(m.role==="owner"||(m.role==="employee"&&m.password_activated_at)))
    return respond(403,{ok:false,code:"MEMBERSHIP_REQUIRED"});
+  const pilot=await admin.rpc("bc_pin_pilot_enabled",{p_actor:actor});
+  if(pilot.error||pilot.data!==true)return respond(403,{ok:false,code:"PIN_PILOT_DISABLED"});
   const verified=await db.rpc(m.role==="owner"?"corp_code_status":"corp_employee_code_status");
   if(verified.error||verified.data?.ok!==true||verified.data?.verified!==true)
    return respond(403,{ok:false,code:"SECURITY_VERIFICATION_REQUIRED"});
