@@ -1644,7 +1644,7 @@ async function openRedlinePin(picker=false){
   await verify();if(!allowed())return;
   const {openPinSheet}=await import('./blackcell-pin/redline-sheet.js?v=20261211-pin-nav1');
   if(!allowed())return;
-  await openPinSheet({client:db,userId:uid,roomId,receiver:!picker&&state.isOwner,allowed,
+  await openPinSheet({client:db,userId:uid,roomId,picker,receiver:state.isOwner,allowed,
    onSent:()=>{state.entryFingerprint='';void loadEntries({force:true}).catch(()=>{})}});
  }catch(e){show('uploadFeedback','BLACKCELL PIN unavailable: '+fail(e))}
  finally{pinOpening=false}
