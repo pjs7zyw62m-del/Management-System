@@ -7,7 +7,7 @@
  if(!shell)return;
  const service=()=>window.BLACKCELL_OS_UNIFIED_LAYOUT;
  const widgets={
-  clock:{title:'Clock',description:'Your current local time',symbol:'◷'},
+  clock:{title:'Clock',description:'Ambient wallpaper clock on computers; local time widget on mobile and tablet',symbol:'◷'},
   calendar:{title:'Calendar',description:'Today and the current date',symbol:'▦'},
   applications:{title:'Applications',description:'Installed apps at a glance',symbol:'▤'},
   session:{title:'Session',description:'Your BLACKCELL session status',symbol:'◆'}
@@ -207,7 +207,7 @@
     if(digits&&period){const parts=value.match(/^(\d{1,2}:\d{2})(?:\s*(AM|PM))?$/i);digits.textContent=parts?.[1]||value;period.textContent=parts?.[2]||'';period.hidden=!period.textContent;el.setAttribute('aria-label',value)}
     else el.textContent=value;
    }
-   else if(kind==='clock-date')el.textContent=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now);
+   else if(kind==='clock-date')el.textContent=new Intl.DateTimeFormat('en-US',{weekday:'long',month:el.closest('.bc-ambient-clock')?'long':'short',day:'numeric'}).format(now);
    else if(kind==='calendar')el.textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(now);
    else if(kind==='applications')el.textContent=String(available().length)+' installed apps';
    else if(kind==='session')el.textContent=document.querySelector('#topStatus')?.textContent?.trim()||'Verified workspace';
@@ -217,6 +217,15 @@
   const w=widgets[info.id];
   const card=create('section','bc-home-widget bc-home-widget-'+info.id+(compact?' bc-home-phone-widget':''));
   card.dataset.widget=info.id;card.dataset.size=info.size||'medium';
+  if(info.id==='clock'&&!compact&&computer()){
+   card.classList.add('bc-ambient-clock');card.tabIndex=0;card.setAttribute('aria-label','Ambient Clock. Drag to move, or open context menu for settings.');
+   const date=create('span','bc-home-clock-date');date.dataset.homeWidgetValue='clock-date';
+   const display=create('time','bc-home-widget-value');display.dataset.homeWidgetValue='clock';display.append(create('span','bc-clock-digits'),create('span','bc-clock-period'));
+   const choices=()=>[['Date & Time Settings…',()=>window.BLACKCELL_MAC_BRIDGE?.openSettings('general')],['Remove Ambient Clock',()=>removeWidget('clock')]];
+   card.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(accountReady())popupAt(e.clientX,e.clientY,choices())});
+   card.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'||e.key==='Enter'){e.preventDefault();const rect=card.getBoundingClientRect();if(accountReady())popupAt(rect.left,rect.bottom,choices())}});
+   card.append(date,display);updateLiveValues(card);return card;
+  }
   if(info.id==='clock'&&!compact){
    card.classList.add('bc-clock-refined');card.tabIndex=0;card.setAttribute('aria-label','Clock widget');
    const date=create('span','bc-home-clock-date');date.dataset.homeWidgetValue='clock-date';
@@ -260,7 +269,7 @@
   updateLiveValues(card);return card;
  }
  function attachDrag(element,id,type){
-  const handle=type==='widget'&&!element.classList.contains('bc-clock-refined')?element.querySelector('.bc-home-widget-header'):element;
+  const handle=type==='widget'&&!element.matches('.bc-clock-refined,.bc-ambient-clock')?element.querySelector('.bc-home-widget-header'):element;
   if(!handle)return;
   let origin=null,holdTimer=null;
   const cancelHold=()=>{clearTimeout(holdTimer);holdTimer=null};
@@ -296,6 +305,7 @@
    suppressClickUntil=Date.now()+300;
    const data=snap(),item=layoutItem(data,id,type);
    if(!item)return;
+   if(element.classList.contains('bc-ambient-clock'))item.ambient=true;
    item.x=clamp((parseFloat(element.style.left)||0)/Math.max(1,layer.clientWidth-element.offsetWidth));
    item.y=clamp((parseFloat(element.style.top)||0)/Math.max(1,layer.clientHeight-element.offsetHeight));
    write(data,'Desktop position saved for all your devices.');
@@ -305,6 +315,7 @@
    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!e.altKey)return;
    e.preventDefault();const data=snap(),item=layoutItem(data,id,type);
    if(!item)return;
+   if(element.classList.contains('bc-ambient-clock')&&!item.ambient){item.x=.5;item.y=.12;item.ambient=true;}
    const step=e.shiftKey?.08:.02;
    item.x=clamp(item.x+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0));
    item.y=clamp(item.y+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0));write(data);
@@ -320,6 +331,7 @@
   return layer;
  }
  function desktopItemPosition(element,p){
+  if(element.classList.contains('bc-ambient-clock')&&!p.ambient)p={...p,x:.5,y:.12};
   const w=Math.max(1,layer.clientWidth-element.offsetWidth),h=Math.max(1,layer.clientHeight-element.offsetHeight);
   element.style.left=Math.round(clamp(p.x)*w)+'px';
   element.style.top=Math.round(clamp(p.y)*h)+'px';
@@ -427,7 +439,7 @@
   if(!accountReady())return;
   showNotice(e.detail?.ok?'Home layout synced to your BLACKCELL account.':'Account sync failed. Your local layout is kept; reconnect to retry.');
  });
- window.addEventListener('blackcell:clock-preference-updated',()=>{if(accountReady())updateLiveValues(shell)});
+ window.addEventListener('blackcell:clock-preference-updated',()=>{if(accountReady()){updateLiveValues(shell);const ambient=layer?.querySelector('.bc-ambient-clock'),p=snap().widgets.find(w=>w.id==='clock');if(ambient&&p)desktopItemPosition(ambient,p)}});
  window.addEventListener('blackcell:desktop-ready',schedule);
  window.addEventListener('blackcell:springboard-ready',schedule);
  // Auth and mobile shell activation can follow DOMContentLoaded.
