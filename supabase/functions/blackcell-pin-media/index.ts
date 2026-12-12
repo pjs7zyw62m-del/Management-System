@@ -1,0 +1,105 @@
+import {createClient} from "npm:@supabase/supabase-js@2.119.0";
+
+// PIN original-media staging endpoint. Do not deploy before security and storage tests.
+const origins=new Set(["https://blackcellcorp.com","https://www.blackcellcorp.com","https://pjs7zyw62m-del.github.io"]);
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
+const max=12582912;
+const root="https://la.storage.bunnycdn.com/blackcell-media-vault/blackcell-pin-private-v1/";
+const encoder=new TextEncoder();
+const hex=(v:Uint8Array)=>Array.from(v,b=>b.toString(16).padStart(2,"0")).join("");
+function unhex(v:string){if(!/^[0-9a-f]{64}$/.test(v))throw Error("Invalid key");return Uint8Array.from(v.match(/../g)!,x=>parseInt(x,16))}
+async function bounded(body:ReadableStream<Uint8Array>|null,limit:number){
+ if(!body)throw Error("EMPTY");const reader=body.getReader(),parts:Uint8Array[]=[];let n=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>limit){await reader.cancel();throw Error("LIMIT")}parts.push(value)}}finally{reader.releaseLock()}
+ if(n===0)throw Error("EMPTY");const out=new Uint8Array(n);let off=0;for(const v of parts){out.set(v,off);off+=v.length}return out;
+}
+function magic(b:Uint8Array,m:string){
+ const starts=(v:number[])=>v.every((x,i)=>b[i]===x);
+ if(m==="image/jpeg")return starts([255,216,255]);
+ if(m==="image/png")return starts([137,80,78,71,13,10,26,10]);
+ if(m==="image/webp")return String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP";
+ if(m==="image/heic"||m==="image/heif")return String.fromCharCode(...b.slice(4,8))==="ftyp"&&["heic","heix","hevc","hevx","mif1","msf1"].includes(String.fromCharCode(...b.slice(8,12)));
+ return false;
+}
+const aad=(id:string)=>encoder.encode("blackcell-pin-private-v1:"+id);
+const storage=(id:string,secret:string,method:"GET"|"PUT",body?:Uint8Array)=>{
+ if(!uuid.test(id))throw Error("INVALID_ID");
+ return fetch(root+id+".bin",{method,headers:{AccessKey:secret,"Content-Type":"application/octet-stream"},...(body?{body}:{}),redirect:"error",signal:AbortSignal.timeout(30000)});
+};
+Deno.serve(async req=>{
+ const origin=req.headers.get("origin")||"";
+ const headers={"Access-Control-Allow-Origin":origins.has(origin)?origin:"https://blackcellcorp.com",
+ "Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-pin-board,x-pin-id,x-pin-name",
+ "Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff","Content-Type":"application/json"};
+ const respond=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers});
+ if(origin&&!origins.has(origin))return respond(403,{ok:false,code:"ORIGIN_DENIED"});
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(req.method!=="POST")return respond(405,{ok:false,code:"POST_REQUIRED"});
+ const host=Deno.env.get("SUPABASE_URL")||"", service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
+ let pub=Deno.env.get("SUPABASE_ANON_KEY")||"";
+ if(!pub)try{pub=JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")||"{}").default||""}catch{}
+ if(!host||!pub||!service)return respond(503,{ok:false,code:"PIN_NOT_CONFIGURED"});
+ const auth=req.headers.get("authorization")||"";
+ if(!/^Bearer\s+\S+$/i.test(auth))return respond(401,{ok:false,code:"SIGN_IN_REQUIRED"});
+ try{
+  const jwt=auth.replace(/^Bearer\s+/i,"");
+  const db=createClient(host,pub,{...opts,global:{headers:{Authorization:"Bearer "+jwt}}});
+  const identity=await db.auth.getUser(jwt), actor=identity.data.user?.id;
+  if(identity.error||!actor||!uuid.test(actor))return respond(401,{ok:false,code:"SIGN_IN_REQUIRED"});
+  const admin=createClient(host,service,opts);
+  const member=await admin.from("corp_access_members").select("role,active,password_activated_at").eq("user_id",actor).maybeSingle();
+  const m=member.data;
+  if(member.error||!m?.active||!(m.role==="owner"||(m.role==="employee"&&m.password_activated_at)))
+   return respond(403,{ok:false,code:"MEMBERSHIP_REQUIRED"});
+  const verified=await db.rpc(m.role==="owner"?"corp_code_status":"corp_employee_code_status");
+  if(verified.error||verified.data?.ok!==true||verified.data?.verified!==true)
+   return respond(403,{ok:false,code:"SECURITY_VERIFICATION_REQUIRED"});
+  const secret=Deno.env.get("BLACKCELL_BUNNY_STORAGE_ACCESS_KEY")?.trim()||"";
+  if(!secret)return respond(503,{ok:false,code:"PIN_STORAGE_NOT_CONFIGURED"});
+  const action=new URL(req.url).searchParams.get("action"),board=req.headers.get("x-pin-board")||"";
+  if(!uuid.test(board))return respond(400,{ok:false,code:"INVALID_BOARD"});
+  if(action==="upload"){
+   // Check membership before accepting large bodies. Repeat in reservation and finish.
+   const allowed=await admin.rpc("bc_pin_board_gateway",{p_actor:actor,p_action:"boards",p_board:null,p_peer:null,p_title:null,p_accept:null});
+   if(allowed.error||!Array.isArray(allowed.data)||!allowed.data.some(b=>b.id===board&&b.status==="accepted"))
+    return respond(403,{ok:false,code:"BOARD_DENIED"});
+   const mime=req.headers.get("content-type")||"";
+   if(!["image/jpeg","image/png","image/webp","image/heic","image/heif"].includes(mime))return respond(415,{ok:false,code:"UNSUPPORTED_PHOTO"});
+   let name:string;try{name=decodeURIComponent(req.headers.get("x-pin-name")||"").trim()}catch{return respond(400,{ok:false,code:"INVALID_NAME"})}
+   if(!name||name.length>180||/[\u0000-\u001f\u007f]/.test(name))return respond(400,{ok:false,code:"INVALID_NAME"});
+   let bytes;try{bytes=await bounded(req.body,max)}catch{return respond(413,{ok:false,code:"INVALID_PHOTO_SIZE"})}
+   if(!magic(bytes,mime))return respond(415,{ok:false,code:"INVALID_PHOTO"});
+   const keyBytes=crypto.getRandomValues(new Uint8Array(32));
+   const reserve=await admin.rpc("bc_pin_reserve_upload",{p_actor:actor,p_board:board,p_name:name,p_mime:mime,p_bytes:bytes.length,p_key:hex(keyBytes)});
+   if(reserve.error||typeof reserve.data!=="string"||!uuid.test(reserve.data))return respond(403,{ok:false,code:"RESERVATION_DENIED"});
+   const id=reserve.data,key=await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["encrypt"]);
+   const iv=crypto.getRandomValues(new Uint8Array(12)), encrypted=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:aad(id)},key,bytes));
+   const packed=new Uint8Array(iv.length+encrypted.length);packed.set(iv);packed.set(encrypted,iv.length);
+   const put=await storage(id,secret,"PUT",packed);await put.body?.cancel();
+   if(!put.ok)return respond(502,{ok:false,code:"STORAGE_WRITE_UNCONFIRMED"});
+   const read=await storage(id,secret,"GET");if(!read.ok){await read.body?.cancel();return respond(502,{ok:false,code:"STORAGE_VERIFY_FAILED"})}
+   const stored=await bounded(read.body,packed.length);
+   if(stored.length!==packed.length||!stored.every((v,i)=>v===packed[i]))return respond(502,{ok:false,code:"STORAGE_VERIFY_FAILED"});
+   const finish=await admin.rpc("bc_pin_finish_upload",{p_actor:actor,p_board:board,p_upload:id});
+   // Never delete on ambiguous outcome; a reconciliation job is required.
+   if(finish.error||typeof finish.data!=="string"||!uuid.test(finish.data))return respond(503,{ok:false,code:"PIN_SAVE_UNCONFIRMED"});
+   return respond(200,{ok:true,pinId:finish.data});
+  }
+  if(action==="read"){
+   const pin=req.headers.get("x-pin-id")||"";if(!uuid.test(pin))return respond(400,{ok:false,code:"INVALID_PIN"});
+   const lookup=()=>admin.rpc("bc_pin_read_original",{p_actor:actor,p_board:board,p_pin:pin});
+   const record=await lookup(),m=record.data;
+   if(record.error||!m||!uuid.test(m.id)||typeof m.key!=="string")return respond(403,{ok:false,code:"PIN_DENIED"});
+   const size=Number(m.bytes);if(!Number.isSafeInteger(size)||size<1||size>max)throw Error("INVALID_SIZE");
+   const res=await storage(m.id,secret,"GET");if(!res.ok){await res.body?.cancel();return respond(502,{ok:false,code:"PHOTO_UNAVAILABLE"})}
+   const packed=await bounded(res.body,size+28);if(packed.length!==size+28)throw Error("INVALID_SIZE");
+   const key=await crypto.subtle.importKey("raw",unhex(m.key),{name:"AES-GCM"},false,["decrypt"]);
+   const clear=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.subarray(0,12),additionalData:aad(m.id)},key,packed.subarray(12)));
+   if(clear.length!==size||!magic(clear,m.mime))throw Error("INVALID_PHOTO");
+   const final=await lookup();if(final.error||final.data?.id!==m.id)return respond(403,{ok:false,code:"PIN_DENIED"});
+   return new Response(clear,{headers:{...headers,"Content-Type":m.mime,"Content-Length":String(size)}});
+  }
+  return respond(400,{ok:false,code:"ACTION_UNAVAILABLE"});
+ }catch{return respond(503,{ok:false,code:"PIN_REQUEST_NOT_COMPLETED"})}
+});
