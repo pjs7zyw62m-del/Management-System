@@ -2,7 +2,8 @@ import {corporateClient,corporateAuthorize} from '../corp-auth.js?v=20261114-tra
 import {createPinApi} from './api.js';
 import {mountPinWorkspace} from './workspace.js';
 const host=document.getElementById('pinHost'),gate=document.getElementById('pinGate'),refresh=document.getElementById('pinRefresh');
-let client,userId,dispose=null,closed=true,checking=false,api;
+let client,userId,dispose=null,closed=true,checking=false,api,boardSignature='';
+const signature=boards=>JSON.stringify(boards.map(b=>[b.id,b.status,b.incoming]).sort((a,b)=>a[0].localeCompare(b[0])));
 function lock(message){
  closed=true;dispose?.();dispose=null;host.hidden=true;host.replaceChildren();gate.hidden=false;gate.textContent=message;refresh.hidden=true;
 }
@@ -36,13 +37,14 @@ async function openRoom(boardId){
  }
 }
 function mount(){
- dispose?.();api=createPinApi({client,userId,alive:()=>!closed});dispose=mountPinWorkspace(host,{api,onOpenRedline:openRoom,alive:()=>!closed});host.hidden=false;gate.hidden=true;refresh.hidden=false;
+ dispose?.();dispose=mountPinWorkspace(host,{api,onOpenRedline:openRoom,alive:()=>!closed});host.hidden=false;gate.hidden=true;refresh.hidden=false;
 }
 async function recheck(){
- if(closed||checking)return;checking=true;try{await verify()}catch(e){lock(e.message)}finally{checking=false}
+ if(closed||checking)return;checking=true;try{await verify();const current=signature(await api.boards());if(!closed&&current!==boardSignature){boardSignature=current;mount()}}catch(e){lock(e.message)}finally{checking=false}
 }
 try{
- client=corporateClient();await verify();closed=false;mount();
+ client=corporateClient();await verify();closed=false;
+ api=createPinApi({client,userId,alive:()=>!closed});boardSignature=signature(await api.boards());if(closed)throw Error('Workspace closed.');mount();
  refresh.addEventListener('click',()=>{if(!closed)mount()});
  client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')lock('Signed out. Return to REDLINE.')});
  setInterval(()=>{if(!document.hidden)void recheck()},30000);
