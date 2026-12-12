@@ -32,3 +32,29 @@ test('normal import keeps thumbnails and skips duplicates',async()=>{const h=imp
 test('large failing batch retains all retry records without rebuilding the report per file',async()=>{const h=importHarness({fail:true});await h.run.run(Array.from({length:101},(_,i)=>file('f'+i)));assert.equal(h.get().failedUploads.length,101);assert.ok(h.state.reports<10);assert.match(h.get().failedUploads[0].reason,/Uploading original: Mock storage failure/);assert.equal(h.get().busy,false)});
 test('busy callback failure is caught and upload state is released',async()=>{const h=importHarness({holdFails:true});await h.run.run([file('a')]);assert.equal(h.state.uploads,0);assert.equal(h.get().failedUploads.length,1);assert.equal(h.get().busy,false);assert.deepEqual(h.state.holds,[true,false])});
 test('import cannot exceed the existing catalog safety limit',async()=>{const h=importHarness({raw:Array.from({length:4998},(_,i)=>({hash:'old'+i}))});await h.run.run([file('a'),file('b')]);assert.equal(h.state.uploads,1);assert.match(h.get().failedUploads[0].reason,/Catalog capacity reached/)});
+
+import {createPrivateDrive} from '../blackcell-private-drive.js';
+test('Uniform transport sends bounded ArrayBuffers and identifies network failure stages',async()=>{
+ const oldWindow=globalThis.window,oldFetch=globalThis.fetch;
+ const uid='test-user',seen=[];let failStart=false;
+ try{
+  globalThis.window={BLACKCELL_CORP_CONFIG:{url:'https://api.example.test',publishableKey:'mock-public'}};
+  globalThis.fetch=async(url,init)=>{
+   const action=new URL(url).searchParams.get('action');seen.push({action,body:init.body});
+   if(action==='start'&&failStart)throw TypeError('Load failed');
+   const data=action==='start'?{ok:true,id:'mock-id',chunkBytes:4194304}:{ok:true};
+   return new Response(JSON.stringify(data),{status:200});
+  };
+  const client={storage:{from:()=>({})},auth:{getSession:async()=>({data:{session:{access_token:'mock-token',user:{id:uid}}}})}};
+  const drive=createPrivateDrive(client,uid,{cloudflarePilot:false,uniformUploadTransport:true});
+  const file=new Blob([new Uint8Array(4194304+17)]);
+  const result=await drive.upload(uid+'/Global Force of Uniform/@inbox/test.jpg',file);
+  assert.equal(result.error,null);
+  const chunks=seen.filter(x=>x.action==='chunk');
+  assert.deepEqual(chunks.map(x=>x.body.byteLength),[4194304,17]);
+  assert.ok(chunks.every(x=>x.body instanceof ArrayBuffer));
+  failStart=true;
+  const failed=await drive.upload(uid+'/Global Force of Uniform/@inbox/test2.jpg',file);
+  assert.match(failed.error.message,/VPS gateway \/ start: Load failed/);
+ }finally{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;globalThis.fetch=oldFetch}
+});

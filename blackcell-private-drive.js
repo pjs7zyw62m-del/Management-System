@@ -34,11 +34,11 @@ export function createPrivateDrive(client,uid,options={}){
   if(binary){headers['x-bc-id']=id;headers['x-bc-index']=String(index)}
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),95000);
   const abort=()=>controller.abort();if(abortSignal?.aborted)abort();else abortSignal?.addEventListener('abort',abort,{once:true});
-  let res;try{res=await fetch(u.href,{method:'POST',headers,body:binary||JSON.stringify(data),cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer);abortSignal?.removeEventListener('abort',abort)}
+  let res;try{res=await fetch(u.href,{method:'POST',headers,body:binary||JSON.stringify(data),cache:'no-store',signal:controller.signal})}catch(e){if(!options.uniformUploadTransport)throw e;const route=cloudflarePilot?'media gateway':'VPS gateway';const reason=e?.name==='AbortError'?'request aborted or timed out':String(e?.message||'Network request failed');throw Error(route+' / '+action+(action==='chunk'?' '+(index+1):'')+': '+reason.slice(0,120));}finally{clearTimeout(timer);abortSignal?.removeEventListener('abort',abort)}
   if(read&&res.ok)return await res.blob();
   if(read&&action==='preview-read'&&res.status===404){await res.body?.cancel();return null}
   const result=await res.json().catch(()=>null);
-  if(!res.ok||!result?.ok){const e=Error(result?.error||'Private storage request failed ('+res.status+').');e.httpStatus=res.status;throw e}
+  if(!res.ok||!result?.ok){const message=result?.error||'Private storage request failed ('+res.status+').';const e=Error(options.uniformUploadTransport?(cloudflarePilot?'media gateway':'VPS gateway')+' / '+action+(action==='chunk'?' '+(index+1):'')+' / HTTP '+res.status+': '+message:message);e.httpStatus=res.status;throw e}
   return result;
  }
  async function catalog(force=false){
@@ -86,8 +86,8 @@ export function createPrivateDrive(client,uid,options={}){
    const max=uniformVideoPath(path)?uniformVideoMax:PRIVATE_FILE_LIMIT;
    if(!file.size||file.size>max)throw Error('Select a file from 1 byte through '+(max===UNIFORM_VIDEO_FILE_LIMIT?'10 GiB':'256 MiB')+'.');
    const r=await request('start',{path,size:file.size});id=r.id;const chunkSize=r.chunkBytes;if(chunkSize!==CHUNK)throw Error('Unsupported upload chunk size.');
-   for(let index=0,offset=0;offset<file.size;index++,offset+=CHUNK){const part=file.slice(offset,Math.min(file.size,offset+CHUNK));let problem;
-    for(let attempt=0;attempt<3;attempt++){try{await request('chunk',{},part,id,index);problem=null;break}catch(e){problem=e;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)))}}
+   for(let index=0,offset=0;offset<file.size;index++,offset+=CHUNK){const part=file.slice(offset,Math.min(file.size,offset+CHUNK));let payload=part;if(options.uniformUploadTransport){try{payload=await part.arrayBuffer()}catch(e){throw Error('Reading local file chunk '+(index+1)+': '+String(e?.message||e).slice(0,120))}}let problem;
+    for(let attempt=0;attempt<3;attempt++){try{await request('chunk',{},payload,id,index);problem=null;break}catch(e){problem=e;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)))}}
     if(problem)throw problem;opts.onProgress?.(Math.min(file.size,offset+part.size),file.size);
    }
    // Finish is idempotent; reconcile a lost response before reporting a failure.
