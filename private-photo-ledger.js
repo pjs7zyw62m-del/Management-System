@@ -132,6 +132,7 @@ async function initialize(){
   $('accessGate').hidden=true;
   $('ledgerApp').hidden=false;
   $('redlineOpenPin')?.addEventListener('click',()=>void openRedlinePin(false));
+  $('redlineNoRoomPin')?.addEventListener('click',()=>void openRedlinePin(false));
   $('ownerSetup').hidden=!state.isOwner;
   if(new URLSearchParams(location.search).get('rdHome')==='1'||(state.isOwner&&!new URLSearchParams(location.search).has('room')))document.body.dataset.redlineRoomHome='loading';
   if(state.isOwner)await loadEmployees();
