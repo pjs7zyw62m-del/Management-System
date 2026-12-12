@@ -30,7 +30,7 @@ const storage=(id:string,secret:string,method:"GET"|"PUT",body?:Uint8Array)=>{
 Deno.serve(async req=>{
  const origin=req.headers.get("origin")||"";
  const headers={"Access-Control-Allow-Origin":origins.has(origin)?origin:"https://blackcellcorp.com",
- "Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-pin-board,x-pin-id,x-pin-name",
+ "Access-Control-Allow-Methods":"POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type,x-pin-board,x-pin-id,x-pin-name,x-pin-request",
  "Cache-Control":"private, no-store","Vary":"Origin","X-Content-Type-Options":"nosniff","Content-Type":"application/json"};
  const respond=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers});
  if(origin&&!origins.has(origin))return respond(403,{ok:false,code:"ORIGIN_DENIED"});
@@ -59,6 +59,56 @@ Deno.serve(async req=>{
   if(!secret)return respond(503,{ok:false,code:"PIN_STORAGE_NOT_CONFIGURED"});
   const action=new URL(req.url).searchParams.get("action"),board=req.headers.get("x-pin-board")||"";
   if(!uuid.test(board))return respond(400,{ok:false,code:"INVALID_BOARD"});
+  if(action==="send"){
+   const pin=req.headers.get("x-pin-id")||"",requestId=req.headers.get("x-pin-request")||"";
+   if(!uuid.test(pin)||!uuid.test(requestId))return respond(400,{ok:false,code:"INVALID_SEND_REQUEST"});
+   const args={p_actor:actor,p_board:board,p_pin:pin,p_request:requestId};
+   const reservation=await admin.rpc("bc_pin_begin_send",args),s=reservation.data;
+   if(reservation.error||!s)return respond(403,{ok:false,code:"PIN_SEND_DENIED"});
+   if(s.status!=="reserved"){
+    if(!["sent","pending","room_required","paused","sender_required"].includes(s.status))
+     return respond(503,{ok:false,code:"PIN_SEND_UNCONFIRMED"});
+    return respond(200,{ok:true,status:s.status,...(s.status==="sent"?{entryId:s.entryId}:{})});
+   }
+   const ext:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/heic":"heic","image/heif":"heif"};
+   const size=Number(s.bytes);
+   if(!uuid.test(s.roomId)||!uuid.test(s.entryId)||!uuid.test(s.objectId)||!ext[s.mime]||
+    !Number.isSafeInteger(size)||size<1||size>max||s.path!=="redline/v1/"+s.roomId+"/"+actor+"/"+s.entryId+"."+ext[s.mime])
+    throw Error("INVALID_DELIVERY_RESERVATION");
+   const current=async()=>{
+    const [room,boardAccess]=await Promise.all([
+     db.from("corp_private_photo_rooms").select("id,member_id,active,photo_sending_paused").eq("id",s.roomId).maybeSingle(),
+     admin.rpc("bc_pin_read_original",{p_actor:actor,p_board:board,p_pin:pin})
+    ]);
+    return !room.error&&room.data?.member_id===actor&&room.data?.active===true&&room.data?.photo_sending_paused===false&&
+     !boardAccess.error&&boardAccess.data?.id===s.objectId;
+   };
+   if(!await current())return respond(409,{ok:false,code:"SEND_PERMISSION_CHANGED"});
+   const original=await storage(s.objectId,secret,"GET");
+   if(!original.ok){await original.body?.cancel();return respond(502,{ok:false,code:"PIN_ORIGINAL_UNAVAILABLE"})}
+   const packed=await bounded(original.body,size+28);
+   if(packed.length!==size+28)throw Error("INVALID_ORIGINAL_SIZE");
+   const key=await crypto.subtle.importKey("raw",unhex(s.key),{name:"AES-GCM"},false,["decrypt"]);
+   const clear=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.subarray(0,12),additionalData:aad(s.objectId)},key,packed.subarray(12)));
+   if(clear.length!==size||!magic(clear,s.mime))throw Error("INVALID_ORIGINAL");
+   if(!await current())return respond(409,{ok:false,code:"SEND_PERMISSION_CHANGED"});
+   const target="https://la.storage.bunnycdn.com/blackcell-media-vault/"+s.path;
+   const saved=await fetch(target,{method:"PUT",headers:{AccessKey:secret,"Content-Type":s.mime},body:clear,redirect:"error",signal:AbortSignal.timeout(30000)});
+   await saved.body?.cancel();
+   if(saved.status!==201)return respond(502,{ok:false,code:"REDLINE_TRANSFER_UNCONFIRMED"});
+   if(!await current())return respond(409,{ok:false,code:"SEND_PERMISSION_CHANGED"});
+   // Use the authenticated sender client, not the service role, to preserve
+   // the existing REDLINE insert RLS and pending-price workflow.
+   const entry=await db.from("corp_private_photo_entries").insert({
+    id:s.entryId,room_id:s.roomId,uploaded_by:actor,image_path:s.path,
+    decision_status:"pending",file_name:String(s.name).slice(0,180),caption:""
+   }).select("id").single();
+   if(entry.error||entry.data?.id!==s.entryId)return respond(503,{ok:false,code:"REDLINE_ENTRY_UNCONFIRMED"});
+   const confirm=await admin.rpc("bc_pin_confirm_send",args);
+   if(confirm.error||confirm.data?.status!=="sent"||confirm.data?.entryId!==s.entryId)
+    return respond(503,{ok:false,code:"REDLINE_RECEIPT_UNCONFIRMED"});
+   return respond(200,{ok:true,status:"sent",entryId:s.entryId});
+  }
   if(action==="upload"){
    // Check membership before accepting large bodies. Repeat in reservation and finish.
    const allowed=await admin.rpc("bc_pin_board_gateway",{p_actor:actor,p_action:"boards",p_board:null,p_peer:null,p_title:null,p_accept:null});
