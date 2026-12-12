@@ -6,7 +6,7 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
  if(required.some(k=>typeof api[k]!=='function')||typeof onOpenRedline!=='function')
    throw new Error('PIN gateway is not ready');
  let disposed=false,generation=0,selected=null,filter='all',cursor=null,loading=false;
- const busyPins=new Set(),urls=new Set(),thumbQueue=[];let thumbActive=0;
+ const busyPins=new Set(),requestIds=new Map(),urls=new Set(),thumbQueue=[];let thumbActive=0;
  function pumpThumbs(){while(active()&&thumbActive<2&&thumbQueue.length){const job=thumbQueue.shift();thumbActive++;Promise.resolve().then(job).finally(()=>{thumbActive--;pumpThumbs()})}}
  const queueThumb=job=>{thumbQueue.push(job);pumpThumbs()};
  const active=()=>!disposed&&alive();
@@ -93,13 +93,15 @@ export function mountPinWorkspace(host,{api,onOpenRedline,alive=()=>true}){
    });
    const send=btn('Send to REDLINE',async()=>{
       if(busyPins.has(p.id)||!valid())return;
-      const requestId=crypto.randomUUID();busyPins.add(p.id);send.disabled=true;
+      const requestId=requestIds.get(p.id)||crypto.randomUUID();requestIds.set(p.id,requestId);busyPins.add(p.id);send.disabled=true;
       try{
         const receipt=await api.send(boardId,p.id,{requestId});
         if(!valid())return;
-        if(receipt?.status==='room_required'){status.textContent='Reactivate REDLINE before sending.';await onOpenRedline(boardId);return}
+        if(receipt?.status==='room_required'){requestIds.delete(p.id);status.textContent='Reactivate REDLINE before sending.';await onOpenRedline(boardId);return}
+        if(receipt?.status==='paused'||receipt?.status==='sender_required'){requestIds.delete(p.id);status.textContent=receipt.status==='paused'?'The receiver paused photo sending.':'Only the REDLINE sender can send photos.';return}
+        if(receipt?.status==='pending'){status.textContent='Previous delivery is awaiting verification. No additional photo was sent.';return}
         if(receipt?.status!=='sent'||!receipt.entryId)throw Error('REDLINE has not confirmed delivery.');
-        p.sent=true;tag.textContent='Sent to REDLINE';status.textContent='Photo sent successfully.';
+        requestIds.delete(p.id);p.sent=true;tag.textContent='Sent to REDLINE';status.textContent='Photo sent successfully.';
         if(filter==='unsent')tile.remove();
       }finally{busyPins.delete(p.id);send.disabled=false}
    });
