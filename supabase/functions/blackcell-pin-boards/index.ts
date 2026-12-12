@@ -41,6 +41,12 @@ Deno.serve(async req=>{
   let body;try{body=JSON.parse(raw)}catch{return respond(400,{ok:false,code:"INVALID_JSON"})}
   if(!body||typeof body!=="object"||Array.isArray(body))return respond(400,{ok:false,code:"INVALID_JSON"});
   const {action,boardId,peerId,title,accept,pinId,value,filter,cursor,limit}=body;
+  if(["peers","route","request","cancel"].includes(action)){
+   if(action!=="peers"&&(typeof boardId!=="string"||!uuid.test(boardId)))return respond(400,{ok:false,code:"INVALID_BOARD"});
+   const result=await admin.rpc("bc_pin_room_route",{p_actor:actor,p_action:action,p_board:action==="peers"?null:boardId});
+   if(result.error)return respond(result.error.code==="42501"?403:503,{ok:false,code:"PIN_ROUTE_UNAVAILABLE"});
+   return respond(200,{ok:true,data:result.data});
+  }
   if(action==="pins"||action==="favorite"){
    if(typeof boardId!=="string"||!uuid.test(boardId))return respond(400,{ok:false,code:"INVALID_BOARD"});
    let result;
