@@ -996,7 +996,7 @@ function menuOpenApp(id,section=null){openAppOrStore(id,section)}
 let menuTextTarget=null;
 function editDocument(){try{const doc=currentMenuWindow()?.frame?.contentDocument;if(doc)return doc}catch(_){}return document}
 function editableNode(node){return !!node&&(node.matches?.('textarea,input:not([type]),input[type=text],input[type=search],input[type=email],input[type=url],input[type=tel],input[type=number]')||node.isContentEditable)&&!node.disabled&&!node.readOnly}
-function editTarget(doc){const node=menuTextTarget?.ownerDocument===doc&&menuTextTarget.isConnected?menuTextTarget:doc.activeElement;return editableNode(node)?node:null}
+function editTarget(doc){const node=menuTextTarget?.ownerDocument===doc&&menuTextTarget.isConnected?menuTextTarget:doc.activeElement;const r=currentMenuWindow();if(doc===document&&r&&!r.el.contains(node))return null;return editableNode(node)?node:null}
 function captureMenuText(){const doc=editDocument(),node=doc.activeElement;if(editableNode(node))menuTextTarget=node;else if(!menus.contains(document.activeElement)&&!document.activeElement?.closest('.menubar'))menuTextTarget=null}
 function menuWindowUsable(r){return !!r&&windows.get(r.id)===r&&!r.el.hidden&&!r.suspended&&(active||preview)&&!leaving&&!workspaceLock?.isLocked()}
 function addAppCommands(r,group){
@@ -1063,21 +1063,29 @@ function selectAllMenuText(){
  if(typeof el.select==='function')el.select();
  else{const sel=d.getSelection(),range=d.createRange();range.selectNodeContents(el);sel.removeAllRanges();sel.addRange(range)}
 }
-function openShortcutsGuide(){
+function openShortcutsGuide(appName=''){
  let d=$('bcOSMenuHelpDialog');
- if(!d){
-  d=document.createElement('dialog');d.id='bcOSMenuHelpDialog';d.className='bc-os-help-dialog';
-  const content=document.createElement('div');content.className='bc-os-help-content';
-  const title=document.createElement('h2');title.textContent='BLACKCELL OS · Desktop Help';
-  const description=document.createElement('p');description.textContent='Use the top menu bar to navigate your desktop. App-specific editing tools remain inside each application.';
-  const list=document.createElement('ul');
-  for(const item of ['File — open BLACKCELL Files and Photos','Edit — copy, paste, and select text where permitted','View — show desktop, widgets, or appearance settings','Go — open installed BLACKCELL applications','Window — switch, minimize, or close application windows','System — settings, lock, restart, and sign out','Escape — close an open menu']){
-   const li=document.createElement('li');li.textContent=item;list.append(li);
-  }
-  const done=document.createElement('button');done.type='button';done.textContent='Done';done.onclick=()=>d.close();
-  content.append(title,description,list,done);d.append(content);d.setAttribute('aria-label','BLACKCELL OS desktop help');document.body.append(d);
- }
- if(!d.open)d.showModal();
+ if(d)d.remove();
+ d=document.createElement('dialog');d.id='bcOSMenuHelpDialog';d.className='bc-os-help-dialog';
+ const content=document.createElement('div');content.className='bc-os-help-content';
+ const title=document.createElement('h2');title.textContent=appName?appName+' · Help':'BLACKCELL OS · User Guide';
+ const description=document.createElement('p');description.textContent='Search the available desktop commands and application controls.';
+ const search=document.createElement('input');search.type='search';search.placeholder='Search BLACKCELL Help';search.setAttribute('aria-label','Search BLACKCELL Help');
+ const list=document.createElement('div');list.className='bc-os-help-topics';list.setAttribute('aria-live','polite');
+ const topics=[
+ ['Desktop','Use Desktop Settings to change appearance and wallpaper. Use Window → Show Desktop to hide windows without closing them.'],
+ ['Files','Open the private cloud drive. Create folders, import files, select one file to rename or get information. Use Go to Folder to navigate within the drive.'],
+ ['Files keyboard shortcuts','Ctrl/Command + N with Shift creates a folder inside Files; Ctrl/Command + F searches; Ctrl/Command + I opens information; Ctrl/Command + C and V use the private file clipboard.'],
+ ['Photos','Import photos, create albums, browse the Library and Favorites, change thumbnail sizes, and select photos. File and View adapt when Photos is active.'],
+ ['Photos keyboard shortcuts','Ctrl/Command + F searches; Ctrl/Command + A selects visible photos; Ctrl/Command + I shows selected photo information.'],
+ ['Window management','Use Window to minimize, maximize, close, tile left or right, switch desktops or open Mission Control. Side-by-side tiling needs two visible windows and sufficient desktop width.'],
+ ['System','System Settings, Software Update, Lock Screen, Restart and Sign Out are available from BLACKCELL OS.'],
+ ['Menus','Use the arrow keys to move through open menus, Enter to choose a command, or Escape to close the menu. Disabled commands are not currently available.']
+ ];
+ function render(){const q=search.value.trim().toLowerCase();list.replaceChildren();const matching=topics.filter(t=>(t.join(' ')).toLowerCase().includes(q));for(const [label,detail] of matching){const section=document.createElement('section'),h=document.createElement('strong'),p=document.createElement('p');h.textContent=label;p.textContent=detail;section.append(h,p);list.append(section)}if(!matching.length){const p=document.createElement('p');p.textContent='No matching help topics.';list.append(p)}}
+ if(/photos/i.test(appName))search.value='Photos';else if(/files/i.test(appName))search.value='Files';
+ search.addEventListener('input',render);render();const done=document.createElement('button');done.type='button';done.textContent='Done';done.onclick=()=>d.close();
+ content.append(title,description,search,list,done);d.append(content);d.setAttribute('aria-label',title.textContent);d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();search.focus();
 }
 function menu(name,trigger){
  const was=trigger.getAttribute('aria-expanded')==='true';closeMenu();if(was)return;
@@ -1099,8 +1107,7 @@ function menu(name,trigger){
   buildSystemMenu(trigger.matches('.bc-sb-status-brand'));
  }else if(name==='application'){
   if(activeWindow){
-   menuAction('About '+(activeWindow.title||'Application'),()=>openShortcutsGuide(activeWindow.title));menuDivider();
-   menuAction('Application Settings…',()=>menuOpenApp('settings','appearance'),{disabled:true});
+   menuAction((activeWindow.title||'Application')+' Help…',()=>openShortcutsGuide(activeWindow.title));menuDivider();
    menuAction('Close '+(activeWindow.title||'Window'),()=>void requestClose(activeWindow));
   }else{
    menuAction('Desktop Settings…',()=>menuOpenApp('settings','appearance'));
@@ -1125,7 +1132,7 @@ function menu(name,trigger){
  }else if(name==='view'){
   if(!addAppCommands(activeWindow,'view')){
    if(!activeWindow){menuAction($('desktop').classList.contains('bc-widgets-hidden')?'Show Widgets':'Hide Widgets',()=>$('bcWidgetsToggle')?.click(),{disabled:!$('bcWidgetsToggle')});menuAction('Desktop Appearance…',()=>menuOpenApp('settings','appearance'))}
-   else menuAction('Application-specific layout',()=>{}, {disabled:true});
+
   }
   menuDivider();menuAction(document.fullscreenElement?'Exit Full Screen':'Enter Full Screen',browserFullscreen);
  }else if(name==='go'||name==='apps'){
@@ -1169,7 +1176,7 @@ function menu(name,trigger){
   menuAction('File · Open Files',()=>menuOpenApp('files'));
   menuAction('Edit · Desktop Preferences',()=>menuOpenApp('settings','appearance'));
   menuAction('View · Show/Hide Widgets',()=>$('bcWidgetsToggle')?.click());
-  menuAction('Go · Applications',()=>showApp('store'));
+  menuAction('Go · Applications',()=>window.dispatchEvent(new Event('blackcell:launchpad-open')));
   menuAction('Window · Show Desktop',showDesktop);
   menuAction('Help · Desktop Guide',openShortcutsGuide);
  }
