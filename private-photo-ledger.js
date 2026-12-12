@@ -1140,6 +1140,37 @@ function appendReceiverPauseControl(panel){
   finally{action.disabled=false}
  }
 }
+// Rating is independent of PIN retention. Never roll back the saved rating on a PIN failure.
+const pinRatingInFlight=new Set();
+function pinRatingNotice(message,retry=null){
+ let notice=document.getElementById('redlinePinRatingNotice');
+ if(!notice){
+  notice=node('div','');notice.id='redlinePinRatingNotice';notice.setAttribute('role','status');
+  notice.style.cssText='position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2147483601;width:max-content;max-width:90vw;background:#202024;color:#fff;border:1px solid #414145;border-radius:14px;padding:12px 16px;font:14px system-ui;box-shadow:0 6px 24px #0008';
+  document.body.append(notice);
+ }
+ notice.replaceChildren(node('span','',message));
+ if(retry){const b=button('Retry PIN save',retry,'');b.style.cssText='margin-left:10px;color:#fff;background:#343438;border:0;border-radius:8px;padding:8px';notice.append(b)}
+ const dismiss=button('×',()=>notice.remove(),'');dismiss.style.cssText='margin-left:10px;color:#fff;background:transparent;border:0;font-size:20px';dismiss.setAttribute('aria-label','Dismiss PIN status');notice.append(dismiss);
+}
+async function saveFiveStarToPin(entry){
+ if(!entry||!state.isOwner||!state.user||state.closed||pinRatingInFlight.has(entry.id))return;
+ const uid=state.user.id,alive=()=>!state.closed&&state.user?.id===uid&&state.isOwner;
+ pinRatingInFlight.add(entry.id);
+ pinRatingNotice('5 stars saved · Saving to BLACKCELL PIN…');
+ try{
+  const {createPinApi}=await import('./blackcell-pin/api.js?v=20261211-pin-rating1');
+  let preview=null;const cached=state.images.get(entry.image_path)?.url;
+  if(cached?.startsWith('blob:')){try{preview=await (await fetch(cached)).blob()}catch(_){}}
+  if(!alive())return;
+  const result=await createPinApi({client:db,userId:uid,alive}).importRated(entry.id,preview);
+  if(!alive())return;
+  if(result.status==='saved'){pinRatingNotice(result.reused?'5 stars · Existing PIN favorited':result.previewSaved?'5 stars · Saved to BLACKCELL PIN':'5 stars · PIN saved; preview may be unavailable');return}
+  const messages={no_board:'Rating saved · No accepted PIN board for this sender',pending:'Rating saved · PIN save pending; retry in 5 minutes',unsupported_source:'Rating saved · Legacy photo cannot be copied by this importer'};
+  pinRatingNotice(messages[result.status]||'Rating saved · PIN save not confirmed',()=>void saveFiveStarToPin(entry));
+ }catch(_){if(alive())pinRatingNotice('Rating saved · PIN save not confirmed',()=>void saveFiveStarToPin(entry))}
+ finally{pinRatingInFlight.delete(entry.id)}
+}
 // Star ratings are not bids, timers, acceptance decisions or payments.
 function appendPhotoRatingControl(panel,entry){
  if(!state.isOwner||!state.room||state.showArchive||!entry)return;
@@ -1174,6 +1205,7 @@ function appendPhotoRatingControl(panel,entry){
     {photo_id:entry.id,stars},{onConflict:'photo_id'}
    ).select('photo_id,stars,rated_at').single();
    if(response.error||!response.data)throw Error(fail(response.error||'Rating not saved'));
+   if(stars===5)void saveFiveStarToPin(entry);
    if(state.room?.id!==entry.room_id)return;
    state.ratings.set(entry.id,response.data);
    result.textContent=stars===5?'Saved · 5 STARS · TOP PICK':'Saved · '+stars+' of 5 stars';
@@ -2267,6 +2299,7 @@ window.BLACKCELL_REDLINE_API=Object.freeze({
   if(timer.error||timer.data?.ok!==true||timer.data?.active?.running!==true||timer.data.active.photo_id!==photoId||!eligible())throw Error('The selected photograph is no longer the active timer.');
   const result=await db.from(RATINGS).upsert({photo_id:photoId,stars},{onConflict:'photo_id'}).select('photo_id,stars,rated_at').single();
   if(result.error||!result.data)throw Error(fail(result.error||'Rating not saved'));
+  if(stars===5)void saveFiveStarToPin(state.entries.find(e=>e.id===photoId&&e.room_id===room.id));
   if(eligible()){state.ratings.set(photoId,result.data);state.entryFingerprint='';renderEntries();window.dispatchEvent(new Event('blackcell:redline:state'))}
   return result.data;
  },

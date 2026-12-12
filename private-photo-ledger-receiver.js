@@ -809,11 +809,25 @@
  const premiumBrand=make('div','rr-premium-finance-brand');
  const premiumEmblem=make('span','rr-premium-emblem','B');premiumEmblem.setAttribute('aria-hidden','true');
  const premiumName=make('span','rr-premium-finance-name');premiumName.append(make('strong','','BLACKCELL CORPORATION'),make('small','','REDLINE'));premiumBrand.append(premiumEmblem,premiumName);
- const premiumAdd=button('+',()=>openMedia(),'rr-premium-add');premiumAdd.setAttribute('aria-label','Open incoming photos');premiumAdd.title='Open incoming photos';
+ function openReceiverAttachments(){
+  if(document.getElementById('rrReceiverAttachments'))return;
+  const dialog=make('dialog','');dialog.id='rrReceiverAttachments';
+  dialog.style.cssText='color:#fff;background:#111;border:1px solid #414145;border-radius:18px;padding:18px;max-width:min(90vw,420px);width:100%;box-sizing:border-box';
+  dialog.append(make('h3','','Add photos'));
+  const choice=(label,run)=>{const b=button(label,()=>{dialog.close();run()},'rr-nav-button');b.style.cssText='display:block;width:100%;margin:8px 0;min-height:46px;text-align:left';dialog.append(b)};
+  choice('Open incoming photos',()=>openMedia());
+  choice('＋ Add to BLACKCELL PIN',()=>window.dispatchEvent(new Event('blackcell:redline:open-pin')));
+  choice('Cancel',()=>{});
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);dialog.showModal();
+ }
+ const premiumAdd=button('+',openReceiverAttachments,'rr-premium-add');premiumAdd.setAttribute('aria-label','Add photos or open BLACKCELL PIN');premiumAdd.title='Add photos';
  function placeStats(defaultHost){
   const phone=document.body.classList.contains('bc-ledger-mobile');
   const chatHead=phone&&!room.hidden?chatMount.querySelector('.redline-message-header'):null;
   const host=chatHead||defaultHost;
+  const composer=!room.hidden?chatMount.querySelector('.redline-message-composer'):null;
+  if(composer&&premiumAdd.parentNode!==composer)composer.prepend(premiumAdd);else if(!composer)premiumAdd.remove();
   if(stats.parentNode!==host){
    if(host===dashboard&&nav.parentNode===dashboard)dashboard.insertBefore(stats,nav);
    else host.append(stats);
@@ -823,15 +837,14 @@
   if(chatHead){
    if(premiumBrand.parentNode!==chatHead)chatHead.prepend(premiumBrand);
    if(payColumn.parentNode!==chatHead)chatHead.append(payColumn);
-   const composer=chatMount.querySelector('.redline-message-composer');
-   if(composer&&premiumAdd.parentNode!==composer)composer.prepend(premiumAdd);
+
   }else{
-   premiumBrand.remove();premiumAdd.remove();
+   premiumBrand.remove();
    if(payColumn.parentNode!==nav)nav.append(payColumn);
   }
  }
  const chatStatsObserver=new MutationObserver(()=>{
-  if(!app.hidden&&!owner.hidden&&document.body.classList.contains('bc-ledger-mobile'))placeStats(dashboard);
+  if(!app.hidden&&!owner.hidden){const composer=!room.hidden?chatMount.querySelector('.redline-message-composer'):null;if(composer&&premiumAdd.parentNode!==composer)composer.prepend(premiumAdd);if(document.body.classList.contains('bc-ledger-mobile'))placeStats(dashboard);}
  });
  chatStatsObserver.observe(chatMount,{childList:true});
  function placeWorkspace(hasRoom){
