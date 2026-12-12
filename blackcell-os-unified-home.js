@@ -201,8 +201,13 @@
   const now=new Date();
   for(const el of root.querySelectorAll('[data-home-widget-value]')){
    const kind=el.dataset.homeWidgetValue;
-   if(kind==='clock')el.textContent=service()?.clockText?.(now)||new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(now);
-   else if(kind==='clock-date')el.textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(now);
+   if(kind==='clock'){
+    const value=service()?.clockText?.(now)||new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(now);
+    const digits=el.querySelector('.bc-clock-digits'),period=el.querySelector('.bc-clock-period');
+    if(digits&&period){const parts=value.match(/^(\d{1,2}:\d{2})(?:\s*(AM|PM))?$/i);digits.textContent=parts?.[1]||value;period.textContent=parts?.[2]||'';period.hidden=!period.textContent;el.setAttribute('aria-label',value)}
+    else el.textContent=value;
+   }
+   else if(kind==='clock-date')el.textContent=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(now);
    else if(kind==='calendar')el.textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(now);
    else if(kind==='applications')el.textContent=String(available().length)+' installed apps';
    else if(kind==='session')el.textContent=document.querySelector('#topStatus')?.textContent?.trim()||'Verified workspace';
@@ -212,6 +217,17 @@
   const w=widgets[info.id];
   const card=create('section','bc-home-widget bc-home-widget-'+info.id+(compact?' bc-home-phone-widget':''));
   card.dataset.widget=info.id;card.dataset.size=info.size||'medium';
+  if(info.id==='clock'&&!compact){
+   card.classList.add('bc-clock-refined');card.tabIndex=0;card.setAttribute('aria-label','Clock widget');
+   const date=create('span','bc-home-clock-date');date.dataset.homeWidgetValue='clock-date';
+   const display=create('time','bc-home-widget-value');display.dataset.homeWidgetValue='clock';display.append(create('span','bc-clock-digits'),create('span','bc-clock-period'));
+   const header=create('header','bc-home-widget-header');header.append(date);
+   const choices=()=>[['Small',()=>setClockSize('small')],['Medium',()=>setClockSize('medium')],['Large',()=>setClockSize('large')],['Date & Time Settings…',()=>window.BLACKCELL_MAC_BRIDGE?.openSettings('general')],['Remove Widget',()=>removeWidget('clock')]];
+   function setClockSize(size){const data=snap(),item=data.widgets.find(x=>x.id==='clock');if(!item||!['small','medium','large'].includes(size))return;item.size=size;write(data,'Clock widget resized.')}
+   const more=makeButton('⋯',()=>{const rect=more.getBoundingClientRect();popupAt(rect.left,rect.bottom+5,choices())},'bc-clock-more');more.setAttribute('aria-label','Clock widget options');more.setAttribute('aria-haspopup','menu');header.append(more);
+   card.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(accountReady())popupAt(e.clientX,e.clientY,choices())});
+   card.append(header,display);updateLiveValues(card);return card;
+  }
   const title=create('span','bc-home-widget-name',w.title);
   const display=create('strong','bc-home-widget-value');
   display.dataset.homeWidgetValue=info.id;
@@ -244,7 +260,7 @@
   updateLiveValues(card);return card;
  }
  function attachDrag(element,id,type){
-  const handle=type==='widget'?element.querySelector('.bc-home-widget-header'):element;
+  const handle=type==='widget'&&!element.classList.contains('bc-clock-refined')?element.querySelector('.bc-home-widget-header'):element;
   if(!handle)return;
   let origin=null,holdTimer=null;
   const cancelHold=()=>{clearTimeout(holdTimer);holdTimer=null};
