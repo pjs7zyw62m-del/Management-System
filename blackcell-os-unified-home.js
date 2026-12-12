@@ -201,7 +201,8 @@
   const now=new Date();
   for(const el of root.querySelectorAll('[data-home-widget-value]')){
    const kind=el.dataset.homeWidgetValue;
-   if(kind==='clock')el.textContent=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(now);
+   if(kind==='clock')el.textContent=service()?.clockText?.(now)||new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(now);
+   else if(kind==='clock-date')el.textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(now);
    else if(kind==='calendar')el.textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric'}).format(now);
    else if(kind==='applications')el.textContent=String(available().length)+' installed apps';
    else if(kind==='session')el.textContent=document.querySelector('#topStatus')?.textContent?.trim()||'Verified workspace';
@@ -239,6 +240,7 @@
   }
   const header=create('header','bc-home-widget-header');header.append(title,actions);
   card.append(header,display);
+  if(info.id==='clock'&&!compact){const date=create('span','bc-home-clock-date');date.dataset.homeWidgetValue='clock-date';card.append(date)}
   updateLiveValues(card);return card;
  }
  function attachDrag(element,id,type){
@@ -409,6 +411,7 @@
   if(!accountReady())return;
   showNotice(e.detail?.ok?'Home layout synced to your BLACKCELL account.':'Account sync failed. Your local layout is kept; reconnect to retry.');
  });
+ window.addEventListener('blackcell:clock-preference-updated',()=>{if(accountReady())updateLiveValues(shell)});
  window.addEventListener('blackcell:desktop-ready',schedule);
  window.addEventListener('blackcell:springboard-ready',schedule);
  // Auth and mobile shell activation can follow DOMContentLoaded.
