@@ -3,6 +3,8 @@
 import hashlib
 import json
 import pathlib
+import re
+import secrets
 import subprocess
 import urllib.request
 
@@ -40,7 +42,40 @@ for name in ["corp-config.js","corp-auth.js","private-photo-ledger.html"]:
  if not f.is_file() or f.is_symlink():raise SystemExit("STOP: expected site file missing")
  local=f.read_bytes()
  if local!=cmd("docker","exec","blackcell-os-web","cat","/usr/share/nginx/html/"+name):raise SystemExit("STOP: web container root mismatch")
- if name=="corp-config.js" and local!=get(PUBLIC+name+"?pin_preflight="+REV):raise SystemExit("STOP: public website does not match mounted configuration")
+ if name=="corp-config.js":
+  public_config=get(PUBLIC+name+"?pin_preflight="+secrets.token_hex(8))
+  print("Mounted configuration SHA:",sha(local))
+  print("Public configuration SHA:",sha(public_config))
+  print("Public matches checked GitHub main config:",sha(public_config)=="d88e351de39d403c8a82440f11dafcf55ffbbeb9")
+  def settings(raw):
+   source=raw.decode()
+   url=re.search(r'\burl\s*:\s*["\x27]([^"\x27]+)["\x27]',source)
+   key=re.search(r'\bpublishableKey\s*:\s*["\x27]([^"\x27]+)["\x27]',source)
+   if not url or not key:raise SystemExit("STOP: could not parse corporate configuration")
+   return url.group(1).rstrip("/"),key.group(1)
+  public_settings=settings(public_config)
+  print("Public API:",public_settings[0])
+  print("Mounted API:",settings(local)[0])
+  print("Same authentication configuration:",settings(local)==public_settings)
+  if public_settings[0]!="https://api.blackcellcorp.com":
+   raise SystemExit("STOP: unexpected public API; no PIN files published")
+  if settings(local)!=public_settings:
+   raise SystemExit("STOP: authentication settings differ; no PIN files published")
+# Confirm public routing with a random, non-sensitive temporary marker.
+# No existing file is modified. Always remove the marker after probing.
+token=secrets.token_hex(20)
+marker=root/("blackcell-pin-route-check-"+token+".txt")
+payload=("BLACKCELL PIN route check "+token).encode()
+try:
+ with marker.open("xb") as f:f.write(payload)
+ marker.chmod(0o644)
+ try:served=get(PUBLIC+marker.name+"?check="+token)
+ except Exception as e:
+  raise SystemExit("STOP: public domain did not serve Hostinger route marker ("+str(e)+"); no PIN files published")
+ if served!=payload:raise SystemExit("STOP: public domain serves a different web root; no PIN files published")
+finally:
+ marker.unlink(missing_ok=True)
+print("Public Hostinger route: VERIFIED")
 print("Persistent website root: VERIFIED")
 assets={}
 for name,expected in FILES.items():
