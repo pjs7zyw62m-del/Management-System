@@ -40,7 +40,23 @@ Deno.serve(async req=>{
    raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();}finally{reader.releaseLock()}
   let body;try{body=JSON.parse(raw)}catch{return respond(400,{ok:false,code:"INVALID_JSON"})}
   if(!body||typeof body!=="object"||Array.isArray(body))return respond(400,{ok:false,code:"INVALID_JSON"});
-  const {action,boardId,peerId,title,accept}=body;
+  const {action,boardId,peerId,title,accept,pinId,value,filter,cursor,limit}=body;
+  if(action==="pins"||action==="favorite"){
+   if(typeof boardId!=="string"||!uuid.test(boardId))return respond(400,{ok:false,code:"INVALID_BOARD"});
+   let result;
+   if(action==="pins"){
+    if(!["all","favorites","sent","unsent"].includes(filter)||!Number.isInteger(limit)||limit<1||limit>48||
+      (cursor!=null&&(typeof cursor!=="object"||typeof cursor.time!=="string"||cursor.time.length>50||
+      !Number.isFinite(Date.parse(cursor.time))||typeof cursor.id!=="string"||!uuid.test(cursor.id))))
+      return respond(400,{ok:false,code:"INVALID_PAGE"});
+    result=await admin.rpc("bc_pin_gallery",{p_actor:actor,p_board:boardId,p_filter:filter,p_before_time:cursor?.time??null,p_before_id:cursor?.id??null,p_limit:limit});
+   }else{
+    if(typeof pinId!=="string"||!uuid.test(pinId)||typeof value!=="boolean")return respond(400,{ok:false,code:"INVALID_FAVORITE"});
+    result=await admin.rpc("bc_pin_set_favorite",{p_actor:actor,p_board:boardId,p_pin:pinId,p_value:value});
+   }
+   if(result.error)return respond(result.error.code==="42501"?403:503,{ok:false,code:"PIN_REQUEST_NOT_COMPLETED"});
+   return respond(200,{ok:true,data:result.data});
+  }
   if(!["boards","invite","respond","revoke"].includes(action))return respond(400,{ok:false,code:"ACTION_UNAVAILABLE"});
   if(action==="invite"&&(typeof peerId!=="string"||!uuid.test(peerId)||typeof title!=="string"||!title.trim()||title.trim().length>100))
    return respond(400,{ok:false,code:"INVALID_INVITATION"});
