@@ -39,11 +39,23 @@ export const VOSTEK_STAGES=[
  ['Global readiness','Inspect coverage; real telemetry and rollback still required.','guardian','Not connected']]}
 ];
 export function normalizeKnowledgeDraft(raw){
- const fields=['country','branch','uniform','pattern','era','source','notes'];
+ const fields=['country','branch','uniform','pattern','era','source','notes','aliases','lifecycle'];
  const r=Object.fromEntries(fields.map(k=>[k,String(raw?.[k]||'').trim().slice(0,k==='notes'?1000:350)]));
  if(!r.country||!r.branch||!r.uniform||!r.source)return null;
  try{const u=new URL(r.source);if(u.protocol!=='https:'||u.username||u.password)return null}catch{return null}
+ r.lifecycle=['Current','Historical','Transitional','Unknown'].includes(r.lifecycle)?r.lifecycle:'Unknown';
  return r;
+}
+export function knowledgeGroups(records,country,branch,query='',status='All'){
+ const q=String(query).trim().toLowerCase(),groups=new Map();
+ records.forEach((r,index)=>{
+  if(r.country!==country||r.branch!==branch||(status!=='All'&&r.lifecycle!==status))return;
+  if(q&&!['uniform','pattern','aliases','era','notes'].some(k=>String(r[k]||'').toLowerCase().includes(q)))return;
+  const key=r.uniform.trim().toLowerCase();
+  if(!groups.has(key))groups.set(key,{title:r.uniform,records:[]});
+  groups.get(key).records.push({record:r,index});
+ });
+ return [...groups.values()].sort((a,b)=>a.title.localeCompare(b.title));
 }
 const SECTIONS=[
  ['overview','Command Center','OVERVIEW','◈',null,null,'One workspace for archival intelligence, knowledge and model operations.'],
@@ -101,6 +113,12 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  .vostek-stage-number{color:#83b6aa;font:700 10px system-ui;letter-spacing:.14em}.vostek-stage-state{color:#a6b4c2;font:600 10px system-ui;text-transform:uppercase}
  .vostek-pipeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:12px 0 20px}
  .vostek-pipeline .vostek-action{text-align:left;min-height:66px;font-weight:650;font-size:11px;white-space:normal}
+ .vk-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}.vk-header h2{margin:6px 0!important}.vk-layout{display:grid;grid-template-columns:215px minmax(0,1fr);gap:16px;align-items:start}
+ .vk-side,.vk-main,.vk-editor{min-width:0;border:1px solid #30353d;background:#101217;border-radius:12px;padding:16px}.vk-side h3,.vk-main h3,.vk-editor h3{margin:0 0 10px!important;font-size:15px;color:#f0f2f5}.vk-side label,.vk-filters label{display:grid;gap:6px;color:#a6b1bf;font-size:11px}.vk-side select,.vk-filters input,.vk-filters select,.vk-editor select{width:100%;background:#090b0f;color:#e9edf3;border:1px solid #3a424d;border-radius:7px;padding:9px;font:inherit}.vk-side .vostek-action{width:100%;text-align:left;margin:4px 0}.vk-side .vostek-action.primary{background:#1d342d;border-color:#477e68}
+ .vk-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}.vk-metric{padding:12px;border:1px solid #343a43;border-radius:9px;background:#171a20}.vk-metric strong{display:block;font-size:24px;font-variant-numeric:tabular-nums;color:#f0f2f5}.vk-metric small{color:#a0aab6}
+ .vk-filters{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;margin-bottom:15px}.vk-uniform{border:1px solid #333942;background:#14171d;border-radius:10px;padding:14px;margin-top:12px}.vk-uniform-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.vk-patterns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:9px}.vk-pattern{border:1px solid #3a424b;background:#101319;border-radius:8px;padding:12px;display:grid;gap:7px;overflow-wrap:anywhere}.vk-pattern strong{font-size:15px}.vk-pattern p{font-size:11px;margin:0!important}.vk-state{font-size:10px;letter-spacing:.06em;color:#b5c2d0}.vk-editor{margin:0 0 15px;background:#15181e}.vk-editor .vostek-kform textarea{min-height:90px;resize:vertical}.vk-editor .vostek-kform label:last-child{grid-column:1/-1}.vk-empty{padding:25px 12px;text-align:center;border:1px dashed #434a55;border-radius:10px}.vk-notice{font-size:11px!important;color:#aab4bf!important}.vk-pattern .vostek-action{font-size:11px;padding:7px 10px}
+ @media(max-width:1000px){.vk-layout{grid-template-columns:1fr}.vk-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vk-side h3,.vk-side .vk-notice{grid-column:1/-1}}
+ @media(max-width:550px){.vk-filters,.vk-side{grid-template-columns:1fr}.vk-metric{padding:8px}.vk-metric strong{font-size:19px}}
  .vostek-kform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.vostek-kform label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#b9c5d1}
  .vostek-kform input,.vostek-kform textarea{width:100%;background:#0b0e12;border:1px solid #3b4551;color:#f0f2f5;border-radius:7px;padding:10px;font:inherit}
  @media(max-width:1000px){.vostek-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vostek-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -142,16 +160,62 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   page.append(grid);
   const nav=E('div',null,'vostek-actions');if(i>0)nav.append(action('← Previous stage',VOSTEK_STAGES[i-1].id));if(i<4)nav.append(action('Next stage →',VOSTEK_STAGES[i+1].id,true));nav.append(action('Military knowledge foundation','knowledge'));page.append(nav);
  }
+ let kc='United States',kb='U.S. Army',kq='',ks='All',ke=null,kmessage='';
+ const usBranches=['U.S. Army','U.S. Marine Corps','U.S. Navy','U.S. Air Force','U.S. Space Force','U.S. Coast Guard','Shared-service / Unknown'];
  function knowledgePage(){
-  const hero=E('div',null,'vostek-hero');hero.append(E('div','MILITARY / COUNTRY 001','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','Start from scratch: United States, U.S. Army first. Record sourced uniform facts branch by branch before neural training. Existing V1 references are not counted toward this new foundation.'),E('p','Drafts contain taxonomy text only, are stored on this browser when available, and are not verified server training records. No photographs or credentials are stored here.'));page.append(hero);
-  const form=E('div',null,'vostek-kform'),inputs={};
-  for(const [key,label,initial] of [['country','Country','United States'],['branch','Military branch','U.S. Army'],['uniform','Uniform name',''],['pattern','Camouflage / pattern',''],['era','Era / service dates',''],['source','Source URL (HTTPS)',''],['notes','Distinguishing details / evidence','']]){
-   const wrap=E('label',label),input=E(key==='notes'?'textarea':'input');input.value=initial;input.maxLength=key==='notes'?1000:350;wrap.append(input);form.append(wrap);inputs[key]=input
+  const redraw=()=>renderPage(sections.get('knowledge'));
+  const cmd=(label,fn,primary=false)=>{const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=fn;return b};
+  const select=(values,current,fn)=>{const n=E('select');for(const value of values){const o=E('option',value);o.value=value;n.append(o)}n.value=current;n.onchange=()=>fn(n.value);return n};
+  const head=E('div',null,'vk-header'),copy=E('div');copy.append(E('div','VOSTEK / KNOWLEDGE & DATA','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','Country → branch → uniform → camouflage. Build the knowledge foundation before training.'));
+  const headActions=E('div',null,'vostek-actions');const add=cmd('+ Add knowledge record',()=>{ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true);add.disabled=!knowledgeStorage;headActions.append(add,cmd('Reference Library (V1)',()=>choose('library')));head.append(copy,headActions);page.append(head);
+  const layout=E('div',null,'vk-layout'),side=E('aside',null,'vk-side'),main=E('section',null,'vk-main');layout.append(side,main);page.append(layout);
+  side.append(E('h3','Countries & branches'));
+  const countries=[...new Set(['United States',kc,...knowledgeDrafts.map(r=>r.country)])];
+  const cl=E('label','Country');cl.append(select(countries,kc,v=>{kc=v;kb=v==='United States'?'U.S. Army':knowledgeDrafts.find(r=>r.country===v)?.branch||'Unknown';ke=null;kq='';redraw()}));side.append(cl);
+  const branches=[...new Set([...(kc==='United States'?usBranches:[]),kb,...knowledgeDrafts.filter(r=>r.country===kc).map(r=>r.branch)])];
+  const bl=E('label','Military branch');bl.append(select(branches,kb,v=>{kb=v;ke=null;kq='';redraw()}));side.append(bl);
+  for(const b of branches){const count=knowledgeDrafts.filter(r=>r.country===kc&&r.branch===b).length;side.append(cmd(b+' · '+count,()=>{kb=b;ke=null;kq='';redraw()},kb===b))}
+  side.append(E('p','Local knowledge drafts only. No training data or model changes.','vk-notice'));
+  const scoped=knowledgeDrafts.filter(r=>r.country===kc&&r.branch===kb),metrics=E('div',null,'vk-metrics');
+  for(const [v,label] of [[new Set(scoped.map(r=>r.uniform.toLowerCase())).size,'Uniform groups'],[scoped.length,'Knowledge records'],[0,'Server-verified here']]){const m=E('div',null,'vk-metric');m.append(E('strong',String(v)),E('small',label));metrics.append(m)}
+  main.append(E('div',kc+' / '+kb,'vostek-kicker'),E('h3','Uniform & camouflage library'),metrics,E('p','Drafts are stored on this browser and are not verified server training records. Source review is required.','vk-notice'));
+  if(kmessage){const status=E('p',kmessage,'vk-notice');status.setAttribute('role','status');main.append(status)}
+  if(!knowledgeStorage)main.append(E('p','Browser storage unavailable. Editing disabled.','vk-notice'));
+  if(ke){
+   const editor=E('section',null,'vk-editor'),form=E('div',null,'vostek-kform'),inputs={};editor.append(E('h3',ke.index<0?'New knowledge record':'Edit knowledge record'));
+   for(const [key,label] of [['country','Country'],['branch','Military branch'],['uniform','Uniform name'],['pattern','Camouflage / pattern'],['aliases','Common names / aliases'],['era','Era / service dates'],['lifecycle','Service status'],['source','Source URL (HTTPS)'],['notes','Distinguishing details / evidence']]){
+    const wrap=E('label',label);let input;
+    if(key==='lifecycle')input=select(['Unknown','Current','Historical','Transitional'],ke.record[key]||'Unknown',()=>{});
+    else{input=E(key==='notes'?'textarea':'input');input.value=ke.record[key]||'';input.maxLength=key==='notes'?1000:350;if(key==='uniform')input.placeholder='e.g. Army Combat Uniform (ACU)';if(key==='pattern')input.placeholder='e.g. Universal Camouflage Pattern (UCP)';if(key==='aliases')input.placeholder='e.g. Army Digital, ACU Digital'}
+    wrap.append(input);form.append(wrap);inputs[key]=input;
+   }
+   const result=E('p','');result.setAttribute('role','status');
+   const save=cmd('Save reference draft',()=>{
+    if(!alive()||!knowledgeStorage)return;
+    const r=normalizeKnowledgeDraft(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])));
+    if(!r){result.textContent='Country, branch, uniform and a valid HTTPS source are required.';return}
+    if(ke.index<0&&knowledgeDrafts.length>=500){result.textContent='Local draft limit reached.';return}
+    const next=knowledgeDrafts.slice();if(ke.index<0)next.push(r);else next[ke.index]=r;
+    try{localStorage.setItem(knowledgeKey,JSON.stringify(next));knowledgeDrafts=next;kc=r.country;kb=r.branch;ke=null;kq='';ks='All';kmessage='Knowledge draft saved. Source review still required.';redraw()}catch{result.textContent='Could not save the draft.'}
+   },true);save.disabled=!knowledgeStorage;
+   editor.append(form,save,cmd('Cancel',()=>{ke=null;redraw()}),result);main.append(editor);
   }
-  const result=E('p','');result.setAttribute('role','status');const save=E('button','Save reference draft','vostek-action primary');save.type='button';save.disabled=!knowledgeStorage;save.onclick=()=>{if(!alive())return;const r=normalizeKnowledgeDraft(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])));if(!r){result.textContent='Country, branch, uniform and a valid HTTPS source are required.';return}if(knowledgeDrafts.length>=500){result.textContent='Local draft limit reached.';return}const next=[...knowledgeDrafts,r];try{localStorage.setItem(knowledgeKey,JSON.stringify(next));knowledgeDrafts=next;renderPage(sections.get('knowledge'))}catch{result.textContent='Draft could not be saved. Browser storage unavailable.'}};
-  page.append(form,save,result);if(!knowledgeStorage)page.append(E('p','Browser draft storage unavailable. No draft will be saved.'));
-  page.append(E('h3','LOCAL UNVERIFIED DRAFTS · '+knowledgeDrafts.length,'vostek-section-title'));
-  const grid=E('div',null,'vostek-grid');for(const r of knowledgeDrafts){const item=E('article',null,'vostek-stage-panel');item.append(E('span','SOURCE REVIEW REQUIRED','vostek-stage-number'),E('h3',r.uniform),E('p',r.country+' · '+r.branch),E('p',[r.pattern,r.era].filter(Boolean).join(' · ')),E('p',r.source),E('p',r.notes));grid.append(item)}page.append(grid,action('Open verified reference library (V1)','library'));
+  const filters=E('div',null,'vk-filters'),ql=E('label','Search uniform, pattern or alias'),search=E('input');search.type='search';search.placeholder='Search this branch';search.value=kq;ql.append(search);const sl=E('label','Service status');sl.append(select(['All','Current','Historical','Transitional','Unknown'],ks,v=>{ks=v;renderGroups()}));filters.append(ql,sl);main.append(filters);
+  const groupHost=E('div');main.append(groupHost);
+  function renderGroups(){
+   groupHost.replaceChildren();const groups=knowledgeGroups(knowledgeDrafts,kc,kb,kq,ks);
+   if(!groups.length){const empty=E('div',null,'vk-empty');empty.append(E('h3',scoped.length?'No matching records':'Start this branch'),E('p',scoped.length?'Change your search or status filter.':'Add a sourced uniform record. Each camouflage pattern gets its own entry.'));groupHost.append(empty);return}
+   for(const group of groups){
+    const outer=E('article',null,'vk-uniform'),gh=E('div',null,'vk-uniform-head');gh.append(E('h3',group.title),E('span',group.records.length+' pattern record(s)','vk-state'));outer.append(gh);
+    const grid=E('div',null,'vk-patterns');
+    for(const {record:r,index} of group.records){
+     const tile=E('div',null,'vk-pattern');tile.append(E('span',r.lifecycle+' · SOURCE REVIEW REQUIRED','vk-state'),E('strong',r.pattern||'No pattern specified'),E('p',r.era||'Service dates unknown'),E('p',r.aliases?'Also known as: '+r.aliases:'No aliases recorded'),E('p',r.notes||'No distinguishing details recorded'));
+     const link=E('a','Open source','vostek-action');link.href=r.source;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';tile.append(link,cmd('Edit record',()=>{ke={index,record:{...r}};redraw()},false));grid.append(tile);
+    }
+    outer.append(grid);groupHost.append(outer);
+   }
+  }
+  search.oninput=()=>{kq=search.value;renderGroups()};renderGroups();
  }
  function renderPage(s){
   page.replaceChildren();page.hidden=false;
