@@ -131,3 +131,14 @@ test('VOSTEK packs only selected garment regions into a single bounded reference
  assert.match(s,/refs\.some\(x=>x\.hash===r\.hash\)/);
  assert.match(s,/await api\('add',\{reference:r,crop:pixels\}\)/);
 });
+
+test('mixed garment classes are saved only through capability-gated source-linked groups',()=>{
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/serverStatus\?\.capabilities\?\.groupedReferences===1/);
+ assert.match(s,/\(x\.sourceHash\|\|x\.hash\)===source\.hash/);
+ assert.match(s,/await api\('add_group',\{reference:r,crop:pixels\}\)/);
+ assert.match(s,/sourceGroups\(\)\.some\(x=>x\.role!==r\.role\)/);
+ assert.match(s,/Select the next garment style on this same photo/);
+ assert.match(s,/Multiple styles require the grouped-reference server upgrade/);
+ assert.match(s,/verified\.x\.checked=false;rights\.x\.checked=false;invalidate\(\)/);
+});
