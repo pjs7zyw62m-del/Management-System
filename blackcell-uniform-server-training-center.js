@@ -1,5 +1,6 @@
 const MODEL='blackcell-uniform-core-v1';
 export const MAX_REFERENCE_REGIONS=4;
+export const MAX_ANNOTATION_REGIONS=24;
 // V1 accepts exactly one 96x96 RGB payload per original. Pack only explicitly selected
 // rectangles into deterministic horizontal bands; never sample the gaps between rectangles.
 export function referenceRegionLayout(regions,width,height){
@@ -68,7 +69,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
  }
  async function hashBlob(b){const h=await crypto.subtle.digest('SHA-256',await b.arrayBuffer());return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')}
  function renderEditor(compare){
-  const box=section(compare?'Compare an unknown uniform':'Teach a verified uniform','Choose a photo or existing video still. Draw up to four separate rectangles around garment fabric, cut or pattern. Exclude faces, identifying details, exposed skin and background. Select each numbered region to edit its own labels. Core V1 can save one shared classification per original; conflicting labels cannot yet be saved.'); 
+  const box=section(compare?'Compare an unknown uniform':'Teach a verified uniform','Choose a photo or existing video still. Draw up to 24 separate rectangles for training, or four for comparison around garment fabric, cut or pattern. Exclude faces, identifying details, exposed skin and background. Select each numbered region to edit its own labels. Core V1 can save up to four matching regions per original; larger and mixed-class selections remain unsaved until a compatible server is available.'); 
   const picker=sel([['','Choose from your private archive…']]),file=E('input');file.type='file';file.accept='image/jpeg,image/png,image/webp,image/avif';
   const sourceInfo=E('small','No image loaded'),preview=E('canvas');preview.width=1;preview.height=1;preview.style.cssText='width:auto;height:auto;max-width:100%;max-height:45dvh;margin:auto;object-fit:fill;background:#08090b;border:1px solid #30363d;touch-action:none;display:none';
   const country=sel([['','Select country…'],...countries]),category=sel([['','Select service…'],...categories.map(x=>[x,x])]),branch=sel([['Unassigned','Unassigned']]),style=sel([['Unclassified','Unclassified']]),era=input('e.g. 2000–2010'),pattern=input('e.g. MTP, OCP'),notes=input('Distinguishing details'),role=sel([['train','Training example'],['holdout','Independent validation example']]),url=input('https:// source page'),license=input('License or permission'),verified=check('I verified the classification of every selected region, and have the right to use this reference.'),pixels=check('Every selected region contains uniform details only; no faces or identifying information.'),rights=check('This is non-explicit reference material.'),modelConsent=check('Send only the selected uniform regions to the private BLACKCELL training server as one reference.');
@@ -79,10 +80,13 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   fill(picker,[['','Choose from your private archive…'],...records.map(r=>[r.id,r.name+' · '+(r.inbox?'Unsorted':countryName(r.country)+' / '+r.category)+(r.type.startsWith('video/')?' · still':'')])]);
   const editor=E('div');editor.className='bc-training-editor';const imagepane=E('div');imagepane.className='bc-training-imagepane';const formpane=E('div');formpane.className='bc-training-formpane';const stage=E('div');stage.className='bc-training-stage';const placeholder=E('small','Choose a reference photo to begin selecting garment regions.');placeholder.className='bc-training-muted';stage.append(placeholder,preview);imagepane.append(E('strong','01 / Reference image'),field('Private archive',picker),field('Or import a non-explicit reference photo',file),sourceInfo,stage);formpane.append(E('strong',compare?'02 / Review crop':'02 / Verify classification'));const regionHeading=E('strong','Select a region to edit');const regionButtons=E('div');regionButtons.style.cssText='display:flex;flex-wrap:wrap;gap:6px';if(!compare)formpane.append(regionHeading,regionButtons,labels,verified.label);formpane.append(pixels.label,rights.label,modelConsent.label);editor.append(imagepane,formpane);box.append(editor);
   const action=B(compare?'Compare selected regions':'Save verified reference & index',()=>void save(),true),clear=B('Clear all regions',()=>{if(busy)return;crops=[];activeRegion=-1;draft=null;start=null;invalidate();paint()}),undo=B('Undo last region',()=>{if(busy)return;crops.pop();if(activeRegion>=crops.length){activeRegion=-1;if(crops.length)selectRegion(crops.length-1)}invalidate();paint()});
-  const selectionInfo=E('small','0 / 4 regions selected');selectionInfo.setAttribute('role','status');const composite=E('canvas');composite.width=composite.height=96;composite.style.cssText='width:96px;height:96px;background:#090a0c;border:1px solid #3a4048;display:none';const selectionBox=E('div');selectionBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #30343b;border-radius:8px';selectionBox.append(E('strong','Selected garment regions'),selectionInfo,E('small','Draw again to add a region. Click a numbered region to edit its classification. The V1 server can combine crops only when their labels agree.'),composite);imagepane.append(selectionBox);
-  const controls=E('div');controls.className='bc-training-controls';controls.append(undo,clear,action);formpane.append(controls);const result=E('div');result.className='bc-training-result';formpane.append(result);
+  const regionLimit=compare?MAX_REFERENCE_REGIONS:MAX_ANNOTATION_REGIONS;
+  const selectionInfo=E('small','0 / '+regionLimit+' regions selected');selectionInfo.setAttribute('role','status');const composite=E('canvas');composite.width=composite.height=96;composite.style.cssText='width:96px;height:96px;background:#090a0c;border:1px solid #3a4048;display:none';const selectionBox=E('div');selectionBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #30343b;border-radius:8px';selectionBox.append(E('strong','Selected garment regions'),selectionInfo,E('small','Draw again to add a region. Click a numbered region to edit or remove it. A composite preview appears only for up to four matching regions; mixed labels are never combined.'),composite);imagepane.append(selectionBox);
+  const remove=B('Remove selected region',()=>{if(busy||activeRegion<0||!crops[activeRegion])return;const i=activeRegion;crops.splice(i,1);activeRegion=-1;if(crops.length)selectRegion(Math.min(i,crops.length-1));invalidate();paint()});
+  const controls=E('div');controls.className='bc-training-controls';controls.append(undo,clear);if(!compare)controls.append(remove);controls.append(action);formpane.append(controls);const result=E('div');result.className='bc-training-result';formpane.append(result);
   let start=null,draft=null,pointer=null,activeRegion=-1;
-  const regionColors=['#ff5268','#60a5fa','#4ade80','#e5c589'];
+  const regionColors=['#ff5268','#60a5fa','#4ade80','#e5c589','#c084fc','#22d3ee','#fb923c','#f472b6'];
+  const colorFor=i=>regionColors[i%regionColors.length];
   const labelFields={country,category,branch,style,era,pattern,notes};
   const readLabel=()=>Object.fromEntries(Object.entries(labelFields).map(([k,v])=>[k,v.value]));
   function writeLabel(label){
@@ -90,28 +94,30 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
    branch.value=label.branch||'Unassigned';style.value=label.style||'Unclassified';
    era.value=label.era||'';pattern.value=label.pattern||'';notes.value=label.notes||'';
   }
-  function updateRegion(){if(compare||activeRegion<0||!crops[activeRegion])return;crops[activeRegion].label=readLabel();verified.x.checked=false;result.replaceChildren();paintRegionButtons()}
+  function updateRegion(){if(compare||activeRegion<0||!crops[activeRegion])return;crops[activeRegion].label=readLabel();verified.x.checked=false;result.replaceChildren();paint()}
   for(const key of Object.keys(labelFields)){const field=labelFields[key];field.onchange=()=>{if(key==='country'||key==='category')sync();updateRegion()};if(field.tagName==='INPUT')field.oninput=updateRegion}
   function selectRegion(i){if(compare||!crops[i])return;if(activeRegion>=0&&crops[activeRegion])crops[activeRegion].label=readLabel();activeRegion=i;writeLabel(crops[i].label);paint()}
   function paintRegionButtons(){
    if(compare)return;
    regionHeading.textContent=activeRegion<0?'Draw a region to begin classification':'Editing region '+(activeRegion+1);
-   regionButtons.replaceChildren(...crops.map((r,i)=>{const b=B((i+1)+' · '+[r.label?.country,r.label?.branch,r.label?.style].filter(Boolean).join(' / '),()=>selectRegion(i));b.style.borderColor=regionColors[i];b.style.color=regionColors[i];b.setAttribute('aria-pressed',String(i===activeRegion));b.disabled=busy;return b}));
+   regionButtons.replaceChildren(...crops.map((r,i)=>{const b=B((i+1)+' · '+[r.label?.country,r.label?.branch,r.label?.style].filter(Boolean).join(' / '),()=>selectRegion(i));b.style.borderColor=colorFor(i);b.style.color=colorFor(i);b.setAttribute('aria-pressed',String(i===activeRegion));b.disabled=busy;return b}));
   }
   function invalidate(){pixels.x.checked=false;modelConsent.x.checked=false;verified.x.checked=false;result.replaceChildren()}
   function paint(){
    paintRegionButtons();
-   selectionInfo.textContent=crops.length+' / '+MAX_REFERENCE_REGIONS+' regions selected'+(crops.length===MAX_REFERENCE_REGIONS?' · maximum reached':'');
-   composite.style.display=bitmap&&crops.length?'block':'none';
+   const compatible=compare||uniformRegionLabelsAgree(crops);
+   selectionInfo.textContent=crops.length+' / '+regionLimit+' regions selected'+(crops.length===regionLimit?' · maximum reached':'')+(!compare&&crops.length&&(!compatible||crops.length>MAX_REFERENCE_REGIONS)?' · requires multi-region server support':'');
+   const showComposite=bitmap&&crops.length&&crops.length<=MAX_REFERENCE_REGIONS&&compatible;
+   composite.style.display=showComposite?'block':'none';
    if(!bitmap)return;const ctx=preview.getContext('2d');ctx.clearRect(0,0,preview.width,preview.height);ctx.drawImage(bitmap,0,0,preview.width,preview.height);
-   crops.forEach((r,i)=>{ctx.strokeStyle=regionColors[i];ctx.lineWidth=i===activeRegion?5:3;ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.fillStyle=regionColors[i];ctx.fillRect(r.x,r.y,20,20);ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText(String(i+1),r.x+5,r.y+15)});
+   crops.forEach((r,i)=>{ctx.strokeStyle=colorFor(i);ctx.lineWidth=i===activeRegion?5:3;ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.fillStyle=colorFor(i);ctx.fillRect(r.x,r.y,26,20);ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText(String(i+1),r.x+5,r.y+15)});
    if(draft){ctx.strokeStyle='#e5c589';ctx.lineWidth=2;ctx.strokeRect(draft.x,draft.y,draft.w,draft.h)}
-   if(crops.length)drawRegions(composite);
+   if(showComposite)drawRegions(composite);
   }
   function point(e){const r=preview.getBoundingClientRect();return {x:Math.max(0,Math.min(preview.width,(e.clientX-r.left)/r.width*preview.width)),y:Math.max(0,Math.min(preview.height,(e.clientY-r.top)/r.height*preview.height))}}
-  preview.onpointerdown=e=>{if(busy||!bitmap||start||e.button!==0)return;const p=point(e);if(!compare){const hit=crops.findIndex(r=>p.x>=r.x&&p.x<=r.x+20&&p.y>=r.y&&p.y<=r.y+20);if(hit>=0){selectRegion(hit);return}}if(crops.length>=MAX_REFERENCE_REGIONS)return;preview.setPointerCapture(e.pointerId);pointer=e.pointerId;start=p;draft=null;paint()};
+  preview.onpointerdown=e=>{if(busy||!bitmap||start||e.button!==0)return;const p=point(e);if(!compare){const hit=crops.findIndex(r=>p.x>=r.x&&p.x<=r.x+26&&p.y>=r.y&&p.y<=r.y+20);if(hit>=0){selectRegion(hit);return}}if(crops.length>=regionLimit)return;preview.setPointerCapture(e.pointerId);pointer=e.pointerId;start=p;draft=null;paint()};
   preview.onpointermove=e=>{if(!start||pointer!==e.pointerId)return;const p=point(e);draft={x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),w:Math.abs(start.x-p.x),h:Math.abs(start.y-p.y)};paint()};
-  preview.onpointerup=e=>{if(pointer!==e.pointerId)return;preview.onpointermove(e);if(draft&&draft.w>=20&&draft.h>=20&&crops.length<MAX_REFERENCE_REGIONS){if(!compare)draft.label=readLabel();crops.push(draft);if(!compare)selectRegion(crops.length-1);invalidate()}start=null;draft=null;pointer=null;paint()};
+  preview.onpointerup=e=>{if(pointer!==e.pointerId)return;preview.onpointermove(e);if(draft&&draft.w>=20&&draft.h>=20&&crops.length<regionLimit){if(!compare)draft.label=readLabel();crops.push(draft);if(!compare)selectRegion(crops.length-1);invalidate()}start=null;draft=null;pointer=null;paint()};
   preview.onpointercancel=preview.onlostpointercapture=e=>{if(pointer!==e.pointerId)return;start=null;draft=null;pointer=null;paint()};
   async function load(r,f){
    if(busy||!canStart())return;if(r&&!archiveReady()){show('Private archive not ready. Refresh media catalog, or import a verified reference photo.');return;}resetSource();activeRegion=-1;start=null;draft=null;pointer=null;writeLabel({});invalidate();paint();const epoch=sourceEpoch;sourceInfo.textContent='Loading image…';preview.style.display='none';placeholder.hidden=false;result.replaceChildren();pixels.x.checked=rights.x.checked=verified.x.checked=false;lock(true);
@@ -143,6 +149,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
    if(busy||!active()||!canStart())return;if(!source||!crops.length||start||!pixels.x.checked||!rights.x.checked||!modelConsent.x.checked){show('Select garment regions and confirm all regions contain non-explicit uniform-only content and consent to private server processing.');return}
    if(!compare&&activeRegion>=0&&crops[activeRegion])crops[activeRegion].label=readLabel();
    if(!compare&&!uniformRegionLabelsAgree(crops)){show('Different region classifications detected. Core V1 cannot save mixed branches, countries or uniform styles from one original yet. No reference was sent.');return}
+   if(crops.length>MAX_REFERENCE_REGIONS){show('Core V1 accepts up to four matching regions per source. Your selections are unchanged; no reference was sent.');return}
    if(!compare&&!verified.x.checked){show('Verify the reference classification and usage rights.');return}
    const r=compare?null:{hash:source.hash,name:source.name.slice(0,1000),country:country.value,category:category.value,branch:branch.value,style:style.value,era:era.value.trim(),pattern:pattern.value.trim(),notes:notes.value.trim(),source:source.source,sourceUrl:source.source==='licensed'?url.value.trim():'',license:source.source==='licensed'?license.value.trim():'Owner verified archive',role:role.value,verified:true,uniformOnly:true,nonExplicit:true};
    if(r&&(!codes.includes(r.country)||!categories.includes(r.category)||(r.source==='licensed'&&(!/^https:\/\//.test(r.sourceUrl)||!r.license)))){show('Select valid labels and provide source / license for imported examples.');return}
