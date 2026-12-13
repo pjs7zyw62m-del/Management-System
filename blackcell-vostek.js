@@ -198,16 +198,17 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  function knowledgePage(){
   const redraw=()=>renderPage(sections.get('knowledge'));
   const cmd=(label,fn,primary=false)=>{const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>{if(!photoBusy)fn()};return b};
+  const discardEdit=()=>!ke||window.confirm('Discard unsaved knowledge changes?');
   const select=(values,current,fn)=>{const n=E('select');for(const value of values){const o=E('option',value);o.value=value;n.append(o)}n.value=current;n.onchange=()=>{if(!photoBusy)fn(n.value);else n.value=current};return n};
   const head=E('div',null,'vk-header'),copy=E('div');copy.append(E('div','VOSTEK / KNOWLEDGE & DATA','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','KNOWLEDGE STUDIO · BUILD 20261213-KNOWLEDGE4','vostek-kicker'));
-  const headActions=E('div',null,'vostek-actions');const add=cmd('+ Add knowledge record',()=>{ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true);add.disabled=!knowledgeStorage;headActions.append(add,cmd('Reference Library (V1)',()=>choose('library')));head.append(copy,headActions);page.append(head);
+  const headActions=E('div',null,'vostek-actions');const add=cmd('+ Add knowledge record',()=>{if(!discardEdit())return;ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true);add.disabled=!knowledgeStorage;headActions.append(add,cmd('Reference Library (V1)',()=>choose('library')));head.append(copy,headActions);page.append(head);
   const layout=E('div',null,'vk-layout'),side=E('aside',null,'vk-side'),main=E('section',null,'vk-main'),inspector=E('aside',null,'vk-inspector');layout.append(side,main,inspector);page.append(layout);
   side.append(E('h3','Countries & branches'));
   const countries=[...new Set(['United States',kc,...knowledgeDrafts.map(r=>r.country)])];
-  const cl=E('label','Country');cl.append(select(countries,kc,v=>{kc=v;kb=v==='United States'?'U.S. Army':knowledgeDrafts.find(r=>r.country===v)?.branch||'Unknown';ke=null;kq='';redraw()}));side.append(cl);
+  const cl=E('label','Country');cl.append(select(countries,kc,v=>{if(!discardEdit()){cl.querySelector('select').value=kc;return}kc=v;kb=v==='United States'?'U.S. Army':knowledgeDrafts.find(r=>r.country===v)?.branch||'Unknown';ke=null;kq='';redraw()}));side.append(cl);
   const branches=[...new Set([...(kc==='United States'?usBranches:[]),kb,...knowledgeDrafts.filter(r=>r.country===kc).flatMap(r=>[r.branch,...r.sharedBranches.map(x=>x.branch)])])];
   side.append(E('div','SERVICE BRANCHES','vk-state'));
-  for(const b of branches){const count=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,b)).length;side.append(cmd(b+' · '+count,()=>{kb=b;ke=null;kq='';redraw()},kb===b))}
+  for(const b of branches){const count=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,b)).length;side.append(cmd(b+' · '+count,()=>{if(!discardEdit())return;kb=b;ke=null;kq='';redraw()},kb===b))}
   side.append(E('p','Local knowledge drafts only. No training data or model changes.','vk-notice'));
   const scoped=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,kb)),metrics=E('div',null,'vk-metrics');
   for(const [v,label] of [[new Set(scoped.map(r=>r.uniform.toLowerCase())).size,'Uniform groups'],[scoped.length,'Knowledge records'],[scoped.reduce((n,r)=>n+r.photos.length,0),'Photo links']]){const m=E('div',null,'vk-metric');m.append(E('strong',String(v)),E('small',label));metrics.append(m)}
@@ -258,12 +259,12 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
    if(!readKnowledgePhoto||!hash)return;
    target.textContent='Loading preview…';
    const paint=blob=>{if(!alive()||!target.isConnected)return;if(!blob){target.textContent='Preview unavailable';return}const u=URL.createObjectURL(blob);photoURLs.add(u);const img=E('img');img.alt=name;img.onload=img.onerror=()=>{URL.revokeObjectURL(u);photoURLs.delete(u)};img.src=u;target.replaceChildren(img)};
-   if(previewCache.has(hash)){queueMicrotask(()=>paint(previewCache.get(hash)));return}
+   if(!listKnowledgePhotos().some(p=>p.hash===hash)){target.textContent='Original unavailable';return}if(previewCache.has(hash)){queueMicrotask(()=>paint(previewCache.get(hash)));return}
    previewQueue.push({hash,target,paint});queueMicrotask(pump);
   }
   function pump(){
    while(previewActive<3&&previewQueue.length){const j=previewQueue.shift();if(!j.target.isConnected||!alive())continue;previewActive++;
-    Promise.resolve().then(()=>readKnowledgePhoto(j.hash)).then(blob=>{if(blob&&alive()){previewCache.set(j.hash,blob);while(previewCache.size>24)previewCache.delete(previewCache.keys().next().value)}j.paint(blob)},()=>j.paint(null)).finally(()=>{previewActive--;pump()});
+    Promise.resolve().then(()=>readKnowledgePhoto(j.hash)).then(blob=>{if(blob&&alive()&&j.target.isConnected){previewCache.set(j.hash,blob);while(previewCache.size>24)previewCache.delete(previewCache.keys().next().value)}j.paint(blob)},()=>j.paint(null)).finally(()=>{previewActive--;pump()});
    }
   }
   function photoPanel(r,index){
@@ -313,7 +314,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
     const grid=E('div',null,'vk-patterns');
     for(const {record:r,index} of group.records){
      const usage=knowledgeBranch(r,kb),tile=cmd('',()=>{if(ke)return;photoRecord=index;redraw();if(window.innerWidth<1100)page.querySelector('.vk-inspector')?.scrollIntoView({block:'start'})},false);tile.className='vk-pattern vk-record-card';tile.setAttribute('aria-pressed',String(photoRecord===index));tile.disabled=!!ke;
-     const cover=E('div','No camouflage reference','vk-card-cover'),p=r.photos.find(x=>x.kind==='Camouflage only')||r.photos[0];if(p&&index<500)showPreview(p.hash,cover,p.name);
+     const cover=E('div','No camouflage reference','vk-card-cover'),p=r.photos.find(x=>x.kind==='Camouflage only')||r.photos[0];if(p)showPreview(p.hash,cover,p.name);
      const info=E('div',null,'vk-card-info'),state=E('span',usage.lifecycle,'vk-service-status');state.dataset.status=usage.lifecycle;
      info.append(state,E('strong',r.pattern||'No pattern specified'),E('p',usage.era||'Service dates unknown'),E('small',r.photos.length+' photos · '+(r.sharedBranches.length?'Shared-service':'Single branch')),E('small','Source review required','vk-state'));tile.append(cover,info);grid.append(tile);
     }
@@ -351,7 +352,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  let lastGroup='';
  for(const s of SECTIONS){const [key,label,group,symbol,engine]=s;if(group!==lastGroup){tabs.append(E('div',group,'vostek-group'));lastGroup=group}const b=E('button',null,'vostek-tab');b.type='button';b.append(E('span',symbol,'vostek-tab-symbol'),E('span',label,'vostek-tab-name'),E('span',null,'vostek-tab-state'+(engine?' live':'')));b.setAttribute('aria-selected','false');b.onclick=()=>choose(key);buttons.set(key,b);tabs.append(b);const option=E('option',label);option.value=key;mobile.append(option)}
  mobile.onchange=()=>choose(mobile.value);
- function release(){clearKnowledgePreviews();const m=activeModule();if(m)m.leave();active=null;page.hidden=true;page.replaceChildren();notify('');setVisible(false)}
+ function release(){clearKnowledgePreviews();previewCache.clear();const m=activeModule();if(m)m.leave();active=null;page.hidden=true;page.replaceChildren();notify('');setVisible(false)}
  function close(){if(photoBusy){notify('Reference photo upload in progress.');return false}const m=activeModule();if(m&&!m.canLeave()){notify('An operation is active. Finish it or stop the scan before closing.');return false}release();if(dialog.open)dialog.close();return true}
  const exit=E('button','×','vostek-close');exit.type='button';exit.setAttribute('aria-label','Close VOSTEK');exit.onclick=close;header.append(logo,name,status,mobile,exit);body.append(tabs,host);frame.append(header,notice,body,foot);dialog.append(css,frame);shadow.append(dialog);
  dialog.addEventListener('cancel',e=>{e.preventDefault();close()});dialog.addEventListener('close',()=>{if(!dialog.open&&!disposed)release()});
