@@ -104,5 +104,23 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(weekly_ready(50,False,True,False,True))
         self.assertTrue(weekly_ready(50,False,True,True,True))
 
+    def test_reference_gallery_requires_matching_encoder_and_review(self):
+        from gallery import query, DIM
+        vec=[1.0]+[0.0]*(DIM-1)
+        h=digest(b"encoder")
+        rows=[{**{k:self.rows[0][k] for k in ("country","category","branch","style","era","pattern")},
+               "sha256":digest(b"crop"),"approved":True,"embedding":vec}]
+        g={"modelSha256":h,"rows":rows}
+        result=query(g,vec,h)
+        self.assertEqual(result["candidates"][0]["similarity"],1.0)
+        self.assertEqual(result["candidates"][0]["references"],1)
+        self.assertEqual(result["status"],"needs_review")
+        self.assertFalse(result["verified"])
+        with self.assertRaisesRegex(ValueError,"version mismatch"):
+            query(g,vec,digest(b"new encoder"))
+        rows[0]["approved"]=False
+        with self.assertRaisesRegex(ValueError,"Unapproved"):
+            query(g,vec,h)
+
 if __name__=="__main__":
     unittest.main()
