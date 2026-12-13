@@ -191,3 +191,13 @@ test('Training readiness uses unique original sources and exact uniform class la
 });
 
 test('Single-class testing remains capability-gated and similarity-only',()=>{const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/serverStatus\?\.singleClassTraining===true/);assert.match(s,/reference_similarity/);assert.match(s,/Similarity test only/);});
+
+test('Unsorted reset is restricted to canonical owner inbox media',()=>{
+ const s=source('blackcell-global-uniform-dashboard.js');
+ const helper=s.slice(s.indexOf('export function unsortedResetTargets'),s.indexOf('export function mountGlobalUniform'));
+ const select=new Function(helper.replace(/^export /gm,'')+';return unsortedResetTargets;')();
+ const row=(path,inbox=true,type='image/jpeg')=>({path,inbox,type});
+ assert.deepEqual(select([row('owner/root/@inbox/a.jpg'),row('owner/root/@inbox/b.mp4',true,'video/mp4'),row('owner/root/Military/a.jpg'),row('other/root/@inbox/a.jpg'),row('owner/root/@inbox/../a.jpg'),row('owner/root/@inbox/c.jpg',false),row('owner/root/@inbox/file.txt',true,'text/plain')],'owner','root').map(r=>r.path),['owner/root/@inbox/a.jpg','owner/root/@inbox/b.mp4']);
+ assert.match(s,/if\(window\.prompt\(/);
+ assert.match(s,/drive\.remove\(\[r\.path\]\)/);
+});
