@@ -57,12 +57,19 @@ def fit(rows, labels, alpha, *, model_id, dataset_id, knowledge_id):
           "calibrationCases":sorted(seen),"calibrationGroups":sorted(groups)}
     return {**body,"calibrationId":digest(canonical(body))}
 
-def predict(calibration,scores,*, model_id,dataset_id,knowledge_id,distribution_supported=False):
+def _checked(calibration):
     body={k:v for k,v in calibration.items() if k!="calibrationId"}
     if digest(canonical(body))!=calibration.get("calibrationId"):
         raise ValueError("Calibration identity changed")
+    return body
+
+def predict(calibration,scores,*, model_id,dataset_id,knowledge_id,distribution_supported=False):
+    body=_checked(calibration)
     if (model_id,dataset_id,knowledge_id)!=(body["modelId"],body["datasetId"],body["knowledgeId"]):
         raise ValueError("Calibration version mismatch")
+    return _predict_checked(body,scores,distribution_supported)
+
+def _predict_checked(body,scores,distribution_supported):
     labels=_vocabulary(body["labels"])
     scores=_scores(scores,labels)
     result=[k for k in labels if 1-scores[k]<=body["quantile"]+1e-12]
@@ -73,7 +80,8 @@ def predict(calibration,scores,*, model_id,dataset_id,knowledge_id,distribution_
 def evaluate(calibration,rows):
     if not isinstance(rows,list) or not 1<=len(rows)<=100000:
         raise ValueError("Independent benchmark required")
-    seen=set(calibration["calibrationCases"])
+    body=_checked(calibration)
+    seen=set(body["calibrationCases"])
     groups=set(calibration["calibrationGroups"])
     covered=answered=correct=total_size=0
     for r in rows:
@@ -85,8 +93,7 @@ def evaluate(calibration,rows):
             raise ValueError("Unknown or invalid benchmark case")
         seen.add(case)
         groups.add(group)
-        p=predict(calibration,r["scores"],model_id=calibration["modelId"],dataset_id=calibration["datasetId"],
-                  knowledge_id=calibration["knowledgeId"],distribution_supported=r.get("distributionSupported") is True)
+        p=_predict_checked(body,r["scores"],r.get("distributionSupported") is True)
         candidates=p["candidates"]
         covered+=r["expected"] in candidates
         total_size+=len(candidates)
