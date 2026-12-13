@@ -15,7 +15,7 @@ test('Intelligence entry points remain usable even with a blocked catalog',()=>{
  const s=source('blackcell-global-uniform-dashboard.js');
  assert.match(s,/loading=false;render\(true,currentScroll\)/);
  assert.doesNotMatch(s,/scanButton\.disabled=busy\|\|loading/);
- assert.match(s,/item\('◇','BLACKCELL VOSTEK'/);
+ assert.match(s,/item\('◇','BLACKCELL VOSTEK 3\.0'/);
  const i=source('blackcell-uniform-inbox-intelligence.js');
  assert.match(i,/if\(embeddedHost\)dialog\.hidden=false;else dialog\.showModal\(\);render\(\)/);
  assert.match(i,/scan\.disabled=scanning\|\|applying\|\|!rows\.length\|\|!canStart\(\)/);
@@ -75,13 +75,13 @@ test('reject malformed and oversize JPEGs before decoding',()=>{
 });
 test('VOSTEK shares one dialog and blocks switching during operations',()=>{
  const original=globalThis.document;
- class Node {constructor(tag){this.tag=tag;this.children=[];this.open=false;this.listeners={};this.attributes={}}append(...nodes){this.children.push(...nodes)}setAttribute(k,v){this.attributes[k]=v}addEventListener(k,f){this.listeners[k]=f}showModal(){this.open=true}close(){this.open=false;this.listeners.close?.()}remove(){this.removed=true}}
+ class Node {constructor(tag){this.tag=tag;this.children=[];this.open=false;this.listeners={};this.attributes={}}append(...nodes){this.children.push(...nodes)}replaceChildren(...nodes){this.children=[...nodes]}setAttribute(k,v){this.attributes[k]=v}addEventListener(k,f){this.listeners[k]=f}showModal(){this.open=true}close(){this.open=false;this.listeners.close?.()}remove(){this.removed=true}}
  try{
   globalThis.document={createElement:tag=>new Node(tag)};
   const shadow=new Node('shadow'),events=[],visibility=[];let busy=false;
   const make=key=>({open(){events.push('open '+key)},leave(){events.push('leave '+key);return true},canLeave:()=>!busy,dispose(){events.push('dispose '+key)}});
   const app=createVostekWorkspace({shadow,alive:()=>true,onVisibility:v=>visibility.push(v)});
-  app.attach(make('scanner'),make('training'));app.open();assert.equal(shadow.children.length,1);assert.equal(shadow.children[0].tag,'dialog');assert.deepEqual(events,['open scanner']);
+  app.attach(make('scanner'),make('training'));app.open('overview');assert.deepEqual(events,[]);app.open('scanner');assert.equal(shadow.children.length,1);assert.equal(shadow.children[0].tag,'dialog');assert.deepEqual(events,['open scanner']);
   busy=true;app.open('training');assert.equal(app.close(),false);assert.deepEqual(events,['open scanner']);
   busy=false;app.open('training');assert.deepEqual(events,['open scanner','leave scanner','open training']);assert.equal(app.close(),true);assert.deepEqual(visibility,[true,false]);assert.deepEqual(events,['open scanner','leave scanner','open training','leave training']);app.dispose();
  }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original}
@@ -92,3 +92,5 @@ test('VOSTEK uses one archive entry and suspends background previews',()=>{
  assert.match(s,/while\(usable\(\)&&!vostekVisible&&running<4/);
  assert.match(s,/if\(vostekVisible\)return;/);
 });
+
+test('VOSTEK 3.0 shell clearly separates live and staged services',()=>{const s=source('blackcell-vostek.js');assert.match(s,/VOSTEK 3\.0/);assert.match(s,/V3 INTEGRATION PENDING/);assert.match(s,/No live service, metrics or operations/);assert.match(s,/modules\[s\[4\]\]\.open\(s\[5\]\)/);assert.match(s,/previous&&!previous\.canLeave\(\)/);const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/vostek\.open\('overview'\)/);const t=source('blackcell-uniform-server-training-center.js');assert.match(t,/tab=buttons\.some\(\(\[id\]\)=>id===initialTab\)/);});
