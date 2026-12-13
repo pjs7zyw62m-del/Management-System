@@ -94,3 +94,17 @@ test('VOSTEK uses one archive entry and suspends background previews',()=>{
 });
 
 test('VOSTEK 3.0 shell clearly separates live and staged services',()=>{const s=source('blackcell-vostek.js');assert.match(s,/VOSTEK 3\.0/);assert.match(s,/V3 INTEGRATION PENDING/);assert.match(s,/No live service, metrics or operations/);assert.match(s,/modules\[s\[4\]\]\.open\(s\[5\]\)/);assert.match(s,/previous&&!previous\.canLeave\(\)/);const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/vostek\.open\('overview'\)/);const t=source('blackcell-uniform-server-training-center.js');assert.match(t,/tab=buttons\.some\(\(\[id\]\)=>id===initialTab\)/);});
+
+test('Organize Media retains a bounded private preview while classification fields scroll',()=>{
+ const s=source('blackcell-global-uniform-dashboard.js');
+ assert.match(s,/sort-editor-layout/);
+ assert.match(s,/sort-preview-panel/);
+ assert.match(s,/sort-editor-fields\{[^}]*overflow:auto/);
+ assert.match(s,/sortPreviewIndex=0;\$\('sortDialog'\)\.showModal\(\);renderSortPreview\(\)/);
+ assert.match(s,/sortPreviewFlight\|\|!sortPreviewPending/);
+ assert.match(s,/safePreviewDimensions\(new Uint8Array\(await blob\.arrayBuffer\(\)\)\)/);
+ assert.match(s,/if\(r\.adult\|\|ratingFor\(r\)\)/);
+ assert.match(s,/URL\.revokeObjectURL\(sortPreviewUrl\)/);
+ assert.match(s,/if\(\$\('sortDialog'\)\.open\)renderSortPreview\(\)/);
+ assert.match(s,/\$\('sortDialog'\)\.addEventListener\('close',\(\)=>\{releaseSortPreview\(\)/);
+});
