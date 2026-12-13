@@ -6,6 +6,7 @@ const SECTIONS=[
  ['knowledge','Knowledge Core','KNOWLEDGE & DATA','▤',null,null,'Versioned historical taxonomy, sourced claims and disputed records.'],
  ['acquire','Reference Acquisition','KNOWLEDGE & DATA','↓',null,null,'Authorized source discovery, rights review and duplicate screening.'],
  ['annotation','Annotation Studio','KNOWLEDGE & DATA','▧','training','reference','Prepare and approve uniform crops using the existing private training service.'],
+ ['ensemble','V2 Ensemble Annotation','KNOWLEDGE & DATA','▤','training','ensemble','Draw full or partially visible uniforms; export private original-linked research annotations.'],
  ['coverage','Global Coverage','KNOWLEDGE & DATA','◎','training','coverage','Inspect actual server reference coverage by country and service.'],
  ['datasets','Dataset Manager','KNOWLEDGE & DATA','▦',null,null,'Four source-disjoint partitions and a locked Golden Benchmark.'],
  ['scanner','Intelligence Scanner','INTELLIGENCE','⌗','scanner','all','Review the private archive intake queue and approve classification suggestions.'],
@@ -69,7 +70,7 @@ export function createVostekWorkspace({shadow,alive,onVisibility=()=>{}}){
  function setVisible(value){if(visible===value)return;visible=value;onVisibility(value)}
  function activeModule(){return active&&modules?.[sections.get(active)?.[4]]}
  function action(label,key,primary=false){const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>choose(key);return b}
- function card(s){const b=E('button',null,'vostek-card');b.type='button';b.append(E('span',s[3],'vostek-card-mark'),E('strong',s[1]),E('small',s[6]),E('span',s[4]?'EXISTING V1 TOOL':'V3 INTEGRATION PENDING','vostek-badge'+(s[4]?' live':'')));b.onclick=()=>choose(s[0]);return b}
+ function card(s){const b=E('button',null,'vostek-card');b.type='button';b.append(E('span',s[3],'vostek-card-mark'),E('strong',s[1]),E('small',s[6]),E('span',s[0]==='ensemble'?'V2 RESEARCH EXPORT':s[4]?'EXISTING V1 TOOL':'V3 INTEGRATION PENDING','vostek-badge'+(s[4]?' live':'')));b.onclick=()=>choose(s[0]);return b}
  function renderPage(s){
   page.replaceChildren();page.hidden=false;
   const hero=E('div',null,'vostek-hero');hero.append(E('div',s[0]==='overview'?'VOSTEK / UNIFIED COMMAND CENTER':s[2]+' / DEVELOPMENT','vostek-kicker'),E('h2',s[0]==='overview'?'Knowledge. Evidence. Intelligence.':s[1]),E('p',s[6]));
