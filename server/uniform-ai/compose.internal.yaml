@@ -1,0 +1,11 @@
+services:
+  uniform-ai:
+    environment:
+      SUPABASE_URL: http://supabase-envoy:8000
+    networks:
+      - default
+      - private_auth
+networks:
+  private_auth:
+    external: true
+    name: ${BLACKCELL_PRIVATE_NETWORK:?Select the verified private Supabase network}
