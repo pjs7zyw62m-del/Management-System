@@ -65,6 +65,30 @@ class EngineTest(unittest.TestCase):
         result=predict(model,unit([x+y for x,y in zip(a,b)]))
         self.assertFalse(result["supported"])
         self.assertTrue(result["reviewOnly"])
+    def test_grouped_references_keep_original_and_partition(self):
+        original=ref(1,"US")
+        self.store.add("owner-a",original,pixels("US",0))
+        pt={**original,"style":"Physical Training"}
+        result=dispatch(self.store,"owner-a",{"action":"add_group","reference":pt,"crop":base64.b64encode(pixels("US",1)).decode()})["reference"]
+        self.assertEqual(result["sourceHash"],original["hash"])
+        self.assertNotEqual(result["hash"],original["hash"])
+        self.assertEqual(len(self.store.rows("owner-a")),2)
+        self.assertTrue(dispatch(self.store,"owner-a",{"action":"status"})["capabilities"]["groupedReferences"])
+        with self.assertRaisesRegex(ValueError,"same partition"):
+            self.store.add("owner-a",{**pt,"style":"Service","role":"holdout"},pixels("US",2),grouped=True)
+        with self.assertRaisesRegex(ValueError,"classification already exists"):
+            self.store.add("owner-a",pt,pixels("US",2),grouped=True)
+        with self.assertRaises(ValueError):
+            self.store.add("owner-a",original,pixels("US",3))
+        self.assertEqual(self.store.rows("owner-b"),[])
+        with self.assertRaises(ValueError): self.store.train("owner-a")
+        self.store.remove("owner-a",result["hash"])
+        self.assertEqual(len(self.store.rows("owner-a")),1)
+    def test_group_only_source_cannot_be_readded_as_legacy(self):
+        r=ref(21,"US")
+        self.store.add("owner-a",r,pixels("US",0),grouped=True)
+        with self.assertRaises(ValueError):
+            self.store.add("owner-a",{**r,"role":"holdout"},pixels("US",1))
     def test_owner_and_verification_checks(self):
         auth=Auth.__new__(Auth)
         auth.public="mock-public";auth.service="mock-private"
