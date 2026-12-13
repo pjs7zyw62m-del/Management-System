@@ -49,3 +49,17 @@ test('live Global Training Center exclusively uses the authenticated server libr
  const d=source('blackcell-global-uniform-dashboard.js');
  assert.match(d,/const trainingCenter=mountUniformServerTrainingCenter\(\{shadow:sh,userId,client,drive,/);
 });
+
+import {mountUniformServerTrainingCenter} from '../blackcell-uniform-server-training-center.js';
+test('Training workspace overrides narrow inherited dialog and preserves server-only workflow',()=>{
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.equal(typeof mountUniformServerTrainingCenter,'function');
+ assert.match(s,/max-width:96vw!important/);
+ assert.match(s,/bc-training-editor/);
+ assert.match(s,/bc-training-metrics/);
+ assert.match(s,/Add first reference/);
+ assert.match(s,/await api\('add',\{reference:r,crop:pixels\}\)/);
+ assert.match(s,/await api\('train'\)/);
+ assert.match(s,/await api\('validate'\)/);
+ assert.doesNotMatch(s,/indexedDB|new Worker|openReferenceStore|matchReferences/);
+});
