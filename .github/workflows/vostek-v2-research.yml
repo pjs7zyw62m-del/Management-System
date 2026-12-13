@@ -1,0 +1,22 @@
+name: VOSTEK V2 Research
+on:
+  pull_request:
+    paths:
+      - 'server/uniform-ai-v2/**'
+      - 'blackcell-uniform-ensemble.js'
+      - 'blackcell-uniform-server-training-center.js'
+      - '.github/workflows/vostek-v2-research.yml'
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install 'Pillow>=10,<13'
+      - run: python -m unittest -v test_v2.py
+        working-directory: server/uniform-ai-v2
