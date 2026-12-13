@@ -66,6 +66,15 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.store.rows("owner-b"),[])
         self.store.remove("owner-a",first["hash"])
         self.assertEqual(self.store.rows("owner-a")[0]["branch"],"Navy")
+    def test_historical_metadata_persistence_and_uncertainty(self):
+        a={**ref(50,"US"),"branch":"Unassigned","branchStatus":"shared","uniformStatus":"historical","pattern":"M81 Woodland"}
+        saved=self.store.add_group("owner-a",a,pixels("US",0))
+        self.assertEqual(saved["branch"],"Unassigned")
+        row=Store(self.tmp.name).rows("owner-a")[0]
+        self.assertEqual((row["branchStatus"],row["uniformStatus"]),("shared","historical"))
+        self.assertTrue(dispatch(self.store,"owner-a",{"action":"status"})["historicalReferences"])
+        for b in ({**a,"branch":"Navy"},{**a,"branchStatus":"verified"},{**a,"uniformStatus":"invalid"}):
+            with self.assertRaises(ValueError): self.store.add_group("owner-a",b,pixels("US",1))
     def test_bad_crop_and_unverified_rejected(self):
         with self.assertRaises(ValueError): decode_crop("x")
         self.assertEqual(len(decode_crop(base64.b64encode(bytes(BYTES)).decode())),BYTES)
