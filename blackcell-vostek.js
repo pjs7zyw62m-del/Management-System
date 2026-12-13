@@ -192,7 +192,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   side.append(E('p','Local knowledge drafts only. No training data or model changes.','vk-notice'));
   const scoped=knowledgeDrafts.filter(r=>r.country===kc&&r.branch===kb),metrics=E('div',null,'vk-metrics');
   for(const [v,label] of [[new Set(scoped.map(r=>r.uniform.toLowerCase())).size,'Uniform groups'],[scoped.length,'Knowledge records'],[scoped.reduce((n,r)=>n+r.photos.length,0),'Photo links']]){const m=E('div',null,'vk-metric');m.append(E('strong',String(v)),E('small',label));metrics.append(m)}
-  main.append(E('div',kc+' / '+kb,'vostek-kicker'),E('h3','Uniform & camouflage library'),metrics,E('p','Knowledge drafts and photo links are stored in this browser. New reference uploads use a dedicated private folder, separate from the regular media catalog. Source review is required.','vk-notice'));
+  main.append(E('div',kc+' / '+kb,'vostek-kicker'),E('h3','Uniform & camouflage library'),metrics,E('p','Knowledge drafts and photo links are stored in this browser. New reference uploads use a dedicated private folder, separate from the regular media catalog. These are not verified server training records. Source review is required.','vk-notice'));
   if(kmessage){const status=E('p',kmessage,'vk-notice');status.setAttribute('role','status');main.append(status)}
   if(!knowledgeStorage)main.append(E('p','Browser storage unavailable. Editing disabled.','vk-notice'));
   if(ke){
