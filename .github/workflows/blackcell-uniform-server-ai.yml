@@ -1,0 +1,26 @@
+name: BLACKCELL Uniform Server AI
+on:
+  pull_request:
+    paths:
+      - 'server/uniform-ai/**'
+      - 'blackcell-uniform-server-training-center.js'
+      - 'blackcell-global-uniform-dashboard.js'
+      - '.github/workflows/blackcell-uniform-server-ai.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Server training, isolation and authorization tests
+        working-directory: server/uniform-ai
+        run: python3 -m unittest -v test_engine.py
+      - name: Frontend syntax and no browser model fallback
+        run: |
+          node --check blackcell-uniform-server-training-center.js
+          node --check blackcell-global-uniform-dashboard.js
+          ! grep -Eq 'indexedDB|new Worker|openReferenceStore|matchReferences' blackcell-uniform-server-training-center.js
+          node --test tests/uniform-global-training.test.mjs tests/uniform-inbox-recognition.test.mjs
