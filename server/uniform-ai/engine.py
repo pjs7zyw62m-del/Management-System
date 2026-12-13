@@ -60,7 +60,23 @@ def features(raw):
 def label(r):
     return tuple(r[k] for k in LABELS)
 
+def source_hash(r):
+    return r.get("sourceHash",r["hash"])
+
+def check_partitions(rows):
+    roles={}
+    labels=set()
+    for r in rows:
+        source=source_hash(r)
+        if roles.setdefault(source,r["role"])!=r["role"]:
+            raise ValueError("One original cannot cross training and validation partitions.")
+        key=(source,label(r))
+        if key in labels:
+            raise ValueError("Duplicate label group from the same original.")
+        labels.add(key)
+
 def train(rows):
+    check_partitions(rows)
     groups = defaultdict(list)
     for r in rows:
         if r["role"] == "train":
@@ -82,6 +98,7 @@ def predict(model, vector):
     return {**best["labels"],"score":round(score,4),"margin":round(margin,4),"examples":best["examples"],"supported":supported,"reviewOnly":True,"version":VERSION}
 
 def validate(model, rows):
+    check_partitions(rows)
     cases = [r for r in rows if r["role"]=="holdout"]
     covered = correct = correct_country_service = 0
     details=[]
@@ -92,7 +109,7 @@ def validate(model, rows):
         correct += int(p["supported"] and same)
         correct_country_service += int(p["supported"] and p["country"]==r["country"] and p["category"]==r["category"])
         details.append({"name":r["name"],"expected":dict(zip(LABELS,label(r))),"prediction":p})
-    return {"total":len(cases),"covered":covered,"correct":correct,"correctCountryService":correct_country_service,"details":details,"autoSort":False}
+    return {"total":len(cases),"independentOriginals":len({source_hash(r) for r in cases}),"covered":covered,"correct":correct,"correctCountryService":correct_country_service,"details":details,"autoSort":False}
 
 def decode_crop(encoded):
     if not isinstance(encoded,str) or len(encoded)!=BYTES*4//3:
@@ -137,15 +154,38 @@ class Store:
     def rows(self,owner,include_vectors=False):
         with self.connect() as db:
             records=db.execute("SELECT metadata,vector FROM refs WHERE owner=? ORDER BY hash",(owner,)).fetchall()
-        return [{**json.loads(m),**({"vector":json.loads(v)} if include_vectors else {}),"model":VERSION,"indexed":True} for m,v in records]
-    def add(self,owner,r,raw):
+        out=[]
+        for m,v in records:
+            record=json.loads(m)
+            record.setdefault("sourceHash",record["hash"])
+            out.append({**record,**({"vector":json.loads(v)} if include_vectors else {}),"model":VERSION,"indexed":True})
+        return out
+    def add(self,owner,r,raw,grouped=False):
         m=check_reference(r)
+        original=m["hash"]
+        m["sourceHash"]=original
+        if grouped:
+            # Preserve the genuine original identity separately from the server-generated annotation key.
+            group_key=json.dumps([original,*label(m)],ensure_ascii=True,separators=(",",":")).encode()
+            m["hash"]=hashlib.sha256(b"vostek-garment-group-v1\x00"+group_key).hexdigest()
+            m["annotationGroup"]=True
         crop_hash=hashlib.sha256(raw).hexdigest()
         m["updatedAt"]=datetime.now(timezone.utc).isoformat()
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT count(*) FROM refs WHERE owner=?",(owner,)).fetchone()[0]>=MAX_REFS:
                 raise ValueError("Training library limit reached.")
+            # Read within the same write transaction, including legacy rows.
+            for (encoded,) in db.execute("SELECT metadata FROM refs WHERE owner=?",(owner,)):
+                prior=json.loads(encoded)
+                if source_hash(prior)!=original:
+                    continue
+                if not grouped:
+                    raise ValueError("Original already indexed. Use the grouped annotation editor.")
+                if prior["role"]!=m["role"]:
+                    raise ValueError("All annotations from one original must use the same partition.")
+                if label(prior)==label(m):
+                    raise ValueError("This classification already exists for the original. Remove it before replacing.")
             try:
                 db.execute("INSERT INTO refs VALUES(?,?,?,?,?,?)",(owner,m["hash"],crop_hash,json.dumps(m),raw,json.dumps(features(raw))))
             except sqlite3.IntegrityError:
