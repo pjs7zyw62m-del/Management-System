@@ -131,6 +131,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  @media(max-width:1000px){.vk-layout{grid-template-columns:1fr}.vk-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vk-side h3,.vk-side .vk-notice{grid-column:1/-1}}
  @media(max-width:550px){.vk-filters,.vk-side{grid-template-columns:1fr}.vk-metric{padding:8px}.vk-metric strong{font-size:19px}}
  .vk-pattern:has(.vk-photo-panel){grid-column:1/-1}.vk-photo-panel{margin-top:12px;padding:14px;background:#0b0d10;border:1px solid #3a434d;border-radius:10px}.vk-photo-panel h4{margin:0 0 10px;font-size:13px}.vk-photo-types{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.vk-photo-types button{font-size:11px!important;padding:7px 9px!important}.vk-photo-types .primary{background:#21372e!important;border-color:#487b67!important}.vk-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr));gap:8px;margin:10px 0}.vk-photo-item{display:grid;gap:6px;padding:7px;min-width:0;border:1px solid #343c46;border-radius:8px;overflow-wrap:anywhere}.vk-photo-preview{display:grid;place-items:center;aspect-ratio:4/3;background:#171c23;border-radius:5px;overflow:hidden;color:#a1aab7;text-align:center;font-size:11px}.vk-photo-preview img{width:100%;height:100%;object-fit:contain}.vk-photo-drop{width:100%;min-height:80px;border:1px dashed #727f8e!important;background:#141921!important;white-space:normal}.vk-photo-drop[data-drag=true]{background:#23382e!important}.vk-photo-picker{display:grid;gap:8px;margin:8px 0}.vk-photo-picker select{max-width:100%;min-width:0;background:#151a20;color:#ecf0f5;border:1px solid #414952;border-radius:6px;padding:9px}.vk-photo-rights{display:flex;gap:6px;align-items:center;font-size:11px;color:#c6cbd2}.vk-photo-rights input{width:auto!important}
+ .vk-reference-hub{padding:16px;border:1px solid #527568;background:#111b18;border-radius:12px;margin:16px 0}.vk-reference-hub>label{display:grid;gap:6px;color:#bdc8c4;font-size:12px}.vk-reference-hub>label>select{min-width:0;width:100%;padding:10px;background:#0b1110;color:#e5efeb;border:1px solid #435e53;border-radius:8px}.vk-reference-hub .vk-photo-panel{background:#0c1210}.vk-reference-hub .vk-photo-drop{min-height:116px;font-size:13px!important}.vk-reference-hub .vk-photo-panel h4{display:none}
  .vostek-kform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.vostek-kform label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#b9c5d1}
  .vostek-kform input,.vostek-kform textarea{width:100%;background:#0b0e12;border:1px solid #3b4551;color:#f0f2f5;border-radius:7px;padding:10px;font:inherit}
  @media(max-width:1000px){.vostek-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vostek-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -179,7 +180,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   const redraw=()=>renderPage(sections.get('knowledge'));
   const cmd=(label,fn,primary=false)=>{const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>{if(!photoBusy)fn()};return b};
   const select=(values,current,fn)=>{const n=E('select');for(const value of values){const o=E('option',value);o.value=value;n.append(o)}n.value=current;n.onchange=()=>{if(!photoBusy)fn(n.value);else n.value=current};return n};
-  const head=E('div',null,'vk-header'),copy=E('div');copy.append(E('div','VOSTEK / KNOWLEDGE & DATA','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','Country → branch → uniform → camouflage. Build the knowledge foundation before training.'));
+  const head=E('div',null,'vk-header'),copy=E('div');copy.append(E('div','VOSTEK / KNOWLEDGE & DATA','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','CAMOUFLAGE REFERENCE LIBRARY · BUILD 20261213-CAMO2','vostek-kicker'),E('p','Country → branch → uniform → camouflage. Build the knowledge foundation before training.'));
   const headActions=E('div',null,'vostek-actions');const add=cmd('+ Add knowledge record',()=>{ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true);add.disabled=!knowledgeStorage;headActions.append(add,cmd('Reference Library (V1)',()=>choose('library')));head.append(copy,headActions);page.append(head);
   const layout=E('div',null,'vk-layout'),side=E('aside',null,'vk-side'),main=E('section',null,'vk-main');layout.append(side,main);page.append(layout);
   side.append(E('h3','Countries & branches'));
@@ -209,10 +210,20 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
     if(!r){result.textContent='Country, branch, uniform and a valid HTTPS source are required.';return}
     if(ke.index<0&&knowledgeDrafts.length>=500){result.textContent='Local draft limit reached.';return}
     const next=knowledgeDrafts.slice();if(ke.index<0)next.push(r);else next[ke.index]=r;
-    try{localStorage.setItem(knowledgeKey,JSON.stringify(next));knowledgeDrafts=next;kc=r.country;kb=r.branch;ke=null;kq='';ks='All';kmessage='Knowledge draft saved. Source review still required.';redraw()}catch{result.textContent='Could not save the draft.'}
+    try{localStorage.setItem(knowledgeKey,JSON.stringify(next));knowledgeDrafts=next;kc=r.country;kb=r.branch;photoRecord=ke.index<0?next.length-1:ke.index;ke=null;kq='';ks='All';kmessage='Knowledge draft saved. Source review still required.';redraw()}catch{result.textContent='Could not save the draft.'}
    },true);save.disabled=!knowledgeStorage;
    editor.append(form,save,cmd('Cancel',()=>{ke=null;redraw()}),result);main.append(editor);
   }
+  const referenceHub=E('section',null,'vk-reference-hub');
+  referenceHub.append(E('h3','Camouflage Reference Library'),E('p','Upload fabric-only photos or attach existing private photos to a saved camouflage record.','vk-notice'));
+  const eligible=knowledgeDrafts.map((record,index)=>({record,index})).filter(x=>x.record.country===kc&&x.record.branch===kb&&x.record.pattern.trim());
+  if(eligible.length){
+   if(!eligible.some(x=>x.index===photoRecord))photoRecord=eligible[0].index;
+   const label=E('label','Select uniform / camouflage record'),picker=E('select');
+   for(const {record,index} of eligible){const option=E('option',record.uniform+' — '+record.pattern);option.value=String(index);picker.append(option)}
+   picker.value=String(photoRecord);picker.onchange=()=>{if(photoBusy){picker.value=String(photoRecord);return}photoRecord=Number(picker.value);redraw()};label.append(picker);referenceHub.append(label,photoPanel(knowledgeDrafts[photoRecord],photoRecord));
+  }else{referenceHub.append(E('p','No saved camouflage records in this branch. Add a knowledge record with a camouflage name, save it, then upload photos here.'),cmd('+ Create camouflage record',()=>{ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true))}
+  main.append(referenceHub);
   const filters=E('div',null,'vk-filters'),ql=E('label','Search uniform, pattern or alias'),search=E('input');search.type='search';search.placeholder='Search this branch';search.value=kq;ql.append(search);const sl=E('label','Service status');sl.append(select(['All','Current','Historical','Transitional','Unknown'],ks,v=>{ks=v;renderGroups()}));filters.append(ql,sl);main.append(filters);
   const groupHost=E('div');main.append(groupHost);
   function photoPanel(r,index){
@@ -262,7 +273,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
     const grid=E('div',null,'vk-patterns');
     for(const {record:r,index} of group.records){
      const tile=E('div',null,'vk-pattern');tile.append(E('span',r.lifecycle+' · SOURCE REVIEW REQUIRED','vk-state'),E('strong',r.pattern||'No pattern specified'),E('p',r.era||'Service dates unknown'),E('p',r.aliases?'Also known as: '+r.aliases:'No aliases recorded'),E('p',r.notes||'No distinguishing details recorded'));
-     const link=E('a','Open source','vostek-action');link.href=r.source;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';tile.append(link,cmd('Edit record',()=>{if(photoBusy)return;ke={index,record:{...r}};redraw()},false),cmd('Reference photos · '+r.photos.length,()=>{if(photoBusy)return;photoRecord=photoRecord===index?-1:index;redraw()},photoRecord===index));if(photoRecord===index)tile.append(photoPanel(r,index));grid.append(tile);
+     const link=E('a','Open source','vostek-action');link.href=r.source;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';tile.append(link,cmd('Edit record',()=>{if(photoBusy)return;ke={index,record:{...r}};redraw()},false),cmd('Reference photos · '+r.photos.length,()=>{if(photoBusy)return;if(!r.pattern.trim()){ke={index,record:{...r}};redraw();return}photoRecord=index;redraw();page.querySelector('.vk-reference-hub')?.scrollIntoView({block:'start'})},photoRecord===index));grid.append(tile);
     }
     outer.append(grid);groupHost.append(outer);
    }

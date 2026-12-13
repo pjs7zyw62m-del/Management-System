@@ -1,7 +1,7 @@
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {mountUniformInboxIntelligence,safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261213-vostek3-ui';
-import {createVostekWorkspace} from './blackcell-vostek.js?v=20261213-camo-library1';
+import {createVostekWorkspace} from './blackcell-vostek.js?v=20261213-camo-library2';
 import {mountUniformServerTrainingCenter} from './blackcell-uniform-server-training-center.js?v=20261213-trainingfeedback301';
 export function unsortedResetTargets(records,userId,root){
  const prefix=userId+'/'+root+'/@inbox/';
