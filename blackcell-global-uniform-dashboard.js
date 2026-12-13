@@ -1,7 +1,7 @@
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {mountUniformInboxIntelligence,safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261213-vostek3-ui';
-import {createVostekWorkspace} from './blackcell-vostek.js?v=20261213-camo-library2';
+import {createVostekWorkspace} from './blackcell-vostek.js?v=20261213-camo-vault1';
 import {mountUniformServerTrainingCenter} from './blackcell-uniform-server-training-center.js?v=20261213-trainingfeedback301';
 export function unsortedResetTargets(records,userId,root){
  const prefix=userId+'/'+root+'/@inbox/';
@@ -708,7 +708,7 @@ async function scanVideoFormats(){
  try{await Promise.all([worker(),worker()])}finally{formatScanActive=false;if(usable())scheduleFormatRender()}
 }
 
-function parseCatalog(raw){const out=[];for(const r of raw){const parts=String(r.path||'').split('/');if(parts[0]!==ROOT||r.state!=='ready'||parts.length<3)continue;const category=parts[1]==='Emergency Medical Services'?'EMS':parts[1]==='@country-only'?'Unassigned':parts[1];const inbox=parts[1]==='@inbox';if(!inbox&&category!=='Unassigned'&&!CATS.includes(category))continue;const filename=parts.at(-1),type=mime(filename);if(!type)continue;const c=parts[2]?.match(/^@country-([A-Z]{2})$/)?.[1],country=countryCodes.includes(c)?c:'ZZ',branch=parts[3]?.startsWith('@branch-')?parts[3].slice(8):'Unassigned',agency=parts[4]?.startsWith('@agency-')?parts[4].slice(8):'';out.push({id:String(r.id),path:userId+'/'+r.path,country:inbox?'ZZ':country,category:inbox?'Unassigned':category,branch:inbox?'Unassigned':branch,agency:inbox?'':agency,adult:parts.at(-2)==='@rating-18plus',style:!inbox&&STYLES.includes(parts[5]?.slice(7))&&parts[5]?.startsWith('@style-')?parts[5].slice(7):'Unclassified',inbox,name:filename.replace(/^[a-f0-9]{64}-/,''),hash:filename.match(/^([a-f0-9]{64})-/)?.[1]||'',type,date:r.updated_at||'',size:Number(r.size_bytes)||0})}return out}
+function parseCatalog(raw,knowledgeOnly=false){const out=[];for(const r of raw){const parts=String(r.path||'').split('/');if(parts[0]!==ROOT||r.state!=='ready'||parts.length<3)continue;const category=parts[1]==='Emergency Medical Services'?'EMS':parts[1]==='@country-only'?'Unassigned':parts[1];const inbox=parts[1]==='@inbox',knowledge=parts[1]==='@knowledge';if(knowledgeOnly!==knowledge)continue;if(!knowledge&&!inbox&&category!=='Unassigned'&&!CATS.includes(category))continue;const filename=parts.at(-1),type=mime(filename);if(!type)continue;const c=parts[2]?.match(/^@country-([A-Z]{2})$/)?.[1],country=countryCodes.includes(c)?c:'ZZ',branch=parts[3]?.startsWith('@branch-')?parts[3].slice(8):'Unassigned',agency=parts[4]?.startsWith('@agency-')?parts[4].slice(8):'';out.push({id:String(r.id),path:userId+'/'+r.path,country:inbox?'ZZ':country,category:inbox?'Unassigned':category,branch:inbox?'Unassigned':branch,agency:inbox?'':agency,adult:parts.at(-2)==='@rating-18plus',style:!inbox&&STYLES.includes(parts[5]?.slice(7))&&parts[5]?.startsWith('@style-')?parts[5].slice(7):'Unclassified',inbox,name:filename.replace(/^[a-f0-9]{64}-/,''),hash:filename.match(/^([a-f0-9]{64})-/)?.[1]||'',type,date:r.updated_at||'',size:Number(r.size_bytes)||0})}return out}
 
 $('testCloudflareGateway').onclick=async()=>{
  const btn=$('testCloudflareGateway'),out=$('cloudflareTestResult');if(!usable()||btn.disabled)return;btn.disabled=true;
@@ -736,7 +736,7 @@ $('testCloudflareGateway').onclick=async()=>{
  finally{if(usable())btn.disabled=false}
 };
 
-async function refreshCatalog(){if(!usable()||loading||busy)return;if(!pendingBrowseRestore)writeBrowseState();loading=true;catalogComplete=false;$('refreshCatalog').disabled=$('importTop').disabled=true;try{const status=await drive.connection();connected=status.connected===true;if(!usable())return;const raw=checked(await drive.listBunnyCatalog());if(!usable())return;const saved=pendingBrowseRestore;const currentScroll=saved?Number(saved.scroll)||0:shellEl().scrollTop;const currentPage=saved&&Number.isSafeInteger(saved.page)?saved.page:page;catalogComplete=raw.length<5000;records=parseCatalog(raw);const valid=new Set(records.map(r=>r.id));for(const id of formatRatios.keys())if(!valid.has(id))formatRatios.delete(id);formatChecked.clear();persistVideoFormats();selected=new Set([...selected].filter(id=>valid.has(id)));$('connectionStatus').textContent=connected?(catalogComplete?(drive.mediaGateway==='cloudflare-pilot'?'BUNNY · CLOUDFLARE LIVE':'BUNNY · SUPABASE ROLLBACK'):'BUNNY · Catalog limit reached'):'BUNNY UNAVAILABLE';pendingBrowseRestore=null;page=Math.max(0,currentPage);loading=false;render(true,currentScroll);if(saved)restoreBrowseMedia(saved);else if($('countrySelector').open&&countrySelectorState){const {code,service}=countrySelectorState;const y=$('countrySelector').scrollTop;openCountrySelector(code,service);$('countrySelector').scrollTop=y}writeBrowseState()}catch(e){connected=false;$('connectionStatus').textContent='Storage error: '+String(e.message).slice(0,90)}finally{loading=false;$('refreshCatalog').disabled=$('importTop').disabled=false}}
+async function refreshCatalog(){if(!usable()||loading||busy)return;if(!pendingBrowseRestore)writeBrowseState();loading=true;catalogComplete=false;$('refreshCatalog').disabled=$('importTop').disabled=true;try{const status=await drive.connection();connected=status.connected===true;if(!usable())return;const raw=checked(await drive.listBunnyCatalog());if(!usable())return;const saved=pendingBrowseRestore;const currentScroll=saved?Number(saved.scroll)||0:shellEl().scrollTop;const currentPage=saved&&Number.isSafeInteger(saved.page)?saved.page:page;catalogComplete=raw.length<5000;records=parseCatalog(raw);knowledgePhotos=parseCatalog(raw,true);const valid=new Set(records.map(r=>r.id));for(const id of formatRatios.keys())if(!valid.has(id))formatRatios.delete(id);formatChecked.clear();persistVideoFormats();selected=new Set([...selected].filter(id=>valid.has(id)));$('connectionStatus').textContent=connected?(catalogComplete?(drive.mediaGateway==='cloudflare-pilot'?'BUNNY · CLOUDFLARE LIVE':'BUNNY · SUPABASE ROLLBACK'):'BUNNY · Catalog limit reached'):'BUNNY UNAVAILABLE';pendingBrowseRestore=null;page=Math.max(0,currentPage);loading=false;render(true,currentScroll);if(saved)restoreBrowseMedia(saved);else if($('countrySelector').open&&countrySelectorState){const {code,service}=countrySelectorState;const y=$('countrySelector').scrollTop;openCountrySelector(code,service);$('countrySelector').scrollTop=y}writeBrowseState()}catch(e){connected=false;$('connectionStatus').textContent='Storage error: '+String(e.message).slice(0,90)}finally{loading=false;$('refreshCatalog').disabled=$('importTop').disabled=false}}
 function paintThumb(job,blob){if(!usable()||vostekVisible||job.gen!==thumbGeneration||!job.thumb.isConnected)return;if(job.r.adult){job.thumb.replaceChildren(el('span','18+','adult-preview-placeholder'));return}const u=URL.createObjectURL(blob),img=el('img');img.alt=job.r.name;img.decoding='async';img.onload=img.onerror=()=>URL.revokeObjectURL(u);img.src=u;job.thumb.replaceChildren(img)}
 function cacheSet(id,blob){cache.set(id,blob);while(cache.size>80)cache.delete(cache.keys().next().value)}
 async function loadThumb(job){try{if(job.r.adult){if(job.gen===thumbGeneration&&job.thumb.isConnected)job.thumb.replaceChildren(el('span','18+','adult-preview-placeholder'));return}if(cache.has(job.r.id)){paintThumb(job,cache.get(job.r.id));return}const p=job.r.type.startsWith('video/')?await readVideoPreview(job.r):await drive.readPreview(job.r.id);if(!p||p.size<20||p.size>524288||!usable()||vostekVisible||job.gen!==thumbGeneration)return;const b=p.slice(16,p.size,'image/jpeg');cacheSet(job.r.id,b);paintThumb(job,b)}catch{}}
@@ -1052,6 +1052,7 @@ function reviewStart(){if(!usable())return;reviewTick();if(reviewDeadline===null
 function reviewPause(){if(!usable())return;reviewTick();reviewDeadline=null;reviewSave();reviewTick()}
 function reviewReset(){if(!usable())return;reviewDeadline=null;reviewRemaining=reviewDuration;reviewCredited.clear();reviewNotice('');reviewSave();reviewTick()}
 for(const p of ['review','viewerReview']){$(p+'Start').onclick=reviewStart;$(p+'Pause').onclick=reviewPause;$(p+'Reset').onclick=reviewReset}reviewTick();const reviewInterval=setInterval(()=>{if(usable())reviewTick()},250);
+let knowledgePhotos=[];
 async function saveKnowledgePhoto(file){
  if(!usable()||busy||loading||!connected||!catalogComplete)throw Error('Private archive unavailable or another operation is active.');
  const type=mime(file.name);if(!type.startsWith('image/')||!file.size||file.size>32*1024*1024)throw Error('Choose a supported image up to 32 MiB.');
@@ -1063,26 +1064,43 @@ async function saveKnowledgePhoto(file){
   onBusy?.(true);
   const raw=checked(await drive.listBunnyCatalog());if(!usable()||raw.length>=5000)throw Error('Complete private catalog required.');
   const hash=await digest(file);if(!usable())throw Error('Session closed.');
-  const existing=parseCatalog(raw).find(r=>r.hash===hash&&r.type.startsWith('image/'));
+  const existing=parseCatalog(raw,true).find(r=>r.hash===hash&&r.type.startsWith('image/'));
   if(existing){if(existing.adult)throw Error('This photo is restricted in the archive.');return {hash,name:existing.name}}
   if(raw.length>=4999)throw Error('Catalog limit reached.');
   if(drive.uploadTransportBuild!=='UD-20261212-B2')throw Error('Reload BLACKCELL to update upload engine.');
-  const path=[userId,ROOT,'@inbox',hash+'-'+clean(file.name)].join('/');
+  const path=[userId,ROOT,'@knowledge',hash+'-'+clean(file.name)].join('/');
   const result=checked(await drive.upload(path,file,{upsert:false}));
-  if(!usable())throw Error('Session closed after upload; check Unsorted.');
+  if(!usable())throw Error('Session closed after upload; reopen Knowledge Core.');
   if(result.id){try{const frame=await makeThumb(file,type);if(frame&&usable())await drive.writePreview(result.id,frame)}catch{}}
-  const latest=checked(await drive.listBunnyCatalog());const stored=parseCatalog(latest).find(r=>r.hash===hash&&!r.adult&&r.type.startsWith('image/'));
-  if(!stored)throw Error('Upload not verified; check Unsorted before retrying.');
+  const latest=checked(await drive.listBunnyCatalog());const stored=parseCatalog(latest,true).find(r=>r.hash===hash&&!r.adult&&r.type.startsWith('image/'));
+  if(!stored)throw Error('Reference upload not verified; reopen Knowledge Core before retrying.');
   return {hash,name:stored.name};
+ }finally{busy=false;try{onBusy?.(false)}finally{if(usable())await refreshCatalog()}}
+}
+async function isolateKnowledgePhoto(hash){
+ if(!usable()||busy||loading||!connected||!catalogComplete||!/^[a-f0-9]{64}$/.test(hash))throw Error('Private catalog unavailable.');
+ busy=true;
+ try{
+  onBusy?.(true);
+  const raw=checked(await drive.listBunnyCatalog());if(!usable()||raw.length>=5000)throw Error('Complete private catalog required.');
+  const old=parseCatalog(raw).find(r=>r.inbox&&r.hash===hash&&!r.adult&&r.type.startsWith('image/'));
+  const isolated=parseCatalog(raw,true).find(r=>r.hash===hash&&!r.adult&&r.type.startsWith('image/'));
+  if(!old){if(isolated)return;throw Error('No matching Unsorted photo.')}
+  if(isolated)throw Error('A separate reference original already exists. No originals were removed.');
+  const dest=[userId,ROOT,'@knowledge',old.path.split('/').at(-1)].join('/');
+  if(!usable())throw Error('Session closed.');
+  checked(await drive.move(old.path,dest));
+  const latest=checked(await drive.listBunnyCatalog());
+  if(!latest.some(r=>String(r.id)===old.id&&r.path===dest.slice(userId.length+1)&&r.state==='ready')||latest.some(r=>r.path===old.path.slice(userId.length+1)))throw Error('Move not verified; refresh archive before retrying.');
  }finally{busy=false;try{onBusy?.(false)}finally{if(usable())await refreshCatalog()}}
 }
 async function readKnowledgePhoto(hash){
  if(!usable()||!connected||!catalogComplete||!/^[a-f0-9]{64}$/.test(hash))return null;
- const r=records.find(x=>x.hash===hash&&!x.adult&&x.type.startsWith('image/'));if(!r)return null;
+ const r=[...knowledgePhotos,...records].find(x=>x.hash===hash&&!x.adult&&x.type.startsWith('image/'));if(!r)return null;
  const p=await drive.readPreview(r.id);if(!p||p.size<20||p.size>524288||!usable())return null;
  const blob=p.slice(16,p.size,'image/jpeg');if(!safePreviewDimensions(new Uint8Array(await blob.arrayBuffer())))return null;return blob;
 }
-const vostek=createVostekWorkspace({shadow:sh,alive:usable,userId,saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos:()=>connected&&catalogComplete?records.filter(r=>r.hash&&!r.adult&&r.type.startsWith('image/')).map(r=>({hash:r.hash,name:r.name})):[],getIntakeCount:()=>connected&&catalogComplete?records.filter(r=>r.inbox).length:null,onVisibility:value=>{vostekVisible=value;if(!usable())return;const scroll=shellEl().scrollTop;thumbGeneration++;jobs=[];observer?.disconnect();cache.clear();if(value){$('directory').replaceChildren();$('dominionCountries').replaceChildren()}else{renderDirectory();shellEl().scrollTop=scroll}}});
+const vostek=createVostekWorkspace({shadow:sh,alive:usable,userId,saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos:()=>connected&&catalogComplete?[...knowledgePhotos,...records].filter(r=>r.hash&&!r.adult&&r.type.startsWith('image/')).map(r=>({hash:r.hash,name:r.name,isolated:knowledgePhotos.includes(r),inbox:r.inbox})):[],isolateKnowledgePhoto,getIntakeCount:()=>connected&&catalogComplete?records.filter(r=>r.inbox).length:null,onVisibility:value=>{vostekVisible=value;if(!usable())return;const scroll=shellEl().scrollTop;thumbGeneration++;jobs=[];observer?.disconnect();cache.clear();if(value){$('directory').replaceChildren();$('dominionCountries').replaceChildren()}else{renderDirectory();shellEl().scrollTop=scroll}}});
 const trainingCenter=mountUniformServerTrainingCenter({shadow:sh,embeddedHost:vostek.host,userId,client,drive,getRecords:()=>records,canStart:()=>usable()&&!busy&&!loading,canTrain:()=>usable()&&!busy,archiveReady:()=>connected&&catalogComplete,alive:usable,setBusy:value=>{busy=value;onBusy?.(value)},countries:countryCodes.filter(c=>c!=='ZZ').map(c=>[c,name(c)]),categories:CATS,countryName:name,branches,styles:STYLE_GROUPS});
 const intelligence=mountUniformInboxIntelligence({
  shadow:sh,embeddedHost:vostek.host,onExit:()=>vostek.close(),drive,blockedReason:()=>busy?'Another archive operation is active. Finish it before starting.':loading?'Private catalog is loading. Reopen after refresh completes.':!connected?'Private storage is unavailable. Refresh the library and try again.':!catalogComplete?'Private catalog is incomplete or at its limit. Refresh the library before making changes.':'',getRecords:()=>records,canStart:()=>usable()&&!busy&&!loading&&connected&&catalogComplete,alive:usable,
