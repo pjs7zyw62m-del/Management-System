@@ -52,7 +52,7 @@ def main():
         current=inspect()
         if current["Image"]!=out("docker","image","inspect",new,"--format","{{.Id}}") or not any(m.get("Name")==mounts[0]["Name"] and m["Destination"]=="/data" for m in current["Mounts"]):
             raise RuntimeError("Image or data volume mismatch")
-        run("docker","exec",AI,"python","-c","from service import Auth,dispatch; from engine import Store; import tempfile; assert Auth().base=='http://supabase-envoy:8000'; t=tempfile.TemporaryDirectory(); assert dispatch(Store(t.name),'synthetic',{'action':'status'})['groupedReferences'] is True")
+        run("docker","exec",AI,"python","-c","from service import Auth,dispatch; from engine import Store; import tempfile; assert Auth().base=='http://supabase-envoy:8000'; t=tempfile.TemporaryDirectory(); status=dispatch(Store(t.name),'synthetic',{'action':'status'}); assert status['groupedReferences'] is True and status['singleClassTraining'] is True")
         req=urllib.request.Request("http://127.0.0.1:8765/uniform-ai/v1",data=b'{"action":"status"}',headers={"Content-Type":"application/json"})
         try:
             urllib.request.urlopen(req,timeout=5).close()
@@ -66,6 +66,7 @@ def main():
         print("PREVIOUS AI IMAGE RESTORED; DATABASE BACKUP RETAINED")
         raise
     print("GROUPED REFERENCES: SERVER ONLINE")
+    print("SINGLE-CLASS SIMILARITY TESTING: ENABLED")
     print("SYNTHETIC TESTS AND ANONYMOUS DENIAL: PASS")
     print("ORIGINAL TRAINING DATABASE BACKUP:",backup)
     print("LIVE OWNER SESSION AND MIXED PHOTO SAVE: VERIFY IN VOSTEK")

@@ -171,7 +171,7 @@ test('mixed branches and styles stay separate, identical labels share a group',(
 
 import {ANNOTATION_BUILD,annotationCapabilities} from '../blackcell-uniform-server-training-center.js';
 test('Annotation Studio shows actual frontend build and verified server capability',()=>{
- assert.equal(ANNOTATION_BUILD,'3.0.1+20261213-regions24');
+ assert.equal(ANNOTATION_BUILD,'3.0.1+20261213-trainingfeedback');
  assert.equal(annotationCapabilities(null).grouped,'Not verified');
  const old={storage:'server',version:'blackcell-uniform-core-v1'};
  assert.equal(annotationCapabilities(old).grouped,'Server upgrade required');
@@ -180,3 +180,14 @@ test('Annotation Studio shows actual frontend build and verified server capabili
  assert.equal(annotationCapabilities({...old,version:'wrong',groupedReferences:true}).grouped,'Not verified');
  assert.equal(annotationCapabilities(old).regionLimit,24);
 });
+
+import {trainingReadiness} from '../blackcell-uniform-server-training-center.js';
+test('Training readiness uses unique original sources and exact uniform class labels',()=>{
+ const r={role:'train',hash:'a',country:'US',category:'Military',branch:'U.S. Marine Corps',style:'Combat Utility Uniform',era:'2002–Present',pattern:'Desert MARPAT'};
+ const result=trainingReadiness([r,{...r,hash:'b'},{...r,hash:'c',originalHash:'b'},{...r,hash:'d',pattern:'Woodland MARPAT'},{...r,hash:'e',role:'holdout'}]);
+ assert.equal(result.length,2);assert.equal(result[0].count,2);assert.equal(result[1].count,1);
+ assert.match(source('blackcell-uniform-server-training-center.js'),/Checking current training references on the server/);
+ assert.match(source('blackcell-global-uniform-dashboard.js'),/canTrain:\(\)=>usable\(\)&&!busy/);
+});
+
+test('Single-class testing remains capability-gated and similarity-only',()=>{const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/serverStatus\?\.singleClassTraining===true/);assert.match(s,/reference_similarity/);assert.match(s,/Similarity test only/);});

@@ -69,10 +69,10 @@ def dispatch(store,owner,body):
     if action=="status":
         try:
             model=store.model(owner)
-            model_info={"classes":len(model["classes"]),"trainedAt":model["trainedAt"]}
+            model_info={"classes":len(model["classes"]),"mode":model.get("mode","multi_class"),"trainedAt":model["trainedAt"]}
         except ValueError:
             model_info=None
-        return {"version":VERSION,"storage":"server","model":model_info,"autoSort":False,"groupedReferences":True}
+        return {"version":VERSION,"storage":"server","model":model_info,"autoSort":False,"groupedReferences":True,"singleClassTraining":True}
     if action=="list":
         return {"references":store.rows(owner)}
     if action=="add":
