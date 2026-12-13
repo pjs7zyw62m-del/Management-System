@@ -189,3 +189,5 @@ test('Training readiness uses unique original sources and exact uniform class la
  assert.match(source('blackcell-uniform-server-training-center.js'),/Checking current training references on the server/);
  assert.match(source('blackcell-global-uniform-dashboard.js'),/canTrain:\(\)=>usable\(\)&&!busy/);
 });
+
+test('Single-class testing remains capability-gated and similarity-only',()=>{const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/serverStatus\?\.singleClassTraining===true/);assert.match(s,/reference_similarity/);assert.match(s,/Similarity test only/);});
