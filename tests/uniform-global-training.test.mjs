@@ -128,6 +128,32 @@ test('VOSTEK packs only selected garment regions into a single bounded reference
  assert.match(s,/Undo last region/);
  assert.match(s,/Clear all regions/);
  assert.match(s,/ctx\.drawImage\(bitmap,r\.x\*sx,r\.y\*sy,r\.w\*sx,r\.h\*sy,r\.dx,r\.dy,r\.dw,r\.dh\)/);
- assert.match(s,/refs\.some\(x=>x\.hash===r\.hash\)/);
+ assert.match(s,/if\(r&&!grouped&&sourceGroups\(\)\.length\)/);
  assert.match(s,/await api\('add',\{reference:r,crop:pixels\}\)/);
+});
+
+test('mixed garment classes are saved only through capability-gated source-linked groups',()=>{
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/serverStatus\?\.capabilities\?\.groupedReferences===1/);
+ assert.match(s,/\(x\.sourceHash\|\|x\.hash\)===source\.hash/);
+ assert.match(s,/await api\('add_group',\{reference:r,crop:pixels\}\)/);
+ assert.match(s,/sourceGroups\(\)\.some\(x=>x\.role!==r\.role\)/);
+ assert.match(s,/Select the next garment style on this same photo/);
+ assert.match(s,/Multiple styles require the grouped-reference server upgrade/);
+ assert.match(s,/verified\.x\.checked=false;rights\.x\.checked=false;invalidate\(\)/);
+});
+
+import {editReferenceRegions} from '../blackcell-uniform-server-training-center.js';
+test('Undo and Clear reset selections without mutating the original selection list',()=>{
+ const a={x:10,y:20,w:80,h:40},b={x:20,y:100,w:60,h:40},regions=[a,b];
+ assert.deepEqual(editReferenceRegions(regions,'undo'),[a]);
+ assert.deepEqual(editReferenceRegions(regions,'clear'),[]);
+ assert.deepEqual(editReferenceRegions([],'undo'),[]);
+ assert.deepEqual(regions,[a,b]);
+ assert.throws(()=>editReferenceRegions(regions,'invalid'));
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/cancelGesture\(\);crops=editReferenceRegions\(crops,operation\);invalidate\(\);paint\(\)/);
+ assert.match(s,/preview\.releasePointerCapture\(captured\)/);
+ assert.match(s,/editControls\.append\(undo,clear\);selectionBox\.append\(editControls\)/);
+ assert.match(s,/Classification fields preserved/);
 });

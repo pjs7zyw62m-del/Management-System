@@ -1,5 +1,10 @@
 const MODEL='blackcell-uniform-core-v1';
 export const MAX_REFERENCE_REGIONS=4;
+export function editReferenceRegions(regions,operation){
+ if(operation==='clear')return [];
+ if(operation==='undo')return regions.slice(0,-1);
+ throw Error('Unknown selection operation');
+}
 // V1 accepts exactly one 96x96 RGB payload per original. Pack only explicitly selected
 // rectangles into deterministic horizontal bands; never sample the gaps between rectangles.
 export function referenceRegionLayout(regions,width,height){
@@ -8,7 +13,7 @@ export function referenceRegionLayout(regions,width,height){
  return sorted.map((r,i)=>({...r,dx:0,dy:Math.floor(i*96/sorted.length),dw:96,dh:Math.floor((i+1)*96/sorted.length)-Math.floor(i*96/sorted.length)}));
 }
 const API='https://api.blackcellcorp.com/uniform-ai/v1';
-function coverage(countries,categories,refs){const counts=new Map();for(const r of refs){const key=r.country+'|'+r.category;const n=counts.get(key)||{train:0,holdout:0,indexed:0};if(r.role==='train'){n.train++;if(r.indexed)n.indexed++}else n.holdout++;counts.set(key,n)}return countries.map(([code,name])=>({code,name,services:categories.map(category=>({category,...(counts.get(code+'|'+category)||{train:0,holdout:0,indexed:0})}))}))}
+function coverage(countries,categories,refs){const counts=new Map();for(const r of refs){const key=r.country+'|'+r.category;const n=counts.get(key)||{train:new Set(),holdout:new Set(),indexed:new Set()};const original=r.sourceHash||r.hash;if(r.role==='train'){n.train.add(original);if(r.indexed)n.indexed.add(original)}else n.holdout.add(original);counts.set(key,n)}return countries.map(([code,name])=>({code,name,services:categories.map(category=>({category,...Object.fromEntries(['train','holdout','indexed'].map(k=>[k,counts.get(code+'|'+category)?.[k]?.size||0]))}))}))}
 /* Server-only training, reference storage and classification. Browser is a crop editor only. */
 export function mountUniformServerTrainingCenter({shadow,userId,client,drive,getRecords,canStart,archiveReady=()=>true,alive,setBusy,countries,categories,countryName,branches,styles,embeddedHost=null}){
  const E=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
@@ -30,7 +35,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
  const side=E('div');side.className='bc-training-sidecard';side.append(E('strong','PRIVATE AI CORE'),E('small','Server-side training'),E('small','Core V1 · CPU classifier'),E('small','No browser model fallback'));
  if(!embeddedHost)sidebar.append(brand);sidebar.append(nav,side);
  const main=E('main');main.className='bc-training-main';const header=E('header');header.className='bc-training-header';const head=E('div');const kicker=E('div','BLACKCELL AI / TRAINING WORKSPACE');kicker.className='bc-training-kicker';head.append(kicker,title,intro);const pill=E('span','Checking server');pill.className='bc-training-pill';pill.dataset.state='pending';header.append(head,pill);
- const metrics=E('div');metrics.className='bc-training-metrics';const values=[];for(const name of ['Verified references','Training examples','Validation examples','Learned classes']){const card=E('div');card.className='bc-training-metric';const value=E('strong','—');card.append(E('small',name),value);values.push(value);metrics.append(card)}
+ const metrics=E('div');metrics.className='bc-training-metrics';const values=[];for(const name of ['Verified groups','Training originals','Validation originals','Learned classes']){const card=E('div');card.className='bc-training-metric';const value=E('strong','—');card.append(E('small',name),value);values.push(value);metrics.append(card)}
  summary.className='bc-training-muted';summary.style.margin='0';status.className='bc-training-status';content.className='bc-training-content';content.style.cssText='';
  main.append(header,metrics,summary,status,content);layout.append(sidebar,main);dialog.append(layout);(embeddedHost||shadow).append(dialog);
  const codes=countries.map(x=>x[0]);let serverStatus=null;
@@ -46,7 +51,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
  function lock(value){busy=value;if(!disposed)setBusy(value);for(const b of nav.querySelectorAll('button'))b.disabled=value;for(const n of content.querySelectorAll('button,input,select'))n.disabled=value}
  function resetSource(){sourceEpoch++;bitmap?.close?.();bitmap=null;source=null;crops=[]}
  function section(title,subtitle){const box=E('section');box.className='bc-training-section';box.append(E('strong',title));if(subtitle){const p=E('small',subtitle);p.style.color='#a5adb7';box.append(p)}content.append(box);return box}
- async function reload(){const next=await api('status');if(next.storage!=='server'||next.version!==MODEL)throw Error('Wrong server model version. No browser fallback.');const data=await api('list');if(!Array.isArray(data.references))throw Error('Invalid server reference library.');refs=data.references;serverStatus=next;if(!active())return;const counts=[refs.length,refs.filter(r=>r.role==='train').length,refs.filter(r=>r.role==='holdout').length,serverStatus.model?.classes??0];counts.forEach((v,i)=>values[i].textContent=String(v));pill.textContent='● Server connected';pill.dataset.state='online';summary.textContent=(serverStatus.model?'Model trained · independent validation required':'Model not trained')+' · '+new Set(refs.map(r=>r.country)).size+' countries with references';}
+ async function reload(){const next=await api('status');if(next.storage!=='server'||next.version!==MODEL)throw Error('Wrong server model version. No browser fallback.');const data=await api('list');if(!Array.isArray(data.references))throw Error('Invalid server reference library.');refs=data.references;serverStatus=next;if(!active())return;const counts=[refs.length,new Set(refs.filter(r=>r.role==='train').map(r=>r.sourceHash||r.hash)).size,new Set(refs.filter(r=>r.role==='holdout').map(r=>r.sourceHash||r.hash)).size,serverStatus.model?.classes??0];counts.forEach((v,i)=>values[i].textContent=String(v));pill.textContent='● Server connected';pill.dataset.state='online';summary.textContent=(serverStatus.model?'Model trained · independent validation required':'Model not trained')+' · '+new Set(refs.map(r=>r.country)).size+' countries with references';}
  function displayName(r){return [countryName(r.country),r.category,r.branch,r.style,r.era,r.pattern].filter(x=>x&&x!=='Unassigned'&&x!=='Unclassified').join(' / ')}
  const buttons=[['coverage','Global Coverage'],['reference','Add Reference'],['compare','Compare Unknown'],['validation','Validation Lab'],['library','Reference Library']];
  for(const [id,name] of buttons){const b=B(name,()=>{if(busy||!serverStatus)return;resetSource();tab=id;render();main.scrollTop=0});b.dataset.tab=id;nav.append(b)}
@@ -62,6 +67,8 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
  }
  async function hashBlob(b){const h=await crypto.subtle.digest('SHA-256',await b.arrayBuffer());return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')}
  function renderEditor(compare){
+  const grouped=!compare&&serverStatus?.capabilities?.groupedReferences===1;
+  const sourceGroups=()=>source?refs.filter(x=>(x.sourceHash||x.hash)===source.hash):[];
   const box=section(compare?'Compare an unknown uniform':'Teach a verified uniform','Choose a photo or existing video still. Draw up to four separate rectangles around garment fabric, cut or pattern. Exclude faces, identifying details, exposed skin and background. All regions form one reference.'); 
   const picker=sel([['','Choose from your private archive…']]),file=E('input');file.type='file';file.accept='image/jpeg,image/png,image/webp,image/avif';
   const sourceInfo=E('small','No image loaded'),preview=E('canvas');preview.width=1;preview.height=1;preview.style.cssText='width:auto;height:auto;max-width:100%;max-height:45dvh;margin:auto;object-fit:fill;background:#08090b;border:1px solid #30363d;touch-action:none;display:none';
@@ -72,26 +79,52 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   const records=getRecords().filter(r=>!r.adult&&r.hash&&(r.type.startsWith('image/')||r.type.startsWith('video/'))&&(compare?r.inbox:!r.inbox&&r.country!=='ZZ'&&categories.includes(r.category)));
   fill(picker,[['','Choose from your private archive…'],...records.map(r=>[r.id,r.name+' · '+(r.inbox?'Unsorted':countryName(r.country)+' / '+r.category)+(r.type.startsWith('video/')?' · still':'')])]);
   const editor=E('div');editor.className='bc-training-editor';const imagepane=E('div');imagepane.className='bc-training-imagepane';const formpane=E('div');formpane.className='bc-training-formpane';const stage=E('div');stage.className='bc-training-stage';const placeholder=E('small','Choose a reference photo to begin selecting garment regions.');placeholder.className='bc-training-muted';stage.append(placeholder,preview);imagepane.append(E('strong','01 / Reference image'),field('Private archive',picker),field('Or import a non-explicit reference photo',file),sourceInfo,stage);formpane.append(E('strong',compare?'02 / Review crop':'02 / Verify classification'));if(!compare)formpane.append(labels,verified.label);formpane.append(pixels.label,rights.label,modelConsent.label);editor.append(imagepane,formpane);box.append(editor);
-  const action=B(compare?'Compare selected regions':'Save verified reference & index',()=>void save(),true),clear=B('Clear all regions',()=>{if(busy)return;crops=[];draft=null;start=null;invalidate();paint()}),undo=B('Undo last region',()=>{if(busy)return;crops.pop();invalidate();paint()});
+  const action=B(compare?'Compare selected regions':grouped?'Save classification group':'Save verified reference & index',()=>void save(),true),clear=B('Clear all regions',()=>changeRegions('clear')),undo=B('Undo last region',()=>changeRegions('undo'));
+  const groupInfo=E('div');groupInfo.className='bc-training-result';groupInfo.setAttribute('role','status');imagepane.append(groupInfo);
+  function showGroups(){
+   groupInfo.replaceChildren();
+   if(compare)return;
+   groupInfo.append(E('strong',grouped?'Separate classification groups':'Single classification mode'),E('p',grouped?'Select only regions belonging to one garment style, save that group, then select the next style from the same photograph. All groups retain the same original source and dataset partition.':'Multiple styles require the grouped-reference server upgrade. Do not mix different uniform styles in one saved crop.'));
+   const existing=sourceGroups();
+   for(const item of existing)groupInfo.append(E('p',displayName(item)+' · '+item.role+' · saved'));
+   if(existing.length&&grouped){role.value=existing[0].role;groupInfo.append(E('small','Dataset partition is fixed by the first saved group.'))}
+  }
+  showGroups();
+  role.onchange=()=>{const existing=sourceGroups();if(grouped&&existing.length){role.value=existing[0].role;show('All groups from the same original must use the same partition.')}};
   const selectionInfo=E('small','0 / 4 regions selected');selectionInfo.setAttribute('role','status');const composite=E('canvas');composite.width=composite.height=96;composite.style.cssText='width:96px;height:96px;background:#090a0c;border:1px solid #3a4048;display:none';const selectionBox=E('div');selectionBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #30343b;border-radius:8px';selectionBox.append(E('strong','Selected garment regions'),selectionInfo,E('small','Draw again to add a region. V1 packs the selected rectangles into one small composite, with no intervening background. Use the same number and layout of regions for training and comparison when possible.'),composite);imagepane.append(selectionBox);
-  const controls=E('div');controls.className='bc-training-controls';controls.append(undo,clear,action);formpane.append(controls);const result=E('div');result.className='bc-training-result';formpane.append(result);
+  const editControls=E('div');editControls.className='bc-training-controls';editControls.append(undo,clear);selectionBox.append(editControls);
+  const editStatus=E('small','Draw a rectangle on the photograph.');editStatus.setAttribute('role','status');selectionBox.append(editStatus);
+  const controls=E('div');controls.className='bc-training-controls';controls.append(action);formpane.append(controls);const result=E('div');result.className='bc-training-result';formpane.append(result);
   let start=null,draft=null,pointer=null;
   function invalidate(){pixels.x.checked=false;modelConsent.x.checked=false;result.replaceChildren()}
-  function paint(){
+  function cancelGesture(){
+   const captured=pointer;start=null;draft=null;pointer=null;
+   if(captured!==null){try{if(preview.hasPointerCapture(captured))preview.releasePointerCapture(captured)}catch{}}
+  }
+  function changeRegions(operation){
+   if(busy){editStatus.textContent='Image or server operation still active.';return}
+   const count=crops.length,hadDraft=!!draft;
+   cancelGesture();crops=editReferenceRegions(crops,operation);invalidate();paint();
+   const removed=count-crops.length;
+   editStatus.textContent=removed?(operation==='clear'?'All selected regions cleared.': 'Last region removed. '+crops.length+' remaining.'):(hadDraft?'Unfinished selection cancelled.':'No completed regions to remove. Draw a new rectangle.');
+   show(editStatus.textContent+' Classification fields preserved.');
+  }
+  function paint(updateComposite=true){
    selectionInfo.textContent=crops.length+' / '+MAX_REFERENCE_REGIONS+' regions selected'+(crops.length===MAX_REFERENCE_REGIONS?' · maximum reached':'');
    composite.style.display=bitmap&&crops.length?'block':'none';
    if(!bitmap)return;const ctx=preview.getContext('2d');ctx.clearRect(0,0,preview.width,preview.height);ctx.drawImage(bitmap,0,0,preview.width,preview.height);
    crops.forEach((r,i)=>{ctx.strokeStyle='#ff5268';ctx.lineWidth=3;ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.fillStyle='#852d44';ctx.fillRect(r.x,r.y,20,20);ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText(String(i+1),r.x+5,r.y+15)});
    if(draft){ctx.strokeStyle='#e5c589';ctx.lineWidth=2;ctx.strokeRect(draft.x,draft.y,draft.w,draft.h)}
-   if(crops.length)drawRegions(composite);
+   if(updateComposite&&crops.length)drawRegions(composite);
+   else if(!crops.length)composite.getContext('2d')?.clearRect(0,0,96,96);
   }
-  function point(e){const r=preview.getBoundingClientRect();return {x:Math.max(0,Math.min(preview.width,(e.clientX-r.left)/r.width*preview.width)),y:Math.max(0,Math.min(preview.height,(e.clientY-r.top)/r.height*preview.height))}}
-  preview.onpointerdown=e=>{if(busy||!bitmap||start||crops.length>=MAX_REFERENCE_REGIONS||e.button!==0)return;preview.setPointerCapture(e.pointerId);pointer=e.pointerId;start=point(e);draft=null;paint()};
-  preview.onpointermove=e=>{if(!start||pointer!==e.pointerId)return;const p=point(e);draft={x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),w:Math.abs(start.x-p.x),h:Math.abs(start.y-p.y)};paint()};
-  preview.onpointerup=e=>{if(pointer!==e.pointerId)return;preview.onpointermove(e);if(draft&&draft.w>=20&&draft.h>=20&&crops.length<MAX_REFERENCE_REGIONS){crops.push(draft);invalidate()}start=null;draft=null;pointer=null;paint()};
-  preview.onpointercancel=preview.onlostpointercapture=e=>{if(pointer!==e.pointerId)return;start=null;draft=null;pointer=null;paint()};
+  function point(e){const r=preview.getBoundingClientRect(),w=preview.clientWidth||r.width,h=preview.clientHeight||r.height;return {x:Math.max(0,Math.min(preview.width,(e.clientX-r.left-preview.clientLeft)/Math.max(1,w)*preview.width)),y:Math.max(0,Math.min(preview.height,(e.clientY-r.top-preview.clientTop)/Math.max(1,h)*preview.height))}}
+  preview.onpointerdown=e=>{if(busy||!bitmap||start||e.button!==0)return;if(crops.length>=MAX_REFERENCE_REGIONS){editStatus.textContent='Four regions selected. Undo or clear a region to continue.';return}e.preventDefault();try{preview.setPointerCapture(e.pointerId)}catch{}pointer=e.pointerId;start=point(e);draft=null;editStatus.textContent='Drawing region '+(crops.length+1)+'…';paint(false)};
+  preview.onpointermove=e=>{if(!start||pointer!==e.pointerId)return;const p=point(e);draft={x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),w:Math.abs(start.x-p.x),h:Math.abs(start.y-p.y)};paint(false)};
+  preview.onpointerup=e=>{if(pointer!==e.pointerId)return;preview.onpointermove(e);if(draft&&draft.w>=20&&draft.h>=20&&crops.length<MAX_REFERENCE_REGIONS){crops.push(draft);invalidate();editStatus.textContent='Region '+crops.length+' added.'}else editStatus.textContent='Selection too small. Drag a larger rectangle.';cancelGesture();paint()};
+  preview.onpointercancel=preview.onlostpointercapture=e=>{if(pointer!==e.pointerId)return;cancelGesture();editStatus.textContent='Unfinished selection cancelled.';paint()};
   async function load(r,f){
-   if(busy||!canStart())return;if(r&&!archiveReady()){show('Private archive not ready. Refresh media catalog, or import a verified reference photo.');return;}resetSource();start=null;draft=null;pointer=null;invalidate();paint();const epoch=sourceEpoch;sourceInfo.textContent='Loading image…';preview.style.display='none';placeholder.hidden=false;result.replaceChildren();pixels.x.checked=rights.x.checked=verified.x.checked=false;lock(true);
+   if(busy||!canStart())return;if(r&&!archiveReady()){show('Private archive not ready. Refresh media catalog, or import a verified reference photo.');return;}cancelGesture();resetSource();invalidate();paint();showGroups();editStatus.textContent='Draw a rectangle on the photograph.';const epoch=sourceEpoch;sourceInfo.textContent='Loading image…';preview.style.display='none';placeholder.hidden=false;result.replaceChildren();pixels.x.checked=rights.x.checked=verified.x.checked=false;lock(true);
    try{
     let blob,hash,kind;
     if(r){hash=r.hash;if(r.type.startsWith('video/')){const p=await drive.readPreview(r.id);if(!p||p.size<=16||p.size>524288)throw Error('Video still unavailable');blob=p.slice(16,p.size,'image/jpeg');kind='existing video still (one frame only)'}
@@ -101,7 +134,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
     if(!active()||epoch!==sourceEpoch)return;
     const decoded=await createImageBitmap(blob);if(!active()||epoch!==sourceEpoch){decoded.close();return}bitmap=decoded;const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));preview.width=Math.max(1,Math.round(bitmap.width*scale));preview.height=Math.max(1,Math.round(bitmap.height*scale));preview.style.display='block';placeholder.hidden=true;source={hash,kind,name:r?r.name:f.name,source:r?'archive':'licensed'};
     if(r&&!compare){country.value=r.country;category.value=r.category;sync();if([...branch.options].some(o=>o.value===r.branch))branch.value=r.branch;if([...style.options].some(o=>o.value===r.style))style.value=r.style}
-    sourceInfo.textContent=source.name+' · '+kind+' · '+bitmap.width+' × '+bitmap.height+' · select one or more garment regions';paint()
+    sourceInfo.textContent=source.name+' · '+kind+' · '+bitmap.width+' × '+bitmap.height+' · select one or more garment regions';paint();showGroups()
    }catch(e){show(String(e?.message||e));sourceInfo.textContent='No image loaded'}finally{lock(false)}
   }
   picker.onchange=()=>{file.value='';const r=records.find(x=>x.id===picker.value);if(r)void load(r,null)};file.onchange=()=>{picker.value='';if(file.files[0])void load(null,file.files[0])};
@@ -121,21 +154,23 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
    if(!compare&&!verified.x.checked){show('Verify the reference classification and usage rights.');return}
    const r=compare?null:{hash:source.hash,name:source.name.slice(0,1000),country:country.value,category:category.value,branch:branch.value,style:style.value,era:era.value.trim(),pattern:pattern.value.trim(),notes:notes.value.trim(),source:source.source,sourceUrl:source.source==='licensed'?url.value.trim():'',license:source.source==='licensed'?license.value.trim():'Owner verified archive',role:role.value,verified:true,uniformOnly:true,nonExplicit:true};
    if(r&&(!codes.includes(r.country)||!categories.includes(r.category)||(r.source==='licensed'&&(!/^https:\/\//.test(r.sourceUrl)||!r.license)))){show('Select valid labels and provide source / license for imported examples.');return}
-   if(r&&refs.some(x=>x.hash===r.hash)){show('This original is already indexed. Remove its reference before replacing it.');return;}
+   if(r&&!grouped&&sourceGroups().length){show('This original is already indexed. Grouped annotations require the server upgrade.');return;}
+   if(r&&grouped&&sourceGroups().some(x=>x.role!==r.role)){show('Keep all groups from this original in the same training or validation partition.');return;}
+   if(r&&grouped&&sourceGroups().some(x=>['country','category','branch','style','era','pattern'].every(k=>x[k]===r[k]))){show('This classification group already exists. Remove it before replacing.');return;}
    if(compare&&!serverStatus?.model){show('Train the server model in Validation Lab first.');return}
    lock(true);show('Processing selected garment regions as one reference on BLACKCELL private server…');result.replaceChildren();
    try{const pixels=cropPixels();
     if(compare){const m=(await api('compare',{crop:pixels,uniformOnly:true,nonExplicit:true})).prediction;if(!active())return;result.append(E('strong',m.supported?displayName(m):'Needs review'),E('p','Closest candidate: '+displayName(m)+' · similarity '+m.score.toFixed(3)+' · margin '+m.margin.toFixed(3)+'. Heuristic match, not calibrated probability. No media moved.'));show('Server comparison complete.')}
-    else{await api('add',{reference:r,crop:pixels});await reload();show('Reference saved on the private server. Retrain the model after changes. No archive file changed.');result.append(E('strong',displayName(r)),E('p',r.role==='holdout'?'Independent validation reference.':'Training reference saved as one original-source reference.'))}
+    else{if(grouped)await api('add_group',{reference:r,crop:pixels});else await api('add',{reference:r,crop:pixels});await reload();if(!active())return;if(grouped){crops=[];draft=null;start=null;pointer=null;verified.x.checked=false;rights.x.checked=false;invalidate();style.value='Unclassified';era.value='';pattern.value='';notes.value='';paint();showGroups();show('Classification group saved. Select the next garment style on this same photo, verify its labels and save again.');result.append(E('strong',displayName(r)),E('p','Saved as a separate group linked to the same original.'))}else{show('Reference saved on the private server. Retrain the model after changes. No archive file changed.');result.append(E('strong',displayName(r)),E('p',r.role==='holdout'?'Independent validation reference.':'Training reference saved as one original-source reference.'))}}
    }catch(e){show(String(e?.message||e))}finally{lock(false)}
   }
  }
  function renderValidation(){
-  const box=section('Validation Lab','Train the BLACKCELL-owned model on verified server examples, then evaluate independent holdouts. Results include abstentions; no automatic sorting.');const report=E('div');box.append(B('Train server model',async()=>{if(busy||!canStart())return;lock(true);show('Training on the private server…');try{const m=(await api('train')).model;await reload();report.replaceChildren(E('strong',m.classes+' classes trained · '+m.version));show('Training complete. Independent validation is still required.')}catch(e){show(String(e?.message||e))}finally{lock(false)}},true),B('Evaluate held-out references',async()=>{if(busy||!canStart())return;lock(true);try{const r=(await api('validate')).report;report.replaceChildren(E('strong',r.total?r.correct+' exact full-label matches / '+r.total+' held-out · '+r.correctCountryService+' country/service correct · '+r.covered+' supported':'No independent validation examples yet.'));for(const d of r.details.slice(0,100))report.append(E('p',d.name+' · expected '+displayName(d.expected)+' · '+(d.prediction.supported?displayName(d.prediction):'Needs review')));show('Validation complete. This is not a global accuracy estimate.')}catch(e){show(String(e?.message||e))}finally{lock(false)}}),report)
+  const box=section('Validation Lab','Train the BLACKCELL-owned model on verified server examples, then evaluate independent holdouts. Results include abstentions; no automatic sorting.');const report=E('div');box.append(B('Train server model',async()=>{if(busy||!canStart())return;lock(true);show('Training on the private server…');try{const m=(await api('train')).model;await reload();report.replaceChildren(E('strong',m.classes+' classes trained · '+m.version));show('Training complete. Independent validation is still required.')}catch(e){show(String(e?.message||e))}finally{lock(false)}},true),B('Evaluate held-out references',async()=>{if(busy||!canStart())return;lock(true);try{const r=(await api('validate')).report;report.replaceChildren(E('strong',r.total?r.correct+' exact full-label matches / '+r.total+' held-out groups · '+(r.independentOriginals===undefined?'':r.independentOriginals+' distinct originals · ')+r.correctCountryService+' country/service correct · '+r.covered+' supported':'No independent validation examples yet.'));for(const d of r.details.slice(0,100))report.append(E('p',d.name+' · expected '+displayName(d.expected)+' · '+(d.prediction.supported?displayName(d.prediction):'Needs review')));show('Validation complete. This is not a global accuracy estimate.')}catch(e){show(String(e?.message||e))}finally{lock(false)}}),report)
  }
  function renderLibrary(){
   const box=section('Verified Reference Library','Server-resident verified crops and labels. Removing a reference invalidates the model without deleting archive originals.');const filter=input('Filter by country, service, branch or filename'),list=E('div');list.className='bc-training-library';
-  const paint=()=>{list.replaceChildren();const q=filter.value.toLowerCase();for(const r of refs.filter(x=>!q||(displayName(x)+' '+x.name).toLowerCase().includes(q))){const d=E('article');d.append(E('strong',displayName(r)),E('p',r.name+' · '+r.role+' · '+(r.indexed?'server indexed':'labels only')),E('small',r.license||''),B('Remove reference',async()=>{if(!active()||busy||!canStart()||!window.confirm('Remove this training reference? The original file stays untouched.'))return;lock(true);try{await api('remove',{hash:r.hash});await reload();paint()}catch(e){show(String(e?.message||e))}finally{lock(false)}}));list.append(d)}if(!list.children.length)list.append(E('p','No verified references.'))};filter.oninput=paint;box.append(filter,list);
+  const paint=()=>{list.replaceChildren();const q=filter.value.toLowerCase();for(const r of refs.filter(x=>!q||(displayName(x)+' '+x.name).toLowerCase().includes(q))){const d=E('article');d.append(E('strong',displayName(r)),E('p',r.name+' · '+r.role+' · '+(r.indexed?'server indexed':'labels only')+(r.annotationGroup?' · linked classification group':'')),E('small',r.license||''),B('Remove reference',async()=>{if(!active()||busy||!canStart()||!window.confirm('Remove this training reference? The original file stays untouched.'))return;lock(true);try{await api('remove',{hash:r.hash});await reload();paint()}catch(e){show(String(e?.message||e))}finally{lock(false)}}));list.append(d)}if(!list.children.length)list.append(E('p','No verified references.'))};filter.oninput=paint;box.append(filter,list);
   paint()
  }
  dialog.addEventListener('cancel',e=>{if(busy||opening)e.preventDefault();else{resetSource();stopWorker()}});
