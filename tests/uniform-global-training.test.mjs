@@ -36,3 +36,16 @@ test('BLACKCELL command center uses bounded private previews and real classifica
  assert.match(s,/Approve & sort/);
  assert.match(s,/dialog\.addEventListener\('close',clearPreviews\)/);
 });
+
+test('live Global Training Center exclusively uses the authenticated server library',()=>{
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/https:\/\/api\.blackcellcorp\.com\/uniform-ai\/v1/);
+ assert.match(s,/client\.auth\.getSession\(\)/);
+ assert.match(s,/await api\('status'\)/);
+ assert.match(s,/await api\('list'\)/);
+ assert.match(s,/LIVE OWNER SESSION VERIFIED/);
+ assert.match(s,/if\(!dialog\.open\)dialog\.showModal\(\)/);
+ assert.doesNotMatch(s,/indexedDB|new Worker|openReferenceStore|matchReferences/);
+ const d=source('blackcell-global-uniform-dashboard.js');
+ assert.match(d,/const trainingCenter=mountUniformServerTrainingCenter\(\{shadow:sh,userId,client,drive,/);
+});
