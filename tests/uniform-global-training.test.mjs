@@ -225,9 +225,9 @@ test('Five-stage workspace has six panels each and distinguishes pending service
  const s=source('blackcell-vostek.js');assert.match(s,/stagePage\(stage\)/);assert.match(s,/Military Knowledge Foundation/);assert.match(s,/not verified server training records/);assert.match(s,/V2 SERVICE REQUIRED/);
  const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/getIntakeCount:\(\)=>connected&&catalogComplete/);
 });
-test('Knowledge drafts require sourced taxonomy and reject malformed URLs',()=>{
+test('Knowledge drafts permit missing evidence but reject malformed URLs',()=>{
  const r={country:' United States ',branch:'U.S. Army',uniform:'ACU',source:'https://example.org/reference'};
- assert.equal(normalizeKnowledgeDraft(r).country,'United States');assert.equal(normalizeKnowledgeDraft({...r,source:'javascript:alert(1)'}),null);assert.equal(normalizeKnowledgeDraft({...r,branch:''}),null);assert.equal(normalizeKnowledgeDraft({...r,source:'https://user:secret@example.org/'}),null);
+ assert.equal(normalizeKnowledgeDraft(r).country,'United States');assert.equal(normalizeKnowledgeDraft({...r,source:''}).source,'');assert.equal(normalizeKnowledgeDraft({...r,source:'javascript:alert(1)'}),null);assert.equal(normalizeKnowledgeDraft({...r,branch:''}),null);assert.equal(normalizeKnowledgeDraft({...r,source:'https://user:secret@example.org/'}),null);
 });
 
 test('URL photo import checks HTTPS, bytes, and media types before private upload',async()=>{
@@ -269,6 +269,13 @@ test('Knowledge photo references keep three categories, deduplicate and preserve
  const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/async function saveKnowledgePhoto/);assert.match(d,/r\.hash===hash&&r\.type\.startsWith\('image\/'\)/);assert.match(d,/saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos/);
 });
 
-test('Knowledge camouflage upload hub is always visible and selects saved pattern records',()=>{const s=source('blackcell-vostek.js');assert.match(s,/BUILD 20261213-CAMO3/);assert.match(s,/main\.append\(referenceHub\)/);assert.match(s,/referenceHub\.append\(label,photoPanel/);assert.match(s,/No saved camouflage records in this branch/);assert.match(s,/photoRecord=ke\.index<0\?next\.length-1:ke\.index/);});
+test('Knowledge desktop inspector selects saved pattern records and opens reference uploads',()=>{const s=source('blackcell-vostek.js');assert.match(s,/BUILD 20261213-KNOWLEDGE4/);assert.match(s,/inspector\.append\(referenceHub\)/);assert.match(s,/photoPanel\(selected,photoRecord/);assert.match(s,/No saved camouflage records in this branch/);assert.match(s,/photoRecord=ke\.index<0\?next\.length-1:ke\.index/);});
 
 test('Knowledge originals use isolated folder and are excluded from ordinary gallery and bulk inbox deletion',()=>{const d=source('blackcell-global-uniform-dashboard.js');const k=source('blackcell-vostek.js');assert.match(d,/knowledge=parts\[1\]==='@knowledge'/);assert.match(d,/if\(knowledgeOnly!==knowledge\)continue/);assert.match(d,/records=parseCatalog\(raw\);knowledgePhotos=parseCatalog\(raw,true\)/);assert.match(d,/ROOT,'@knowledge',hash/);assert.match(d,/async function isolateKnowledgePhoto/);assert.match(d,/drive\.move\(old\.path,dest\)/);assert.match(k,/Move out of Unsorted/);assert.match(k,/Private reference folder/);});
+
+import {knowledgeBranch,normalizeSharedBranches} from '../blackcell-vostek.js';
+test('Shared-service draft uses one pattern with independent branch dates, sources and status',()=>{
+ const r=normalizeKnowledgeDraft({country:'United States',branch:'U.S. Army',uniform:'DCU',pattern:'Three-Color Desert',era:'1991–2008',lifecycle:'Historical',source:'',sharedBranches:[{branch:'U.S. Navy',era:'1992–2012',lifecycle:'Historical',source:'https://example.org/navy'},{branch:'U.S. Army'},{branch:'U.S. Air Force',source:'javascript:alert(1)'}]});
+ assert.equal(r.sharedBranches.length,1);assert.equal(knowledgeBranch(r,'U.S. Army').era,'1991–2008');assert.equal(knowledgeBranch(r,'U.S. Navy').era,'1992–2012');assert.equal(knowledgeBranch(r,'U.S. Air Force'),null);assert.equal(knowledgeGroups([r],'United States','U.S. Navy','','Historical')[0].records[0].index,0);assert.equal(knowledgeGroups([r],'United States','U.S. Navy','','Current').length,0);assert.deepEqual(normalizeSharedBranches(undefined,'U.S. Army'),[]);
+ const s=source('blackcell-vostek.js');assert.match(s,/vk-record-card/);assert.match(s,/vk-inspector/);assert.match(s,/previewActive<3/);assert.match(s,/Shared-service usage/);
+});
