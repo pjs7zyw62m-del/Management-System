@@ -244,3 +244,14 @@ test('URL photo import checks HTTPS, bytes, and media types before private uploa
  await assert.rejects(fetchUniformURLPhoto('https://example.org/photo.jpg',{fetcher:async()=>new Response('<html>bad</html>',{headers:{'content-type':'image/jpeg'}})}),/does not match/);
  assert.match(s,/dropZone\.addEventListener\('drop'/);assert.match(s,/\.\.\.importQueue/);assert.match(s,/hashes\.has\(hash\)/);assert.match(s,/\[userId,ROOT,'@inbox'/);
 });
+
+import {knowledgeGroups} from '../blackcell-vostek.js';
+test('Knowledge library groups camouflage variants independently and keeps country and branch scoped',()=>{
+ const base={country:'United States',branch:'U.S. Army',uniform:'Army Combat Uniform (ACU)',source:'https://example.org/source'};
+ const old=normalizeKnowledgeDraft({...base,pattern:'UCP'});assert.equal(old.lifecycle,'Unknown');
+ const rows=[normalizeKnowledgeDraft({...base,pattern:'UCP',aliases:'Army Digital',lifecycle:'Historical'}),normalizeKnowledgeDraft({...base,pattern:'OCP',lifecycle:'Current'}),normalizeKnowledgeDraft({...base,branch:'U.S. Air Force',pattern:'OCP'})];
+ const all=knowledgeGroups(rows,'United States','U.S. Army');assert.equal(all.length,1);assert.equal(all[0].records.length,2);
+ assert.equal(knowledgeGroups(rows,'United States','U.S. Army','digital')[0].records[0].index,0);
+ assert.equal(knowledgeGroups(rows,'United States','U.S. Army','','Current')[0].records[0].index,1);
+ assert.equal(knowledgeGroups(rows,'France','U.S. Army').length,0);
+});
