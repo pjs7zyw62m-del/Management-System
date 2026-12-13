@@ -2,7 +2,7 @@ const MODEL='blackcell-uniform-core-v1';
 const API='https://api.blackcellcorp.com/uniform-ai/v1';
 function coverage(countries,categories,refs){const counts=new Map();for(const r of refs){const key=r.country+'|'+r.category;const n=counts.get(key)||{train:0,holdout:0,indexed:0};if(r.role==='train'){n.train++;if(r.indexed)n.indexed++}else n.holdout++;counts.set(key,n)}return countries.map(([code,name])=>({code,name,services:categories.map(category=>({category,...(counts.get(code+'|'+category)||{train:0,holdout:0,indexed:0})}))}))}
 /* Server-only training, reference storage and classification. Browser is a crop editor only. */
-export function mountUniformServerTrainingCenter({shadow,userId,client,drive,getRecords,canStart,archiveReady=()=>true,alive,setBusy,countries,categories,countryName,branches,styles}){
+export function mountUniformServerTrainingCenter({shadow,userId,client,drive,getRecords,canStart,archiveReady=()=>true,alive,setBusy,countries,categories,countryName,branches,styles,embeddedHost=null}){
  const E=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
  const B=(text,fn,primary=false)=>{const b=E('button',text);b.type='button';b.onclick=fn;if(primary)b.className='primary';return b};
  const sel=(items)=>{const x=E('select');fill(x,items);return x};
@@ -10,8 +10,8 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
  const field=(name,node)=>{const x=E('label');x.style.cssText='display:grid;gap:5px;min-width:0';x.append(E('small',name),node);return x};
  const input=(placeholder='')=>{const x=E('input');x.placeholder=placeholder;x.maxLength=500;return x};
  const check=(text)=>{const x=E('input');x.type='checkbox';x.style.width='auto';const label=E('label');label.style.cssText='display:flex;gap:8px;align-items:center';label.append(x,E('span',text));return {x,label}};
- const dialog=E('dialog');dialog.className='dialog bc-training-workspace';dialog.setAttribute('aria-label','BLACKCELL CORPORATION Global Training Center');
- const title=E('h2','Global Training Center'),intro=E('p','BLACKCELL-owned AI · Private VPS · Verified references · Validation');intro.className='notice';
+ const dialog=E(embeddedHost?'section':'dialog');dialog.className=embeddedHost?'vostek-embedded bc-training-workspace':'dialog bc-training-workspace';if(embeddedHost){dialog.hidden=true;dialog.style.cssText='height:100%;width:100%;min-height:0;overflow:hidden'}const isOpen=()=>embeddedHost?!dialog.hidden:dialog.open;dialog.setAttribute('aria-label','BLACKCELL CORPORATION Global Training Center');
+ const title=E('h2','AI Training & Validation'),intro=E('p','BLACKCELL-owned AI · Private VPS · Verified references · Validation');intro.className='notice';
  const summary=E('p'),status=E('p');status.className='notice';status.setAttribute('role','status');
  const nav=E('div');nav.className='actions';nav.style.flexWrap='wrap';
  const content=E('div');content.style.cssText='display:grid;gap:14px';
@@ -20,11 +20,11 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
  const sidebar=E('aside');sidebar.className='bc-training-nav';
  const brand=E('div');brand.className='bc-training-brand';const emblem=E('span','B');emblem.className='bc-training-emblem';emblem.setAttribute('aria-hidden','true');const words=E('div');words.append(E('strong','BLACKCELL CORPORATION'),E('small','UNIFORM INTELLIGENCE'));brand.append(emblem,words);
  const side=E('div');side.className='bc-training-sidecard';side.append(E('strong','PRIVATE AI CORE'),E('small','Server-side training'),E('small','Core V1 · CPU classifier'),E('small','No browser model fallback'));
- sidebar.append(brand,nav,side);
+ if(!embeddedHost)sidebar.append(brand);sidebar.append(nav,side);
  const main=E('main');main.className='bc-training-main';const header=E('header');header.className='bc-training-header';const head=E('div');const kicker=E('div','BLACKCELL AI / TRAINING WORKSPACE');kicker.className='bc-training-kicker';head.append(kicker,title,intro);const pill=E('span','Checking server');pill.className='bc-training-pill';pill.dataset.state='pending';header.append(head,pill);
  const metrics=E('div');metrics.className='bc-training-metrics';const values=[];for(const name of ['Verified references','Training examples','Validation examples','Learned classes']){const card=E('div');card.className='bc-training-metric';const value=E('strong','—');card.append(E('small',name),value);values.push(value);metrics.append(card)}
  summary.className='bc-training-muted';summary.style.margin='0';status.className='bc-training-status';content.className='bc-training-content';content.style.cssText='';
- main.append(header,metrics,summary,status,content);layout.append(sidebar,main);dialog.append(layout);shadow.append(dialog);
+ main.append(header,metrics,summary,status,content);layout.append(sidebar,main);dialog.append(layout);(embeddedHost||shadow).append(dialog);
  const codes=countries.map(x=>x[0]);let serverStatus=null;
  let refs=[],tab='coverage',busy=false,opening=false,disposed=false,bitmap=null,source=null,crop=null,sourceEpoch=0;
  const active=()=>!disposed&&alive();
@@ -42,7 +42,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
  function displayName(r){return [countryName(r.country),r.category,r.branch,r.style,r.era,r.pattern].filter(x=>x&&x!=='Unassigned'&&x!=='Unclassified').join(' / ')}
  const buttons=[['coverage','Global Coverage'],['reference','Add Reference'],['compare','Compare Unknown'],['validation','Validation Lab'],['library','Reference Library']];
  for(const [id,name] of buttons){const b=B(name,()=>{if(busy||!serverStatus)return;resetSource();tab=id;render();main.scrollTop=0});b.dataset.tab=id;nav.append(b)}
- nav.append(B('Close',()=>{if(!busy){resetSource();stopWorker();dialog.close()}}));
+ if(!embeddedHost)nav.append(B('Close',()=>{if(!busy){resetSource();stopWorker();dialog.close()}}));
  function render(){if(!active())return;for(const b of nav.querySelectorAll('[data-tab]')){if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}content.replaceChildren();if(tab==='coverage')renderCoverage();else if(tab==='reference'||tab==='compare')renderEditor(tab==='compare');else if(tab==='validation')renderValidation();else renderLibrary()}
  function renderCoverage(){
   if(!refs.length){const guide=section('Begin your private training library','No examples have been saved yet. Add verified uniform-only crops, then train and validate the model.');const note=E('p','Core V1 requires at least two distinct classes with three training examples each. Independent validation images are separate.');const go=B('Add first reference',()=>{tab='reference';render();main.scrollTop=0},true);const panel=E('div');panel.className='bc-training-guide';panel.append(note,go);guide.append(panel)}
@@ -116,5 +116,5 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
  }
  dialog.addEventListener('cancel',e=>{if(busy||opening)e.preventDefault();else{resetSource();stopWorker()}});
  const onPageHide=()=>{resetSource();stopWorker()};window.addEventListener('pagehide',onPageHide);
- const controller={async open(){if(!active()||busy||opening)return;opening=true;serverStatus=null;refs=[];content.replaceChildren();summary.textContent='Checking private server…';pill.textContent='Checking server';pill.dataset.state='pending';values.forEach(v=>v.textContent='—');try{if(!dialog.open)dialog.showModal();show('Verifying your live owner session…');for(const b of nav.querySelectorAll('button'))b.disabled=true;await reload();if(!active()||!dialog.open)return;tab='coverage';render();show('LIVE OWNER SESSION VERIFIED · SERVER STORAGE CONNECTED · No browser fallback.')}catch(e){if(active()){summary.textContent='Private server connection not verified';pill.textContent='Connection unverified';pill.dataset.state='error';show(String(e?.message||e));content.replaceChildren(B('Retry server connection',()=>void controller.open(),true));}}finally{opening=false;for(const b of nav.querySelectorAll('button'))b.disabled=!serverStatus&&b.textContent!=='Close';}},dispose(){disposed=true;resetSource();stopWorker();window.removeEventListener('pagehide',onPageHide);dialog.remove()}};return controller;
+ const controller={async open(){if(!active()||busy||opening)return;opening=true;serverStatus=null;refs=[];content.replaceChildren();summary.textContent='Checking private server…';pill.textContent='Checking server';pill.dataset.state='pending';values.forEach(v=>v.textContent='—');try{if(embeddedHost)dialog.hidden=false;else if(!dialog.open)dialog.showModal();show('Verifying your live owner session…');for(const b of nav.querySelectorAll('button'))b.disabled=true;await reload();if(!active()||!isOpen())return;tab='coverage';render();show('LIVE OWNER SESSION VERIFIED · SERVER STORAGE CONNECTED · No browser fallback.')}catch(e){if(active()){summary.textContent='Private server connection not verified';pill.textContent='Connection unverified';pill.dataset.state='error';show(String(e?.message||e));content.replaceChildren(B('Retry server connection',()=>void controller.open(),true));}}finally{opening=false;for(const b of nav.querySelectorAll('button'))b.disabled=!serverStatus&&b.textContent!=='Close';}},canLeave:()=>!busy&&!opening,leave(){if(busy||opening)return false;resetSource();stopWorker();content.replaceChildren();serverStatus=null;refs=[];if(embeddedHost)dialog.hidden=true;else if(dialog.open)dialog.close();return true},dispose(){disposed=true;resetSource();stopWorker();window.removeEventListener('pagehide',onPageHide);dialog.remove()}};return controller;
 }

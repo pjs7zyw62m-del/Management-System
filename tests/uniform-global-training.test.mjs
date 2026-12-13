@@ -15,9 +15,9 @@ test('Intelligence entry points remain usable even with a blocked catalog',()=>{
  const s=source('blackcell-global-uniform-dashboard.js');
  assert.match(s,/loading=false;render\(true,currentScroll\)/);
  assert.doesNotMatch(s,/scanButton\.disabled=busy\|\|loading/);
- assert.match(s,/item\('◇','Uniform Intelligence'/);
+ assert.match(s,/item\('◇','BLACKCELL VOSTEK'/);
  const i=source('blackcell-uniform-inbox-intelligence.js');
- assert.match(i,/open\(\)\{if\(!enabled\(\)\)return;try\{if\(!dialog\.open\)dialog\.showModal\(\);render\(\)/);
+ assert.match(i,/if\(embeddedHost\)dialog\.hidden=false;else dialog\.showModal\(\);render\(\)/);
  assert.match(i,/scan\.disabled=scanning\|\|applying\|\|!rows\.length\|\|!canStart\(\)/);
  assert.match(i,/apply\.disabled=scanning\|\|applying\|\|!chosen\.size\|\|!canStart\(\)/);
  const t=source('blackcell-uniform-training-center.js');
@@ -28,13 +28,13 @@ test('BLACKCELL command center uses bounded private previews and real classifica
  const s=source('blackcell-uniform-inbox-intelligence.js');
  assert.match(s,/BLACKCELL CORPORATION/);
  assert.match(s,/uic-layout/);
- assert.match(s,/PAGE_SIZE=24/);
- assert.match(s,/previewRunning<3/);
- assert.match(s,/if\(!r\.adult\)/);
+ assert.match(s,/PAGE_SIZE=12/);
+ assert.match(s,/previewRunning<1/);
+ assert.match(s,/if\(previewsEnabled&&!r\.adult&&!scanning&&!applying\)/);
  assert.match(s,/Not calibrated/);
  assert.match(s,/VPS telemetry unavailable/);
  assert.match(s,/Approve & sort/);
- assert.match(s,/dialog\.addEventListener\('close',clearPreviews\)/);
+ assert.match(s,/function releasePanel\(\)\{previewsEnabled=false;list\.replaceChildren\(\);inspector\.replaceChildren\(\);clearPreviews\(\)/);
 });
 
 test('live Global Training Center exclusively uses the authenticated server library',()=>{
@@ -47,7 +47,7 @@ test('live Global Training Center exclusively uses the authenticated server libr
  assert.match(s,/if\(!dialog\.open\)dialog\.showModal\(\)/);
  assert.doesNotMatch(s,/indexedDB|new Worker|openReferenceStore|matchReferences/);
  const d=source('blackcell-global-uniform-dashboard.js');
- assert.match(d,/const trainingCenter=mountUniformServerTrainingCenter\(\{shadow:sh,userId,client,drive,/);
+ assert.match(d,/const trainingCenter=mountUniformServerTrainingCenter\(\{shadow:sh,embeddedHost:vostek\.host,userId,client,drive,/);
 });
 
 import {mountUniformServerTrainingCenter} from '../blackcell-uniform-server-training-center.js';
@@ -62,4 +62,33 @@ test('Training workspace overrides narrow inherited dialog and preserves server-
  assert.match(s,/await api\('train'\)/);
  assert.match(s,/await api\('validate'\)/);
  assert.doesNotMatch(s,/indexedDB|new Worker|openReferenceStore|matchReferences/);
+});
+
+import {createVostekWorkspace} from '../blackcell-vostek.js';
+import {safePreviewDimensions} from '../blackcell-uniform-inbox-intelligence.js';
+test('reject malformed and oversize JPEGs before decoding',()=>{
+ const jpeg=(w,h)=>Uint8Array.from([255,216,255,192,0,11,8,h>>8,h&255,w>>8,w&255,1,1,17,0]);
+ assert.equal(safePreviewDimensions(jpeg(960,960)),true);
+ assert.equal(safePreviewDimensions(jpeg(4000,3000)),false);
+ assert.equal(safePreviewDimensions(jpeg(1280,1280)),false);
+ assert.equal(safePreviewDimensions(Uint8Array.from([255,216,255,192,0,0])),false);
+});
+test('VOSTEK shares one dialog and blocks switching during operations',()=>{
+ const original=globalThis.document;
+ class Node {constructor(tag){this.tag=tag;this.children=[];this.open=false;this.listeners={};this.attributes={}}append(...nodes){this.children.push(...nodes)}setAttribute(k,v){this.attributes[k]=v}addEventListener(k,f){this.listeners[k]=f}showModal(){this.open=true}close(){this.open=false;this.listeners.close?.()}remove(){this.removed=true}}
+ try{
+  globalThis.document={createElement:tag=>new Node(tag)};
+  const shadow=new Node('shadow'),events=[],visibility=[];let busy=false;
+  const make=key=>({open(){events.push('open '+key)},leave(){events.push('leave '+key);return true},canLeave:()=>!busy,dispose(){events.push('dispose '+key)}});
+  const app=createVostekWorkspace({shadow,alive:()=>true,onVisibility:v=>visibility.push(v)});
+  app.attach(make('scanner'),make('training'));app.open();assert.equal(shadow.children.length,1);assert.equal(shadow.children[0].tag,'dialog');assert.deepEqual(events,['open scanner']);
+  busy=true;app.open('training');assert.equal(app.close(),false);assert.deepEqual(events,['open scanner']);
+  busy=false;app.open('training');assert.deepEqual(events,['open scanner','leave scanner','open training']);assert.equal(app.close(),true);assert.deepEqual(visibility,[true,false]);assert.deepEqual(events,['open scanner','leave scanner','open training','leave training']);app.dispose();
+ }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original}
+});
+test('VOSTEK uses one archive entry and suspends background previews',()=>{
+ const s=source('blackcell-global-uniform-dashboard.js');assert.match(s,/vostek\.attach\(intelligence,trainingCenter\)/);
+ assert.doesNotMatch(s,/item\('◇','Uniform Intelligence'|item\('◎','Global Training Center'/);
+ assert.match(s,/while\(usable\(\)&&!vostekVisible&&running<4/);
+ assert.match(s,/if\(vostekVisible\)return;/);
 });
