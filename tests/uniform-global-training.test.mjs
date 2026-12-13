@@ -109,7 +109,7 @@ test('Organize Media retains a bounded private preview while classification fiel
  assert.match(s,/\$\('sortDialog'\)\.addEventListener\('close',\(\)=>\{releaseSortPreview\(\)/);
 });
 
-import {referenceRegionLayout,MAX_REFERENCE_REGIONS} from '../blackcell-uniform-server-training-center.js';
+import {referenceRegionLayout,MAX_REFERENCE_REGIONS,uniformRegionLabelsAgree} from '../blackcell-uniform-server-training-center.js';
 test('VOSTEK packs only selected garment regions into a single bounded reference',()=>{
  const shirt={x:10,y:20,w:80,h:50},shorts={x:20,y:110,w:60,h:40};
  assert.equal(MAX_REFERENCE_REGIONS,4);
@@ -123,7 +123,7 @@ test('VOSTEK packs only selected garment regions into a single bounded reference
  assert.throws(()=>referenceRegionLayout([{...shirt,w:19}],200,200));
  assert.throws(()=>referenceRegionLayout([{...shirt,y:180}],200,200));
  const s=source('blackcell-uniform-server-training-center.js');
- assert.match(s,/crops\.push\(draft\);invalidate\(\)/);
+ assert.match(s,/crops\.push\(draft\);if\(!compare\)selectRegion\(crops\.length-1\);invalidate\(\)/);
  assert.match(s,/pixels\.x\.checked=false;modelConsent\.x\.checked=false/);
  assert.match(s,/Undo last region/);
  assert.match(s,/Clear all regions/);
@@ -131,3 +131,19 @@ test('VOSTEK packs only selected garment regions into a single bounded reference
  assert.match(s,/refs\.some\(x=>x\.hash===r\.hash\)/);
  assert.match(s,/await api\('add',\{reference:r,crop:pixels\}\)/);
 });
+
+ test('Mixed region labels cannot contaminate the V1 single-source training library',()=>{
+ const marine={country:'US',category:'Military',branch:'Marine Corps',style:'PT',era:'',pattern:'',notes:''};
+ const navy={...marine,branch:'Navy'};
+ const region=label=>({x:10,y:20,w:80,h:50,label});
+ assert.equal(uniformRegionLabelsAgree([region(marine),region({...marine})]),true);
+ assert.equal(uniformRegionLabelsAgree([region(marine),region(navy)]),false);
+ assert.equal(uniformRegionLabelsAgree([region(marine),region({...marine,style:'BDU'})]),false);
+ assert.equal(uniformRegionLabelsAgree([region(marine),region({...marine,country:'GB'})]),false);
+ assert.equal(uniformRegionLabelsAgree([region({country:'',category:'Military'})]),false);
+ assert.equal(uniformRegionLabelsAgree([]),false);
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/function selectRegion\(i\)/);
+ assert.match(s,/if\(!compare&&!uniformRegionLabelsAgree\(crops\)\)/);
+ assert.ok(s.indexOf('if(!compare&&!uniformRegionLabelsAgree(crops))')<s.indexOf("await api('add',{reference:r,crop:pixels})"));
+ });
