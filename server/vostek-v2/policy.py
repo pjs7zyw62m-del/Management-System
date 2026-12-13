@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -75,6 +76,8 @@ def validate_row(row, root):
         raise ValueError("Unsupported country or service")
     if result["source"] not in SOURCE_CATALOG or result["license"] not in LICENSES or result["split"] not in SPLITS:
         raise ValueError("Invalid source, reviewed license or split")
+    if result["source"] != "owner" and result["license"] == "owner-authorized":
+        raise ValueError("External material requires reviewed external rights")
     result["sourceUrl"] = row.get("sourceUrl", "")
     if not isinstance(result["sourceUrl"], str) or len(result["sourceUrl"]) > 2048:
         raise ValueError("Invalid source URL")
@@ -115,6 +118,12 @@ def freeze(rows, root, taxonomy_version):
     classes = {s: Counter(label(r) for r in clean if r["split"] == s) for s in SPLITS}
     if len(classes["train"]) < 2 or any(n < 3 for n in classes["train"].values()):
         raise ValueError("Pilot requires two classes and at least three training examples per class")
+    train_groups = defaultdict(set)
+    for r in clean:
+        if r["split"] == "train":
+            train_groups[label(r)].add(r["group"])
+    if any(len(gs) < 3 for gs in train_groups.values()):
+        raise ValueError("At least three independent training groups per pilot class are required")
     if any(set(classes[s]) != set(classes["train"]) for s in ("val", "test")):
         raise ValueError("Each trained class requires separate validation and test examples")
     body = {"schema": SCHEMA, "taxonomy": taxonomy_version, "rows": clean, "counts": dict(counts)}
@@ -203,8 +212,8 @@ def promotion_check(report, baseline=None):
 
 def atomic_json(path, value):
     path = Path(path)
-    tmp = path.with_name(path.name + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    fd, temporary = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    tmp = Path(temporary)
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(canonical(value) + b"\n")
