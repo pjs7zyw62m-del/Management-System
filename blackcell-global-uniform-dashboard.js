@@ -1080,7 +1080,7 @@ async function readKnowledgePhoto(hash){
  if(!usable()||!connected||!catalogComplete||!/^[a-f0-9]{64}$/.test(hash))return null;
  const r=records.find(x=>x.hash===hash&&!x.adult&&x.type.startsWith('image/'));if(!r)return null;
  const p=await drive.readPreview(r.id);if(!p||p.size<20||p.size>524288||!usable())return null;
- return p.slice(16,p.size,'image/jpeg');
+ const blob=p.slice(16,p.size,'image/jpeg');if(!safePreviewDimensions(new Uint8Array(await blob.arrayBuffer())))return null;return blob;
 }
 const vostek=createVostekWorkspace({shadow:sh,alive:usable,userId,saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos:()=>connected&&catalogComplete?records.filter(r=>r.hash&&!r.adult&&r.type.startsWith('image/')).map(r=>({hash:r.hash,name:r.name})):[],getIntakeCount:()=>connected&&catalogComplete?records.filter(r=>r.inbox).length:null,onVisibility:value=>{vostekVisible=value;if(!usable())return;const scroll=shellEl().scrollTop;thumbGeneration++;jobs=[];observer?.disconnect();cache.clear();if(value){$('directory').replaceChildren();$('dominionCountries').replaceChildren()}else{renderDirectory();shellEl().scrollTop=scroll}}});
 const trainingCenter=mountUniformServerTrainingCenter({shadow:sh,embeddedHost:vostek.host,userId,client,drive,getRecords:()=>records,canStart:()=>usable()&&!busy&&!loading,canTrain:()=>usable()&&!busy,archiveReady:()=>connected&&catalogComplete,alive:usable,setBusy:value=>{busy=value;onBusy?.(value)},countries:countryCodes.filter(c=>c!=='ZZ').map(c=>[c,name(c)]),categories:CATS,countryName:name,branches,styles:STYLE_GROUPS});
