@@ -211,7 +211,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
      await reload();show('Saved '+completed+' classification groups from the same original. Retrain the model; archive media unchanged.');return;
     }
     const pixels=cropPixels();
-    if(compare){const m=(await api('compare',{crop:pixels,uniformOnly:true,nonExplicit:true})).prediction;if(!active())return;result.append(E('strong',m.supported?displayName(m):'Needs review'),E('p','Closest candidate: '+displayName(m)+' · similarity '+m.score.toFixed(3)+' · margin '+m.margin.toFixed(3)+'. Heuristic match, not calibrated probability. No media moved.'));show('Server comparison complete.')}
+    if(compare){const m=(await api('compare',{crop:pixels,uniformOnly:true,nonExplicit:true})).prediction;if(!active())return;result.append(E('strong',m.mode==='reference_similarity'?'Similarity test only':m.supported?displayName(m):'Needs review'),E('p','Closest candidate: '+displayName(m)+' · similarity '+m.score.toFixed(3)+(m.mode==='reference_similarity'?'. No competing class available; classification is not confirmed.':' · margin '+m.margin.toFixed(3)+'.')+' Heuristic match, not calibrated probability. No media moved.'));show('Server comparison complete.')}
     else{await api('add',{reference:r,crop:pixels});await reload();show('Reference saved on the private server. Retrain the model after changes. No archive file changed.');result.append(E('strong',displayName(r)),E('p',r.role==='holdout'?'Independent validation reference.':'Training reference saved as one original-source reference.'))}
    }catch(e){if(groups){try{await reload()}catch{}show('Saved '+completed+' of '+groups.length+' groups in this attempt. '+String(e?.message||e)+' · Keep selections and retry; unchanged groups are idempotent.')}else show(String(e?.message||e))}finally{lock(false)}
   }
@@ -223,7 +223,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   function message(t){report.replaceChildren(E('p',t));show(t)}
   function paintReadiness(){
    const rows=trainingReadiness(refs),eligible=rows.filter(r=>r.count>=3).length;
-   readiness.replaceChildren(E('strong',eligible+' / 2 minimum eligible uniform classes'),E('p','Each class requires three distinct original photographs with identical country, service, branch, style, era and pattern. Holdouts do not count.'));
+   readiness.replaceChildren(E('strong',eligible+' eligible uniform classes · '+(serverStatus?.singleClassTraining===true?'1 required for similarity testing; 2 for classification':'2 required by current server')),E('p','Each class requires three distinct original photographs with identical country, service, branch, style, era and pattern. Holdouts do not count.'));
    for(const r of rows)readiness.append(E('small',r.fields.map(x=>x||'(blank)').join(' / ')+' — '+r.count+' / 3 original photos'));
    if(!rows.length)readiness.append(E('small','No training references yet.'));
    return eligible;
@@ -234,10 +234,11 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
    lock(true);message('Checking current training references on the server…');
    try{
     await reload();
-    if(paintReadiness()<2){message('Need at least two distinct uniform classes, with three verified training examples per class. See the counts above.');return}
+    const minimum=serverStatus?.singleClassTraining===true?1:2;
+    if(paintReadiness()<minimum){message('Need '+minimum+' eligible uniform class'+(minimum===1?'':'es')+', each with three verified independent training photographs. See the counts above.');return}
     message('Training on the private server…');
     const m=(await api('train')).model;
-    await reload();paintReadiness();message(m.classes+' classes trained · '+m.version+' · Independent validation is still required.');
+    await reload();paintReadiness();message(m.classes+' classes trained · '+m.version+(m.mode==='reference_similarity'?' · Similarity test only; add another class for classification.':' · Independent validation is still required.'));
    }catch(e){message('Training failed: '+String(e?.message||e))}finally{lock(false)}
   }
   async function evaluate(){
