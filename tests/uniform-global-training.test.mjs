@@ -187,7 +187,7 @@ test('Training readiness uses unique original sources and exact uniform class la
  const result=trainingReadiness([r,{...r,hash:'b'},{...r,hash:'c',originalHash:'b'},{...r,hash:'d',pattern:'Woodland MARPAT'},{...r,hash:'e',role:'holdout'}]);
  assert.equal(result.length,2);assert.equal(result[0].count,2);assert.equal(result[1].count,1);
  assert.match(source('blackcell-uniform-server-training-center.js'),/Checking current training references on the server/);
- assert.match(source('blackcell-global-uniform-dashboard.js'),/canTrain:\(\)=>usable\(\)&&!busy/);
+ assert.match(source('blackcell-global-uniform-dashboard.js'),/canTrain:\(\)=>!userPreview\(\)&&usable\(\)&&!busy/);
 });
 
 test('Single-class testing remains capability-gated and similarity-only',()=>{const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/serverStatus\?\.singleClassTraining===true/);assert.match(s,/reference_similarity/);assert.match(s,/Similarity test only/);});
@@ -271,11 +271,24 @@ test('Knowledge photo references keep three categories, deduplicate and preserve
 
 test('Knowledge desktop inspector selects saved pattern records and opens reference uploads',()=>{const s=source('blackcell-vostek.js');assert.match(s,/BUILD 20261213-KNOWLEDGE4/);assert.match(s,/inspector\.append\(referenceHub\)/);assert.match(s,/photoPanel\(selected,photoRecord/);assert.match(s,/No saved camouflage records in this branch/);assert.match(s,/photoRecord=ke\.index<0\?next\.length-1:ke\.index/);});
 
-test('Knowledge originals use isolated folder and are excluded from ordinary gallery and bulk inbox deletion',()=>{const d=source('blackcell-global-uniform-dashboard.js');const k=source('blackcell-vostek.js');assert.match(d,/knowledge=parts\[1\]==='@knowledge'/);assert.match(d,/if\(knowledgeOnly!==knowledge\)continue/);assert.match(d,/records=parseCatalog\(raw\);knowledgePhotos=parseCatalog\(raw,true\)/);assert.match(d,/ROOT,'@knowledge',hash/);assert.match(d,/async function isolateKnowledgePhoto/);assert.match(d,/drive\.move\(old\.path,dest\)/);assert.match(k,/Move out of Unsorted/);assert.match(k,/Private reference folder/);});
+test('Knowledge originals use isolated folder and are excluded from ordinary gallery and bulk inbox deletion',()=>{const d=source('blackcell-global-uniform-dashboard.js');const k=source('blackcell-vostek.js');assert.match(d,/knowledge=parts\[1\]==='@knowledge'/);assert.match(d,/if\(knowledgeOnly!==knowledge\)continue/);assert.match(d,/ownerCatalog=parseCatalog\(raw\);records=userPreview\(\)\?previewCatalog\(ownerCatalog\):ownerCatalog;knowledgePhotos=parseCatalog\(raw,true\)/);assert.match(d,/ROOT,'@knowledge',hash/);assert.match(d,/async function isolateKnowledgePhoto/);assert.match(d,/drive\.move\(old\.path,dest\)/);assert.match(k,/Move out of Unsorted/);assert.match(k,/Private reference folder/);});
 
 import {knowledgeBranch,normalizeSharedBranches} from '../blackcell-vostek.js';
 test('Shared-service draft uses one pattern with independent branch dates, sources and status',()=>{
  const r=normalizeKnowledgeDraft({country:'United States',branch:'U.S. Army',uniform:'DCU',pattern:'Three-Color Desert',era:'1991–2008',lifecycle:'Historical',source:'',sharedBranches:[{branch:'U.S. Navy',era:'1992–2012',lifecycle:'Historical',source:'https://example.org/navy'},{branch:'U.S. Army'},{branch:'U.S. Air Force',source:'javascript:alert(1)'}]});
  assert.equal(r.sharedBranches.length,1);assert.equal(knowledgeBranch(r,'U.S. Army').era,'1991–2008');assert.equal(knowledgeBranch(r,'U.S. Navy').era,'1992–2012');assert.equal(knowledgeBranch(r,'U.S. Air Force'),null);assert.equal(knowledgeGroups([r],'United States','U.S. Navy','','Historical')[0].records[0].index,0);assert.equal(knowledgeGroups([r],'United States','U.S. Navy','','Current').length,0);assert.deepEqual(normalizeSharedBranches(undefined,'U.S. Army'),[]);
  const s=source('blackcell-vostek.js');assert.match(s,/vk-record-card/);assert.match(s,/vk-inspector/);assert.match(s,/previewActive<3/);assert.match(s,/Shared-service usage/);
+});
+
+
+test('User preview excludes unreviewed and restricted items without changing owner catalog',()=>{
+ const d=source('blackcell-global-uniform-dashboard.js');
+ const line=d.split('\n').find(x=>x.startsWith('const previewCatalog='));
+ const preview=new Function(line+';return previewCatalog;')();
+ const rows=[{id:'approved',inbox:false,adult:false},{id:'pending',inbox:true,adult:false},{id:'restricted',inbox:false,adult:true}];
+ assert.deepEqual(preview(rows).map(r=>r.id),['approved']);assert.equal(rows.length,3);
+ assert.match(d,/Owner-only visual preview/);assert.match(d,/userPreview\(\)\|\|busy/);assert.match(d,/if\(closed\|\|pendingBrowseRestore\|\|userPreview\(\)\)return/);
+ assert.match(d,/no automatic learning or verified classification/);
+ assert.match(d,/ud-justified/);assert.match(d,/img\.naturalWidth\/img\.naturalHeight/);
+ const os=source('blackcell-os.js');assert.match(os,/function trainingAccess\(id\)\{return id==='globaluniform'&&!preview&&active&&owner&&!leaving\}/);
 });
