@@ -73,6 +73,17 @@ class EngineTest(unittest.TestCase):
         with self.assertRaises(ValueError): self.store.add("owner-a",r,pixels("US",0))
         with self.assertRaises(ValueError): self.store.train("owner-a")
         with self.assertRaises(ValueError): dispatch(self.store,"owner-a",{"action":"compare"})
+    def test_single_class_similarity_never_claims_recognition(self):
+        for i in range(3):
+            self.store.add("owner-a",ref(i+1,"US"),pixels("US",i))
+        info=self.store.train("owner-a")
+        self.assertEqual((info["classes"],info["mode"]),(1,"reference_similarity"))
+        model=self.store.model("owner-a")
+        prediction=predict(model,features(pixels("US",4)))
+        self.assertEqual(prediction["mode"],"reference_similarity")
+        self.assertFalse(prediction["supported"])
+        self.assertEqual(prediction["margin"],0.0)
+        self.assertTrue(dispatch(self.store,"owner-a",{"action":"status"})["singleClassTraining"])
     def test_ambiguous_prediction_abstains(self):
         self.populate()
         self.store.train("owner-a")
