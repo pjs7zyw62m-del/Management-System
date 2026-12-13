@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m py_compile *.py
-      - run: python3 -m unittest -v test_policy test_guardian test_expansion
+      - run: python3 -m unittest -v test_policy test_guardian test_expansion test_unified
 
   multitask-smoke:
     runs-on: ubuntu-latest
