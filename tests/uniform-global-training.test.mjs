@@ -171,7 +171,7 @@ test('mixed branches and styles stay separate, identical labels share a group',(
 
 import {ANNOTATION_BUILD,annotationCapabilities} from '../blackcell-uniform-server-training-center.js';
 test('Annotation Studio shows actual frontend build and verified server capability',()=>{
- assert.equal(ANNOTATION_BUILD,'3.0.1+20261213-trainingfeedback');
+ assert.equal(ANNOTATION_BUILD,'3.0.3+20261213-v2research');
  assert.equal(annotationCapabilities(null).grouped,'Not verified');
  const old={storage:'server',version:'blackcell-uniform-core-v1'};
  assert.equal(annotationCapabilities(old).grouped,'Server upgrade required');
@@ -191,3 +191,12 @@ test('Training readiness uses unique original sources and exact uniform class la
 });
 
 test('Single-class testing remains capability-gated and similarity-only',()=>{const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/serverStatus\?\.singleClassTraining===true/);assert.match(s,/reference_similarity/);assert.match(s,/Similarity test only/);});
+
+import {createEnsembleManifest} from '../blackcell-uniform-ensemble.js';
+test('V2 ensemble manifest preserves original geometry and partial outfit labels',()=>{
+ const source={hash:'a'.repeat(64),kind:'original photo',name:'test.jpg',source:'archive'};
+ const args={source,width:1000,height:800,previewWidth:500,previewHeight:400,split:'train',license:'verified',verified:true,regions:[{x:100,y:40,w:200,h:200,label:{country:'US',category:'Military',visibility:'upper'}},{x:110,y:60,w:150,h:300,label:{country:'US',category:'Military',visibility:'full'}}]};
+ const m=createEnsembleManifest(args);assert.equal(m.annotations.length,2);assert.deepEqual(m.annotations[0].box,[.2,.1,.6,.6]);assert.equal(m.annotations[0].visibility,'upper');assert.equal(m.originalHash,source.hash);
+ assert.throws(()=>createEnsembleManifest({...args,source:{...source,kind:'large-photo preview'}}));
+ assert.throws(()=>createEnsembleManifest({...args,verified:false}));
+});
