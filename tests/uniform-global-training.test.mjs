@@ -216,3 +216,16 @@ test('Video deletion is confined to the exact selected owner video',()=>{
  assert.match(s,/videoDeleteButton\(active\)/);assert.match(s,/card\.append\(play,body,videoDeleteButton\(r\)\)/);
  assert.match(s,/window\.confirm\('Permanently delete this video/);
 });
+
+import {VOSTEK_STAGES,normalizeKnowledgeDraft} from '../blackcell-vostek.js';
+test('Five-stage workspace has six panels each and distinguishes pending services',()=>{
+ assert.deepEqual(VOSTEK_STAGES.map(s=>s.id),['stage1','stage2','stage3','stage4','stage5']);
+ assert.ok(VOSTEK_STAGES.every(s=>s.panels.length===6));
+ assert.ok(VOSTEK_STAGES.every(s=>s.panels.some(p=>p[3].includes('V1')||p[3].includes('Not'))));
+ const s=source('blackcell-vostek.js');assert.match(s,/stagePage\(stage\)/);assert.match(s,/Military Knowledge Foundation/);assert.match(s,/not verified server training records/);assert.match(s,/V2 SERVICE REQUIRED/);
+ const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/getIntakeCount:\(\)=>connected&&catalogComplete/);
+});
+test('Knowledge drafts require sourced taxonomy and reject malformed URLs',()=>{
+ const r={country:' United States ',branch:'U.S. Army',uniform:'ACU',source:'https://example.org/reference'};
+ assert.equal(normalizeKnowledgeDraft(r).country,'United States');assert.equal(normalizeKnowledgeDraft({...r,source:'javascript:alert(1)'}),null);assert.equal(normalizeKnowledgeDraft({...r,branch:''}),null);assert.equal(normalizeKnowledgeDraft({...r,source:'https://user:secret@example.org/'}),null);
+});
