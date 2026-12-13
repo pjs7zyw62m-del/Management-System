@@ -1,5 +1,10 @@
 const MODEL='blackcell-uniform-core-v1';
 export const MAX_REFERENCE_REGIONS=4;
+export function editReferenceRegions(regions,operation){
+ if(operation==='clear')return [];
+ if(operation==='undo')return regions.slice(0,-1);
+ throw Error('Unknown selection operation');
+}
 // V1 accepts exactly one 96x96 RGB payload per original. Pack only explicitly selected
 // rectangles into deterministic horizontal bands; never sample the gaps between rectangles.
 export function referenceRegionLayout(regions,width,height){
@@ -74,7 +79,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   const records=getRecords().filter(r=>!r.adult&&r.hash&&(r.type.startsWith('image/')||r.type.startsWith('video/'))&&(compare?r.inbox:!r.inbox&&r.country!=='ZZ'&&categories.includes(r.category)));
   fill(picker,[['','Choose from your private archive…'],...records.map(r=>[r.id,r.name+' · '+(r.inbox?'Unsorted':countryName(r.country)+' / '+r.category)+(r.type.startsWith('video/')?' · still':'')])]);
   const editor=E('div');editor.className='bc-training-editor';const imagepane=E('div');imagepane.className='bc-training-imagepane';const formpane=E('div');formpane.className='bc-training-formpane';const stage=E('div');stage.className='bc-training-stage';const placeholder=E('small','Choose a reference photo to begin selecting garment regions.');placeholder.className='bc-training-muted';stage.append(placeholder,preview);imagepane.append(E('strong','01 / Reference image'),field('Private archive',picker),field('Or import a non-explicit reference photo',file),sourceInfo,stage);formpane.append(E('strong',compare?'02 / Review crop':'02 / Verify classification'));if(!compare)formpane.append(labels,verified.label);formpane.append(pixels.label,rights.label,modelConsent.label);editor.append(imagepane,formpane);box.append(editor);
-  const action=B(compare?'Compare selected regions':grouped?'Save classification group':'Save verified reference & index',()=>void save(),true),clear=B('Clear all regions',()=>{if(busy)return;crops=[];draft=null;start=null;invalidate();paint()}),undo=B('Undo last region',()=>{if(busy)return;crops.pop();invalidate();paint()});
+  const action=B(compare?'Compare selected regions':grouped?'Save classification group':'Save verified reference & index',()=>void save(),true),clear=B('Clear all regions',()=>changeRegions('clear')),undo=B('Undo last region',()=>changeRegions('undo'));
   const groupInfo=E('div');groupInfo.className='bc-training-result';groupInfo.setAttribute('role','status');imagepane.append(groupInfo);
   function showGroups(){
    groupInfo.replaceChildren();
@@ -87,24 +92,39 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   showGroups();
   role.onchange=()=>{const existing=sourceGroups();if(grouped&&existing.length){role.value=existing[0].role;show('All groups from the same original must use the same partition.')}};
   const selectionInfo=E('small','0 / 4 regions selected');selectionInfo.setAttribute('role','status');const composite=E('canvas');composite.width=composite.height=96;composite.style.cssText='width:96px;height:96px;background:#090a0c;border:1px solid #3a4048;display:none';const selectionBox=E('div');selectionBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #30343b;border-radius:8px';selectionBox.append(E('strong','Selected garment regions'),selectionInfo,E('small','Draw again to add a region. V1 packs the selected rectangles into one small composite, with no intervening background. Use the same number and layout of regions for training and comparison when possible.'),composite);imagepane.append(selectionBox);
-  const controls=E('div');controls.className='bc-training-controls';controls.append(undo,clear,action);formpane.append(controls);const result=E('div');result.className='bc-training-result';formpane.append(result);
+  const editControls=E('div');editControls.className='bc-training-controls';editControls.append(undo,clear);selectionBox.append(editControls);
+  const editStatus=E('small','Draw a rectangle on the photograph.');editStatus.setAttribute('role','status');selectionBox.append(editStatus);
+  const controls=E('div');controls.className='bc-training-controls';controls.append(action);formpane.append(controls);const result=E('div');result.className='bc-training-result';formpane.append(result);
   let start=null,draft=null,pointer=null;
   function invalidate(){pixels.x.checked=false;modelConsent.x.checked=false;result.replaceChildren()}
-  function paint(){
+  function cancelGesture(){
+   const captured=pointer;start=null;draft=null;pointer=null;
+   if(captured!==null){try{if(preview.hasPointerCapture(captured))preview.releasePointerCapture(captured)}catch{}}
+  }
+  function changeRegions(operation){
+   if(busy){editStatus.textContent='Image or server operation still active.';return}
+   const count=crops.length,hadDraft=!!draft;
+   cancelGesture();crops=editReferenceRegions(crops,operation);invalidate();paint();
+   const removed=count-crops.length;
+   editStatus.textContent=removed?(operation==='clear'?'All selected regions cleared.': 'Last region removed. '+crops.length+' remaining.'):(hadDraft?'Unfinished selection cancelled.':'No completed regions to remove. Draw a new rectangle.');
+   show(editStatus.textContent+' Classification fields preserved.');
+  }
+  function paint(updateComposite=true){
    selectionInfo.textContent=crops.length+' / '+MAX_REFERENCE_REGIONS+' regions selected'+(crops.length===MAX_REFERENCE_REGIONS?' · maximum reached':'');
    composite.style.display=bitmap&&crops.length?'block':'none';
    if(!bitmap)return;const ctx=preview.getContext('2d');ctx.clearRect(0,0,preview.width,preview.height);ctx.drawImage(bitmap,0,0,preview.width,preview.height);
    crops.forEach((r,i)=>{ctx.strokeStyle='#ff5268';ctx.lineWidth=3;ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.fillStyle='#852d44';ctx.fillRect(r.x,r.y,20,20);ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText(String(i+1),r.x+5,r.y+15)});
    if(draft){ctx.strokeStyle='#e5c589';ctx.lineWidth=2;ctx.strokeRect(draft.x,draft.y,draft.w,draft.h)}
-   if(crops.length)drawRegions(composite);
+   if(updateComposite&&crops.length)drawRegions(composite);
+   else if(!crops.length)composite.getContext('2d')?.clearRect(0,0,96,96);
   }
-  function point(e){const r=preview.getBoundingClientRect();return {x:Math.max(0,Math.min(preview.width,(e.clientX-r.left)/r.width*preview.width)),y:Math.max(0,Math.min(preview.height,(e.clientY-r.top)/r.height*preview.height))}}
-  preview.onpointerdown=e=>{if(busy||!bitmap||start||crops.length>=MAX_REFERENCE_REGIONS||e.button!==0)return;preview.setPointerCapture(e.pointerId);pointer=e.pointerId;start=point(e);draft=null;paint()};
-  preview.onpointermove=e=>{if(!start||pointer!==e.pointerId)return;const p=point(e);draft={x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),w:Math.abs(start.x-p.x),h:Math.abs(start.y-p.y)};paint()};
-  preview.onpointerup=e=>{if(pointer!==e.pointerId)return;preview.onpointermove(e);if(draft&&draft.w>=20&&draft.h>=20&&crops.length<MAX_REFERENCE_REGIONS){crops.push(draft);invalidate()}start=null;draft=null;pointer=null;paint()};
-  preview.onpointercancel=preview.onlostpointercapture=e=>{if(pointer!==e.pointerId)return;start=null;draft=null;pointer=null;paint()};
+  function point(e){const r=preview.getBoundingClientRect(),w=preview.clientWidth||r.width,h=preview.clientHeight||r.height;return {x:Math.max(0,Math.min(preview.width,(e.clientX-r.left-preview.clientLeft)/Math.max(1,w)*preview.width)),y:Math.max(0,Math.min(preview.height,(e.clientY-r.top-preview.clientTop)/Math.max(1,h)*preview.height))}}
+  preview.onpointerdown=e=>{if(busy||!bitmap||start||e.button!==0)return;if(crops.length>=MAX_REFERENCE_REGIONS){editStatus.textContent='Four regions selected. Undo or clear a region to continue.';return}e.preventDefault();try{preview.setPointerCapture(e.pointerId)}catch{}pointer=e.pointerId;start=point(e);draft=null;editStatus.textContent='Drawing region '+(crops.length+1)+'…';paint(false)};
+  preview.onpointermove=e=>{if(!start||pointer!==e.pointerId)return;const p=point(e);draft={x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),w:Math.abs(start.x-p.x),h:Math.abs(start.y-p.y)};paint(false)};
+  preview.onpointerup=e=>{if(pointer!==e.pointerId)return;preview.onpointermove(e);if(draft&&draft.w>=20&&draft.h>=20&&crops.length<MAX_REFERENCE_REGIONS){crops.push(draft);invalidate();editStatus.textContent='Region '+crops.length+' added.'}else editStatus.textContent='Selection too small. Drag a larger rectangle.';cancelGesture();paint()};
+  preview.onpointercancel=preview.onlostpointercapture=e=>{if(pointer!==e.pointerId)return;cancelGesture();editStatus.textContent='Unfinished selection cancelled.';paint()};
   async function load(r,f){
-   if(busy||!canStart())return;if(r&&!archiveReady()){show('Private archive not ready. Refresh media catalog, or import a verified reference photo.');return;}resetSource();start=null;draft=null;pointer=null;invalidate();paint();showGroups();const epoch=sourceEpoch;sourceInfo.textContent='Loading image…';preview.style.display='none';placeholder.hidden=false;result.replaceChildren();pixels.x.checked=rights.x.checked=verified.x.checked=false;lock(true);
+   if(busy||!canStart())return;if(r&&!archiveReady()){show('Private archive not ready. Refresh media catalog, or import a verified reference photo.');return;}cancelGesture();resetSource();invalidate();paint();showGroups();editStatus.textContent='Draw a rectangle on the photograph.';const epoch=sourceEpoch;sourceInfo.textContent='Loading image…';preview.style.display='none';placeholder.hidden=false;result.replaceChildren();pixels.x.checked=rights.x.checked=verified.x.checked=false;lock(true);
    try{
     let blob,hash,kind;
     if(r){hash=r.hash;if(r.type.startsWith('video/')){const p=await drive.readPreview(r.id);if(!p||p.size<=16||p.size>524288)throw Error('Video still unavailable');blob=p.slice(16,p.size,'image/jpeg');kind='existing video still (one frame only)'}
