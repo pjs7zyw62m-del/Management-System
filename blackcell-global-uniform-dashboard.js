@@ -1,4 +1,4 @@
-import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload1';
+import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {mountUniformInboxIntelligence} from './blackcell-uniform-inbox-intelligence.js?v=1';
 import {mountUniformTrainingCenter} from './blackcell-uniform-training-center.js?v=1';
@@ -380,7 +380,7 @@ const failedTitle=el('strong','Failed uploads'),failedList=el('div'),retryFailed
 const exportFailures=button('Download failure report',()=>{const blob=new Blob([JSON.stringify(failedUploads.map(x=>({file:x.file.name,bytes:x.file.size,reason:x.reason,retryable:x.retryable})),null,2)],{type:'application/json'});const u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download='uniform-import-failures.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});failedPanel.append(failedTitle,failedList,retryFailed,exportFailures);$('importError').after(failedPanel);
 function renderFailedUploads(){failedPanel.hidden=!failedUploads.length;failedTitle.textContent=failedUploads.length+' failed or unprocessed file'+(failedUploads.length===1?'':'s');failedList.replaceChildren();for(const entry of failedUploads.slice(0,50)){const row=el('div');row.style.cssText='padding:10px 0;border-bottom:1px solid #42252d;overflow-wrap:anywhere';const name=el('strong',entry.file.name),size=el('small',(entry.file.size/1048576).toFixed(2)+' MiB'),reason=el('div',entry.reason);size.style.display='block';reason.style.cssText='color:#ff9ca5;margin-top:4px';row.append(name,size,reason);failedList.append(row)}if(failedUploads.length>50)failedList.append(el('p','Showing first 50 failures. Download the report for all files.','notice'));const retryable=failedUploads.filter(x=>x.retryable).length;retryFailed.textContent='Retry '+retryable+' failed file'+(retryable===1?'':'s');retryFailed.disabled=uploadActive||!retryable}
 const safeImport=el('input');safeImport.type='checkbox';safeImport.id='safeUniformImport';const safeLabel=el('label');safeLabel.style.cssText='display:flex;gap:8px;align-items:center';safeLabel.append(safeImport,el('span','Originals only (skip thumbnail generation to reduce memory use)'));$('folderFiles').after(safeLabel);function updateSafeImport(){if(!uploadActive)safeImport.checked=$('files').files.length+$('folderFiles').files.length>=100;}$('files').addEventListener('change',updateSafeImport);$('folderFiles').addEventListener('change',updateSafeImport);
-function showUpload(){const heading=$('importDialog').querySelector('p.notice');if(heading)heading.textContent='Choose files or entire folders. Originals go into one private Bunny inbox. Photos: 256 MiB. Videos: '+((drive.uniformVideoFileLimit?.()||PRIVATE_FILE_LIMIT)>PRIVATE_FILE_LIMIT?'10 GiB':'256 MiB')+' per file.';if(!$('importDialog').open)$('importDialog').showModal()}
+function showUpload(){let build=$('uniformUploadBuild');if(!build){build=el('p',undefined,'notice');build.id='uniformUploadBuild';$('importError').before(build)}build.textContent='Upload engine: '+(drive.uploadTransportBuild||'older adapter — reload required')+' · '+(drive.mediaGateway==='cloudflare-pilot'?'Media gateway':'VPS gateway');const heading=$('importDialog').querySelector('p.notice');if(heading)heading.textContent='Choose files or entire folders. Originals go into one private Bunny inbox. Photos: 256 MiB. Videos: '+((drive.uniformVideoFileLimit?.()||PRIVATE_FILE_LIMIT)>PRIVATE_FILE_LIMIT?'10 GiB':'256 MiB')+' per file.';if(!$('importDialog').open)$('importDialog').showModal()}
 function openImport(){if(uploadActive){showUpload();return}if(busy||loading)return;$('files').value='';$('folderFiles').value='';safeImport.checked=false;$('uploadProgress').value=0;$('importError').textContent=failedUploads.length?uploadSummary:connected&&catalogComplete?'':'Storage unavailable or catalog limit reached. Refresh before importing.';$('confirmImport').disabled=!connected||!catalogComplete;$('hideImport').hidden=true;$('hideImport').textContent='Continue browsing';$('cancelImport').textContent='Cancel';renderFailedUploads();showUpload()}
 let resetRows=[],resetRunning=false;
 function installDominionMenu(){
@@ -625,7 +625,7 @@ async function runUniformImport(fs,retrying=false){
     if(used>=4999)throw Error('Catalog capacity reached; further originals require more capacity.');
     const folderParts=(f.webkitRelativePath||'').split('/').filter(Boolean).slice(0,-1).slice(0,15).map(clean);
     const path=[userId,ROOT,'@inbox',...folderParts,hash+'-'+clean(f.name)].join('/');
-    stage='Uploading original';report('Uploading '+(i+1)+' / '+fs.length+' · '+f.name,true);
+    stage='Uploading original';if(drive.uploadTransportBuild!=='UD-20261212-B2')throw Error('Upload engine version mismatch. Reload BLACKCELL before retrying.');report('Uploading '+(i+1)+' / '+fs.length+' · '+f.name,true);
     const result=checked(await drive.upload(path,f,{upsert:false,onProgress:(n,total)=>{if(usable()){meter.value=i+n/total;report('Uploading '+(i+1)+' / '+fs.length+' · '+Math.round(n/total*100)+'%')}}}));
     saved++;used++;hashes.add(hash);
     if(originalsOnly){previewSkipped++}
@@ -633,7 +633,7 @@ async function runUniformImport(fs,retrying=false){
      stage='Creating thumbnail';report('Creating thumbnail '+(i+1)+' / '+fs.length,true);
      try{const frame=await makeThumb(f,mime(f.name),ratio=>rememberVideoRatio(result.id,ratio));if(frame&&await drive.writePreview(result.id,frame)){if(mime(f.name).startsWith('video/'))rememberVideoDuration(result.id,frame.duration);cacheSet(result.id,frame.blob)}else previewFailed++}catch{previewFailed++}
     }
-   }catch(e){failed++;recordFailure(f,stage+': '+String(e?.message||e||'Unknown upload failure').slice(0,200));if(failed===1||failed%25===0)renderFailedUploads()}
+   }catch(e){failed++;recordFailure(f,stage+' ['+(drive.uploadTransportBuild||'old adapter')+']: '+String(e?.message||e||'Unknown upload failure').slice(0,200));if(failed===1||failed%25===0)renderFailedUploads()}
    finally{processed=i+1;meter.value=mini.value=processed;if(processed%10===0)await new Promise(resolve=>setTimeout(resolve,0))}
   }
   report(saved+' saved · '+dupes+' duplicates · '+failed+' failed'+(processed<fs.length?' · '+(fs.length-processed)+' not processed':'')+' · '+previewFailed+' thumbnail failures · '+previewSkipped+' thumbnails skipped.',true);

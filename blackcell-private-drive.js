@@ -28,7 +28,7 @@ export function createPrivateDrive(client,uid,options={}){
  async function request(action,data={},binary=null,id=null,index=null,read=false,abortSignal=null){
   const cfg=window.BLACKCELL_CORP_CONFIG;
   if(!cfg?.url||!cfg?.publishableKey)throw Error('Corporate storage configuration unavailable.');
-  const {data:session,error}=await client.auth.getSession();if(error||!session?.session?.access_token||session.session.user?.id!==uid)throw Error('Verify corporate access.');
+  let sessionResult;try{sessionResult=await client.auth.getSession()}catch(e){if(!options.uniformUploadTransport)throw e;throw Error('Session verification / '+action+': '+String(e?.message||e).slice(0,120))}const {data:session,error}=sessionResult;if(error||!session?.session?.access_token||session.session.user?.id!==uid)throw Error(options.uniformUploadTransport?'Session verification / '+action+': '+(error?String(error.message||'Verify corporate access.').slice(0,120):'Verify corporate access.'):'Verify corporate access.');
   const u=new URL(cloudflarePilot?CLOUDFLARE_MEDIA_URL:cfg.url+'/functions/v1/blackcell-os-private-drive');u.searchParams.set('action',action);
   const headers={Authorization:'Bearer '+session.session.access_token,apikey:cfg.publishableKey,'Content-Type':binary?'application/octet-stream':'application/json'};
   if(binary){headers['x-bc-id']=id;headers['x-bc-index']=String(index)}
@@ -148,5 +148,5 @@ export function createPrivateDrive(client,uid,options={}){
   await request('preview-write',{},payload,id,payload.size);return true;
  }
  async function readVideoChunk(id,index,signal){if(!/^[0-9a-f-]{36}$/i.test(String(id||''))||!Number.isInteger(index)||index<0||index>=UNIFORM_VIDEO_FILE_LIMIT/CHUNK)throw Error('Invalid private chunk');return request('read',{id,index},null,null,null,true,signal)}
- return {list,upload,download,move,remove,readPreview,writePreview,readVideoChunk,get mediaGateway(){return cloudflarePilot?'cloudflare-pilot':'supabase'},connection,uniformVideoFileLimit:()=>uniformVideoMax,invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
+ return {list,upload,download,move,remove,readPreview,writePreview,readVideoChunk,uploadTransportBuild:options.uniformUploadTransport?'UD-20261212-B2':null,get mediaGateway(){return cloudflarePilot?'cloudflare-pilot':'supabase'},connection,uniformVideoFileLimit:()=>uniformVideoMax,invalidate:invalid,listBunnyCatalog:async()=>{try{return ok(await catalog(true))}catch(e){return err(e)}}}
 }
