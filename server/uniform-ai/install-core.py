@@ -25,21 +25,29 @@ def main():
     if "blackcell-uniform-ai" in names:
         raise RuntimeError("AI container already exists. Inspect its status; no overwrite performed.")
     envpath=Path("/opt/blackcell/secrets/uniform-ai.env")
+    if envpath.is_symlink():
+        raise RuntimeError("AI environment file must not be a symbolic link.")
     if not envpath.exists():
-        ids=output("docker","ps","--filter","label=com.docker.compose.service=kong","--format","{{.ID}}").splitlines()
+        # The private VPS uses Envoy (api-gw), not Kong.
+        # Read the existing Edge Functions configuration, which already has
+        # the private-stack API credentials. Never print inspect output.
+        ids=output("docker","ps","--filter","label=com.docker.compose.project=supabase","--filter","label=com.docker.compose.service=functions","--format","{{.ID}}").splitlines()
         if len(ids)!=1:
-            raise RuntimeError("Could not uniquely identify the existing private auth gateway. No credentials changed.")
-        config=json.loads(output("docker","inspect",ids[0]))[0]["Config"]["Env"]
+            raise RuntimeError("Could not uniquely identify the private Edge Functions container. No credentials changed.")
+        container=json.loads(output("docker","inspect",ids[0]))[0]
+        if container.get("Name")!="/supabase-edge-functions" or not container.get("State",{}).get("Running"):
+            raise RuntimeError("Private Edge Functions container identity or running state mismatch.")
+        config=container["Config"]["Env"]
         env=dict(x.split("=",1) for x in config if "=" in x)
         pub=env.get("SUPABASE_ANON_KEY","")
-        private=env.get("SUPABASE_SERVICE_KEY") or env.get("SUPABASE_SERVICE_ROLE_KEY","")
+        private=env.get("SUPABASE_SERVICE_ROLE_KEY") or env.get("SUPABASE_SERVICE_KEY","")
         jwt=r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"
-        if not re.fullmatch(jwt,pub) or not re.fullmatch(jwt,private):
-            raise RuntimeError("Expected existing private-stack JWT keys not found. No credentials changed.")
+        if not re.fullmatch(jwt,pub) or not re.fullmatch(jwt,private) or pub==private:
+            raise RuntimeError("Expected distinct private-stack legacy JWT keys not found. No credentials changed.")
         envpath.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
         with envpath.open("x") as f:
             f.write("SUPABASE_URL=https://api.blackcellcorp.com\nSUPABASE_ANON_KEY="+pub+"\nSUPABASE_SERVICE_ROLE_KEY="+private+"\n")
-    if envpath.is_symlink() or envpath.stat().st_mode & 0o077:
+    if not envpath.is_file() or envpath.stat().st_uid!=0 or envpath.stat().st_mode & 0o077:
         raise RuntimeError("AI environment file must be a private regular file (0600).")
     project=("docker","compose","-p","blackcell-uniform-ai")
     run(*project,"build","uniform-ai")
