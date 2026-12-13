@@ -268,3 +268,5 @@ test('Knowledge photo references keep three categories, deduplicate and preserve
  const s=source('blackcell-vostek.js');assert.match(s,/photos:ke\.record\.photos/);assert.match(s,/Camouflage Reference Library/);assert.match(s,/Removing a link does not delete the original/);assert.match(s,/if\(!rights\.checked\)/);
  const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/async function saveKnowledgePhoto/);assert.match(d,/r\.hash===hash&&r\.type\.startsWith\('image\/'\)/);assert.match(d,/saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos/);
 });
+
+test('Knowledge camouflage upload hub is always visible and selects saved pattern records',()=>{const s=source('blackcell-vostek.js');assert.match(s,/BUILD 20261213-CAMO2/);assert.match(s,/main\.append\(referenceHub\)/);assert.match(s,/referenceHub\.append\(label,photoPanel/);assert.match(s,/No saved camouflage records in this branch/);assert.match(s,/photoRecord=ke\.index<0\?next\.length-1:ke\.index/);});
