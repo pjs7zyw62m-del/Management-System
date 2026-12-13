@@ -292,3 +292,15 @@ test('User preview excludes unreviewed and restricted items without changing own
  assert.match(d,/ud-justified/);assert.match(d,/img\.naturalWidth\/img\.naturalHeight/);
  const os=source('blackcell-os.js');assert.match(os,/function trainingAccess\(id\)\{return id==='globaluniform'&&!preview&&active&&owner&&!leaving\}/);
 });
+
+
+test('macOS photo rows fit the available width, retain proportions and support bigger targets',()=>{
+ const d=source('blackcell-global-uniform-dashboard.js');const helper=d.slice(d.indexOf('export function uniformGalleryRows'),d.indexOf('export function mountGlobalUniform'));
+ const rows=new Function(helper.replace(/^export /gm,'')+';return uniformGalleryRows;')();
+ for(const width of [280,390,700,1080,1500])for(const target of [140,260,420,620]){
+  const ratios=[.66,1.5,1,2,.75,.66,1.33,1.5,3,.45,1];const result=rows(ratios,width,target,6);assert.equal(result.flatMap(r=>r.widths).length,ratios.length);let i=0;
+  for(const row of result){assert.ok(row.height>0);assert.ok(row.widths.reduce((a,b)=>a+b,0)+6*(row.widths.length-1)<=width);for(const w of row.widths){assert.ok(Math.abs(w-row.height*ratios[i++])<12);}}
+ }
+ assert.ok(rows([1,1,1,1,1,1],1200,520)[0].height>rows([1,1,1,1,1,1],1200,220)[0].height);
+ assert.match(d,/let photoSize=3/);assert.match(d,/photoResize\?\.disconnect\(\)/);assert.match(d,/range\.oninput/);assert.match(d,/wrap\.append\(photoControls\(rs\),box\)/);assert.match(d,/photoLabels/);assert.match(d,/Build MACPHOTOS2/);
+});
