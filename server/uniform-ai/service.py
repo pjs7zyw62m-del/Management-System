@@ -72,7 +72,7 @@ def dispatch(store,owner,body):
             model_info={"classes":len(model["classes"]),"trainedAt":model["trainedAt"]}
         except ValueError:
             model_info=None
-        return {"version":VERSION,"storage":"server","model":model_info,"autoSort":False,"groupedReferences":True}
+        return {"version":VERSION,"storage":"server","model":model_info,"autoSort":False,"groupedReferences":True,"historicalReferences":True}
     if action=="list":
         return {"references":store.rows(owner)}
     if action=="add":

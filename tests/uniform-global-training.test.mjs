@@ -171,7 +171,7 @@ test('mixed branches and styles stay separate, identical labels share a group',(
 
 import {ANNOTATION_BUILD,annotationCapabilities} from '../blackcell-uniform-server-training-center.js';
 test('Annotation Studio shows actual frontend build and verified server capability',()=>{
- assert.equal(ANNOTATION_BUILD,'3.0.1+20261213-regions24');
+ assert.equal(ANNOTATION_BUILD,'3.0.2+20261213-historical');
  assert.equal(annotationCapabilities(null).grouped,'Not verified');
  const old={storage:'server',version:'blackcell-uniform-core-v1'};
  assert.equal(annotationCapabilities(old).grouped,'Server upgrade required');
@@ -179,4 +179,16 @@ test('Annotation Studio shows actual frontend build and verified server capabili
  assert.equal(annotationCapabilities({...old,groupedReferences:'true'}).grouped,'Server upgrade required');
  assert.equal(annotationCapabilities({...old,version:'wrong',groupedReferences:true}).grouped,'Not verified');
  assert.equal(annotationCapabilities(old).regionLimit,24);
+});
+
+import {historicalSection} from '../blackcell-uniform-server-training-center.js';
+test('Historical archive preserves branch uncertainty independently from era',()=>{
+ const a={country:'US',category:'Military',branch:'Navy',style:'BDU',branchStatus:'shared',uniformStatus:'historical',pattern:'M81 Woodland'};
+ const g=groupUniformRegions([{label:a}])[0].label;
+ assert.equal(g.branch,'Unassigned');assert.equal(historicalSection(g),'Shared-Service Uniforms');
+ assert.equal(historicalSection({...g,branchStatus:'unknown'}),'Unidentified Historical Uniforms');
+ assert.equal(historicalSection({...g,branch:'Navy',branchStatus:'verified'}),'Retired Branch-Specific Uniforms');
+ assert.equal(historicalSection({...g,uniformStatus:'current'}),null);
+ assert.throws(()=>groupUniformRegions([{label:{...g,branchStatus:'verified'}}]));
+ assert.match(source('blackcell-vostek.js'),/Historical Uniform Archive/);
 });

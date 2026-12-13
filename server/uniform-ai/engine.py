@@ -124,7 +124,17 @@ def check_reference(r):
             raise ValueError("Invalid reference metadata.")
     if r["source"]=="licensed" and (not r["sourceUrl"].startswith("https://") or not r["license"].strip()):
         raise ValueError("Source and license are required.")
-    return {k:r[k] for k in (*LABELS,"name","notes","sourceUrl","license","hash","role","source","verified")}
+    certainty=r.get("branchStatus","unspecified")
+    lifecycle=r.get("uniformStatus","unknown")
+    if certainty not in ("unspecified","verified","shared","unknown"):
+        raise ValueError("Invalid branch certainty.")
+    if lifecycle not in ("unknown","current","historical"):
+        raise ValueError("Invalid uniform lifecycle.")
+    if certainty in ("shared","unknown") and r["branch"]!="Unassigned":
+        raise ValueError("Shared or unknown branch must remain Unassigned.")
+    if certainty=="verified" and r["branch"] in ("","Unassigned"):
+        raise ValueError("Verified branch requires a branch name.")
+    return {**{k:r[k] for k in (*LABELS,"name","notes","sourceUrl","license","hash","role","source","verified")},"branchStatus":certainty,"uniformStatus":lifecycle}
 
 class Store:
     def __init__(self,root):
@@ -181,7 +191,7 @@ class Store:
                 if old["role"]!=m["role"]:
                     raise ValueError("All references from one original must use the same training or validation role.")
                 if h==key:
-                    if ch==crop_hash and all(old.get(k)==m.get(k) for k in (*LABELS,"role","source","license","sourceUrl","notes")):
+                    if ch==crop_hash and all(old.get(k)==m.get(k) for k in (*LABELS,"role","source","license","sourceUrl","notes")) and old.get("branchStatus","unspecified")==m["branchStatus"] and old.get("uniformStatus","unknown")==m["uniformStatus"]:
                         return old
                     raise ValueError("This classification already exists for the original; remove it before replacing.")
                 if label(old)==label(m):
