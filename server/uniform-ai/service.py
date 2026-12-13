@@ -72,11 +72,13 @@ def dispatch(store,owner,body):
             model_info={"classes":len(model["classes"]),"trainedAt":model["trainedAt"]}
         except ValueError:
             model_info=None
-        return {"version":VERSION,"storage":"server","model":model_info,"autoSort":False}
+        return {"version":VERSION,"storage":"server","model":model_info,"capabilities":{"groupedReferences":1},"autoSort":False}
     if action=="list":
         return {"references":store.rows(owner)}
     if action=="add":
         return {"reference":store.add(owner,body.get("reference"),decode_crop(body.get("crop")))}
+    if action=="add_group":
+        return {"reference":store.add(owner,body.get("reference"),decode_crop(body.get("crop")),grouped=True)}
     if action=="remove":
         h=body.get("hash")
         if not isinstance(h,str) or len(h)!=64:
