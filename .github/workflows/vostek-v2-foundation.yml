@@ -20,5 +20,5 @@ jobs:
         working-directory: server/vostek-v2
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m py_compile policy.py train_candidate.py test_policy.py
+      - run: python3 -m py_compile policy.py train_candidate.py test_policy.py gallery.py annotate.py
       - run: python3 -m unittest -v test_policy
