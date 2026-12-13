@@ -21,7 +21,7 @@ const importSource=readFileSync(new URL('../blackcell-global-uniform-dashboard.j
 function importHarness({originalsOnly=true,raw=[],fail=false,holdFails=false}={}){
  const nodes=new Map(), state={uploads:0,previews:0,holds:[],refreshes:0,reports:0};
  const $=id=>{if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)};
- const drive={listBunnyCatalog:async()=>({data:raw}),upload:async()=>{state.uploads++;return fail?{error:{message:'Mock storage failure'}}:{data:{id:'media'+state.uploads}}},writePreview:async()=>true};
+ const drive={uploadTransportBuild:'UD-20261212-B2',listBunnyCatalog:async()=>({data:raw}),upload:async()=>{state.uploads++;return fail?{error:{message:'Mock storage failure'}}:{data:{id:'media'+state.uploads}}},writePreview:async()=>true};
  const env={busy:false,uploadActive:false,usable:()=>true,connected:true,catalogComplete:true,$,safeImport:{checked:originalsOnly},failedUploads:[],uploadSummary:'',onBusy:v=>{state.holds.push(v);if(v&&holdFails)throw Error('mock busy callback')},checked:r=>{if(r.error)throw Error(r.error.message);return r.data},drive,parseCatalog:x=>x,digest:async f=>f.name,mime:()=> 'image/jpeg',uploadLimitFor:()=>1000,uploadLimitLabel:()=> '1KB',clean:x=>x,userId:'mock',ROOT:'archive',makeThumb:async()=>{state.previews++;return {blob:{}}},rememberVideoRatio:()=>{},rememberVideoDuration:()=>{},cacheSet:()=>{},renderFailedUploads:()=>{state.reports++},refreshCatalog:async()=>{state.refreshes++},renderDirectory:()=>{},showUpload:()=>{},page:0};
  const names=Object.keys(env);const run=new Function(...names,'return {run:async function runUniformImport('+importSource+',get:()=>({busy,uploadActive,failedUploads,uploadSummary})}')(...names.map(k=>env[k]));
  return {run,state,get:run.get,nodes};
@@ -29,7 +29,7 @@ function importHarness({originalsOnly=true,raw=[],fail=false,holdFails=false}={}
 const file=n=>({name:n,size:100});
 test('safe import saves originals, skips previews, and releases busy state',async()=>{const h=importHarness();await h.run.run([file('a'),file('b')]);assert.equal(h.state.uploads,2);assert.equal(h.state.previews,0);assert.deepEqual(h.state.holds,[true,false]);assert.equal(h.get().busy,false);assert.match(h.get().uploadSummary,/2 saved/);assert.match(h.get().uploadSummary,/2 thumbnails skipped/)});
 test('normal import keeps thumbnails and skips duplicates',async()=>{const h=importHarness({originalsOnly:false,raw:[{hash:'a'}]});await h.run.run([file('a'),file('b')]);assert.equal(h.state.uploads,1);assert.equal(h.state.previews,1);assert.match(h.get().uploadSummary,/1 duplicates/)});
-test('large failing batch retains all retry records without rebuilding the report per file',async()=>{const h=importHarness({fail:true});await h.run.run(Array.from({length:101},(_,i)=>file('f'+i)));assert.equal(h.get().failedUploads.length,101);assert.ok(h.state.reports<10);assert.match(h.get().failedUploads[0].reason,/Uploading original: Mock storage failure/);assert.equal(h.get().busy,false)});
+test('large failing batch retains all retry records without rebuilding the report per file',async()=>{const h=importHarness({fail:true});await h.run.run(Array.from({length:101},(_,i)=>file('f'+i)));assert.equal(h.get().failedUploads.length,101);assert.ok(h.state.reports<10);assert.match(h.get().failedUploads[0].reason,/Uploading original \[UD-20261212-B2\]: Mock storage failure/);assert.equal(h.get().busy,false)});
 test('busy callback failure is caught and upload state is released',async()=>{const h=importHarness({holdFails:true});await h.run.run([file('a')]);assert.equal(h.state.uploads,0);assert.equal(h.get().failedUploads.length,1);assert.equal(h.get().busy,false);assert.deepEqual(h.state.holds,[true,false])});
 test('import cannot exceed the existing catalog safety limit',async()=>{const h=importHarness({raw:Array.from({length:4998},(_,i)=>({hash:'old'+i}))});await h.run.run([file('a'),file('b')]);assert.equal(h.state.uploads,1);assert.match(h.get().failedUploads[0].reason,/Catalog capacity reached/)});
 
@@ -49,12 +49,15 @@ test('Uniform transport sends bounded ArrayBuffers and identifies network failur
   const drive=createPrivateDrive(client,uid,{cloudflarePilot:false,uniformUploadTransport:true});
   const file=new Blob([new Uint8Array(4194304+17)]);
   const result=await drive.upload(uid+'/Global Force of Uniform/@inbox/test.jpg',file);
-  assert.equal(result.error,null);
+  assert.equal(result.error,null);assert.equal(drive.uploadTransportBuild,'UD-20261212-B2');
   const chunks=seen.filter(x=>x.action==='chunk');
   assert.deepEqual(chunks.map(x=>x.body.byteLength),[4194304,17]);
   assert.ok(chunks.every(x=>x.body instanceof ArrayBuffer));
   failStart=true;
   const failed=await drive.upload(uid+'/Global Force of Uniform/@inbox/test2.jpg',file);
   assert.match(failed.error.message,/VPS gateway \/ start: Load failed/);
+  client.auth.getSession=async()=>{throw TypeError('Load failed')};
+  const authFailed=await drive.upload(uid+'/Global Force of Uniform/@inbox/test3.jpg',file);
+  assert.match(authFailed.error.message,/Session verification \/ start: Load failed/);
  }finally{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;globalThis.fetch=oldFetch}
 });
