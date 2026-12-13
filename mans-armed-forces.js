@@ -561,7 +561,7 @@ function categoryEntry(id){
  return new URL(worldPages[id]||'mans-armed-forces.html',location.href);
 }
 /* Installation is an OS-host operation, never a file download to the user's device. */
-const worldInstallLabels={uniform:'Uniform World',military:'Military World',police:'Law Enforcement World',fire:'Fire & Rescue World',security:'Corrections World',medical:'EMS World',professional:'Aviation World'};
+const worldInstallLabels={uniform:'BLACKCELL Uniform Dominion · Shared',military:'Uniform Dominion · Military',police:'Law Enforcement World',fire:'Fire & Rescue World',security:'Corrections World',medical:'EMS World',professional:'Aviation World'};
 let worldInstallState={},worldInstallPending=null,worldInstallTimeout=null;
 function paintWorldInstallButtons(){
  document.querySelectorAll('[data-mf-shortcut]').forEach(btn=>{
@@ -583,7 +583,7 @@ function installWorldFromGateway(id){
  worldInstallPending={category:id,request};paintWorldInstallButtons();
  text($('mfShortcutStatus'),worldInstallState[id]?'Opening '+worldInstallLabels[id]+'…':'Installing '+worldInstallLabels[id]+' on BLACKCELL OS…');
  worldInstallTimeout=setTimeout(()=>{
-  worldInstallPending=null;paintWorldInstallButtons();text($('mfShortcutStatus'),'BLACKCELL OS did not respond. Open Man’s Armed Forces inside the verified OS and try again.');queryWorldOS();
+  worldInstallPending=null;paintWorldInstallButtons();text($('mfShortcutStatus'),'BLACKCELL OS did not respond. Open BLACKCELL Uniform Dominion Shared Archive inside the verified OS and try again.');queryWorldOS();
  },8000);
  try{window.parent.postMessage({type:'blackcell-world-os-install',category:id,request},location.origin)}catch(_){clearTimeout(worldInstallTimeout);worldInstallPending=null;paintWorldInstallButtons();text($('mfShortcutStatus'),'Open this gateway inside BLACKCELL OS to install the world.')}
 }
