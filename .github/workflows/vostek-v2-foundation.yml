@@ -1,0 +1,24 @@
+name: VOSTEK V2 Foundation
+on:
+  pull_request:
+    paths:
+      - 'server/vostek-v2/**'
+      - '.github/workflows/vostek-v2-foundation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'server/vostek-v2/**'
+      - '.github/workflows/vostek-v2-foundation.yml'
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: server/vostek-v2
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile policy.py train_candidate.py test_policy.py
+      - run: python3 -m unittest -v test_policy
