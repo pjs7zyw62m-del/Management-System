@@ -12,6 +12,7 @@ const SECTIONS=[
  ['review','Review Center','INTELLIGENCE','✓','scanner','review','Review uncertain intake classifications; archive moves require approval.'],
  ['compare','Reference Comparison','INTELLIGENCE','◇','training','compare','Compare a reviewed garment crop with the existing V1 server classifier.'],
  ['library','Reference Library','INTELLIGENCE','▣','training','library','Browse verified references stored on the private server.'],
+ ['historical','Historical Uniform Archive','KNOWLEDGE & DATA','▤','training','historical','Browse historical, shared-service and unidentified uniform references across countries.'],
  ['evidence','Evidence Center','INTELLIGENCE','≡',null,null,'Sourced evidence, calibrated candidate sets and historical compatibility.'],
  ['training','AI Training & Validation','MODEL OPERATIONS','◉','training','validation','Train and validate the existing V1 centroid model; V2 neural training is not connected.'],
  ['benchmark','Golden Benchmark','MODEL OPERATIONS','▥',null,null,'Independent evaluation, calibration and subgroup regression gates.'],
