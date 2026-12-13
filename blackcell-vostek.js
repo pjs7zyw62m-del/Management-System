@@ -1,8 +1,53 @@
 /* VOSTEK 3.0 command center. Live V1 tools and explicitly staged V3 pages.
  * Never simulate server metrics, bypass owner auth or invoke undeployed services.
  */
+export const VOSTEK_STAGES=[
+ {id:'stage1',title:'Visual Intelligence',summary:'Inspect archived uniform media and review evidence before classification.',panels:[
+ ['Secure intake','Inspect private intake; original media remains unchanged.','scanner','V1 intake'],
+ ['Multi-uniform detection','Independent visible ensemble proposals.','annotation','Manual V1 only'],
+ ['Garment details','Review clothing, headwear and garment pattern details.','compare','V1 crop comparison'],
+ ['Segmentation & attention','Reviewed instance masks and model attention are separate.','','Not connected'],
+ ['Vector matching','Compare verified garment references.','compare','V1 similarity'],
+ ['Final review','Inspect suggestions and explicitly approve archive changes.','review','V1 review']]},
+ {id:'stage2',title:'Offline Neural Training',summary:'Build the verified dataset before training; V2 neural operations remain offline.',panels:[
+ ['Bounding box input','Start with reviewed original-linked uniform references.','annotation','V1 crops only'],
+ ['GrabCut initialization','Generate provisional garment masks, requiring correction.','','Not connected'],
+ ['Pixel segmentation','Review masks independently for each uniform.','','Not connected'],
+ ['Augmentation','Outfit-relative crops and split-safe transformations.','','Offline research'],
+ ['Multi-task training','Existing V1 training is separate from future neural training.','training','V1 manual training'],
+ ['Checkpoint & SHA-256','Candidate integrity, dataset revision and lineage.','vault','Registry pending']]},
+ {id:'stage3',title:'Golden Benchmark',summary:'Require independent evidence before any production model promotion.',panels:[
+ ['Locked benchmark','Target 100 independent positive photos and separate negatives.','datasets','Not established'],
+ ['Ground truth','Compare predicted boxes against verified annotations.','','Not connected'],
+ ['Classification audit','Measure per-class accuracy, coverage and abstentions.','coverage','V1 reference coverage'],
+ ['Hard negatives','Measure false positives on civilian clothing and workwear.','','Not measured'],
+ ['Regression / shadow','Compare compatible tasks and real host resource costs.','','Not connected'],
+ ['Promotion gate','Owner approval, integrity checks and rollback.','guardian','Not available']]},
+ {id:'stage4',title:'Model-Assisted Annotation',summary:'Human-reviewed suggestions expand the dataset without silently learning from errors.',panels:[
+ ['Media intake','Browse the private intake queue.','scanner','V1 intake'],
+ ['Model inference','Future validated V2 outfit predictions; V1 crop comparison available.','compare','V1 similarity'],
+ ['Annotation drafts','Prepare reviewed references manually.','annotation','V1 manual'],
+ ['Rapid review','Review existing scanner suggestions.','review','V1 review'],
+ ['Dataset expansion','Browse verified server reference records.','library','V1 library'],
+ ['Candidate retraining','Only after verified data and benchmark readiness.','training','V1 manual only']]},
+ {id:'stage5',title:'Global Production & Expansion',summary:'Private archival uniform recognition, controlled releases and global reference coverage.',panels:[
+ ['Production isolation','V1 stays active; V2 service needs resource isolation.','operations','V2 not deployed'],
+ ['Archived video review','Future sampled clothing analysis for authorized recordings.','','Not connected'],
+ ['Review artifacts','Keep authorized garment evidence and provenance.','evidence','Not connected'],
+ ['Global reference index','Inspect actual current reference coverage.','coverage','V1 coverage'],
+ ['Scheduled candidate training','Run only with sufficient verified data and approval.','','Not scheduled'],
+ ['Global readiness','Inspect coverage; real telemetry and rollback still required.','guardian','Not connected']]}
+];
+export function normalizeKnowledgeDraft(raw){
+ const fields=['country','branch','uniform','pattern','era','source','notes'];
+ const r=Object.fromEntries(fields.map(k=>[k,String(raw?.[k]||'').trim().slice(0,k==='notes'?1000:350)]));
+ if(!r.country||!r.branch||!r.uniform||!r.source)return null;
+ try{const u=new URL(r.source);if(u.protocol!=='https:'||u.username||u.password)return null}catch{return null}
+ return r;
+}
 const SECTIONS=[
  ['overview','Command Center','OVERVIEW','◈',null,null,'One workspace for archival intelligence, knowledge and model operations.'],
+ ...VOSTEK_STAGES.map((s,i)=>[s.id,'0'+(i+1)+' · '+s.title,'FIVE-STAGE PIPELINE','0'+(i+1),null,null,s.summary]),
  ['knowledge','Knowledge Core','KNOWLEDGE & DATA','▤',null,null,'Versioned historical taxonomy, sourced claims and disputed records.'],
  ['acquire','Reference Acquisition','KNOWLEDGE & DATA','↓',null,null,'Authorized source discovery, rights review and duplicate screening.'],
  ['annotation','Annotation Studio','KNOWLEDGE & DATA','▧','training','reference','Prepare and approve uniform crops using the existing private training service.'],
@@ -19,7 +64,7 @@ const SECTIONS=[
  ['operations','Server Operations','MODEL OPERATIONS','⌁',null,null,'Resource readiness, job supervision and isolated stability evaluation.'],
  ['guardian','Guardian & Recovery','MODEL OPERATIONS','◈',null,null,'Release approval, resource safeguards and tested rollback.']
 ];
-export function createVostekWorkspace({shadow,alive,onVisibility=()=>{}}){
+export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=>null,onVisibility=()=>{}}){
  const E=(tag,value,cls)=>{const n=document.createElement(tag);if(value!=null)n.textContent=value;if(cls)n.className=cls;return n};
  const dialog=E('dialog',null,'dialog vostek-shell');dialog.setAttribute('aria-label','BLACKCELL VOSTEK 3.0');
  const css=E('style',`
@@ -50,6 +95,16 @@ export function createVostekWorkspace({shadow,alive,onVisibility=()=>{}}){
  .vostek-flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:12px 0 22px}.vostek-step{padding:9px 12px;border:1px solid #48404f;border-radius:6px;background:#24202c;color:#d9cce5;font-size:11px}.vostek-arrow{color:#8a919d}
  .vostek-section-title{font-size:11px!important;letter-spacing:.1em;color:#b7bec9;margin:16px 0 7px!important}
  .vostek-foot{flex:none;padding:7px 15px;border-top:1px solid #2d3038;background:#111318;color:#a1a9b5;font-size:10px;line-height:1.4}
+ .vostek-stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+ .vostek-stage-panel{min-width:0;min-height:168px;padding:16px;border:1px solid #30363e;border-radius:10px;background:linear-gradient(145deg,#171b21,#0d1014);display:flex;flex-direction:column;gap:10px}
+ .vostek-stage-panel h3{margin:0!important;font-size:15px;color:#f1f4f7}.vostek-stage-panel p{font-size:12px;margin:0!important}.vostek-stage-panel .vostek-action{margin-top:auto;align-self:flex-start}
+ .vostek-stage-number{color:#83b6aa;font:700 10px system-ui;letter-spacing:.14em}.vostek-stage-state{color:#a6b4c2;font:600 10px system-ui;text-transform:uppercase}
+ .vostek-pipeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:12px 0 20px}
+ .vostek-pipeline .vostek-action{text-align:left;min-height:66px;font-weight:650;font-size:11px;white-space:normal}
+ .vostek-kform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.vostek-kform label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#b9c5d1}
+ .vostek-kform input,.vostek-kform textarea{width:100%;background:#0b0e12;border:1px solid #3b4551;color:#f0f2f5;border-radius:7px;padding:10px;font:inherit}
+ @media(max-width:1000px){.vostek-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vostek-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:550px){.vostek-stage-grid,.vostek-kform{grid-template-columns:minmax(0,1fr)}}
  .vostek-mobile{display:none!important;min-width:0;color:#e6e8eb;background:#22252c;border:1px solid #474b55;border-radius:6px;padding:8px}
  /* Active legacy tools retain the full width on smaller desktop/tablet screens. */
  @media(max-width:1450px){.vostek-body[data-layout=live]{grid-template-columns:minmax(0,1fr)}.vostek-body[data-layout=live]>.vostek-tabs{display:none}.vostek-frame[data-layout=live] .vostek-mobile{display:block!important;max-width:230px}}
@@ -57,8 +112,8 @@ export function createVostekWorkspace({shadow,alive,onVisibility=()=>{}}){
  @media(prefers-reduced-motion:no-preference){.vostek-card,.vostek-tab{transition:background .15s,border-color .15s}}
  `);
  const frame=E('div',null,'vostek-frame'),header=E('header',null,'vostek-header');
- const logo=E('div','V','vostek-logo');logo.setAttribute('aria-hidden','true');const name=E('div',null,'vostek-name');name.append(E('small','BLACKCELL CORPORATION'),E('strong','VOSTEK 3.0'),E('span','Unified Intelligence System'));
- const status=E('span','V3 WORKSPACE · V1 LIVE TOOLS','vostek-header-status');
+ const logo=E('div','V','vostek-logo');logo.setAttribute('aria-hidden','true');const name=E('div',null,'vostek-name');name.append(E('small','BLACKCELL CORPORATION'),E('strong','VOSTEK 3.0'),E('span','V2 five-stage workspace · archival uniform recognition'));
+ const status=E('span','FIVE-STAGE UI · V1 LIVE TOOLS','vostek-header-status');
  const tabs=E('nav',null,'vostek-tabs');tabs.setAttribute('aria-label','VOSTEK workspaces');
  const mobile=E('select',null,'vostek-mobile');mobile.setAttribute('aria-label','Select VOSTEK section');
  const notice=E('p',null,'vostek-notice');notice.hidden=true;notice.setAttribute('role','status');
@@ -70,13 +125,43 @@ export function createVostekWorkspace({shadow,alive,onVisibility=()=>{}}){
  function activeModule(){return active&&modules?.[sections.get(active)?.[4]]}
  function action(label,key,primary=false){const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>choose(key);return b}
  function card(s){const b=E('button',null,'vostek-card');b.type='button';b.append(E('span',s[3],'vostek-card-mark'),E('strong',s[1]),E('small',s[6]),E('span',s[4]?'EXISTING V1 TOOL':'V3 INTEGRATION PENDING','vostek-badge'+(s[4]?' live':'')));b.onclick=()=>choose(s[0]);return b}
+ const knowledgeKey=userId?'bc.vostek.knowledge-drafts.v1.'+userId:'';
+ let knowledgeDrafts=[],knowledgeStorage=false;
+ if(knowledgeKey){try{const raw=JSON.parse(localStorage.getItem(knowledgeKey)||'[]');if(Array.isArray(raw))knowledgeDrafts=raw.map(normalizeKnowledgeDraft).filter(Boolean).slice(0,500);knowledgeStorage=true}catch{}}
+ function pipeline(){
+  const grid=E('div',null,'vostek-pipeline');
+  VOSTEK_STAGES.forEach((stage,i)=>grid.append(action('0'+(i+1)+'  '+stage.title,stage.id,active===stage.id)));
+  return grid;
+ }
+ function stagePage(stage){
+  const i=VOSTEK_STAGES.indexOf(stage),hero=E('div',null,'vostek-hero');
+  hero.append(E('div','VOSTEK V2 / STEP 0'+(i+1),'vostek-kicker'),E('h2',stage.title),E('p',stage.summary),E('p','Operational tools are labeled V1. Unconnected V2 functions do not generate simulated results.'));
+  if(i===0||i===3){const n=getIntakeCount();hero.append(E('p',Number.isInteger(n)&&n>=0?n.toLocaleString()+' media in current loaded intake catalog':'Intake count unavailable'))}
+  page.append(hero,pipeline());const grid=E('div',null,'vostek-stage-grid');
+  stage.panels.forEach(([label,detail,key,state],j)=>{const panel=E('article',null,'vostek-stage-panel');panel.append(E('span','0'+(j+1)+' / '+state,'vostek-stage-number'),E('h3',label),E('p',detail));if(key)panel.append(action('Open '+sections.get(key)[1],key));else panel.append(E('span','V2 SERVICE REQUIRED','vostek-stage-state'));grid.append(panel)});
+  page.append(grid);
+  const nav=E('div',null,'vostek-actions');if(i>0)nav.append(action('← Previous stage',VOSTEK_STAGES[i-1].id));if(i<4)nav.append(action('Next stage →',VOSTEK_STAGES[i+1].id,true));nav.append(action('Military knowledge foundation','knowledge'));page.append(nav);
+ }
+ function knowledgePage(){
+  const hero=E('div',null,'vostek-hero');hero.append(E('div','MILITARY / COUNTRY 001','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','Start from scratch: United States, U.S. Army first. Record sourced uniform facts branch by branch before neural training. Existing V1 references are not counted toward this new foundation.'),E('p','Drafts contain taxonomy text only, are stored on this browser when available, and are not verified server training records. No photographs or credentials are stored here.'));page.append(hero);
+  const form=E('div',null,'vostek-kform'),inputs={};
+  for(const [key,label,initial] of [['country','Country','United States'],['branch','Military branch','U.S. Army'],['uniform','Uniform name',''],['pattern','Camouflage / pattern',''],['era','Era / service dates',''],['source','Source URL (HTTPS)',''],['notes','Distinguishing details / evidence','']]){
+   const wrap=E('label',label),input=E(key==='notes'?'textarea':'input');input.value=initial;input.maxLength=key==='notes'?1000:350;wrap.append(input);form.append(wrap);inputs[key]=input
+  }
+  const result=E('p','');result.setAttribute('role','status');const save=E('button','Save reference draft','vostek-action primary');save.type='button';save.disabled=!knowledgeStorage;save.onclick=()=>{if(!alive())return;const r=normalizeKnowledgeDraft(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])));if(!r){result.textContent='Country, branch, uniform and a valid HTTPS source are required.';return}if(knowledgeDrafts.length>=500){result.textContent='Local draft limit reached.';return}const next=[...knowledgeDrafts,r];try{localStorage.setItem(knowledgeKey,JSON.stringify(next));knowledgeDrafts=next;renderPage(sections.get('knowledge'))}catch{result.textContent='Draft could not be saved. Browser storage unavailable.'}};
+  page.append(form,save,result);if(!knowledgeStorage)page.append(E('p','Browser draft storage unavailable. No draft will be saved.'));
+  page.append(E('h3','LOCAL UNVERIFIED DRAFTS · '+knowledgeDrafts.length,'vostek-section-title'));
+  const grid=E('div',null,'vostek-grid');for(const r of knowledgeDrafts){const item=E('article',null,'vostek-stage-panel');item.append(E('span','SOURCE REVIEW REQUIRED','vostek-stage-number'),E('h3',r.uniform),E('p',r.country+' · '+r.branch),E('p',[r.pattern,r.era].filter(Boolean).join(' · ')),E('p',r.source),E('p',r.notes));grid.append(item)}page.append(grid,action('Open verified reference library (V1)','library'));
+ }
  function renderPage(s){
   page.replaceChildren();page.hidden=false;
+  const stage=VOSTEK_STAGES.find(x=>x.id===s[0]);if(stage){stagePage(stage);return}
+  if(s[0]==='knowledge'){knowledgePage();return}
   const hero=E('div',null,'vostek-hero');hero.append(E('div',s[0]==='overview'?'VOSTEK / UNIFIED COMMAND CENTER':s[2]+' / DEVELOPMENT','vostek-kicker'),E('h2',s[0]==='overview'?'Knowledge. Evidence. Intelligence.':s[1]),E('p',s[6]));
   const actions=E('div',null,'vostek-actions');
-  if(s[0]==='overview'){hero.append(E('p','Use the existing V1 scanner and private server training tools now. V3 research modules are not yet connected to the production server.'));actions.append(action('Open Intelligence Scanner','scanner',true),action('Open AI Training','training'))}
+  if(s[0]==='overview'){hero.append(E('p','The five-stage workflow is now available for navigation. Start with the new military knowledge foundation; V2 neural services are not yet connected to production.'));actions.append(action('Start military knowledge foundation','knowledge',true),action('Open Intelligence Scanner','scanner'))}
   else{hero.append(E('p','This section is reserved for the V3 integration. No live service, metrics or operations are available here yet.'));actions.append(action('Back to Command Center','overview',true),action('Open existing reference library','library'))}
-  hero.append(actions);page.append(hero);
+  hero.append(actions);page.append(hero);if(s[0]==='overview')page.append(pipeline());
   if(s[0]==='overview'){
    page.append(E('h3','UNIFIED INTELLIGENCE PIPELINE','vostek-section-title'));const flow=E('div',null,'vostek-flow');['Acquire','Verify & annotate','Knowledge','Recognize','Calibrate','Review','Benchmark','Release'].forEach((v,i)=>{if(i)flow.append(E('span','→','vostek-arrow'));flow.append(E('span',v,'vostek-step'))});page.append(flow);
    for(const group of ['KNOWLEDGE & DATA','INTELLIGENCE','MODEL OPERATIONS']){page.append(E('h3',group,'vostek-section-title'));const grid=E('div',null,'vostek-grid');for(const section of SECTIONS.filter(x=>x[2]===group))grid.append(card(section));page.append(grid)}
