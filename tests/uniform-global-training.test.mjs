@@ -109,7 +109,7 @@ test('Organize Media retains a bounded private preview while classification fiel
  assert.match(s,/\$\('sortDialog'\)\.addEventListener\('close',\(\)=>\{releaseSortPreview\(\)/);
 });
 
-import {referenceRegionLayout,MAX_REFERENCE_REGIONS,MAX_ANNOTATION_REGIONS,uniformRegionLabelsAgree} from '../blackcell-uniform-server-training-center.js';
+import {referenceRegionLayout,MAX_REFERENCE_REGIONS,MAX_ANNOTATION_REGIONS,uniformRegionLabelsAgree,groupUniformRegions,groupedRegionLayout} from '../blackcell-uniform-server-training-center.js';
 test('VOSTEK packs only selected garment regions into a single bounded reference',()=>{
  const shirt={x:10,y:20,w:80,h:50},shorts={x:20,y:110,w:60,h:40};
  assert.equal(MAX_REFERENCE_REGIONS,4);
@@ -144,8 +144,8 @@ test('VOSTEK packs only selected garment regions into a single bounded reference
  assert.equal(uniformRegionLabelsAgree([]),false);
  const s=source('blackcell-uniform-server-training-center.js');
  assert.match(s,/function selectRegion\(i\)/);
- assert.match(s,/if\(!compare&&!uniformRegionLabelsAgree\(crops\)\)/);
- assert.ok(s.indexOf('if(!compare&&!uniformRegionLabelsAgree(crops))')<s.indexOf("await api('add',{reference:r,crop:pixels})"));
+ assert.match(s,/if\(!compare&&!serverStatus\?\.groupedReferences&&!uniformRegionLabelsAgree\(crops\)\)/);
+ assert.ok(s.indexOf('if(!compare&&!serverStatus?.groupedReferences&&!uniformRegionLabelsAgree(crops))')<s.indexOf("await api('add',{reference:r,crop:pixels})"));
  });
 
  test('Annotation editor allows 24 numbered regions but keeps V1 crop bounds',()=>{
@@ -156,5 +156,15 @@ test('VOSTEK packs only selected garment regions into a single bounded reference
  assert.match(s,/Remove selected region/);
  assert.match(s,/crops\.splice\(i,1\)/);
  assert.match(s,/crops\.length<=MAX_REFERENCE_REGIONS&&compatible/);
- assert.ok(s.indexOf('if(crops.length>MAX_REFERENCE_REGIONS)')<s.indexOf("await api('add',{reference:r,crop:pixels})"));
+ assert.ok(s.indexOf('if(!serverStatus?.groupedReferences&&crops.length>MAX_REFERENCE_REGIONS)')<s.indexOf("await api('add',{reference:r,crop:pixels})"));
  });
+
+test('mixed branches and styles stay separate, identical labels share a group',()=>{
+ const a={x:10,y:10,w:25,h:25,label:{country:'US',category:'Military',branch:'Marine Corps',style:'PT'}};
+ const b={...a,label:{...a.label,branch:'Navy'}};
+ const c={...a,label:{...a.label,style:'BDU'}};
+ const groups=groupUniformRegions([a,b,a,c]);
+ assert.equal(groups.length,3);assert.equal(groups[0].regions.length,2);assert.equal(groups[1].label.branch,'Navy');
+ assert.equal(groupedRegionLayout(Array(24).fill(a),100,100).length,24);
+ assert.throws(()=>groupUniformRegions([{...a,label:{}}]));
+});
