@@ -513,9 +513,9 @@ function renderProfileGroups(){
  wrap.append(el('p','',
   'Group membership features are not yet connected. Explore the existing BLACKCELL collections below; no group memberships or member counts are invented.'));
  const links=[
-  ['MAN’S ARMED FORCES','All uniformed professions','mans-armed-forces.html'],
+  ['BLACKCELL UNIFORM DOMINION','All uniformed professions','mans-armed-forces.html'],
   
-  ['MILITARY WORLD','Approved shared media and collections','military-world.html#collection']
+  ['UNIFORM DOMINION · MILITARY','Approved shared media and collections','military-world.html#collection']
  ];
  const grid=el('div','bc-security-community-grid');
  for(const [name,description,href] of links){
