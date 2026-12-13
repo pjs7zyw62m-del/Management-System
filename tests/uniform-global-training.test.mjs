@@ -142,3 +142,18 @@ test('mixed garment classes are saved only through capability-gated source-linke
  assert.match(s,/Multiple styles require the grouped-reference server upgrade/);
  assert.match(s,/verified\.x\.checked=false;rights\.x\.checked=false;invalidate\(\)/);
 });
+
+import {editReferenceRegions} from '../blackcell-uniform-server-training-center.js';
+test('Undo and Clear reset selections without mutating the original selection list',()=>{
+ const a={x:10,y:20,w:80,h:40},b={x:20,y:100,w:60,h:40},regions=[a,b];
+ assert.deepEqual(editReferenceRegions(regions,'undo'),[a]);
+ assert.deepEqual(editReferenceRegions(regions,'clear'),[]);
+ assert.deepEqual(editReferenceRegions([],'undo'),[]);
+ assert.deepEqual(regions,[a,b]);
+ assert.throws(()=>editReferenceRegions(regions,'invalid'));
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/cancelGesture\(\);crops=editReferenceRegions\(crops,operation\);invalidate\(\);paint\(\)/);
+ assert.match(s,/preview\.releasePointerCapture\(captured\)/);
+ assert.match(s,/editControls\.append\(undo,clear\);selectionBox\.append\(editControls\)/);
+ assert.match(s,/Classification fields preserved/);
+});
