@@ -1,32 +1,104 @@
-/* VOSTEK: one modal, two embedded workspaces; no nested modal or duplicated data store. */
+/* VOSTEK 3.0 command center. Live V1 tools and explicitly staged V3 pages.
+ * Never simulate server metrics, bypass owner auth or invoke undeployed services.
+ */
+const SECTIONS=[
+ ['overview','Command Center','OVERVIEW','◈',null,null,'One workspace for archival intelligence, knowledge and model operations.'],
+ ['knowledge','Knowledge Core','KNOWLEDGE & DATA','▤',null,null,'Versioned historical taxonomy, sourced claims and disputed records.'],
+ ['acquire','Reference Acquisition','KNOWLEDGE & DATA','↓',null,null,'Authorized source discovery, rights review and duplicate screening.'],
+ ['annotation','Annotation Studio','KNOWLEDGE & DATA','▧','training','reference','Prepare and approve uniform crops using the existing private training service.'],
+ ['coverage','Global Coverage','KNOWLEDGE & DATA','◎','training','coverage','Inspect actual server reference coverage by country and service.'],
+ ['datasets','Dataset Manager','KNOWLEDGE & DATA','▦',null,null,'Four source-disjoint partitions and a locked Golden Benchmark.'],
+ ['scanner','Intelligence Scanner','INTELLIGENCE','⌗','scanner','all','Review the private archive intake queue and approve classification suggestions.'],
+ ['review','Review Center','INTELLIGENCE','✓','scanner','review','Review uncertain intake classifications; archive moves require approval.'],
+ ['compare','Reference Comparison','INTELLIGENCE','◇','training','compare','Compare a reviewed garment crop with the existing V1 server classifier.'],
+ ['library','Reference Library','INTELLIGENCE','▣','training','library','Browse verified references stored on the private server.'],
+ ['evidence','Evidence Center','INTELLIGENCE','≡',null,null,'Sourced evidence, calibrated candidate sets and historical compatibility.'],
+ ['training','AI Training & Validation','MODEL OPERATIONS','◉','training','validation','Train and validate the existing V1 centroid model; V2 neural training is not connected.'],
+ ['benchmark','Golden Benchmark','MODEL OPERATIONS','▥',null,null,'Independent evaluation, calibration and subgroup regression gates.'],
+ ['vault','Model Vault','MODEL OPERATIONS','▰',null,null,'Candidate lineage, artifact integrity and approved recovery.'],
+ ['operations','Server Operations','MODEL OPERATIONS','⌁',null,null,'Resource readiness, job supervision and isolated stability evaluation.'],
+ ['guardian','Guardian & Recovery','MODEL OPERATIONS','◈',null,null,'Release approval, resource safeguards and tested rollback.']
+];
 export function createVostekWorkspace({shadow,alive,onVisibility=()=>{}}){
- const E=(tag,value)=>{const n=document.createElement(tag);if(value!=null)n.textContent=value;return n};
- const dialog=E('dialog');dialog.className='dialog vostek-shell';dialog.setAttribute('aria-label','BLACKCELL VOSTEK');
+ const E=(tag,value,cls)=>{const n=document.createElement(tag);if(value!=null)n.textContent=value;if(cls)n.className=cls;return n};
+ const dialog=E('dialog',null,'dialog vostek-shell');dialog.setAttribute('aria-label','BLACKCELL VOSTEK 3.0');
  const css=E('style',`
- .dialog.vostek-shell{box-sizing:border-box!important;width:min(1600px,97vw)!important;max-width:97vw!important;height:min(1000px,95dvh)!important;max-height:95dvh!important;padding:0!important;overflow:hidden!important;background:#090a0d!important;border:1px solid #343840!important;border-radius:14px!important;color:#edf0f5!important;box-shadow:0 25px 100px #000d}
+ .dialog.vostek-shell{box-sizing:border-box!important;width:min(1740px,98vw)!important;max-width:98vw!important;height:min(1080px,96dvh)!important;max-height:96dvh!important;padding:0!important;overflow:hidden!important;background:#090a0c!important;border:1px solid #353941!important;border-radius:15px!important;color:#edf0f5!important;box-shadow:0 24px 100px #000d;font:13px system-ui,sans-serif}
  .vostek-shell::backdrop{background:#020305!important;backdrop-filter:none!important}
- .vostek-frame{height:100%;display:flex;flex-direction:column;min-height:0}
- .vostek-header{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid #333741;background:linear-gradient(110deg,#191b20,#101114);flex:none}
- .vostek-logo{width:42px;height:42px;display:grid;place-items:center;background:#351e29;color:#e99aab;border:1px solid #804052;border-radius:9px;font:800 26px system-ui;flex:none}
- .vostek-name{min-width:0;flex:1}.vostek-name small{display:block;color:#9fa5b0;font:600 9px system-ui;letter-spacing:.16em}.vostek-name strong{font:750 22px system-ui;letter-spacing:.18em;color:#f2f3f5}.vostek-name span{display:block;font:11px system-ui;color:#a8afba}
- .vostek-tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.vostek-shell .vostek-tab,.vostek-shell .vostek-close{border:1px solid #373c46;background:#1b1e24;color:#d7dce4;border-radius:7px;padding:10px 13px;font:600 12px system-ui;cursor:pointer;white-space:nowrap}
- .vostek-shell .vostek-tab[aria-selected=true]{background:#542634;border-color:#a24c62;color:#fff}.vostek-shell .vostek-close{font-size:18px;padding:5px 12px}
+ .vostek-shell *{box-sizing:border-box}.vostek-frame{height:100%;display:flex;flex-direction:column;min-height:0}
+ .vostek-header{display:flex;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid #30343c;background:linear-gradient(105deg,#1b1c22,#0c0d10 70%);flex:none}
+ .vostek-logo{width:46px;height:46px;display:grid;place-items:center;background:linear-gradient(145deg,#402532,#19151c);color:#ef9caf;border:1px solid #754050;border-radius:10px;font:800 29px system-ui;flex:none}
+ .vostek-name{min-width:0;flex:1}.vostek-name small{display:block;color:#a2a8b3;font:600 9px system-ui;letter-spacing:.16em}.vostek-name strong{font:750 23px system-ui;letter-spacing:.15em;color:#f2f3f5}.vostek-name span{display:block;font:11px system-ui;color:#a8afba}
+ .vostek-header-status{font:600 10px system-ui;color:#b8bdc6;letter-spacing:.07em;border:1px solid #41454d;background:#1d2026;padding:7px 9px;border-radius:6px}
+ .vostek-shell button,.vostek-shell select{font:inherit}.vostek-shell .vostek-close{border:1px solid #373c46;background:#1b1e24;color:#d7dce4;border-radius:7px;font-size:22px;padding:3px 12px;cursor:pointer}
+ .vostek-body{flex:1;min-height:0;display:grid;grid-template-columns:204px minmax(0,1fr);overflow:hidden}
+ .vostek-tabs{background:#111318;border-right:1px solid #2f323a;padding:10px 8px;overflow:auto;scrollbar-width:thin;min-height:0}
+ .vostek-group{font-size:9px;letter-spacing:.11em;color:#888f9a;padding:13px 8px 6px;font-weight:700}
+ .vostek-shell .vostek-tab{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid transparent;background:transparent;color:#b4bbc6;border-radius:6px;padding:9px 7px;cursor:pointer;line-height:1.3;font-size:11px}
+ .vostek-tab:hover{background:#24272d!important}.vostek-shell .vostek-tab[aria-selected=true]{background:#35212b;border-color:#663646;color:#fff;box-shadow:inset 2px 0 #d16a82}
+ .vostek-tab-symbol{width:17px;flex:none;color:#a8b1bf;font-size:15px;text-align:center}.vostek-tab-name{flex:1}.vostek-tab-state{width:5px;height:5px;flex:none;border-radius:50%;background:#626a77}.vostek-tab-state.live{background:#83b99f}
  .vostek-notice{font:12px system-ui;color:#f0c1c9;padding:8px 16px;background:#321c24;margin:0}
- .vostek-content{flex:1;min-height:0;min-width:0;overflow:hidden}.vostek-embedded[hidden],.vostek-notice[hidden]{display:none!important}.vostek-content>.vostek-embedded{height:100%!important;width:100%!important;max-width:none!important;max-height:none!important;box-sizing:border-box!important}
- @media(max-width:740px){.dialog.vostek-shell{width:98vw!important;max-width:98vw!important;height:96dvh!important;max-height:96dvh!important}.vostek-header{padding:9px;gap:8px;flex-wrap:wrap}.vostek-name span{font-size:10px}.vostek-logo{width:34px;height:34px;font-size:21px}.vostek-tabs{order:3;width:100%;display:grid;grid-template-columns:1fr 1fr}.vostek-shell .vostek-tab{white-space:normal;padding:8px}.vostek-name strong{font-size:18px}}
+ .vostek-content{min-height:0;min-width:0;overflow:hidden}.vostek-embedded[hidden],.vostek-notice[hidden],.vostek-page[hidden]{display:none!important}.vostek-content>.vostek-embedded{height:100%!important;width:100%!important;max-width:none!important;max-height:none!important;box-sizing:border-box!important}
+ .vostek-page{height:100%;overflow:auto;scrollbar-width:thin;padding:clamp(14px,2.5vw,32px);background:radial-gradient(ellipse at 100% 0%,#201721 0%,#0d0f13 47%,#0b0c0f 80%)}
+ .vostek-page h2{margin:5px 0 8px!important;font-size:clamp(23px,3vw,36px);letter-spacing:-.04em;color:#f2f3f5}.vostek-page p{color:#a5aebc;line-height:1.6;margin:0 0 12px!important}
+ .vostek-kicker{color:#ce8d9d;font:700 10px system-ui;letter-spacing:.14em}.vostek-hero{border:1px solid #3c3541;border-radius:12px;padding:20px;background:linear-gradient(120deg,#1c1c24,#16151a);margin-bottom:18px}
+ .vostek-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.vostek-shell .vostek-action{background:#252932;color:#e4e8ee;border:1px solid #414650;border-radius:7px;padding:10px 13px;cursor:pointer}.vostek-shell .vostek-action.primary{background:#6a3043;border-color:#a3546b;color:white}
+ .vostek-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px;margin:12px 0 22px}
+ .vostek-shell .vostek-card{display:flex;flex-direction:column;gap:7px;min-width:0;text-align:left;padding:15px;background:#17191f;border:1px solid #343741;border-radius:9px;color:#e4e8ee;cursor:pointer}
+ .vostek-shell .vostek-card:hover{background:#24232c;border-color:#754653}.vostek-card strong{font-size:13px;color:#f0f1f4}.vostek-card small{color:#9ca4b1;line-height:1.45;font-size:11px}.vostek-card-mark{color:#bf9ba8;font-size:20px}
+ .vostek-badge{color:#9ca7b5;font:600 9px system-ui;letter-spacing:.07em}.vostek-badge.live{color:#98c8ad}
+ .vostek-flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:12px 0 22px}.vostek-step{padding:9px 12px;border:1px solid #48404f;border-radius:6px;background:#24202c;color:#d9cce5;font-size:11px}.vostek-arrow{color:#8a919d}
+ .vostek-section-title{font-size:11px!important;letter-spacing:.1em;color:#b7bec9;margin:16px 0 7px!important}
+ .vostek-foot{flex:none;padding:7px 15px;border-top:1px solid #2d3038;background:#111318;color:#a1a9b5;font-size:10px;line-height:1.4}
+ .vostek-mobile{display:none!important;min-width:0;color:#e6e8eb;background:#22252c;border:1px solid #474b55;border-radius:6px;padding:8px}
+ /* Active legacy tools retain the full width on smaller desktop/tablet screens. */
+ @media(max-width:1450px){.vostek-body[data-layout=live]{grid-template-columns:minmax(0,1fr)}.vostek-body[data-layout=live]>.vostek-tabs{display:none}.vostek-frame[data-layout=live] .vostek-mobile{display:block!important;max-width:230px}}
+ @media(max-width:850px){.dialog.vostek-shell{height:96dvh!important;width:98vw!important}.vostek-body{grid-template-columns:minmax(0,1fr)}.vostek-tabs{display:none}.vostek-mobile{display:block!important;width:100%;max-width:none!important;order:5}.vostek-header{padding:9px;gap:8px;flex-wrap:wrap}.vostek-name strong{font-size:18px}.vostek-name span{font-size:10px}.vostek-logo{width:34px;height:34px;font-size:22px}.vostek-header-status{display:none}.vostek-page{padding:13px}.vostek-hero{padding:15px}.vostek-grid{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}}
+ @media(prefers-reduced-motion:no-preference){.vostek-card,.vostek-tab{transition:background .15s,border-color .15s}}
  `);
- const frame=E('div');frame.className='vostek-frame';const header=E('header');header.className='vostek-header';
- const logo=E('div','V');logo.className='vostek-logo';logo.setAttribute('aria-hidden','true');const name=E('div');name.className='vostek-name';name.append(E('small','BLACKCELL CORPORATION'),E('strong','VOSTEK'),E('span','Global Intelligence & Learning System'));
- const tabs=E('nav');tabs.className='vostek-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','VOSTEK workspaces');
- const notice=E('p');notice.className='vostek-notice';notice.hidden=true;notice.setAttribute('role','status');const host=E('div');host.className='vostek-content';
- let modules=null,active=null,disposed=false,visible=false;const buttons=new Map();
+ const frame=E('div',null,'vostek-frame'),header=E('header',null,'vostek-header');
+ const logo=E('div','V','vostek-logo');logo.setAttribute('aria-hidden','true');const name=E('div',null,'vostek-name');name.append(E('small','BLACKCELL CORPORATION'),E('strong','VOSTEK 3.0'),E('span','Unified Intelligence System'));
+ const status=E('span','V3 WORKSPACE · V1 LIVE TOOLS','vostek-header-status');
+ const tabs=E('nav',null,'vostek-tabs');tabs.setAttribute('aria-label','VOSTEK workspaces');
+ const mobile=E('select',null,'vostek-mobile');mobile.setAttribute('aria-label','Select VOSTEK section');
+ const notice=E('p',null,'vostek-notice');notice.hidden=true;notice.setAttribute('role','status');
+ const body=E('div',null,'vostek-body'),host=E('div',null,'vostek-content'),page=E('section',null,'vostek-page');page.hidden=true;host.append(page);
+ const foot=E('div','PRIVATE ARCHIVAL INTELLIGENCE · V1 tools retain existing authentication · V3 service integrations are in development','vostek-foot');
+ let modules=null,active=null,disposed=false,visible=false;const buttons=new Map(),sections=new Map(SECTIONS.map(s=>[s[0],s]));
  function notify(message){notice.textContent=message;notice.hidden=!message}
  function setVisible(value){if(visible===value)return;visible=value;onVisibility(value)}
- function choose(key){if(disposed||!alive()||!modules?.[key])return;if(active===key)return;if(active&&!modules[active].canLeave()){notify('An operation is active. Finish it or stop the scan before switching.');return}if(active)modules[active].leave();active=key;notify('');for(const [id,b] of buttons)b.setAttribute('aria-selected',String(id===key));void modules[key].open()}
- for(const [key,label] of [['scanner','Intelligence Scanner'],['training','AI Training & Validation']]){const b=E('button',label);b.type='button';b.className='vostek-tab';b.setAttribute('role','tab');b.setAttribute('aria-selected','false');b.onclick=()=>choose(key);buttons.set(key,b);tabs.append(b)}
- function release(){if(active){modules[active].leave();active=null}notify('');setVisible(false)}
- function close(){if(active&&!modules[active].canLeave()){notify('An operation is active. Finish it or stop the scan before closing.');return false}release();if(dialog.open)dialog.close();return true}
- const exit=E('button','×');exit.type='button';exit.className='vostek-close';exit.setAttribute('aria-label','Close VOSTEK');exit.onclick=close;header.append(logo,name,tabs,exit);frame.append(header,notice,host);dialog.append(css,frame);shadow.append(dialog);
+ function activeModule(){return active&&modules?.[sections.get(active)?.[4]]}
+ function action(label,key,primary=false){const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>choose(key);return b}
+ function card(s){const b=E('button',null,'vostek-card');b.type='button';b.append(E('span',s[3],'vostek-card-mark'),E('strong',s[1]),E('small',s[6]),E('span',s[4]?'EXISTING V1 TOOL':'V3 INTEGRATION PENDING','vostek-badge'+(s[4]?' live':'')));b.onclick=()=>choose(s[0]);return b}
+ function renderPage(s){
+  page.replaceChildren();page.hidden=false;
+  const hero=E('div',null,'vostek-hero');hero.append(E('div',s[0]==='overview'?'VOSTEK / UNIFIED COMMAND CENTER':s[2]+' / DEVELOPMENT','vostek-kicker'),E('h2',s[0]==='overview'?'Knowledge. Evidence. Intelligence.':s[1]),E('p',s[6]));
+  const actions=E('div',null,'vostek-actions');
+  if(s[0]==='overview'){hero.append(E('p','Use the existing V1 scanner and private server training tools now. V3 research modules are not yet connected to the production server.'));actions.append(action('Open Intelligence Scanner','scanner',true),action('Open AI Training','training'))}
+  else{hero.append(E('p','This section is reserved for the V3 integration. No live service, metrics or operations are available here yet.'));actions.append(action('Back to Command Center','overview',true),action('Open existing reference library','library'))}
+  hero.append(actions);page.append(hero);
+  if(s[0]==='overview'){
+   page.append(E('h3','UNIFIED INTELLIGENCE PIPELINE','vostek-section-title'));const flow=E('div',null,'vostek-flow');['Acquire','Verify & annotate','Knowledge','Recognize','Calibrate','Review','Benchmark','Release'].forEach((v,i)=>{if(i)flow.append(E('span','→','vostek-arrow'));flow.append(E('span',v,'vostek-step'))});page.append(flow);
+   for(const group of ['KNOWLEDGE & DATA','INTELLIGENCE','MODEL OPERATIONS']){page.append(E('h3',group,'vostek-section-title'));const grid=E('div',null,'vostek-grid');for(const section of SECTIONS.filter(x=>x[2]===group))grid.append(card(section));page.append(grid)}
+  }else{
+   page.append(E('h3','INTEGRATION REQUIREMENTS','vostek-section-title'));const requirements=E('div',null,'vostek-grid');for(const [label,detail] of [['Private access','Existing Level 7 authentication and owner authorization.'],['Verified evidence','Source provenance, reviewed inputs and actual measured results.'],['Production protection','Independent tests, resource limits and approval before release.']]){const b=E('div',null,'vostek-card');b.append(E('strong',label),E('small',detail));requirements.append(b)}page.append(requirements);
+  }
+ }
+ function choose(key){
+  if(disposed||!alive()||!modules||!sections.has(key))return;
+  if(active===key)return;
+  const previous=activeModule();if(previous&&!previous.canLeave()){mobile.value=active;notify('An operation is active. Finish it or stop the scan before switching.');return}
+  if(previous&&!previous.leave()){mobile.value=active;return}
+  const s=sections.get(key);active=key;notify('');for(const [id,b] of buttons)b.setAttribute('aria-selected',String(id===key));mobile.value=key;
+  body.setAttribute('data-layout',s[4]?'live':'overview');frame.setAttribute('data-layout',s[4]?'live':'overview');
+  if(s[4]){page.hidden=true;page.replaceChildren();void modules[s[4]].open(s[5])}else renderPage(s);
+ }
+ let lastGroup='';
+ for(const s of SECTIONS){const [key,label,group,symbol,engine]=s;if(group!==lastGroup){tabs.append(E('div',group,'vostek-group'));lastGroup=group}const b=E('button',null,'vostek-tab');b.type='button';b.append(E('span',symbol,'vostek-tab-symbol'),E('span',label,'vostek-tab-name'),E('span',null,'vostek-tab-state'+(engine?' live':'')));b.setAttribute('aria-selected','false');b.onclick=()=>choose(key);buttons.set(key,b);tabs.append(b);const option=E('option',label);option.value=key;mobile.append(option)}
+ mobile.onchange=()=>choose(mobile.value);
+ function release(){const m=activeModule();if(m)m.leave();active=null;page.hidden=true;page.replaceChildren();notify('');setVisible(false)}
+ function close(){const m=activeModule();if(m&&!m.canLeave()){notify('An operation is active. Finish it or stop the scan before closing.');return false}release();if(dialog.open)dialog.close();return true}
+ const exit=E('button','×','vostek-close');exit.type='button';exit.setAttribute('aria-label','Close VOSTEK');exit.onclick=close;header.append(logo,name,status,mobile,exit);body.append(tabs,host);frame.append(header,notice,body,foot);dialog.append(css,frame);shadow.append(dialog);
  dialog.addEventListener('cancel',e=>{e.preventDefault();close()});dialog.addEventListener('close',()=>{if(!dialog.open&&!disposed)release()});
  return {host,attach(scanner,training){modules={scanner,training}},open(key='scanner'){if(disposed||!alive()||!modules)return;try{if(!dialog.open){dialog.showModal();setVisible(true)}choose(key)}catch(e){notify('VOSTEK could not open: '+String(e?.message||e).slice(0,160));if(!dialog.open)setVisible(false)}},close,dispose(){disposed=true;modules?.scanner.dispose();modules?.training.dispose();active=null;visible=false;if(dialog.open)dialog.close();dialog.remove()}};
 }
