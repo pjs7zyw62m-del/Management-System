@@ -20,5 +20,21 @@ jobs:
         working-directory: server/vostek-v2
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m py_compile policy.py train_candidate.py test_policy.py gallery.py annotate.py
-      - run: python3 -m unittest -v test_policy
+      - run: python3 -m py_compile *.py
+      - run: python3 -m unittest -v test_policy test_guardian
+
+  multitask-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server/vostek-v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install --disable-pip-version-check Pillow==12.3.0
+      - run: python -c "import torch, PIL; print(torch.__version__, PIL.__version__)"
+      - run: python -m unittest -v test_multitask
