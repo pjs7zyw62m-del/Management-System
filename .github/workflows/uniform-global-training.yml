@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'blackcell-uniform-training-*.js'
+      - 'blackcell-uniform-server-training-center.js'
+      - 'server/uniform-ai/**'
       - 'blackcell-global-uniform-dashboard.js'
       - 'tests/uniform-global-training.test.mjs'
       - '.github/workflows/uniform-global-training.yml'
@@ -10,6 +12,8 @@ on:
     branches: ['main']
     paths:
       - 'blackcell-uniform-training-*.js'
+      - 'blackcell-uniform-server-training-center.js'
+      - 'server/uniform-ai/**'
       - 'blackcell-global-uniform-dashboard.js'
 permissions:
   contents: read
@@ -21,5 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --check blackcell-uniform-training-index.js && node --check blackcell-uniform-training-worker.js && node --check blackcell-uniform-training-center.js && node --check blackcell-global-uniform-dashboard.js
+      - run: node --check blackcell-uniform-server-training-center.js && node --check blackcell-uniform-training-index.js && node --check blackcell-uniform-training-worker.js && node --check blackcell-uniform-training-center.js && node --check blackcell-global-uniform-dashboard.js
       - run: node --test tests/uniform-global-training.test.mjs tests/uniform-inbox-recognition.test.mjs
+      - run: python3 -m unittest -v test_engine.py
+        working-directory: server/uniform-ai

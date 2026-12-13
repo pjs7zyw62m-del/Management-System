@@ -109,7 +109,7 @@ test('Organize Media retains a bounded private preview while classification fiel
  assert.match(s,/\$\('sortDialog'\)\.addEventListener\('close',\(\)=>\{releaseSortPreview\(\)/);
 });
 
-import {referenceRegionLayout,MAX_REFERENCE_REGIONS} from '../blackcell-uniform-server-training-center.js';
+import {referenceRegionLayout,MAX_REFERENCE_REGIONS,MAX_ANNOTATION_REGIONS,uniformRegionLabelsAgree,groupUniformRegions,groupedRegionLayout} from '../blackcell-uniform-server-training-center.js';
 test('VOSTEK packs only selected garment regions into a single bounded reference',()=>{
  const shirt={x:10,y:20,w:80,h:50},shorts={x:20,y:110,w:60,h:40};
  assert.equal(MAX_REFERENCE_REGIONS,4);
@@ -123,11 +123,60 @@ test('VOSTEK packs only selected garment regions into a single bounded reference
  assert.throws(()=>referenceRegionLayout([{...shirt,w:19}],200,200));
  assert.throws(()=>referenceRegionLayout([{...shirt,y:180}],200,200));
  const s=source('blackcell-uniform-server-training-center.js');
- assert.match(s,/crops\.push\(draft\);invalidate\(\)/);
+ assert.match(s,/crops\.push\(draft\);if\(!compare\)selectRegion\(crops\.length-1\);invalidate\(\)/);
  assert.match(s,/pixels\.x\.checked=false;modelConsent\.x\.checked=false/);
  assert.match(s,/Undo last region/);
  assert.match(s,/Clear all regions/);
  assert.match(s,/ctx\.drawImage\(bitmap,r\.x\*sx,r\.y\*sy,r\.w\*sx,r\.h\*sy,r\.dx,r\.dy,r\.dw,r\.dh\)/);
  assert.match(s,/refs\.some\(x=>x\.hash===r\.hash\)/);
  assert.match(s,/await api\('add',\{reference:r,crop:pixels\}\)/);
+});
+
+ test('Mixed region labels cannot contaminate the V1 single-source training library',()=>{
+ const marine={country:'US',category:'Military',branch:'Marine Corps',style:'PT',era:'',pattern:'',notes:''};
+ const navy={...marine,branch:'Navy'};
+ const region=label=>({x:10,y:20,w:80,h:50,label});
+ assert.equal(uniformRegionLabelsAgree([region(marine),region({...marine})]),true);
+ assert.equal(uniformRegionLabelsAgree([region(marine),region(navy)]),false);
+ assert.equal(uniformRegionLabelsAgree([region(marine),region({...marine,style:'BDU'})]),false);
+ assert.equal(uniformRegionLabelsAgree([region(marine),region({...marine,country:'GB'})]),false);
+ assert.equal(uniformRegionLabelsAgree([region({country:'',category:'Military'})]),false);
+ assert.equal(uniformRegionLabelsAgree([]),false);
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/function selectRegion\(i\)/);
+ assert.match(s,/if\(!compare&&!serverStatus\?\.groupedReferences&&!uniformRegionLabelsAgree\(crops\)\)/);
+ assert.ok(s.indexOf('if(!compare&&!serverStatus?.groupedReferences&&!uniformRegionLabelsAgree(crops))')<s.indexOf("await api('add',{reference:r,crop:pixels})"));
+ });
+
+ test('Annotation editor allows 24 numbered regions but keeps V1 crop bounds',()=>{
+ assert.equal(MAX_ANNOTATION_REGIONS,24);
+ assert.equal(MAX_REFERENCE_REGIONS,4);
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/regionLimit=compare\?MAX_REFERENCE_REGIONS:MAX_ANNOTATION_REGIONS/);
+ assert.match(s,/Remove selected region/);
+ assert.match(s,/crops\.splice\(i,1\)/);
+ assert.match(s,/crops\.length<=MAX_REFERENCE_REGIONS&&compatible/);
+ assert.ok(s.indexOf('if(!serverStatus?.groupedReferences&&crops.length>MAX_REFERENCE_REGIONS)')<s.indexOf("await api('add',{reference:r,crop:pixels})"));
+ });
+
+test('mixed branches and styles stay separate, identical labels share a group',()=>{
+ const a={x:10,y:10,w:25,h:25,label:{country:'US',category:'Military',branch:'Marine Corps',style:'PT'}};
+ const b={...a,label:{...a.label,branch:'Navy'}};
+ const c={...a,label:{...a.label,style:'BDU'}};
+ const groups=groupUniformRegions([a,b,a,c]);
+ assert.equal(groups.length,3);assert.equal(groups[0].regions.length,2);assert.equal(groups[1].label.branch,'Navy');
+ assert.equal(groupedRegionLayout(Array(24).fill(a),100,100).length,24);
+ assert.throws(()=>groupUniformRegions([{...a,label:{}}]));
+});
+
+import {ANNOTATION_BUILD,annotationCapabilities} from '../blackcell-uniform-server-training-center.js';
+test('Annotation Studio shows actual frontend build and verified server capability',()=>{
+ assert.equal(ANNOTATION_BUILD,'3.0.1+20261213-regions24');
+ assert.equal(annotationCapabilities(null).grouped,'Not verified');
+ const old={storage:'server',version:'blackcell-uniform-core-v1'};
+ assert.equal(annotationCapabilities(old).grouped,'Server upgrade required');
+ assert.equal(annotationCapabilities({...old,groupedReferences:true}).grouped,'Enabled');
+ assert.equal(annotationCapabilities({...old,groupedReferences:'true'}).grouped,'Server upgrade required');
+ assert.equal(annotationCapabilities({...old,version:'wrong',groupedReferences:true}).grouped,'Not verified');
+ assert.equal(annotationCapabilities(old).regionLimit,24);
 });
