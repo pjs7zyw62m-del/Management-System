@@ -1,6 +1,6 @@
 import {MODEL,normalizeVector,matchReferences,coverage,validateReference,openReferenceStore} from './blackcell-uniform-training-index.js?v=1';
 /* Private, device-local training library. Original archive files are never moved or changed. */
-export function mountUniformTrainingCenter({shadow,userId,drive,getRecords,canStart,alive,setBusy,countries,categories,countryName,branches,styles}){
+export function mountUniformTrainingCenter({shadow,userId,drive,getRecords,canStart,blockedReason=()=>'',alive,setBusy,countries,categories,countryName,branches,styles}){
  const E=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
  const B=(text,fn,primary=false)=>{const b=E('button',text);b.type='button';b.onclick=fn;if(primary)b.className='primary';return b};
  const sel=(items)=>{const x=E('select');fill(x,items);return x};
@@ -110,5 +110,5 @@ export function mountUniformTrainingCenter({shadow,userId,drive,getRecords,canSt
  }
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else{resetSource();stopWorker()}});
  const onPageHide=()=>{resetSource();stopWorker()};window.addEventListener('pagehide',onPageHide);
- return {async open(){if(!active()||busy||!canStart())return;try{await reload();if(!active())return;tab='coverage';render();show('Training data is stored in this browser for the signed-in owner. No automatic cross-device synchronization.');if(!dialog.open)dialog.showModal()}catch(e){show(String(e?.message||e));if(!dialog.open)dialog.showModal()}},dispose(){disposed=true;resetSource();stopWorker();store.close();window.removeEventListener('pagehide',onPageHide);dialog.remove()}};
+ return {async open(){if(!active()||busy)return;try{if(!dialog.open)dialog.showModal();show('Opening training library…');await reload();if(!active())return;tab='coverage';render();show(!canStart()?(blockedReason()||'Archive not ready. Refresh and reopen.'):'Training data is stored in this browser for the signed-in owner. No automatic cross-device synchronization.');if(!dialog.open)dialog.showModal()}catch(e){show(String(e?.message||e));if(!dialog.open)dialog.showModal()}},dispose(){disposed=true;resetSource();stopWorker();store.close();window.removeEventListener('pagehide',onPageHide);dialog.remove()}};
 }
