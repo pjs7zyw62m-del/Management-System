@@ -255,3 +255,16 @@ test('Knowledge library groups camouflage variants independently and keeps count
  assert.equal(knowledgeGroups(rows,'United States','U.S. Army','','Current')[0].records[0].index,1);
  assert.equal(knowledgeGroups(rows,'France','U.S. Army').length,0);
 });
+
+import {normalizeKnowledgePhotos,KNOWLEDGE_PHOTO_KINDS} from '../blackcell-vostek.js';
+test('Knowledge photo references keep three categories, deduplicate and preserve original links through normalization',()=>{
+ const a={hash:'a'.repeat(64),name:'fabric.jpg',kind:'Camouflage only',rights:true};
+ const b={hash:'b'.repeat(64),name:'uniform.jpg',kind:'Complete uniform',rights:true};
+ const c={hash:'c'.repeat(64),name:'detail.jpg',kind:'Partial uniform',rights:true};
+ assert.equal(KNOWLEDGE_PHOTO_KINDS.length,3);
+ assert.deepEqual(normalizeKnowledgePhotos([a,a,b,c,{...a,hash:'bad'},{...b,hash:'d'.repeat(64),kind:'Other'}]),[a,b,c]);
+ const record=normalizeKnowledgeDraft({country:'United States',branch:'U.S. Army',uniform:'ACU',source:'https://example.org/source',photos:[a,b,c]});
+ assert.deepEqual(record.photos,[a,b,c]);assert.deepEqual(normalizeKnowledgeDraft({...record,photos:undefined}).photos,[]);
+ const s=source('blackcell-vostek.js');assert.match(s,/photos:ke\.record\.photos/);assert.match(s,/Camouflage Reference Library/);assert.match(s,/Removing a link does not delete the original/);assert.match(s,/if\(!rights\.checked\)/);
+ const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/async function saveKnowledgePhoto/);assert.match(d,/r\.hash===hash&&r\.type\.startsWith\('image\/'\)/);assert.match(d,/saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos/);
+});
