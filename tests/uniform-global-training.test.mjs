@@ -108,3 +108,26 @@ test('Organize Media retains a bounded private preview while classification fiel
  assert.match(s,/if\(\$\('sortDialog'\)\.open\)renderSortPreview\(\)/);
  assert.match(s,/\$\('sortDialog'\)\.addEventListener\('close',\(\)=>\{releaseSortPreview\(\)/);
 });
+
+import {referenceRegionLayout,MAX_REFERENCE_REGIONS} from '../blackcell-uniform-server-training-center.js';
+test('VOSTEK packs only selected garment regions into a single bounded reference',()=>{
+ const shirt={x:10,y:20,w:80,h:50},shorts={x:20,y:110,w:60,h:40};
+ assert.equal(MAX_REFERENCE_REGIONS,4);
+ assert.deepEqual(referenceRegionLayout([shirt],200,200),[{...shirt,dx:0,dy:0,dw:96,dh:96}]);
+ assert.deepEqual(referenceRegionLayout([shorts,shirt],200,200),[
+  {...shirt,dx:0,dy:0,dw:96,dh:48},{...shorts,dx:0,dy:48,dw:96,dh:48}
+ ]);
+ assert.throws(()=>referenceRegionLayout([],200,200));
+ assert.throws(()=>referenceRegionLayout(Array(5).fill(shirt),200,200));
+ assert.throws(()=>referenceRegionLayout([{...shirt,x:-1}],200,200));
+ assert.throws(()=>referenceRegionLayout([{...shirt,w:19}],200,200));
+ assert.throws(()=>referenceRegionLayout([{...shirt,y:180}],200,200));
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/crops\.push\(draft\);invalidate\(\)/);
+ assert.match(s,/pixels\.x\.checked=false;modelConsent\.x\.checked=false/);
+ assert.match(s,/Undo last region/);
+ assert.match(s,/Clear all regions/);
+ assert.match(s,/ctx\.drawImage\(bitmap,r\.x\*sx,r\.y\*sy,r\.w\*sx,r\.h\*sy,r\.dx,r\.dy,r\.dw,r\.dh\)/);
+ assert.match(s,/refs\.some\(x=>x\.hash===r\.hash\)/);
+ assert.match(s,/await api\('add',\{reference:r,crop:pixels\}\)/);
+});
