@@ -51,16 +51,31 @@ export function normalizeKnowledgePhotos(raw){
 export function normalizeKnowledgeDraft(raw){
  const fields=['country','branch','uniform','pattern','era','source','notes','aliases','lifecycle'];
  const r=Object.fromEntries(fields.map(k=>[k,String(raw?.[k]||'').trim().slice(0,k==='notes'?1000:350)]));
- if(!r.country||!r.branch||!r.uniform||!r.source)return null;
- try{const u=new URL(r.source);if(u.protocol!=='https:'||u.username||u.password)return null}catch{return null}
+ if(!r.country||!r.branch||!r.uniform)return null;
+ if(r.source)try{const u=new URL(r.source);if(u.protocol!=='https:'||u.username||u.password)return null}catch{return null}
  r.lifecycle=['Current','Historical','Transitional','Unknown'].includes(r.lifecycle)?r.lifecycle:'Unknown';
  r.photos=normalizeKnowledgePhotos(raw?.photos);
+ r.sharedBranches=normalizeSharedBranches(raw?.sharedBranches,r.branch);
  return r;
+}
+export function normalizeSharedBranches(raw,primary){
+ const result=[],seen=new Set([primary]);
+ for(const item of Array.isArray(raw)?raw:[]){
+  const branch=String(item?.branch||'').trim().slice(0,350);if(!branch||seen.has(branch))continue;
+  const source=String(item.source||'').trim().slice(0,350);
+  if(source)try{const u=new URL(source);if(u.protocol!=='https:'||u.username||u.password)continue}catch{continue}
+  seen.add(branch);result.push({branch,era:String(item.era||'').trim().slice(0,350),lifecycle:['Current','Historical','Transitional','Unknown'].includes(item.lifecycle)?item.lifecycle:'Unknown',source});
+  if(result.length>=30)break;
+ }
+ return result;
+}
+export function knowledgeBranch(record,branch){
+ return record.branch===branch?record:(record.sharedBranches||[]).find(x=>x.branch===branch)||null;
 }
 export function knowledgeGroups(records,country,branch,query='',status='All'){
  const q=String(query).trim().toLowerCase(),groups=new Map();
  records.forEach((r,index)=>{
-  if(r.country!==country||r.branch!==branch||(status!=='All'&&r.lifecycle!==status))return;
+  const usage=knowledgeBranch(r,branch);if(r.country!==country||!usage||(status!=='All'&&usage.lifecycle!==status))return;
   if(q&&!['uniform','pattern','aliases','era','notes'].some(k=>String(r[k]||'').toLowerCase().includes(q)))return;
   const key=r.uniform.trim().toLowerCase();
   if(!groups.has(key))groups.set(key,{title:r.uniform,records:[]});
@@ -132,6 +147,9 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  @media(max-width:550px){.vk-filters,.vk-side{grid-template-columns:1fr}.vk-metric{padding:8px}.vk-metric strong{font-size:19px}}
  .vk-pattern:has(.vk-photo-panel){grid-column:1/-1}.vk-photo-panel{margin-top:12px;padding:14px;background:#0b0d10;border:1px solid #3a434d;border-radius:10px}.vk-photo-panel h4{margin:0 0 10px;font-size:13px}.vk-photo-types{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.vk-photo-types button{font-size:11px!important;padding:7px 9px!important}.vk-photo-types .primary{background:#21372e!important;border-color:#487b67!important}.vk-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr));gap:8px;margin:10px 0}.vk-photo-item{display:grid;gap:6px;padding:7px;min-width:0;border:1px solid #343c46;border-radius:8px;overflow-wrap:anywhere}.vk-photo-preview{display:grid;place-items:center;aspect-ratio:4/3;background:#171c23;border-radius:5px;overflow:hidden;color:#a1aab7;text-align:center;font-size:11px}.vk-photo-preview img{width:100%;height:100%;object-fit:contain}.vk-photo-drop{width:100%;min-height:80px;border:1px dashed #727f8e!important;background:#141921!important;white-space:normal}.vk-photo-drop[data-drag=true]{background:#23382e!important}.vk-photo-picker{display:grid;gap:8px;margin:8px 0}.vk-photo-picker select{max-width:100%;min-width:0;background:#151a20;color:#ecf0f5;border:1px solid #414952;border-radius:6px;padding:9px}.vk-photo-rights{display:flex;gap:6px;align-items:center;font-size:11px;color:#c6cbd2}.vk-photo-rights input{width:auto!important}
  .vk-reference-hub{padding:16px;border:1px solid #527568;background:#111b18;border-radius:12px;margin:16px 0}.vk-reference-hub>label{display:grid;gap:6px;color:#bdc8c4;font-size:12px}.vk-reference-hub>label>select{min-width:0;width:100%;padding:10px;background:#0b1110;color:#e5efeb;border:1px solid #435e53;border-radius:8px}.vk-reference-hub .vk-photo-panel{background:#0c1210}.vk-reference-hub .vk-photo-drop{min-height:116px;font-size:13px!important}.vk-reference-hub .vk-photo-panel h4{display:none}
+ .vk-layout{grid-template-columns:180px minmax(0,1fr) minmax(300px,390px);gap:12px;align-items:start}.vk-main,.vk-side,.vk-inspector{border:1px solid #2c3038;border-radius:12px;background:#101116;min-width:0;padding:12px}.vk-inspector{position:sticky;top:0;max-height:calc(96dvh - 170px);overflow:auto;scrollbar-width:thin}.vk-header h2{font-size:27px!important}.vk-header{align-items:center;margin-bottom:12px}.vk-header .vostek-actions{margin-top:0}.vk-side .vostek-action{background:transparent;border-color:transparent;padding:10px 8px;font-size:12px}.vk-metrics{gap:6px;margin-bottom:9px}.vk-metric{padding:9px;background:#15171c}.vk-metric strong{font-size:22px}.vk-metric small{font-size:10px}.vk-uniform{background:transparent;border:0;padding:0;margin:15px 0}.vk-uniform-head{margin-bottom:8px;border-bottom:1px solid #2d3037;padding-bottom:5px}.vk-uniform-head h3{font-size:12px!important;margin:0!important}.vk-patterns{grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:10px}.vostek-shell .vk-record-card{cursor:pointer;text-align:left;display:flex;flex-direction:column;padding:0;gap:0;overflow:hidden;color:#eef0f4;background:#17191f;border:1px solid #353a44;border-radius:10px;min-width:0}.vostek-shell .vk-record-card[aria-pressed=true]{border-color:#cf8da3;box-shadow:0 0 0 1px #cf8da3}.vk-card-cover{width:100%;aspect-ratio:16/10;background:#20252c;display:grid;place-items:center;overflow:hidden;color:#9fa6b0;font-size:11px;text-align:center}.vk-card-cover img{width:100%;height:100%;object-fit:cover}.vk-card-info{display:grid;gap:6px;padding:11px}.vk-card-info strong{font-size:13px}.vk-card-info small{color:#abb0bb;font-size:10px}.vk-card-info p{font-size:11px}.vk-service-status{font-size:10px;text-transform:uppercase;color:#bfc5ce;letter-spacing:.05em}.vk-service-status[data-status=Current]{color:#9fc9b0}.vk-service-status[data-status=Historical]{color:#d4b49a}.vk-reference-hub{margin:0;padding:0;background:transparent;border:0}.vk-reference-hub>h3{margin:8px 0!important;font-size:16px}.vk-reference-hub .vk-photo-panel{background:#111318;padding:10px;border:1px solid #30343d}.vk-reference-hub .vk-photo-drop{min-height:72px;font-size:12px!important}.vk-reference-hub .vk-photo-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.vk-reference-hub .vk-photo-types button{padding:7px 3px!important;font-size:10px!important}.vk-reference-hub .vk-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vk-reference-hub .vk-photo-item .vostek-action{font-size:10px;padding:6px}.vk-editor{background:transparent;border:0;padding:0}.vk-inspector .vostek-kform{grid-template-columns:minmax(0,1fr)}.vk-shared{margin:14px 0;border-top:1px solid #363943;padding-top:12px}.vk-shared-row{padding:7px 0;border-bottom:1px solid #252830}.vk-shared-row>label{display:flex;align-items:center;gap:7px;font-size:12px}.vk-shared-fields{display:grid;gap:5px;margin-top:7px}.vk-shared-fields[hidden]{display:none}.vk-shared-fields input,.vk-shared-fields select{background:#0b0d10;color:#eee;border:1px solid #3b414a;border-radius:6px;padding:7px;min-width:0;width:100%}.vk-inspector a{display:block;margin:8px 0}
+ @media(max-width:1250px){.vk-layout{grid-template-columns:155px minmax(0,1fr)}.vk-inspector{grid-column:2;position:static;max-height:none}.vk-side{grid-row:1/3;display:block}}
+ @media(max-width:800px){.vk-layout{grid-template-columns:minmax(0,1fr)}.vk-side{grid-row:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.vk-inspector{grid-column:auto}.vk-patterns{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}}
  .vostek-kform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.vostek-kform label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#b9c5d1}
  .vostek-kform input,.vostek-kform textarea{width:100%;background:#0b0e12;border:1px solid #3b4551;color:#f0f2f5;border-radius:7px;padding:10px;font:inherit}
  @media(max-width:1000px){.vostek-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vostek-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -174,58 +192,80 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   const nav=E('div',null,'vostek-actions');if(i>0)nav.append(action('← Previous stage',VOSTEK_STAGES[i-1].id));if(i<4)nav.append(action('Next stage →',VOSTEK_STAGES[i+1].id,true));nav.append(action('Military knowledge foundation','knowledge'));page.append(nav);
  }
  let kc='United States',kb='U.S. Army',kq='',ks='All',ke=null,kmessage='',photoRecord=-1,photoKind='Camouflage only',photoBusy=false;const photoURLs=new Set();
- function clearKnowledgePreviews(){for(const u of photoURLs)URL.revokeObjectURL(u);photoURLs.clear()}
+ function clearKnowledgePreviews(){for(const u of photoURLs)URL.revokeObjectURL(u);photoURLs.clear();previewQueue=[]}
+ const previewCache=new Map();let previewQueue=[],previewActive=0;
  const usBranches=['U.S. Army','U.S. Marine Corps','U.S. Navy','U.S. Air Force','U.S. Space Force','U.S. Coast Guard','Shared-service / Unknown'];
  function knowledgePage(){
   const redraw=()=>renderPage(sections.get('knowledge'));
   const cmd=(label,fn,primary=false)=>{const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>{if(!photoBusy)fn()};return b};
   const select=(values,current,fn)=>{const n=E('select');for(const value of values){const o=E('option',value);o.value=value;n.append(o)}n.value=current;n.onchange=()=>{if(!photoBusy)fn(n.value);else n.value=current};return n};
-  const head=E('div',null,'vk-header'),copy=E('div');copy.append(E('div','VOSTEK / KNOWLEDGE & DATA','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','CAMOUFLAGE REFERENCE LIBRARY · BUILD 20261213-CAMO3','vostek-kicker'),E('p','Country → branch → uniform → camouflage. Build the knowledge foundation before training.'));
+  const head=E('div',null,'vk-header'),copy=E('div');copy.append(E('div','VOSTEK / KNOWLEDGE & DATA','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','KNOWLEDGE STUDIO · BUILD 20261213-KNOWLEDGE4','vostek-kicker'));
   const headActions=E('div',null,'vostek-actions');const add=cmd('+ Add knowledge record',()=>{ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true);add.disabled=!knowledgeStorage;headActions.append(add,cmd('Reference Library (V1)',()=>choose('library')));head.append(copy,headActions);page.append(head);
-  const layout=E('div',null,'vk-layout'),side=E('aside',null,'vk-side'),main=E('section',null,'vk-main');layout.append(side,main);page.append(layout);
+  const layout=E('div',null,'vk-layout'),side=E('aside',null,'vk-side'),main=E('section',null,'vk-main'),inspector=E('aside',null,'vk-inspector');layout.append(side,main,inspector);page.append(layout);
   side.append(E('h3','Countries & branches'));
   const countries=[...new Set(['United States',kc,...knowledgeDrafts.map(r=>r.country)])];
   const cl=E('label','Country');cl.append(select(countries,kc,v=>{kc=v;kb=v==='United States'?'U.S. Army':knowledgeDrafts.find(r=>r.country===v)?.branch||'Unknown';ke=null;kq='';redraw()}));side.append(cl);
-  const branches=[...new Set([...(kc==='United States'?usBranches:[]),kb,...knowledgeDrafts.filter(r=>r.country===kc).map(r=>r.branch)])];
-  const bl=E('label','Military branch');bl.append(select(branches,kb,v=>{kb=v;ke=null;kq='';redraw()}));side.append(bl);
-  for(const b of branches){const count=knowledgeDrafts.filter(r=>r.country===kc&&r.branch===b).length;side.append(cmd(b+' · '+count,()=>{kb=b;ke=null;kq='';redraw()},kb===b))}
+  const branches=[...new Set([...(kc==='United States'?usBranches:[]),kb,...knowledgeDrafts.filter(r=>r.country===kc).flatMap(r=>[r.branch,...r.sharedBranches.map(x=>x.branch)])])];
+  side.append(E('div','SERVICE BRANCHES','vk-state'));
+  for(const b of branches){const count=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,b)).length;side.append(cmd(b+' · '+count,()=>{kb=b;ke=null;kq='';redraw()},kb===b))}
   side.append(E('p','Local knowledge drafts only. No training data or model changes.','vk-notice'));
-  const scoped=knowledgeDrafts.filter(r=>r.country===kc&&r.branch===kb),metrics=E('div',null,'vk-metrics');
+  const scoped=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,kb)),metrics=E('div',null,'vk-metrics');
   for(const [v,label] of [[new Set(scoped.map(r=>r.uniform.toLowerCase())).size,'Uniform groups'],[scoped.length,'Knowledge records'],[scoped.reduce((n,r)=>n+r.photos.length,0),'Photo links']]){const m=E('div',null,'vk-metric');m.append(E('strong',String(v)),E('small',label));metrics.append(m)}
   main.append(E('div',kc+' / '+kb,'vostek-kicker'),E('h3','Uniform & camouflage library'),metrics,E('p','Knowledge drafts and photo links are stored in this browser. New reference uploads use a dedicated private folder, separate from the regular media catalog. These are not verified server training records. Source review is required.','vk-notice'));
   if(kmessage){const status=E('p',kmessage,'vk-notice');status.setAttribute('role','status');main.append(status)}
   if(!knowledgeStorage)main.append(E('p','Browser storage unavailable. Editing disabled.','vk-notice'));
   if(ke){
-   const editor=E('section',null,'vk-editor'),form=E('div',null,'vostek-kform'),inputs={};editor.append(E('h3',ke.index<0?'New knowledge record':'Edit knowledge record'));
-   for(const [key,label] of [['country','Country'],['branch','Military branch'],['uniform','Uniform name'],['pattern','Camouflage / pattern'],['aliases','Common names / aliases'],['era','Era / service dates'],['lifecycle','Service status'],['source','Source URL (HTTPS)'],['notes','Distinguishing details / evidence']]){
+   const editor=E('section',null,'vk-editor'),form=E('div',null,'vostek-kform'),inputs={};editor.append(E('h3',ke.index<0?'New knowledge record':'Edit knowledge record'),E('p','Uniform identity, service history and evidence.','vk-notice'));
+   for(const [key,label] of [['country','Country'],['branch','Military branch'],['uniform','Uniform name'],['pattern','Camouflage / pattern'],['aliases','Common names / aliases'],['era','Era / service dates'],['lifecycle','Service status'],['source','Source URL (optional HTTPS)'],['notes','Distinguishing details / evidence']]){
     const wrap=E('label',label);let input;
     if(key==='lifecycle')input=select(['Unknown','Current','Historical','Transitional'],ke.record[key]||'Unknown',()=>{});
     else{input=E(key==='notes'?'textarea':'input');input.value=ke.record[key]||'';input.maxLength=key==='notes'?1000:350;if(key==='uniform')input.placeholder='e.g. Army Combat Uniform (ACU)';if(key==='pattern')input.placeholder='e.g. Universal Camouflage Pattern (UCP)';if(key==='aliases')input.placeholder='e.g. Army Digital, ACU Digital'}
     wrap.append(input);form.append(wrap);inputs[key]=input;
    }
+   const shared=E('section',null,'vk-shared'),branchInputs=[];
+   shared.append(E('h3','Shared-service usage'),E('p','Select additional branches only when supported. Record their own dates and status; unknown is valid.','vk-notice'));
+   const candidates=[...new Set([...(ke.record.country==='United States'?usBranches.filter(b=>b!=='Shared-service / Unknown'):branches),...(ke.record.sharedBranches||[]).map(b=>b.branch)])].filter(b=>b!==ke.record.branch);
+   for(const branch of candidates){
+    const saved=(ke.record.sharedBranches||[]).find(b=>b.branch===branch),line=E('div',null,'vk-shared-row'),label=E('label'),check=E('input');check.type='checkbox';check.checked=!!saved;label.append(check,E('span',branch));const extra=E('div',null,'vk-shared-fields'),era=E('input');era.placeholder='Service dates (optional)';era.setAttribute('aria-label',branch+' service dates');era.value=saved?.era||'';
+    const lifecycle=select(['Unknown','Current','Historical','Transitional'],saved?.lifecycle||'Unknown',()=>{});lifecycle.setAttribute('aria-label',branch+' service status');const source=E('input');source.placeholder='HTTPS source (optional)';source.setAttribute('aria-label',branch+' source');source.value=saved?.source||'';extra.append(era,lifecycle,source);extra.hidden=!check.checked;check.onchange=()=>{extra.hidden=!check.checked};line.append(label,extra);shared.append(line);branchInputs.push({branch,check,era,lifecycle,source});
+   }
    const result=E('p','');result.setAttribute('role','status');
    const save=cmd('Save reference draft',()=>{
     if(!alive()||!knowledgeStorage)return;
-    const r=normalizeKnowledgeDraft({...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),photos:ke.record.photos});
-    if(!r){result.textContent='Country, branch, uniform and a valid HTTPS source are required.';return}
+    const sharedBranches=branchInputs.filter(x=>x.check.checked).map(x=>({branch:x.branch,era:x.era.value,lifecycle:x.lifecycle.value,source:x.source.value}));
+    if(sharedBranches.some(x=>x.source&&!normalizeSharedBranches([x],'').length)){result.textContent='Additional branch sources must be valid HTTPS URLs.';return}
+    const r=normalizeKnowledgeDraft({...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),photos:ke.record.photos,sharedBranches});
+    if(!r){result.textContent='Country, branch and uniform are required. If provided, the source must be a valid HTTPS URL.';return}
     if(ke.index<0&&knowledgeDrafts.length>=500){result.textContent='Local draft limit reached.';return}
     const next=knowledgeDrafts.slice();if(ke.index<0)next.push(r);else next[ke.index]=r;
     try{localStorage.setItem(knowledgeKey,JSON.stringify(next));knowledgeDrafts=next;kc=r.country;kb=r.branch;photoRecord=ke.index<0?next.length-1:ke.index;ke=null;kq='';ks='All';kmessage='Knowledge draft saved. Source review still required.';redraw()}catch{result.textContent='Could not save the draft.'}
    },true);save.disabled=!knowledgeStorage;
-   editor.append(form,save,cmd('Cancel',()=>{ke=null;redraw()}),result);main.append(editor);
+   editor.append(form,shared,save,cmd('Cancel',()=>{ke=null;redraw()}),result);inspector.append(editor);
   }
   const referenceHub=E('section',null,'vk-reference-hub');
-  referenceHub.append(E('h3','Camouflage Reference Library'),E('p','Upload fabric-only photos or attach existing private photos to a saved camouflage record.','vk-notice'));
-  const eligible=knowledgeDrafts.map((record,index)=>({record,index})).filter(x=>x.record.country===kc&&x.record.branch===kb&&x.record.pattern.trim());
+  referenceHub.append(E('div','REFERENCE INSPECTOR','vostek-kicker'),E('h3','Camouflage Reference Library'));
+  const eligible=knowledgeDrafts.map((record,index)=>({record,index})).filter(x=>x.record.country===kc&&knowledgeBranch(x.record,kb)&&x.record.pattern.trim());
   if(eligible.length){
    if(!eligible.some(x=>x.index===photoRecord))photoRecord=eligible[0].index;
    const label=E('label','Select uniform / camouflage record'),picker=E('select');
    for(const {record,index} of eligible){const option=E('option',record.uniform+' — '+record.pattern);option.value=String(index);picker.append(option)}
-   picker.value=String(photoRecord);picker.onchange=()=>{if(photoBusy){picker.value=String(photoRecord);return}photoRecord=Number(picker.value);redraw()};label.append(picker);referenceHub.append(label,photoPanel(knowledgeDrafts[photoRecord],photoRecord));
+   picker.value=String(photoRecord);picker.onchange=()=>{if(photoBusy){picker.value=String(photoRecord);return}photoRecord=Number(picker.value);redraw()};label.append(picker);referenceHub.append(label);const selected=knowledgeDrafts[photoRecord],usage=knowledgeBranch(selected,kb);referenceHub.append(E('h3',selected.pattern),E('p',selected.uniform+' · '+usage.lifecycle+' · '+(usage.era||'Dates unknown'),'vk-notice'),E('p',selected.notes||'No evidence notes recorded.'));if(selected.sharedBranches.length)referenceHub.append(E('p','Shared with '+[selected.branch,...selected.sharedBranches.map(b=>b.branch)].join(', '),'vk-notice'));if(usage.source){const link=E('a','Open evidence source','vostek-action');link.href=usage.source;link.target='_blank';link.rel='noopener noreferrer';referenceHub.append(link)}else referenceHub.append(E('p','No source recorded · review required','vk-state'));referenceHub.append(cmd('Edit selected record',()=>{ke={index:photoRecord,record:{...selected}};redraw()}),photoPanel(selected,photoRecord));
   }else{referenceHub.append(E('p','No saved camouflage records in this branch. Add a knowledge record with a camouflage name, save it, then upload photos here.'),cmd('+ Create camouflage record',()=>{ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true))}
-  main.append(referenceHub);
+  if(!ke)inspector.append(referenceHub);
   const filters=E('div',null,'vk-filters'),ql=E('label','Search uniform, pattern or alias'),search=E('input');search.type='search';search.placeholder='Search this branch';search.value=kq;ql.append(search);const sl=E('label','Service status');sl.append(select(['All','Current','Historical','Transitional','Unknown'],ks,v=>{ks=v;renderGroups()}));filters.append(ql,sl);main.append(filters);
-  const groupHost=E('div');main.append(groupHost);
+  const groupHost=E('div',null,'vk-library-grid');main.append(groupHost);
+  function showPreview(hash,target,name){
+   if(!readKnowledgePhoto||!hash)return;
+   target.textContent='Loading preview…';
+   const paint=blob=>{if(!alive()||!target.isConnected)return;if(!blob){target.textContent='Preview unavailable';return}const u=URL.createObjectURL(blob);photoURLs.add(u);const img=E('img');img.alt=name;img.onload=img.onerror=()=>{URL.revokeObjectURL(u);photoURLs.delete(u)};img.src=u;target.replaceChildren(img)};
+   if(previewCache.has(hash)){queueMicrotask(()=>paint(previewCache.get(hash)));return}
+   previewQueue.push({hash,target,paint});queueMicrotask(pump);
+  }
+  function pump(){
+   while(previewActive<3&&previewQueue.length){const j=previewQueue.shift();if(!j.target.isConnected||!alive())continue;previewActive++;
+    Promise.resolve().then(()=>readKnowledgePhoto(j.hash)).then(blob=>{if(blob&&alive()){previewCache.set(j.hash,blob);while(previewCache.size>24)previewCache.delete(previewCache.keys().next().value)}j.paint(blob)},()=>j.paint(null)).finally(()=>{previewActive--;pump()});
+   }
+  }
   function photoPanel(r,index){
    const panel=E('section',null,'vk-photo-panel'),status=E('p','');status.setAttribute('role','status');
    const refresh=()=>{if(active==='knowledge'&&alive())redraw()};
@@ -262,7 +302,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
     if(!readKnowledgePhoto||!alive())return;view.disabled=true;try{const blob=await readKnowledgePhoto(p.hash);if(!preview.isConnected||!alive())return;if(!blob){preview.textContent='Preview unavailable';return}const u=URL.createObjectURL(blob);photoURLs.add(u);const img=E('img');img.alt=p.name;img.onload=img.onerror=()=>{URL.revokeObjectURL(u);photoURLs.delete(u)};img.src=u;preview.replaceChildren(img)}catch{preview.textContent='Preview unavailable'}finally{view.disabled=false}
    });
    const remove=cmd('Remove link',()=>{if(photoBusy||!alive()||!knowledgeStorage)return;if(!window.confirm('Remove this reference link? The private original will remain.'))return;try{write(knowledgeDrafts[index].photos.filter(x=>x.hash!==p.hash));refresh()}catch{status.textContent='Could not remove link.'}});
-   item.append(preview,E('small',p.name),view);const location=available.find(x=>x.hash===p.hash&&x.isolated)||available.find(x=>x.hash===p.hash);if(location?.isolated)item.append(E('small','Private reference folder','vk-state'));else if(location?.inbox&&isolateKnowledgePhoto){item.append(E('small','Currently in Unsorted','vk-state'),cmd('Move out of Unsorted',async()=>{if(photoBusy||!alive())return;photoBusy=true;status.textContent='Moving reference original…';try{await isolateKnowledgePhoto(p.hash);kmessage='Reference moved out of Unsorted; original and link retained.'}catch(e){kmessage='Move not confirmed: '+String(e?.message||e).slice(0,180)}finally{photoBusy=false;refresh()}},true))}else item.append(E('small',location?'Linked from regular archive':'Original not currently available','vk-state'));item.append(remove);gallery.append(item)}
+   item.append(preview,E('small',p.name),view);if(photos.indexOf(p)<6)showPreview(p.hash,preview,p.name);const location=available.find(x=>x.hash===p.hash&&x.isolated)||available.find(x=>x.hash===p.hash);if(location?.isolated)item.append(E('small','Private reference folder','vk-state'));else if(location?.inbox&&isolateKnowledgePhoto){item.append(E('small','Currently in Unsorted','vk-state'),cmd('Move out of Unsorted',async()=>{if(photoBusy||!alive())return;photoBusy=true;status.textContent='Moving reference original…';try{await isolateKnowledgePhoto(p.hash);kmessage='Reference moved out of Unsorted; original and link retained.'}catch(e){kmessage='Move not confirmed: '+String(e?.message||e).slice(0,180)}finally{photoBusy=false;refresh()}},true))}else item.append(E('small',location?'Linked from regular archive':'Original not currently available','vk-state'));item.append(remove);gallery.append(item)}
    if(!photos.length)gallery.append(E('p','No '+photoKind.toLowerCase()+' references attached.','vk-notice'));panel.append(gallery);return panel
   }
   function renderGroups(){
@@ -272,13 +312,15 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
     const outer=E('article',null,'vk-uniform'),gh=E('div',null,'vk-uniform-head');gh.append(E('h3',group.title),E('span',group.records.length+' pattern record(s)','vk-state'));outer.append(gh);
     const grid=E('div',null,'vk-patterns');
     for(const {record:r,index} of group.records){
-     const tile=E('div',null,'vk-pattern');tile.append(E('span',r.lifecycle+' · SOURCE REVIEW REQUIRED','vk-state'),E('strong',r.pattern||'No pattern specified'),E('p',r.era||'Service dates unknown'),E('p',r.aliases?'Also known as: '+r.aliases:'No aliases recorded'),E('p',r.notes||'No distinguishing details recorded'));
-     const link=E('a','Open source','vostek-action');link.href=r.source;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';tile.append(link,cmd('Edit record',()=>{if(photoBusy)return;ke={index,record:{...r}};redraw()},false),cmd('Reference photos · '+r.photos.length,()=>{if(photoBusy)return;if(!r.pattern.trim()){ke={index,record:{...r}};redraw();return}photoRecord=index;redraw();page.querySelector('.vk-reference-hub')?.scrollIntoView({block:'start'})},photoRecord===index));grid.append(tile);
+     const usage=knowledgeBranch(r,kb),tile=cmd('',()=>{if(ke)return;photoRecord=index;redraw();if(window.innerWidth<1100)page.querySelector('.vk-inspector')?.scrollIntoView({block:'start'})},false);tile.className='vk-pattern vk-record-card';tile.setAttribute('aria-pressed',String(photoRecord===index));tile.disabled=!!ke;
+     const cover=E('div','No camouflage reference','vk-card-cover'),p=r.photos.find(x=>x.kind==='Camouflage only')||r.photos[0];if(p&&index<500)showPreview(p.hash,cover,p.name);
+     const info=E('div',null,'vk-card-info'),state=E('span',usage.lifecycle,'vk-service-status');state.dataset.status=usage.lifecycle;
+     info.append(state,E('strong',r.pattern||'No pattern specified'),E('p',usage.era||'Service dates unknown'),E('small',r.photos.length+' photos · '+(r.sharedBranches.length?'Shared-service':'Single branch')),E('small','Source review required','vk-state'));tile.append(cover,info);grid.append(tile);
     }
     outer.append(grid);groupHost.append(outer);
    }
   }
-  search.oninput=()=>{if(photoBusy){search.value=kq;return}clearKnowledgePreviews();kq=search.value;renderGroups()};renderGroups();
+  search.oninput=()=>{if(photoBusy){search.value=kq;return}kq=search.value;renderGroups()};renderGroups();
  }
  function renderPage(s){
   clearKnowledgePreviews();page.replaceChildren();page.hidden=false;
