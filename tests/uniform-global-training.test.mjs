@@ -8,3 +8,18 @@ test('coverage includes nations with zero training data and separates held-out e
 test('distinct verified references and a competing class support review-only matching',()=>{const r=matchReferences(v(),[ref(1),ref(2),ref(3),ref(4,'GB','train',v(1))]);assert.equal(r.country,'US');assert.equal(r.examples,3);assert.equal(r.supported,true);assert.equal(r.reviewOnly,true)});
 test('holdout, duplicates, unverified and exact original are excluded',()=>{const r=matchReferences(v(),[ref(1),ref(1),ref(2),ref(3,'GB','holdout'),{...ref(4),verified:false},ref(5,'GB','train',v(1))],{excludeHash:ref(2).hash});assert.equal(r.examples,1);assert.equal(r.supported,false);assert.equal(matchReferences(v(),[ref(1,'US','holdout')]),null)});
 test('external image provenance and actual country/service are required',()=>{const r=ref(1);assert.equal(validateReference(r,['US'],['Military']),true);assert.equal(validateReference({...r,country:'XX'},['US'],['Military']),false);assert.equal(validateReference({...r,source:'licensed',sourceUrl:'',license:''},['US'],['Military']),false);assert.equal(validateReference({...r,source:'licensed',sourceUrl:'https://example.org/reference',license:'CC BY 4.0'},['US'],['Military']),true)});
+
+import {readFileSync} from 'node:fs';
+const source=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('Intelligence entry points remain usable even with a blocked catalog',()=>{
+ const s=source('blackcell-global-uniform-dashboard.js');
+ assert.match(s,/loading=false;render\(true,currentScroll\)/);
+ assert.doesNotMatch(s,/scanButton\.disabled=busy\|\|loading/);
+ assert.match(s,/item\('◇','Uniform Intelligence'/);
+ const i=source('blackcell-uniform-inbox-intelligence.js');
+ assert.match(i,/open\(\)\{if\(!enabled\(\)\)return;try\{if\(!dialog\.open\)dialog\.showModal\(\);render\(\)/);
+ assert.match(i,/scan\.disabled=scanning\|\|applying\|\|!rows\.length\|\|!canStart\(\)/);
+ assert.match(i,/apply\.disabled=scanning\|\|applying\|\|!chosen\.size\|\|!canStart\(\)/);
+ const t=source('blackcell-uniform-training-center.js');
+ assert.match(t,/open\(\)\{if\(!active\(\)\|\|busy\)return;try\{if\(!dialog\.open\)dialog\.showModal\(\)/);
+});
