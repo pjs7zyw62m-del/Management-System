@@ -5,7 +5,7 @@ import json
 import os
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from engine import Store, VERSION, decode_crop, features, predict, validate
@@ -23,13 +23,13 @@ class NoRedirect(HTTPRedirectHandler):
 class Auth:
     def __init__(self):
         self.base = os.environ.get("SUPABASE_URL","https://api.blackcellcorp.com").rstrip("/")
-        if self.base != "https://api.blackcellcorp.com":
+        if self.base not in ("https://api.blackcellcorp.com", "http://supabase-envoy:8000"):
             raise RuntimeError("Expected BLACKCELL private auth gateway.")
         self.public = os.environ["SUPABASE_ANON_KEY"]
         self.service = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
         if not self.public or not self.service:
             raise RuntimeError("Missing server-only auth configuration.")
-        self.opener = build_opener(NoRedirect())
+        self.opener = build_opener(NoRedirect(), ProxyHandler({}))
     def call(self,path,key,token,body=None):
         req=Request(self.base+path,headers={"apikey":key,"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json"},data=None if body is None else json.dumps(body).encode(),method="GET" if body is None else "POST")
         try:
