@@ -23,3 +23,16 @@ test('Intelligence entry points remain usable even with a blocked catalog',()=>{
  const t=source('blackcell-uniform-training-center.js');
  assert.match(t,/open\(\)\{if\(!active\(\)\|\|busy\)return;try\{if\(!dialog\.open\)dialog\.showModal\(\)/);
 });
+
+test('BLACKCELL command center uses bounded private previews and real classification evidence',()=>{
+ const s=source('blackcell-uniform-inbox-intelligence.js');
+ assert.match(s,/BLACKCELL CORPORATION/);
+ assert.match(s,/uic-layout/);
+ assert.match(s,/PAGE_SIZE=24/);
+ assert.match(s,/previewRunning<3/);
+ assert.match(s,/if\(!r\.adult\)/);
+ assert.match(s,/Not calibrated/);
+ assert.match(s,/VPS telemetry unavailable/);
+ assert.match(s,/Approve & sort/);
+ assert.match(s,/dialog\.addEventListener\('close',clearPreviews\)/);
+});
