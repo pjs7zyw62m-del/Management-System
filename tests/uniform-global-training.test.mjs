@@ -201,3 +201,18 @@ test('Unsorted reset is restricted to canonical owner inbox media',()=>{
  assert.match(s,/if\(window\.prompt\(/);
  assert.match(s,/drive\.remove\(\[r\.path\]\)/);
 });
+
+test('Video deletion is confined to the exact selected owner video',()=>{
+ const s=source('blackcell-global-uniform-dashboard.js');
+ const helper=s.slice(s.indexOf('export function videoDeleteTarget'),s.indexOf('export function mountGlobalUniform'));
+ const select=new Function(helper.replace(/^export /gm,'')+';return videoDeleteTarget;')();
+ const r={id:'video1',path:'owner/root/Military/a.mp4',type:'video/mp4'};
+ assert.equal(select([r],r,'owner','root'),r);
+ assert.equal(select([r],{...r,id:'other'},'owner','root'),null);
+ assert.equal(select([r],{...r,path:'owner/root/Military/b.mp4'},'owner','root'),null);
+ assert.equal(select([r],r,'other','root'),null);
+ assert.equal(select([{...r,type:'image/jpeg'}],r,'owner','root'),null);
+ const bad={...r,path:'owner/root/../a.mp4'};assert.equal(select([bad],bad,'owner','root'),null);
+ assert.match(s,/videoDeleteButton\(active\)/);assert.match(s,/card\.append\(play,body,videoDeleteButton\(r\)\)/);
+ assert.match(s,/window\.confirm\('Permanently delete this video/);
+});
