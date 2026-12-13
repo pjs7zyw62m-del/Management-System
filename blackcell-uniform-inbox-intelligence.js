@@ -2,7 +2,7 @@ import {descriptiveMetadata,suggestUniform} from './blackcell-uniform-inbox-reco
 /* Owner's private intake review. No media is re-uploaded, no paid inference API is called.
  * Bounded read of the first chunk and the existing thumbnail. File moves require explicit approval.
  */
-export function mountUniformInboxIntelligence({shadow,drive,getRecords,canStart,alive,setBusy,refresh,countries,countryName,branches,styles,moveApproved,manualReview}){
+export function mountUniformInboxIntelligence({shadow,drive,getRecords,canStart,blockedReason=()=>'',alive,setBusy,refresh,countries,countryName,branches,styles,moveApproved,manualReview}){
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
  const btn=(label,fn,primary=false)=>{const b=el('button',label);b.type='button';if(primary)b.className='primary';b.onclick=fn;return b};
  const dialog=el('dialog');dialog.className='dialog';dialog.setAttribute('aria-label','Uniform Intelligence');dialog.style.cssText='width:min(800px,94vw);max-height:88dvh;overflow:auto';
@@ -44,9 +44,9 @@ export function mountUniformInboxIntelligence({shadow,drive,getRecords,canStart,
   const strong=valid.filter(x=>x.suggestion.strong).length;
   stats.textContent=rows.length+' unsorted · '+valid.length+' scanned · '+strong+' strong text matches · '+(valid.length-strong)+' need review';
   scan.disabled=scanning||applying||!rows.length||!canStart();scan.textContent=valid.length?'Scan / refresh suggestions':'Scan '+rows.length+' unsorted files';
-  stop.hidden=!scanning;close.disabled=applying;select.disabled=scanning||applying||!strong;apply.disabled=scanning||applying||!chosen.size;
+  stop.hidden=!scanning;close.disabled=applying;select.disabled=scanning||applying||!strong;apply.disabled=scanning||applying||!chosen.size||!canStart();
   apply.textContent='Approve & sort '+chosen.size+' selected';for(const x of [embedded,ocr,vision])x.disabled=scanning||applying;
-  if(!scanning&&!applying&&last)status.textContent=last;
+  if(!scanning&&!applying)status.textContent=!canStart()?(blockedReason()||'Archive not ready. Refresh and reopen.') : !rows.length?'No unsorted media. Import files before scanning.':last||'Ready. Choose scan options and start scanning.';
   list.replaceChildren();
   for(const x of valid){
    const {r,suggestion:s}=x,box=el('div');box.style.cssText='border:1px solid #30363d;border-radius:9px;padding:10px;display:grid;gap:5px;overflow-wrap:anywhere';
@@ -106,5 +106,5 @@ export function mountUniformInboxIntelligence({shadow,drive,getRecords,canStart,
  }
  dialog.addEventListener('cancel',e=>{if(scanning||applying){e.preventDefault();if(scanning)stopScan()}});
  const pagehide=()=>{cancelled=true;abort?.abort();endWorker()};window.addEventListener('pagehide',pagehide);
- return {open(){if(!enabled()||!canStart())return;render();if(!dialog.open)dialog.showModal()},dispose(){disposed=true;cancelled=true;abort?.abort();endWorker();window.removeEventListener('pagehide',pagehide);if(dialog.open)dialog.close();dialog.remove()}};
+ return {open(){if(!enabled())return;try{if(!dialog.open)dialog.showModal();render()}catch(e){status.textContent='Unable to open scanner: '+String(e?.message||e).slice(0,180);if(!dialog.open)throw e}},dispose(){disposed=true;cancelled=true;abort?.abort();endWorker();window.removeEventListener('pagehide',pagehide);if(dialog.open)dialog.close();dialog.remove()}};
 }
