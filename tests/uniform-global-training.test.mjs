@@ -168,3 +168,15 @@ test('mixed branches and styles stay separate, identical labels share a group',(
  assert.equal(groupedRegionLayout(Array(24).fill(a),100,100).length,24);
  assert.throws(()=>groupUniformRegions([{...a,label:{}}]));
 });
+
+import {ANNOTATION_BUILD,annotationCapabilities} from '../blackcell-uniform-server-training-center.js';
+test('Annotation Studio shows actual frontend build and verified server capability',()=>{
+ assert.equal(ANNOTATION_BUILD,'3.0.1+20261213-regions24');
+ assert.equal(annotationCapabilities(null).grouped,'Not verified');
+ const old={storage:'server',version:'blackcell-uniform-core-v1'};
+ assert.equal(annotationCapabilities(old).grouped,'Server upgrade required');
+ assert.equal(annotationCapabilities({...old,groupedReferences:true}).grouped,'Enabled');
+ assert.equal(annotationCapabilities({...old,groupedReferences:'true'}).grouped,'Server upgrade required');
+ assert.equal(annotationCapabilities({...old,version:'wrong',groupedReferences:true}).grouped,'Not verified');
+ assert.equal(annotationCapabilities(old).regionLimit,24);
+});
