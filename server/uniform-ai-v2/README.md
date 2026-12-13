@@ -1,5 +1,7 @@
 # VOSTEK V2 — isolated uniform ensemble research
 
+**Authoritative development plan:** [Five-stage architecture and release contract](ARCHITECTURE.md). Follow that document for scope, acceptance criteria, stage ordering and production protection. This README describes the current research prototype only.
+
 V1 remains the production classifier. This is an offline, from-scratch detector and per-outfit embedding prototype, not a deployed replacement. Do not put private data or checkpoints into GitHub, including GitHub Actions.
 
 ## Annotation workflow
