@@ -213,7 +213,7 @@ test('Video deletion is confined to the exact selected owner video',()=>{
  assert.equal(select([r],r,'other','root'),null);
  assert.equal(select([{...r,type:'image/jpeg'}],r,'owner','root'),null);
  const bad={...r,path:'owner/root/../a.mp4'};assert.equal(select([bad],bad,'owner','root'),null);
- assert.match(s,/videoDeleteButton\(active\)/);assert.match(s,/card\.append\(play,body,videoDeleteButton\(r\)\)/);
+ assert.match(s,/videoDeleteButton\(active\)/);assert.match(s,/card\.append\(play,body\);if\(!userPreview\(\)\)card\.append\(videoDeleteButton\(r\)\)/);
  assert.match(s,/window\.confirm\('Permanently delete this video/);
 });
 
