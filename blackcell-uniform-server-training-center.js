@@ -1,5 +1,5 @@
 const MODEL='blackcell-uniform-core-v1';
-export const ANNOTATION_BUILD='3.0.1+20261213-regions24';
+export const ANNOTATION_BUILD='3.0.1+20261213-trainingfeedback';
 export function annotationCapabilities(status){
  const connected=status?.storage==='server'&&status?.version===MODEL;
  const grouped=connected&&status.groupedReferences===true;
@@ -45,7 +45,15 @@ export function groupedRegionLayout(regions,width,height){
 const API='https://api.blackcellcorp.com/uniform-ai/v1';
 function coverage(countries,categories,refs){const counts=new Map();for(const r of refs){const key=r.country+'|'+r.category;const n=counts.get(key)||{train:0,holdout:0,indexed:0};if(r.role==='train'){n.train++;if(r.indexed)n.indexed++}else n.holdout++;counts.set(key,n)}return countries.map(([code,name])=>({code,name,services:categories.map(category=>({category,...(counts.get(code+'|'+category)||{train:0,holdout:0,indexed:0})}))}))}
 /* Server-only training, reference storage and classification. Browser is a crop editor only. */
-export function mountUniformServerTrainingCenter({shadow,userId,client,drive,getRecords,canStart,archiveReady=()=>true,alive,setBusy,countries,categories,countryName,branches,styles,embeddedHost=null}){
+export function trainingReadiness(refs){
+ const groups=new Map(),holdouts=new Set(refs.filter(r=>r.role==='holdout').map(r=>r.originalHash||r.hash));
+ for(const r of refs){if(r.role!=='train'||holdouts.has(r.originalHash||r.hash))continue;
+  const fields=['country','category','branch','style','era','pattern'].map(k=>r[k]||''), key=JSON.stringify(fields);
+  if(!groups.has(key))groups.set(key,{fields,originals:new Set()});groups.get(key).originals.add(r.originalHash||r.hash);
+ }
+ return [...groups.values()].map(g=>({fields:g.fields,count:g.originals.size})).sort((a,b)=>b.count-a.count||a.fields.join(' / ').localeCompare(b.fields.join(' / ')));
+}
+export function mountUniformServerTrainingCenter({shadow,userId,client,drive,getRecords,canStart,canTrain=canStart,archiveReady=()=>true,alive,setBusy,countries,categories,countryName,branches,styles,embeddedHost=null}){
  const E=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
  const B=(text,fn,primary=false)=>{const b=E('button',text);b.type='button';b.onclick=fn;if(primary)b.className='primary';return b};
  const sel=(items)=>{const x=E('select');fill(x,items);return x};
@@ -209,7 +217,36 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   }
  }
  function renderValidation(){
-  const box=section('Validation Lab','Train the BLACKCELL-owned model on verified server examples, then evaluate independent holdouts. Results include abstentions; no automatic sorting.');const report=E('div');box.append(B('Train server model',async()=>{if(busy||!canStart())return;lock(true);show('Training on the private server…');try{const m=(await api('train')).model;await reload();report.replaceChildren(E('strong',m.classes+' classes trained · '+m.version));show('Training complete. Independent validation is still required.')}catch(e){show(String(e?.message||e))}finally{lock(false)}},true),B('Evaluate held-out references',async()=>{if(busy||!canStart())return;lock(true);try{const r=(await api('validate')).report;report.replaceChildren(E('strong',r.total?r.correct+' exact full-label matches / '+r.total+' held-out · '+r.correctCountryService+' country/service correct · '+r.covered+' supported':'No independent validation examples yet.'));for(const d of r.details.slice(0,100))report.append(E('p',d.name+' · expected '+displayName(d.expected)+' · '+(d.prediction.supported?displayName(d.prediction):'Needs review')));show('Validation complete. This is not a global accuracy estimate.')}catch(e){show(String(e?.message||e))}finally{lock(false)}}),report)
+  const box=section('Validation Lab','Train the BLACKCELL-owned model on verified server examples, then evaluate independent holdouts. Results include abstentions; no automatic sorting.');
+  const readiness=E('div');readiness.style.cssText='display:grid;gap:7px';
+  const report=E('div');report.className='bc-training-result';report.setAttribute('role','status');report.setAttribute('aria-live','polite');
+  function message(t){report.replaceChildren(E('p',t));show(t)}
+  function paintReadiness(){
+   const rows=trainingReadiness(refs),eligible=rows.filter(r=>r.count>=3).length;
+   readiness.replaceChildren(E('strong',eligible+' / 2 minimum eligible uniform classes'),E('p','Each class requires three distinct original photographs with identical country, service, branch, style, era and pattern. Holdouts do not count.'));
+   for(const r of rows)readiness.append(E('small',r.fields.map(x=>x||'(blank)').join(' / ')+' — '+r.count+' / 3 original photos'));
+   if(!rows.length)readiness.append(E('small','No training references yet.'));
+   return eligible;
+  }
+  async function runTraining(){
+   if(busy){message('Another training operation is running.');return}
+   if(!active()||!canTrain()){message('Training is blocked by another active operation or an unavailable session. Finish the operation, then retry.');return}
+   lock(true);message('Checking current training references on the server…');
+   try{
+    await reload();
+    if(paintReadiness()<2){message('Need at least two distinct uniform classes, with three verified training examples per class. See the counts above.');return}
+    message('Training on the private server…');
+    const m=(await api('train')).model;
+    await reload();paintReadiness();message(m.classes+' classes trained · '+m.version+' · Independent validation is still required.');
+   }catch(e){message('Training failed: '+String(e?.message||e))}finally{lock(false)}
+  }
+  async function evaluate(){
+   if(busy||!active()||!canTrain()){message('Validation is blocked by another operation or an unavailable session.');return}
+   lock(true);message('Evaluating held-out references…');
+   try{const r=(await api('validate')).report;message(r.total?r.correct+' exact full-label matches / '+r.total+' held-out · '+r.correctCountryService+' country/service correct · '+r.covered+' supported':'No independent validation examples yet.');for(const d of r.details.slice(0,100))report.append(E('p',d.name+' · expected '+displayName(d.expected)+' · '+(d.prediction.supported?displayName(d.prediction):'Needs review')))}
+   catch(e){message('Validation failed: '+String(e?.message||e))}finally{lock(false)}
+  }
+  paintReadiness();box.append(readiness,B('Train server model',runTraining,true),B('Evaluate held-out references',evaluate),report);
  }
  function renderLibrary(){
   const box=section('Verified Reference Library','Server-resident verified crops and labels. Removing a reference invalidates the model without deleting archive originals.');const filter=input('Filter by country, service, branch or filename'),list=E('div');list.className='bc-training-library';
