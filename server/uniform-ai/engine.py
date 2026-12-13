@@ -71,20 +71,21 @@ def train(rows):
             seen.add(key)
             groups[label(r)].append(r["vector"])
     eligible = {k: vs for k,vs in groups.items() if len(vs)>=3}
-    if len(eligible)<2:
-        raise ValueError("Need at least two distinct uniform classes, with three verified training examples per class.")
+    if not eligible:
+        raise ValueError("Need at least one uniform class with three verified independent training photographs.")
     classes = []
     for k,vs in sorted(eligible.items()):
         centroid = unit([sum(col)/len(vs) for col in zip(*vs)])
         classes.append({"labels": dict(zip(LABELS,k)), "centroid": centroid, "examples":len(vs)})
-    return {"version": VERSION, "classes": classes, "trainedAt":datetime.now(timezone.utc).isoformat()}
+    return {"version": VERSION, "classes": classes, "mode":"reference_similarity" if len(classes)==1 else "multi_class", "trainedAt":datetime.now(timezone.utc).isoformat()}
 
 def predict(model, vector):
     ranked = sorted(((sum(a*b for a,b in zip(c["centroid"],vector)),i,c) for i,c in enumerate(model["classes"])), reverse=True, key=lambda x:x[0])
     score,_,best = ranked[0]
-    margin = score-ranked[1][0]
-    supported = score>=0.86 and margin>=0.06
-    return {**best["labels"],"score":round(score,4),"margin":round(margin,4),"examples":best["examples"],"supported":supported,"reviewOnly":True,"version":VERSION}
+    single = len(ranked)==1
+    margin = 0.0 if single else score-ranked[1][0]
+    supported = not single and score>=0.86 and margin>=0.06
+    return {**best["labels"],"score":round(score,4),"margin":round(margin,4),"examples":best["examples"],"supported":supported,"reviewOnly":True,"mode":"reference_similarity" if single else "multi_class","version":VERSION}
 
 def validate(model, rows):
     cases = [r for r in rows if r["role"]=="holdout"]
@@ -202,7 +203,7 @@ class Store:
         model=train(self.rows(owner,True))
         with self.connect() as db:
             db.execute("INSERT INTO models VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET payload=excluded.payload",(owner,json.dumps(model)))
-        return {"version":VERSION,"classes":len(model["classes"]),"trainedAt":model["trainedAt"]}
+        return {"version":VERSION,"classes":len(model["classes"]),"mode":model.get("mode","multi_class"),"trainedAt":model["trainedAt"]}
     def model(self,owner):
         with self.connect() as db:
             row=db.execute("SELECT payload FROM models WHERE owner=?",(owner,)).fetchone()
