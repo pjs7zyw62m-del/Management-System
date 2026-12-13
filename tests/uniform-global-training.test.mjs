@@ -128,7 +128,7 @@ test('VOSTEK packs only selected garment regions into a single bounded reference
  assert.match(s,/Undo last region/);
  assert.match(s,/Clear all regions/);
  assert.match(s,/ctx\.drawImage\(bitmap,r\.x\*sx,r\.y\*sy,r\.w\*sx,r\.h\*sy,r\.dx,r\.dy,r\.dw,r\.dh\)/);
- assert.match(s,/refs\.some\(x=>x\.hash===r\.hash\)/);
+ assert.match(s,/if\(r&&!grouped&&sourceGroups\(\)\.length\)/);
  assert.match(s,/await api\('add',\{reference:r,crop:pixels\}\)/);
 });
 
