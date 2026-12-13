@@ -229,3 +229,18 @@ test('Knowledge drafts require sourced taxonomy and reject malformed URLs',()=>{
  const r={country:' United States ',branch:'U.S. Army',uniform:'ACU',source:'https://example.org/reference'};
  assert.equal(normalizeKnowledgeDraft(r).country,'United States');assert.equal(normalizeKnowledgeDraft({...r,source:'javascript:alert(1)'}),null);assert.equal(normalizeKnowledgeDraft({...r,branch:''}),null);assert.equal(normalizeKnowledgeDraft({...r,source:'https://user:secret@example.org/'}),null);
 });
+
+test('URL photo import checks HTTPS, bytes, and media types before private upload',async()=>{
+ const s=source('blackcell-global-uniform-dashboard.js');
+ const helper=s.slice(s.indexOf('export const UNIFORM_URL_PHOTO_LIMIT'),s.indexOf('export function mountGlobalUniform'));
+ const {uniformPhotoURL,uniformPhotoFormat,fetchUniformURLPhoto}=new Function(helper.replace(/^export /gm,'')+';return {uniformPhotoURL,uniformPhotoFormat,fetchUniformURLPhoto};')();
+ assert.equal(uniformPhotoURL('https://example.org/photo.jpg'),'https://example.org/photo.jpg');
+ assert.throws(()=>uniformPhotoURL('http://example.org/photo.jpg'));assert.throws(()=>uniformPhotoURL('https://user:pass@example.org/photo.jpg'));assert.throws(()=>uniformPhotoURL('javascript:alert(1)'));
+ assert.deepEqual(uniformPhotoFormat(Uint8Array.from([255,216,255,0])),['image/jpeg','jpg']);assert.equal(uniformPhotoFormat(new TextEncoder().encode('<html>')),null);
+ const jpeg=Uint8Array.from([255,216,255,0,255,217]);
+ const f=await fetchUniformURLPhoto('https://example.org/photo.jpg',{fetcher:async(u,opts)=>{assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');return new Response(jpeg,{headers:{'content-type':'image/jpeg'}})}});
+ assert.equal(f.name,'photo.jpg');assert.equal(f.type,'image/jpeg');assert.equal(f.size,jpeg.length);
+ await assert.rejects(fetchUniformURLPhoto('https://example.org/photo.jpg',{limit:4,fetcher:async()=>new Response(jpeg,{headers:{'content-type':'image/jpeg'}})}),/download limit/);
+ await assert.rejects(fetchUniformURLPhoto('https://example.org/photo.jpg',{fetcher:async()=>new Response('<html>bad</html>',{headers:{'content-type':'image/jpeg'}})}),/does not match/);
+ assert.match(s,/dropZone\.addEventListener\('drop'/);assert.match(s,/\.\.\.importQueue/);assert.match(s,/hashes\.has\(hash\)/);assert.match(s,/\[userId,ROOT,'@inbox'/);
+});
