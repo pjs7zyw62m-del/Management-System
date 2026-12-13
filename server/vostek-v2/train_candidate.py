@@ -58,28 +58,29 @@ def architecture(torch, classes):
             return self.classifier(self.encoder(x))
     return Model()
 
+def crop_tensor(torch, Image, ImageOps, ImageEnhance, root, row, augment=False):
+    raw = checked_file(root, row["crop"]).read_bytes()
+    if digest(raw) != row["sha256"]:
+        raise ValueError("Frozen crop changed")
+    with Image.open(io.BytesIO(raw)) as original:
+        if original.format not in {"JPEG", "PNG", "WEBP"} or original.width * original.height > MAX_PIXELS:
+            raise ValueError("Unsupported or oversized crop")
+        if getattr(original, "n_frames", 1) != 1:
+            raise ValueError("Animated images are not accepted")
+        photo = ImageOps.pad(ImageOps.exif_transpose(original).convert("RGB"), (SIDE, SIDE), color=(16,16,16))
+    if augment:
+        photo = ImageEnhance.Brightness(photo).enhance(random.uniform(.88, 1.12))
+        photo = ImageEnhance.Contrast(photo).enhance(random.uniform(.9, 1.1))
+    tensor = torch.frombuffer(bytearray(photo.tobytes()), dtype=torch.uint8)
+    return tensor.reshape(SIDE, SIDE, 3).permute(2, 0, 1).float().div_(255)
+
 def dataset(torch, Image, ImageOps, ImageEnhance, root, rows, indices, augment):
     class Crops(torch.utils.data.Dataset):
         def __len__(self):
             return len(rows)
         def __getitem__(self, i):
             row = rows[i]
-            raw = checked_file(root, row["crop"]).read_bytes()
-            if digest(raw) != row["sha256"]:
-                raise ValueError("Frozen crop changed")
-            with Image.open(io.BytesIO(raw)) as original:
-                if original.format not in {"JPEG", "PNG", "WEBP"} or original.width * original.height > MAX_PIXELS:
-                    raise ValueError("Unsupported or oversized crop")
-                if getattr(original, "n_frames", 1) != 1:
-                    raise ValueError("Animated images are not accepted")
-                photo = ImageOps.pad(ImageOps.exif_transpose(original).convert("RGB"), (SIDE, SIDE), color=(16,16,16))
-            if augment:
-                photo = ImageEnhance.Brightness(photo).enhance(random.uniform(.88, 1.12))
-                photo = ImageEnhance.Contrast(photo).enhance(random.uniform(.9, 1.1))
-            # Preserve directional insignia and writing. No horizontal flip.
-            tensor = torch.frombuffer(bytearray(photo.tobytes()), dtype=torch.uint8)
-            tensor = tensor.reshape(SIDE, SIDE, 3).permute(2, 0, 1).float().div_(255)
-            return tensor, indices[label(row)]
+            return crop_tensor(torch,Image,ImageOps,ImageEnhance,root,row,augment), indices[label(row)]
     return Crops()
 
 def loader(torch, ds, shuffle=False):
@@ -190,6 +191,50 @@ def test_candidate(args):
         atomic_json(report_path,{"datasetId":manifest["datasetId"],"modelSha256":meta["modelSha256"],"report":report,"eligibleForReview":promotion_check(report),"autoDeploy":False,"note":"Closed-set pilot evaluation only; not calibrated or tested against unknown classes."})
         print("Independent test complete; no production changes.")
 
+def build_gallery(args):
+    from gallery import LIMIT
+    from policy import FIELDS, validate_row
+    torch,Image,ImageOps,ImageEnhance = dependencies()
+    manifest = read_manifest(args.manifest,args.root)
+    with exclusive(args.output):
+        if args.gallery.exists():
+            raise ValueError("Choose a new gallery version file")
+        meta = json.loads((args.output/"candidate.json").read_text())
+        path = args.output/"candidate.pth"
+        if digest(path.read_bytes()) != meta["modelSha256"] or meta["config"]["datasetId"] != manifest["datasetId"]:
+            raise ValueError("Candidate or dataset identity changed")
+        state = torch.load(path,map_location="cpu",weights_only=True)
+        if state["config"] != meta["config"] or state["config"]["architecture"] != VERSION:
+            raise ValueError("Candidate mismatch")
+        model = architecture(torch,len(state["config"]["labels"]))
+        model.load_state_dict(state["model"])
+        model.eval()
+        rows = [r for r in manifest["rows"] if r["split"] == "train"]
+        heldout_groups = {r["group"] for r in manifest["rows"] if r["split"] != "train"}
+        heldout_originals = {r["sourceHash"] for r in manifest["rows"] if r["split"] != "train"}
+        seen = {r["sha256"] for r in manifest["rows"]}
+        if args.additions:
+            if args.additions.stat().st_size > 128*1024*1024:
+                raise ValueError("Additional manifest too large")
+            for raw in json.loads(args.additions.read_text()):
+                r = validate_row(raw,args.root)
+                if r["split"] != "train" or r["group"] in heldout_groups or r["sourceHash"] in heldout_originals or r["sha256"] in seen:
+                    raise ValueError("Gallery addition duplicates or leaks held-out material")
+                seen.add(r["sha256"])
+                rows.append(r)
+                if len(rows)>LIMIT:
+                    raise ValueError("Gallery capacity exceeded")
+        if len(rows)>LIMIT:
+            raise ValueError("Gallery capacity exceeded")
+        gallery = []
+        with torch.inference_mode():
+            for r in rows:
+                image = crop_tensor(torch,Image,ImageOps,ImageEnhance,args.root,r)
+                vector = model.embedding(image.unsqueeze(0))[0].tolist()
+                gallery.append({**{k:r[k] for k in FIELDS},"sha256":r["sha256"],"approved":True,"embedding":vector})
+        atomic_json(args.gallery,{"modelSha256":meta["modelSha256"],"datasetId":manifest["datasetId"],"rows":gallery,"autoSort":False})
+        print("Review-only gallery saved. Candidate weights unchanged.")
+
 def main():
     os.umask(0o077)
     p = argparse.ArgumentParser(description=__doc__)
@@ -207,6 +252,12 @@ def main():
         if action=="train":
             x.add_argument("--epochs",type=int,default=25)
             x.add_argument("--resume",action="store_true")
+    g = sub.add_parser("gallery")
+    g.add_argument("--root",type=Path,required=True)
+    g.add_argument("--manifest",type=Path,required=True)
+    g.add_argument("--output",type=Path,required=True)
+    g.add_argument("--gallery",type=Path,required=True)
+    g.add_argument("--additions",type=Path)
     args=p.parse_args()
     if args.action=="freeze":
         if args.references.stat().st_size>128*1024*1024 or args.output.exists():
@@ -216,6 +267,8 @@ def main():
         if not 1<=args.epochs<=MAX_EPOCHS:
             raise ValueError("Epochs outside pilot limits")
         train(args)
+    elif args.action=="gallery":
+        build_gallery(args)
     else:
         test_candidate(args)
 
