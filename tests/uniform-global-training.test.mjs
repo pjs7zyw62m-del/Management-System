@@ -109,7 +109,7 @@ test('Organize Media retains a bounded private preview while classification fiel
  assert.match(s,/\$\('sortDialog'\)\.addEventListener\('close',\(\)=>\{releaseSortPreview\(\)/);
 });
 
-import {referenceRegionLayout,MAX_REFERENCE_REGIONS,uniformRegionLabelsAgree} from '../blackcell-uniform-server-training-center.js';
+import {referenceRegionLayout,MAX_REFERENCE_REGIONS,MAX_ANNOTATION_REGIONS,uniformRegionLabelsAgree} from '../blackcell-uniform-server-training-center.js';
 test('VOSTEK packs only selected garment regions into a single bounded reference',()=>{
  const shirt={x:10,y:20,w:80,h:50},shorts={x:20,y:110,w:60,h:40};
  assert.equal(MAX_REFERENCE_REGIONS,4);
@@ -146,4 +146,15 @@ test('VOSTEK packs only selected garment regions into a single bounded reference
  assert.match(s,/function selectRegion\(i\)/);
  assert.match(s,/if\(!compare&&!uniformRegionLabelsAgree\(crops\)\)/);
  assert.ok(s.indexOf('if(!compare&&!uniformRegionLabelsAgree(crops))')<s.indexOf("await api('add',{reference:r,crop:pixels})"));
+ });
+
+ test('Annotation editor allows 24 numbered regions but keeps V1 crop bounds',()=>{
+ assert.equal(MAX_ANNOTATION_REGIONS,24);
+ assert.equal(MAX_REFERENCE_REGIONS,4);
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/regionLimit=compare\?MAX_REFERENCE_REGIONS:MAX_ANNOTATION_REGIONS/);
+ assert.match(s,/Remove selected region/);
+ assert.match(s,/crops\.splice\(i,1\)/);
+ assert.match(s,/crops\.length<=MAX_REFERENCE_REGIONS&&compatible/);
+ assert.ok(s.indexOf('if(crops.length>MAX_REFERENCE_REGIONS)')<s.indexOf("await api('add',{reference:r,crop:pixels})"));
  });
