@@ -123,3 +123,7 @@ The following **offline foundations** implement the next approved research direc
 6. **UI and integration:** future owner-only VOSTEK pages for acquisition review, annotation correction, training progress, candidate lineage, benchmark comparisons and resource health. Do not present proposal states as installed or connected services.
 
 The new modules have synthetic policy tests. Runtime SAM/teacher benchmarks, external source integrations, full annotation and training UI, resource collection/enforcement, shadow runner and production release/rollback are outstanding. No production server or browser changes are made by this branch.
+
+## Unified master architecture — VOSTEK 3.0
+
+See [VOSTEK-3.0-MASTER.md](VOSTEK-3.0-MASTER.md) for the approved combined architecture, new knowledge registry, four-way manifest, calibration and V1/V2 compatibility plan. This supersedes earlier design priorities without deleting the tested V2 components. Development only; V1 stays live.
