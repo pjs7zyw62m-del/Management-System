@@ -1,7 +1,7 @@
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {mountUniformInboxIntelligence,safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261213-vostek3-ui';
-import {createVostekWorkspace} from './blackcell-vostek.js?v=20261213-vostek3-ui';
+import {createVostekWorkspace} from './blackcell-vostek.js?v=20261213-five-stage1';
 import {mountUniformServerTrainingCenter} from './blackcell-uniform-server-training-center.js?v=20261213-trainingfeedback301';
 export function unsortedResetTargets(records,userId,root){
  const prefix=userId+'/'+root+'/@inbox/';
@@ -973,7 +973,7 @@ function reviewStart(){if(!usable())return;reviewTick();if(reviewDeadline===null
 function reviewPause(){if(!usable())return;reviewTick();reviewDeadline=null;reviewSave();reviewTick()}
 function reviewReset(){if(!usable())return;reviewDeadline=null;reviewRemaining=reviewDuration;reviewCredited.clear();reviewNotice('');reviewSave();reviewTick()}
 for(const p of ['review','viewerReview']){$(p+'Start').onclick=reviewStart;$(p+'Pause').onclick=reviewPause;$(p+'Reset').onclick=reviewReset}reviewTick();const reviewInterval=setInterval(()=>{if(usable())reviewTick()},250);
-const vostek=createVostekWorkspace({shadow:sh,alive:usable,onVisibility:value=>{vostekVisible=value;if(!usable())return;const scroll=shellEl().scrollTop;thumbGeneration++;jobs=[];observer?.disconnect();cache.clear();if(value){$('directory').replaceChildren();$('dominionCountries').replaceChildren()}else{renderDirectory();shellEl().scrollTop=scroll}}});
+const vostek=createVostekWorkspace({shadow:sh,alive:usable,userId,getIntakeCount:()=>connected&&catalogComplete?records.filter(r=>r.inbox).length:null,onVisibility:value=>{vostekVisible=value;if(!usable())return;const scroll=shellEl().scrollTop;thumbGeneration++;jobs=[];observer?.disconnect();cache.clear();if(value){$('directory').replaceChildren();$('dominionCountries').replaceChildren()}else{renderDirectory();shellEl().scrollTop=scroll}}});
 const trainingCenter=mountUniformServerTrainingCenter({shadow:sh,embeddedHost:vostek.host,userId,client,drive,getRecords:()=>records,canStart:()=>usable()&&!busy&&!loading,canTrain:()=>usable()&&!busy,archiveReady:()=>connected&&catalogComplete,alive:usable,setBusy:value=>{busy=value;onBusy?.(value)},countries:countryCodes.filter(c=>c!=='ZZ').map(c=>[c,name(c)]),categories:CATS,countryName:name,branches,styles:STYLE_GROUPS});
 const intelligence=mountUniformInboxIntelligence({
  shadow:sh,embeddedHost:vostek.host,onExit:()=>vostek.close(),drive,blockedReason:()=>busy?'Another archive operation is active. Finish it before starting.':loading?'Private catalog is loading. Reopen after refresh completes.':!connected?'Private storage is unavailable. Refresh the library and try again.':!catalogComplete?'Private catalog is incomplete or at its limit. Refresh the library before making changes.':'',getRecords:()=>records,canStart:()=>usable()&&!busy&&!loading&&connected&&catalogComplete,alive:usable,
