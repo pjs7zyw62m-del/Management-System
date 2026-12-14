@@ -632,31 +632,20 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 @container(max-width:1100px){.ud2-metrics button{grid-template-columns:34px minmax(0,1fr);column-gap:7px;padding:8px;min-height:65px}.ud2-metrics .ud2-metric-symbol{width:34px;height:34px;border-radius:8px}.ud2-metrics button .ud2-metric-symbol svg{width:22px;height:22px}}
 @container(max-width:760px){.shell[data-view=home] .ud2-feature{min-height:340px}.shell[data-view=home] .ud2-hd-portrait{max-width:75%;opacity:.78}}
 
-/* Build 24: one continuous cinematic home scene, adjustable independent glass desk. */
-.shell[data-view=home] #dominionWelcome.ud2-home{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,var(--ud-desk-width,30%));min-height:var(--ud-banner-height,clamp(360px,29cqw,480px));gap:0;overflow:hidden;background:#080a0d}
+/* Build 24: one continuous cinematic home scene and compact glass desk. */
+.shell[data-view=home] #dominionWelcome.ud2-home{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,23%);min-height:340px;aspect-ratio:1722 / 584;gap:0;overflow:hidden;background:#080a0d}
 #dominionWelcome>.ud2-scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%;z-index:-2;pointer-events:none;filter:saturate(.85) contrast(1.06)}
 .shell[data-view=home] #dominionWelcome.ud2-home:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#07090bea 0%,#07090bb8 21%,#07090b38 45%,#07090b12 68%,#07090b38 100%),linear-gradient(0deg,#07090b85,transparent 35%)}
 .shell[data-view=home] #dominionWelcome .ud2-feature{min-height:0;background:transparent;box-shadow:none;overflow:visible}
 .shell[data-view=home] #dominionWelcome .ud2-feature:before,.shell[data-view=home] #dominionWelcome .ud2-feature:after{display:none}
 .shell[data-view=home] #dominionWelcome .ud2-copy{max-width:min(100%,490px);padding-right:20px;text-shadow:0 2px 12px #0009}
-.shell[data-view=home] #dominionWelcome .ud2-console{position:relative;min-width:0;align-self:center;margin:20px 16px 20px 8px;padding:clamp(12px,1.45cqw,24px);background:linear-gradient(145deg,#1013189c,#090b10bf);backdrop-filter:blur(10px) saturate(.8);-webkit-backdrop-filter:blur(10px) saturate(.8);border:1px solid #ffffff35;box-shadow:0 12px 32px #0005}
+.shell[data-view=home] #dominionWelcome .ud2-console{position:relative;min-width:0;align-self:start;margin:20px 16px 20px 8px;padding:clamp(12px,1.45cqw,24px);background:linear-gradient(145deg,#1013189c,#090b10bf);backdrop-filter:blur(10px) saturate(.8);-webkit-backdrop-filter:blur(10px) saturate(.8);border:1px solid #ffffff35;box-shadow:0 12px 32px #0005}
 #dominionWelcome .ud2-metrics button{background:#11151b91;border-color:#ffffff30}
 #dominionWelcome .ud2-metric-symbol{background:#ffffff12}
-#dominionWelcome .ud2-layout-controls{position:absolute;top:8px;right:12px;display:flex;gap:5px;z-index:5}
-#dominionWelcome .ud2-layout-controls button{font:600 11px system-ui;color:#fff;border:1px solid #ffffff38;background:#090b10b5;border-radius:6px;padding:6px 9px;cursor:pointer}
-#dominionWelcome .ud2-layout-controls button:hover,#dominionWelcome .ud2-layout-controls button:focus-visible{background:#343841;outline:1px solid #fff9}
-#dominionWelcome .ud2-resize{position:absolute;z-index:4;touch-action:none;outline:none;border:0;border-radius:4px;opacity:.7}
-#dominionWelcome .ud2-resize:hover,#dominionWelcome .ud2-resize:focus-visible{opacity:1;background:#ffffff20}
-#dominionWelcome .ud2-resize-width{left:-12px;top:15%;height:70%;width:12px;cursor:col-resize}
-#dominionWelcome .ud2-resize-height{bottom:0;left:calc(50% - 35px);width:70px;height:12px;cursor:ns-resize}
-#dominionWelcome .ud2-resize:after{content:'';position:absolute;inset:calc(50% - 14px) 4px;background:#ffffff85;border-radius:4px;pointer-events:none}
-#dominionWelcome .ud2-resize-height:after{inset:4px 22px}
-.shell[data-view=home] #dominionWelcome[data-cinematic=true]{grid-template-columns:minmax(0,1fr)}
-#dominionWelcome[data-cinematic=true] .ud2-console{display:none!important}
-@container(max-width:760px){.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr);min-height:0}.shell[data-view=home] #dominionWelcome .ud2-feature{min-height:320px}.shell[data-view=home] #dominionWelcome .ud2-console{margin:0 12px 16px}.shell[data-view=home] #dominionWelcome .ud2-copy{max-width:100%;padding-top:45px}#dominionWelcome .ud2-resize{display:none}#dominionWelcome>.ud2-scene{object-position:center top}}
+@container(max-width:760px){.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr);min-height:0;aspect-ratio:auto}.shell[data-view=home] #dominionWelcome .ud2-feature{min-height:320px}.shell[data-view=home] #dominionWelcome .ud2-console{margin:0 12px 16px}.shell[data-view=home] #dominionWelcome .ud2-copy{max-width:100%;padding-top:45px}#dominionWelcome>.ud2-scene{object-position:center top}}
 
 /* Build 25: compact editorial title and archive overlay, leave the panoramic scene visible. */
-.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr) minmax(242px,var(--ud-desk-width,23%));min-height:var(--ud-banner-height,clamp(340px,27cqw,460px))}
+.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr) minmax(242px,23%);min-height:340px}
 .shell[data-view=home] #dominionWelcome.ud2-home:before{background:linear-gradient(90deg,#07090bc9 0%,#07090b90 17%,#07090b26 34%,transparent 54%,#07090b20 100%),linear-gradient(0deg,#07090b55,transparent 26%)}
 .shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,340px);max-width:100%;padding:clamp(16px,1.65cqw,28px);align-self:center}
 #dominionWelcome .ud2-feature h2{font-size:clamp(28px,2.85cqw,46px);line-height:.97;margin:9px 0 7px;letter-spacing:-.035em}
@@ -666,7 +655,7 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 #dominionWelcome .ud2-feature p{font-size:12px;line-height:1.4;max-width:280px;margin:8px 0 12px;color:#e0e0e2}
 #dominionWelcome .ud2-actions{gap:6px}
 #dominionWelcome .ud2-actions button{min-height:31px;padding:6px 9px;font-size:10px;letter-spacing:0;white-space:normal}
-.shell[data-view=home] #dominionWelcome .ud2-console{margin:32px 12px 12px 6px;padding:12px;gap:4px;border-radius:10px;overflow:visible;justify-content:flex-start;background:linear-gradient(145deg,#10131894,#090b10aa);backdrop-filter:blur(10px) saturate(.8)}
+.shell[data-view=home] #dominionWelcome .ud2-console{margin:20px 12px 12px 6px;padding:12px;gap:4px;border-radius:10px;overflow:visible;justify-content:flex-start;background:linear-gradient(145deg,#10131894,#090b10aa);backdrop-filter:blur(10px) saturate(.8)}
 #dominionWelcome .ud2-console h3{font-size:clamp(18px,1.6cqw,25px);line-height:1.08;margin:0}
 #dominionWelcome .ud2-console .ud2-kicker{font-size:9px;letter-spacing:.08em}
 #dominionWelcome .ud2-console .ud2-kicker:before{font-size:12px;margin-right:5px}
@@ -679,10 +668,7 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 #dominionWelcome .ud2-metrics small{font-size:8px;letter-spacing:0;line-height:1.12;overflow-wrap:anywhere}
 #dominionWelcome .ud2-console>.ud2-quick{min-height:28px;padding:5px 7px;font-size:10px}
 #dominionWelcome .ud2-console>.ud2-upload{min-height:31px;margin-top:3px;font-size:10px}
-#dominionWelcome .ud2-layout-controls{top:6px;right:12px}
-#dominionWelcome .ud2-layout-controls button{font-size:10px;padding:4px 7px}
-.shell[data-view=home] #dominionWelcome[data-cinematic=true]{grid-template-columns:minmax(0,1fr)}
-@container(max-width:760px){.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr);min-height:0}.shell[data-view=home] #dominionWelcome .ud2-feature{min-height:250px}.shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,340px);padding-top:38px}.shell[data-view=home] #dominionWelcome .ud2-console{width:min(340px,calc(100% - 24px));justify-self:end;margin:0 12px 12px}#dominionWelcome .ud2-metrics button{min-height:44px}}
+@container(max-width:760px){.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr);min-height:0;aspect-ratio:auto}.shell[data-view=home] #dominionWelcome .ud2-feature{min-height:250px}.shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,340px);padding-top:38px}.shell[data-view=home] #dominionWelcome .ud2-console{width:min(340px,calc(100% - 24px));justify-self:end;margin:0 12px 12px}#dominionWelcome .ud2-metrics button{min-height:44px}}
 /* Build 26: anchor the complete editorial block at the upper-left of the banner. */
 .shell[data-view=home] #dominionWelcome .ud2-feature{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
 .shell[data-view=home] #dominionWelcome .ud2-copy{align-self:flex-start;margin:0 auto 0 0;padding-top:clamp(12px,1.1cqw,20px);padding-left:clamp(12px,1.1cqw,20px)}
@@ -1075,28 +1061,6 @@ const REFERENCE_COUNTRIES=new Set(['AU','BR','CA','FR','DE','IN']);
 const REFERENCE_SERVICES={'Military':'military','Law Enforcement':'law-enforcement','Fire & Rescue':'fire-rescue','EMS':'ems','Aviation':'aviation','Corrections':'corrections'};
 function referenceArt(name){return new URL('./assets/dominion-reference/'+name+'.webp',import.meta.url).href}
 function useReferenceArt(img,name){const original=img.src;img.onerror=()=>{img.onerror=null;img.src=original};img.src=referenceArt(name)}
-function installDominionBannerLayout(welcome,desk){
- const key='bc.uniform-dominion.banner-layout.v2.'+userId,clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
- let layout={width:23,height:null,cinematic:false};
- try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved){if(Number.isFinite(saved.width))layout.width=clamp(saved.width,19,40);if(Number.isFinite(saved.height))layout.height=clamp(saved.height,340,660);layout.cinematic=saved.cinematic===true}}catch{}
- const controls=el('div',undefined,'ud2-layout-controls');
- const toggle=button('Cinematic',()=>{layout.cinematic=!layout.cinematic;apply(true)});
- const reset=button('Reset layout',()=>{layout={width:23,height:null,cinematic:false};apply(true)});
- toggle.setAttribute('aria-label','Toggle full-width cinematic view');reset.setAttribute('aria-label','Reset banner layout');controls.append(toggle,reset);
- const handle=(axis)=>{const node=el('div',undefined,'ud2-resize ud2-resize-'+axis),isWidth=axis==='width',lo=isWidth?19:340,hi=isWidth?40:660;
- node.tabIndex=0;node.setAttribute('role','separator');node.setAttribute('aria-orientation',isWidth?'vertical':'horizontal');node.setAttribute('aria-label',isWidth?'Resize archive desk width':'Resize banner height');node.setAttribute('aria-valuemin',String(lo));node.setAttribute('aria-valuemax',String(hi));
- const current=()=>isWidth?layout.width:layout.height??clamp(welcome.getBoundingClientRect().height,lo,hi);
- let drag=null;
- node.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();const rect=welcome.getBoundingClientRect();if(!rect.width)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,value:current(),width:rect.width};node.setPointerCapture(e.pointerId)});
- node.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;layout[axis]=Math.round(clamp(drag.value+(isWidth?(drag.x-e.clientX)*100/drag.width:e.clientY-drag.y),lo,hi));apply(false)});
- const finish=e=>{if(!drag||drag.id!==e.pointerId)return;drag=null;apply(true)};
- node.addEventListener('pointerup',finish);node.addEventListener('pointercancel',finish);node.addEventListener('lostpointercapture',finish);
- node.addEventListener('keydown',e=>{const deltas=isWidth?{ArrowLeft:2,ArrowRight:-2}:{ArrowUp:-20,ArrowDown:20};if(!(e.key in deltas)&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();layout[axis]=clamp(e.key==='Home'?lo:e.key==='End'?hi:current()+deltas[e.key],lo,hi);apply(true)});
- return node};
- const widthHandle=handle('width'),heightHandle=handle('height');desk.append(widthHandle);welcome.append(controls,heightHandle);
- function apply(save){welcome.style.setProperty('--ud-desk-width',layout.width+'%');if(layout.height===null)welcome.style.removeProperty('--ud-banner-height');else welcome.style.setProperty('--ud-banner-height',layout.height+'px');welcome.dataset.cinematic=String(layout.cinematic);toggle.textContent=layout.cinematic?'Show archive desk':'Cinematic';toggle.setAttribute('aria-pressed',String(layout.cinematic));widthHandle.setAttribute('aria-valuenow',String(layout.width));heightHandle.setAttribute('aria-valuenow',String(Math.round(layout.height??clamp(welcome.getBoundingClientRect().height||360,340,660))));if(save)try{localStorage.setItem(key,JSON.stringify(layout))}catch{}}
- apply(false);
-}
 function renderWelcome(){
  const welcome=$('dominionWelcome');if(!welcome)return;
  welcome.hidden=mode!=='home';$('dominionCountries').hidden=mode!=='home';welcome.classList.add('ud2-home');
@@ -1121,7 +1085,7 @@ function renderWelcome(){
   for(const [key,label,route] of [['photos','Photos','photos'],['videos','Videos','videos'],['countries','Countries','countries'],['organizations','Organizations','organizations']]){
    const b=button('',()=>go(route));const n=el('b','—');n.dataset.ud2Metric=key;b.dataset.metric=key;b.append(archiveMetricIcon(key),n,el('small',label));metrics.append(b);
   }
-  desk.append(metrics,button('Unsorted media  ›',()=>go('inbox'),'ud2-quick'),button('Recent additions  ›',()=>go('recent'),'ud2-quick'),button('＋  Import photos & videos',()=>openImport(),'ud2-quick ud2-upload'));desk.append(commandFrame());welcome.append(feature,desk);installDominionBannerLayout(welcome,desk);
+  desk.append(metrics,button('Unsorted media  ›',()=>go('inbox'),'ud2-quick'),button('Recent additions  ›',()=>go('recent'),'ud2-quick'),button('＋  Import photos & videos',()=>openImport(),'ud2-quick ud2-upload'));desk.append(commandFrame());welcome.append(feature,desk);
  }
  const n=counts(records),totals={photos:n.p,videos:n.v,countries:new Set(records.filter(r=>!r.inbox&&r.country!=='ZZ').map(r=>r.country)).size,organizations:new Set(records.filter(r=>!r.inbox).map(r=>r.country+'|'+r.category+'|'+r.branch+'|'+r.agency)).size};
  for(const node of welcome.querySelectorAll('[data-ud2-metric]'))node.textContent=catalogComplete?totals[node.dataset.ud2Metric].toLocaleString():'—';
