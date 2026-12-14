@@ -1225,16 +1225,91 @@ function renderUniformStyles(d,q){
  }
  d.append(grid);if(!styles.length)d.append(el('div','No matching uniform styles.','empty'));pump()
 }
+let orgScope='archive',orgService='All';
 function renderOrganizations(d,q){
  const groups=new Map();
- for(const r of records){if(r.inbox||r.country==='ZZ'||r.category==='Unassigned'||((!r.branch||r.branch==='Unassigned')&&!r.agency))continue;const key=JSON.stringify([r.country,r.category,r.branch,r.agency]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}
- const heading=el('div',undefined,'org-intro');heading.append(el('h2','Organizations'),el('p','Explore the military branches, agencies and uniformed services in your archive.'));d.append(heading);
- const entries=[...groups.values()].filter(rs=>{const r=rs[0];return !q||[name(r.country),r.category,r.branch,r.agency].join(' ').toLowerCase().includes(q)}).sort((a,b)=>name(a[0].country).localeCompare(name(b[0].country))||(a[0].agency||a[0].branch).localeCompare(b[0].agency||b[0].branch));
- heading.append(el('small',entries.length+' organizations in your archive'));
- const regions=new Map();for(const rs of entries){const r=rs[0];if(!regions.has(r.country))regions.set(r.country,[]);regions.get(r.country).push(rs)}
- for(const [code,lists] of regions){const section=el('section',undefined,'org-section'),head=el('div',undefined,'org-country-head');head.append(darkCountryFlag(code,'country-heading-flag'),el('h3',name(code)));section.append(head);const grid=el('div',undefined,'org-grid');
- for(const rs of lists){const r=rs[0],tile=button('',()=>{country=r.country;cat=r.category;branch=r.branch;organizationAgency=r.agency;mode='organization';$('search').value='';render()},'org-tile'),mark=emblem(r.country,r.category,r.branch),copy=el('div',undefined,'org-copy'),n=counts(rs);copy.append(el('strong',r.agency||r.branch),el('small',r.category+(r.agency&&r.branch!=='Unassigned'?' · '+r.branch:'')),el('small',n.p+' photos · '+n.v+' videos'));tile.append(mark,copy,el('span','›','org-arrow'));grid.append(tile)}section.append(grid);d.append(section)}
- if(!entries.length)d.append(el('div',q?'No matching organizations.':'No organizations have been assigned yet. Organize your media by country, service and branch to populate this directory.','empty'))
+ const keyFor=r=>JSON.stringify([r.country,r.category,r.branch,r.agency||'']);
+ for(const r of records){if(r.inbox||r.country==='ZZ'||r.category==='Unassigned'||((!r.branch||r.branch==='Unassigned')&&!r.agency))continue;const key=keyFor(r);if(!groups.has(key))groups.set(key,{r,rs:[]});groups.get(key).rs.push(r)}
+ const archived=[...groups.values()],directory=new Map(groups);
+ for(const [code,services] of Object.entries(military))for(const service of services){const r={country:code,category:'Military',branch:service,agency:''},key=keyFor(r);if(!directory.has(key))directory.set(key,{r,rs:[]})}
+ const wrap=el('div',undefined,'ud-org-directory'),style=el('style');
+ style.textContent=`
+ .ud-org-directory{width:100%;max-width:1500px;margin:0 auto;padding:clamp(16px,3vw,40px);box-sizing:border-box;color:#f4f4f7}
+ .ud-org-directory *{box-sizing:border-box}
+ .ud-org-directory .ud-org-header{padding:8px 0 22px}
+ .ud-org-directory .ud-org-kicker{font-size:10px;font-weight:700;letter-spacing:.17em;color:#a5a6af;margin:0 0 12px}
+ .ud-org-directory h2{margin:0 0 8px;font-size:clamp(30px,4vw,52px);line-height:1.1;letter-spacing:-.05em}
+ .ud-org-directory p{margin:0;color:#a9abb5;font-size:13px;line-height:1.6}
+ .ud-org-directory .ud-org-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}
+ .ud-org-directory .ud-org-metric{display:grid;gap:6px;background:#141518;border:1px solid #ffffff12;padding:18px;border-radius:15px}
+ .ud-org-directory .ud-org-metric b{font-size:clamp(23px,3vw,34px);font-weight:650;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+ .ud-org-directory .ud-org-metric small{color:#b3b4be;font-size:11px}
+ .ud-org-directory .ud-org-controls{display:grid;gap:12px;margin-bottom:20px}
+ .ud-org-directory .ud-org-search{display:block;width:100%;min-height:44px;background:#141518;border:1px solid #ffffff20;border-radius:12px;color:#f5f5f7;padding:11px 15px;font-size:16px}
+ .ud-org-directory .ud-org-filters,.ud-org-directory .ud-org-scopes{display:flex;gap:8px;flex-wrap:wrap}
+ .ud-org-directory .ud-org-filters button,.ud-org-directory .ud-org-scopes button{border:1px solid #ffffff16;background:#17181c;color:#c7c8d0;border-radius:10px;padding:9px 13px;min-height:36px;font-size:12px;line-height:1.3}
+ .ud-org-directory button[aria-pressed=true]{background:#33353d;border-color:#ffffff40;color:#fff}
+ .ud-org-directory button:focus-visible,.ud-org-directory input:focus-visible{outline:2px solid #92baff;outline-offset:3px}
+ .ud-org-directory .ud-org-section{margin:0 0 24px;padding:20px;background:#101114;border:1px solid #ffffff10;border-radius:18px}
+ .ud-org-directory .ud-org-country-head{display:flex;align-items:center;gap:13px;margin-bottom:18px}
+ .ud-org-directory .ud-org-country-head .country-heading-flag{width:58px;height:36px;flex:0 0 58px}
+ .ud-org-directory .ud-org-country-head h3{margin:0;font-size:22px;letter-spacing:-.03em}
+ .ud-org-directory .ud-org-country-head small{display:block;color:#a5a6af;margin-top:4px;font-size:11px}
+ .ud-org-directory .ud-org-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+ .ud-org-directory .ud-org-tile{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;min-width:0;min-height:0;text-align:left;background:#191a1e;border:1px solid #ffffff13;border-radius:16px;padding:0;overflow:hidden;color:#f5f5f7;transition:background .15s,border-color .15s}
+ .ud-org-directory .ud-org-tile:hover{background:#202126;border-color:#ffffff38}
+ .ud-org-directory .ud-org-art{display:grid;place-items:center;min-height:140px;padding:16px;background:radial-gradient(ellipse at center,#282b32,#111216 78%);border-bottom:1px solid #ffffff0e}
+ .ud-org-directory .ud-org-art .branch-art{position:relative;display:grid;place-items:center;width:100%;max-width:230px;aspect-ratio:16/10;height:auto}
+ .ud-org-directory .ud-org-art .branch-art svg{width:78px;height:78px}
+ .ud-org-directory .ud-org-art .branch-service-flag{object-fit:contain;filter:drop-shadow(0 5px 8px #0006);border-radius:4px}
+ .ud-org-directory .ud-org-copy{display:grid;gap:8px;padding:17px;flex:1;min-width:0}
+ .ud-org-directory .ud-org-copy strong{font-size:18px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+ .ud-org-directory .ud-org-copy small{font-size:11px;color:#b1b3be;line-height:1.4}
+ .ud-org-directory .ud-org-tag{font-size:10px;color:#a6aab8;font-weight:700;letter-spacing:.10em;text-transform:uppercase}
+ .ud-org-directory .ud-org-open{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:12px;border-top:1px solid #ffffff12;color:#e2e3e9;font-size:12px}
+ .ud-org-directory .ud-org-results{font-size:12px;margin:0 0 12px;color:#b1b3bd}
+ .ud-org-directory .ud-org-empty{padding:28px;text-align:center;border:1px dashed #ffffff24;border-radius:15px;color:#b3b5bf}
+ .ud-org-directory .ud-org-note{font-size:11px;margin:12px 0 4px}
+ @media(max-width:600px){.ud-org-directory{padding:12px}.ud-org-directory .ud-org-section{padding:12px}.ud-org-directory .ud-org-metrics{gap:6px}.ud-org-directory .ud-org-metric{padding:12px 8px}.ud-org-directory .ud-org-metric small{font-size:10px}.ud-org-directory .ud-org-grid{grid-template-columns:1fr}.ud-org-directory .ud-org-art{min-height:130px}.ud-org-directory .ud-org-art .branch-art{max-width:180px}.ud-org-directory .ud-org-country-head h3{font-size:19px}}
+ @media(prefers-reduced-motion:reduce){.ud-org-directory .ud-org-tile{transition:none}}
+ `;
+ wrap.append(style);
+ const head=el('header',undefined,'ud-org-header');head.append(el('div','BLACKCELL CORPORATION / UNIFORM DOMINION','ud-org-kicker'),el('h2','Organizations'),el('p','Explore military branches, agencies and uniformed services across your private archive.'));wrap.append(head);
+ const metrics=el('div',undefined,'ud-org-metrics'),totals=counts(archived.flatMap(x=>x.rs));
+ for(const [label,value] of [['Countries with media',new Set(archived.map(x=>x.r.country)).size],['Archived organizations',archived.length],['Media assets',totals.p+totals.v]]){const item=el('div',undefined,'ud-org-metric');item.append(el('b',catalogComplete?Number(value).toLocaleString():'—'),el('small',label));metrics.append(item)}wrap.append(metrics);
+ const controls=el('div',undefined,'ud-org-controls'),search=el('input');search.type='search';search.className='ud-org-search';search.placeholder='Search countries, branches and organizations…';search.setAttribute('aria-label','Search organizations');search.value=$('search').value;
+ const scopes=el('div',undefined,'ud-org-scopes'),filters=el('div',undefined,'ud-org-filters'),summary=el('p',undefined,'ud-org-results'),results=el('div');
+ scopes.setAttribute('role','group');scopes.setAttribute('aria-label','Organization directory scope');filters.setAttribute('role','group');filters.setAttribute('aria-label','Filter by service');
+ summary.setAttribute('aria-live','polite');
+ const scopeButtons=[],filterButtons=[];
+ for(const [key,label] of [['archive','In your archive'],['reference','Reference directory']]){const b=button(label,()=>{orgScope=key;draw()});scopeButtons.push([key,b]);scopes.append(b)}
+ for(const key of ['All',...CATS]){const b=button(key==='All'?'All services':key,()=>{orgService=key;draw()});filterButtons.push([key,b]);filters.append(b)}
+ controls.append(search,scopes,filters);wrap.append(controls,summary,results,el('p','Reference directory entries are existing country-specific military examples, not a comprehensive verified global agency registry. Flags use the VOSTEK branch-flag source where available; generic service symbols are shown otherwise. Media totals reflect the private archive.','ud-org-note'));d.append(wrap);
+ function draw(){
+  for(const [key,b] of scopeButtons)b.setAttribute('aria-pressed',String(key===orgScope));
+  for(const [key,b] of filterButtons)b.setAttribute('aria-pressed',String(key===orgService));
+  const term=search.value.trim().toLowerCase();
+  const entries=(orgScope==='archive'?archived:[...directory.values()]).filter(({r})=>(orgService==='All'||r.category===orgService)&&(!term||[name(r.country),r.category,r.branch,r.agency].join(' ').toLowerCase().includes(term))).sort((a,b)=>name(a.r.country).localeCompare(name(b.r.country))||(a.r.agency||a.r.branch).localeCompare(b.r.agency||b.r.branch));
+  const regions=new Map();for(const item of entries){const code=item.r.country;if(!regions.has(code))regions.set(code,[]);regions.get(code).push(item)}
+  summary.textContent=entries.length+' '+(entries.length===1?'organization':'organizations')+' · '+regions.size+' '+(regions.size===1?'country':'countries');
+  results.replaceChildren();
+  for(const [code,items] of regions){
+   const section=el('section',undefined,'ud-org-section'),heading=el('div',undefined,'ud-org-country-head'),words=el('div'),grid=el('div',undefined,'ud-org-grid');
+   words.append(el('h3',name(code)),el('small',items.length+' '+(items.length===1?'organization':'organizations')));heading.append(darkCountryFlag(code,'country-heading-flag'),words);section.append(heading);
+   for(const {r,rs} of items){
+    const title=r.agency||r.branch,n=counts(rs),tile=button('',()=>{country=r.country;cat=r.category;branch=r.branch;organizationAgency=r.agency||'';mode='organization';$('search').value='';render()},'ud-org-tile');
+    tile.setAttribute('aria-label','Explore '+title+' in '+name(code));
+    const art=el('div',undefined,'ud-org-art');art.append(emblem(r.country,r.category,r.branch));
+    const copy=el('div',undefined,'ud-org-copy'),open=el('div',undefined,'ud-org-open');
+    copy.append(el('span',r.category,'ud-org-tag'),el('strong',title));
+    if(r.agency&&r.branch!=='Unassigned')copy.append(el('small',r.branch));
+    copy.append(el('small',n.p+' '+(n.p===1?'photo':'photos')+' · '+n.v+' '+(n.v===1?'video':'videos')),el('small',rs.length?'In your archive':'Reference entry · no media yet'));
+    open.append(el('span','Explore organization'),el('span','›'));copy.append(open);tile.append(art,copy);grid.append(tile)
+   }section.append(grid);results.append(section)
+  }
+  if(!entries.length)results.append(el('div',term||orgService!=='All'?'No matching organizations. Try another search or service.':'No organizations have been assigned yet. Browse the reference directory or classify your media.','ud-org-empty'))
+ }
+ search.oninput=()=>{$('search').value=search.value;draw()};draw()
 }
 function render(keepPosition=false,scrollPosition=null){if(userPreview()&&ownerOnlyRoutes.has(mode))mode='home';shellEl().dataset.experience=experience;const priorScroll=scrollPosition===null?shellEl().scrollTop:scrollPosition;if(!keepPosition){pendingBrowseRestore=null;page=0;saveBrowseRoute();}renderWelcome();renderDominionNav();$('search').placeholder=['warroom','conflictmonitor'].includes(mode)?'Search conflicts, countries, regions…':mode==='countries'?'Search countries and territories…':mode==='organizations'?'Search organizations, agencies and branches…':mode==='uniforms'?'Search uniform styles…':mode==='photos'?'Search photos…':['videos','studio'].includes(mode)?'Search videos…':'Search countries, branches, agencies, media…';root.dataset.view=mode;sh.querySelector('.shell').dataset.view=mode;renderTabs();renderCountries();updateStats();renderDirectory();shellEl().scrollTop=keepPosition?Math.max(0,Number(priorScroll)||0):0;for(const b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.nav===mode||(b.dataset.nav==='uniforms'&&mode==='uniformStyle')||(b.dataset.nav==='organizations'&&mode==='organization')||(b.dataset.nav==='library'&&mode==='all')||(b.dataset.nav==='directory'&&mode==='category'));const mobile=$('worldMobileNav');if(mobile)mobile.value=['directory','branch','countryStyle'].includes(mode)?'countries':mode==='organization'?'organizations':mode==='uniformStyle'?'uniforms':mode==='category'?'home':mode;if(!keepPosition)writeBrowseState()}
 function commandFrame(){const n=el('span',undefined,'ud-command-frame');n.setAttribute('aria-hidden','true');return n}
