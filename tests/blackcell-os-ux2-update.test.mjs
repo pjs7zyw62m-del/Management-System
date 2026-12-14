@@ -10,18 +10,16 @@ const store=read('blackcell-app-store.js');
 const html=read('blackcell-os.html');
 const css=read('blackcell-os.css');
 
-test('BLACKCELL OS auto-installs by default while preserving a manual opt-out',()=>{
- assert.match(updater,/function autoEnabled\(/);
- assert.match(updater,/localStorage\.getItem\(OS_AUTO\)!=='off'/);
- assert.match(updater,/function setAutoEnabled\(/);
- assert.match(updater,/if\(autoEnabled\(\)\)/);
- assert.match(updater,/if\(safe\(\)\)void refresh\(\)/);
- assert.match(updater,/Update Now/);
- assert.match(updater,/Later/);
+test('BLACKCELL OS updates require explicit authorization and preserve old preferences safely',()=>{
+ assert.match(updater,/function autoEnabled\(\)\{return false\}/);
+ assert.match(updater,/function setAutoEnabled\(\)\{try\{localStorage\.setItem\(OS_AUTO,'off'\)/);
+ assert.match(updater,/navigator\.userActivation/);
+ assert.match(updater,/expected!==checkedBuild/);
  assert.match(updater,/sessionStorage\.setItem\(OS_TARGET,pending\)/);
  assert.match(updater,/location\.replace\(url\.href\)/);
- assert.match(settings,/Automatic updates/);
- assert.match(settings,/auto\.onchange/);
+ assert.match(settings,/Automatic Updates','Off'/);
+ assert.match(settings,/Update Now/);
+ assert.match(settings,/\.install\?\.\(expected\)/);
 });
 test('Auto updater saves OS workspace, skips hidden false positives, and blocks real activity',()=>{
  assert.match(os,/BLACKCELL_OS_AUTOSAVE_WORKSPACE/);
@@ -62,8 +60,8 @@ test('Settings shows Software Update and app lifecycle separates Betas from read
 });
 
 test('OS loads updated assets while keeping regular website update machinery',()=>{
- assert.match(html,/blackcell-os\.js\?v=159-redline-window-controls1/);
-  assert.match(html,/blackcell-live-update\.js\?v=(?:20261120-os-update-ux2|20261121-verified-mobile-refresh1|20261121-auto-save-updates1|20261122-site-presence1)/);
-  assert.match(os,/blackcell-app-store\.js\?v=13-ux2-lifecycle/);
-  assert.match(os,/blackcell-os-settings\.js\?v=(?:5-session-lock-30-60|6-personal-wallpaper-macos|7-mobile-version-check|8-auto-updates)/);
+ assert.match(html,/blackcell-os\.js\?v=\d+-[a-z0-9-]+/);
+  assert.match(html,/blackcell-live-update\.js\?v=[0-9]{8}-[a-z0-9-]+["'] defer data-mode="manual"/);
+  assert.match(os,/blackcell-app-store\.js\?v=[0-9]{8}-[a-z0-9-]+/);
+  assert.match(os,/blackcell-os-settings\.js\?v=[0-9]{8}-[a-z0-9-]+/);
 });

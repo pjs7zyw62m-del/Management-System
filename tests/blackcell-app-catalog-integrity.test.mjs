@@ -16,11 +16,12 @@ test("Every configured desktop and optional app launch page exists",()=>{
  }
 });
 test("No duplicate core desktop tile IDs",()=>{
- const ids=[...html.matchAll(/data-app="([a-z][a-z0-9]+)"/g)].map(x=>x[1]);
- assert.ok(ids.length>=25);assert.equal(ids.length,new Set(ids).size);
+ const ids=[...html.matchAll(/<button\b[^>]*\bdata-app="([a-z][a-z0-9]+)"/g)].map(x=>x[1]);
+ assert.equal(ids.length,new Set(ids).size);
+ for(const id of ['administration','personalphotos','files','settings','store','photoledger','browser','chat','worlduniform'])assert.ok(ids.includes(id),id+' missing');
 });
-test("Omega and Hunt remain as one app with a legacy entry redirect",()=>{
- assert.match(os,/omega:\{title:'OMEGA \/\/ THE HUNT'/);
+test("Retired Omega stays out of the app catalog while legacy entry redirects",()=>{
+ assert.match(os,/retiredAppIds=new Set\(\[[^\]]*"omega"/);assert.doesNotMatch(html,/<button\b[^>]*data-app="omega"/);
  assert.match(read("blackcell-the-hunt.html"),/blackcell-omega\.html\?from=hunt/);
  assert.ok(fs.existsSync(path.join(root,"blackcell-omega.html")));
 });

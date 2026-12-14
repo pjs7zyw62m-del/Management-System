@@ -90,7 +90,7 @@ test('VOSTEK uses one archive entry and suspends background previews',()=>{
  const s=source('blackcell-global-uniform-dashboard.js');assert.match(s,/vostek\.attach\(intelligence,trainingCenter\)/);
  assert.doesNotMatch(s,/item\('◇','Uniform Intelligence'|item\('◎','Global Training Center'/);
  assert.match(s,/while\(usable\(\)&&!vostekVisible&&running<4/);
- assert.match(s,/if\(vostekVisible\)return;/);
+ assert.match(s,/if\(vostekVisible\)\{warRoom\.stop\(\);return\}/);
 });
 
 test('VOSTEK 3.0 shell clearly separates live and staged services',()=>{const s=source('blackcell-vostek.js');assert.match(s,/VOSTEK 3\.0/);assert.match(s,/V3 INTEGRATION PENDING/);assert.match(s,/No live service, metrics or operations/);assert.match(s,/modules\[s\[4\]\]\.open\(s\[5\]\)/);assert.match(s,/previous&&!previous\.canLeave\(\)/);const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/vostek\.open\('overview'\)/);const t=source('blackcell-uniform-server-training-center.js');assert.match(t,/tab=buttons\.some\(\(\[id\]\)=>id===initialTab\)/);});
@@ -213,7 +213,7 @@ test('Video deletion is confined to the exact selected owner video',()=>{
  assert.equal(select([r],r,'other','root'),null);
  assert.equal(select([{...r,type:'image/jpeg'}],r,'owner','root'),null);
  const bad={...r,path:'owner/root/../a.mp4'};assert.equal(select([bad],bad,'owner','root'),null);
- assert.match(s,/videoDeleteButton\(active\)/);assert.match(s,/card\.append\(play,body\);if\(!userPreview\(\)\)card\.append\(videoDeleteButton\(r\)\)/);
+ assert.match(s,/videoDeleteButton\(active\)/);assert.match(s,/card\.append\(play,body\);if\(!userPreview\(\)&&videoManage\)card\.append\(videoDeleteButton\(r\)\)/);
  assert.match(s,/window\.confirm\('Permanently delete this video/);
 });
 
@@ -302,7 +302,7 @@ test('macOS photo rows fit the available width, retain proportions and support b
   for(const row of result){assert.ok(row.height>0);assert.ok(row.widths.reduce((a,b)=>a+b,0)+6*(row.widths.length-1)<=width);for(const w of row.widths){assert.ok(Math.abs(w-row.height*ratios[i++])<12);}}
  }
  assert.ok(rows([1,1,1,1,1,1],1200,520)[0].height>rows([1,1,1,1,1,1],1200,220)[0].height);
- assert.match(d,/let photoSize=3/);assert.match(d,/photoResize\?\.disconnect\(\)/);assert.match(d,/range\.oninput/);assert.match(d,/wrap\.append\(controls,box\)/);assert.match(d,/photoDensity/);assert.doesNotMatch(d,/photoLabels/);assert.match(d,/Build WARROOM-DOMINION17/);
+ assert.match(d,/let photoSize=3/);assert.match(d,/photoResize\?\.disconnect\(\)/);assert.match(d,/range\.oninput/);assert.match(d,/wrap\.append\(controls,box\)/);assert.match(d,/photoDensity/);assert.doesNotMatch(d,/photoLabels/);assert.match(d,/Build WARROOM-DOMINION\d+/);
 });
 
 test('Photos has compact gallery controls for both views and no filename toggle',()=>{

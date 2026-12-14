@@ -8,16 +8,21 @@ function extract(source,name,end){
  assert.ok(start>=0&&stop>start);
  return vm.runInNewContext('('+source.slice(start,stop).trim()+')');
 }
-const defaultPins=extract(shell,'defaultMemberHomePins','\nwindow.BLACKCELL_OS_UNIFIED_LAYOUT');
-const placement=extract(phone,'phoneHomePlacement','\n function render()');
+const defaultPins=extract(shell,'defaultMemberHomePins','\n// Owner desktop shortcut');
+const projectionStart=shell.indexOf('function visibleHomePins()'),projectionEnd=shell.indexOf('\nwindow.BLACKCELL_OS_UNIFIED_LAYOUT',projectionStart);
+const project=new Function('unifiedHome','defaultMemberHomePins','homeApp','installedApp','trainingAccess','trainingApp',shell.slice(projectionStart,projectionEnd)+';return visibleHomePins()');
+const pStart=phone.indexOf('function phoneHomePlacement('),pEnd=phone.indexOf('\n function render()',pStart);
+const placement=new Function('customDock','hiddenHome',phone.slice(pStart,pEnd)+';return phoneHomePlacement')([],[]);
 const ids=arr=>Array.from(arr,x=>x.id);
 const store={id:'store'},chat={id:'chat'},notes={id:'notes'},calendar={id:'calendar'},files={id:'files'},browser={id:'browser'};
-test('untouched eligible standard member starts with App Store shortcut',()=>{
+test('Protected Settings and App Store shortcuts are projected without mutating saved layout',()=>{
  const state={changedAt:0,pins:[]};
- assert.deepEqual(ids(defaultPins(state,{eligible:true})),['store']);
+ assert.deepEqual(ids(defaultPins(state,{eligible:true})),[]);
+ const visible=project({...state,widgets:[]},defaultPins,()=>true,id=>['settings','store'].includes(id),()=>false,()=>false);
+ assert.deepEqual(ids(visible),['settings','store']);
  assert.deepEqual(state.pins,[]);
  assert.deepEqual(ids(defaultPins(state,{eligible:false})),[]);
- assert.match(shell,/eligible:active&&!preview&&!owner&&storeLevel!==null&&Number\(storeLevel\)>0&&!storeError&&installedApp\('store'\)/);
+ assert.match(shell,/if\(installedApp\(id\)&&!pins\.some/);
 });
 test('custom empty layout and existing pinned positions are not overwritten',()=>{
  assert.deepEqual(ids(defaultPins({changedAt:10,pins:[]},{eligible:true})),[]);

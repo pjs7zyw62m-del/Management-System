@@ -51,7 +51,7 @@ test('HTML, startup engine and settings share the release references',()=>{
  const html=readFileSync('blackcell-os.html','utf8'),os=readFileSync('blackcell-os.js','utf8'),manifest=readFileSync('blackcell-site-version.json','utf8');
  const build=html.match(/name="blackcell-os-client-build" content="([^"]+)"/)?.[1];
  assert.ok(build);
- assert.equal(build,manifest.match(/"fallback":"([^"]+)"/)?.[1]);
+ assert.equal(build,manifest.match(/"os_build":"([^"]+)"/)?.[1]);
  assert.match(html,/blackcell-os-launch\.js\?[^"']+/);
  assert.match(os,/blackcell-os-settings\.js\?[^"']+/);
  assert.match(os,/BLACKCELL_SYSTEM_SOUNDS\?\.play/);
@@ -60,7 +60,7 @@ test('HTML, startup engine and settings share the release references',()=>{
 test('Settings section buttons keep working when workspace persistence throws',()=>{
  const source=readFileSync('blackcell-os-settings.js','utf8').replace(/^import .*;\r?$/gm,'').replace(/^export /gm,'');
  class Element {
-  constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.style={};this.classList={add(){},toggle(){}};this.textContent='';this.scrollTop=0;}
+  constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.style={};this.dataset={};this.value='';this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.textContent='';this.scrollTop=0;}
   append(...items){this.children.push(...items)}
   replaceChildren(...items){this.children=items}
   setAttribute(){}
@@ -70,9 +70,9 @@ test('Settings section buttons keep working when workspace persistence throws',(
  const mount=new Function('document','window','Node','mountWallpaperControls',source+';return mountSettings;')(document,window,Element,()=>{});
  const host=new Element('div');
  const app=mount(host,{alive:()=>true,account:()=>({name:'Demo',username:'demo',access:'Owner',clearance:'7'}),preferences:()=>({}),onSection:()=>{throw Error('Simulated persistence failure')},openOrStore(){},openStore(){}});
- const [nav,body]=host.children;
- const click=label=>{const button=nav.children.find(x=>x.children[1]?.textContent===label);assert.ok(button,label);button.onclick({preventDefault(){}});assert.equal(body.children[0].children[1].textContent,label)};
- for(const label of ['Account','Sound','About','General'])click(label);
+ const [nav,pane]=host.children,[toolbar,body]=pane.children;
+ const click=label=>{const button=label==='BLACKCELL Account'?nav.children[1]:nav.children[2].children.find(x=>x.children[1]?.textContent===label);assert.ok(button,label);button.onclick({preventDefault(){}});assert.equal(toolbar.children[2].textContent,label);assert.equal(body.children[0].children[1].textContent,label)};
+ for(const label of ['BLACKCELL Account','Sound','About','General'])click(label);
  app.dispose();
 });
 test('Active window taps do not trigger repeated workspace raises',()=>{

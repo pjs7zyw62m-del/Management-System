@@ -23,22 +23,22 @@ test('REDLINE Android native picker selects multiple photos and auto-queues ever
  assert.match(html,/private-photo-ledger\.js\?v=20261122-redline-android-multisource1/);
  assert.match(html,/private-photo-ledger-upload-choices\.css\?v=20261122-redline-android-chooser1/);
 });
-test('REDLINE chat plus, hero plus and dropzone reach same two-source chooser',()=>{
+test('REDLINE chat plus, hero plus and dropzone reach same three-source chooser',()=>{
  assert.match(simple,/window\.BLACKCELL_REDLINE_UPLOAD_UI\?\.open\?\.\(\)/);
  assert.match(sender,/window\.BLACKCELL_REDLINE_UPLOAD_UI\?\.open/);
  assert.doesNotMatch(messenger,/uploadDrawer\.open=!uploadDrawer\.open/);
  assert.match(core,/const dropLabel=document\.querySelector\('#employeeUpload label\[for="uploadPhoto"\]'\)/);
  assert.match(core,/function openRedlinePhotoChooser\(\)/);
- assert.match(core,/button\('＋  Upload from Phone'/);
- assert.match(core,/button\('▣  BLACKCELL Photos'/);
+ assert.match(core,/button\('＋  Camera Roll'/);
+ assert.match(core,/button\('▣  Browse & Send Photos'/);assert.match(core,/button\('📌  BLACKCELL PIN'/);
  assert.match(core,/picker\.multiple=true;picker\.tabIndex=-1/);
  assert.match(core,/document\.body\.append\(picker\)/);
  assert.match(core,/function openRedlinePhonePicker\(\)/);
  assert.match(style,/\.redline-photo-source-overlay\[hidden\]/);
 });
 test('No arbitrary file count limit; media from Photos is streamed one-by-one',()=>{
- assert.match(core,/max:Number\.POSITIVE_INFINITY/);
- assert.match(core,/onSelectRows:async\(rows,readFile\)=>/);
+ assert.match(core,/for\(const item of items\)redlinePhotoQueue\.push/);assert.match(core,/while\(redlinePhotoQueue\.length&&!redlineStopAfterCurrent\)/);
+ assert.match(core,/onSend:\(row,readFile\)=>new Promise/);
  assert.match(library,/onSelectRows=null/);
  assert.match(library,/onDeviceUpload=null/);
  assert.match(library,/No BLACKCELL Photos found for this account/);
@@ -46,7 +46,7 @@ test('No arbitrary file count limit; media from Photos is streamed one-by-one',(
  assert.match(library,/if\(typeof onSelectRows==='function'\)/);
  assert.match(core,/if\(!file&&typeof item\.readFile==='function'\)file=await item\.readFile\(\)/);
  assert.match(core,/const success=await uploadPhoto\(\{preventDefault\(\)\{\},detail:\{file\}\}\)/);
- assert.match(core,/path=await uploadBunnyPhoto\(db,room\.id,state\.user\.id,id,file,info\.mime\)/);
+ assert.match(core,/path=library\?await transferBunnyLibraryPhoto\(db,room\.id,state\.user\.id,id,library\.objectId,info\.mime,file\.size\):await uploadBunnyPhoto\(db,room\.id,state\.user\.id,id,file,info\.mime\)/);
  assert.match(core,/const r=await db\.from\(ENTRIES\)\.insert\(\{/);
  assert.match(core,/if\(permission\.error\|\|!permission\.data\)/);
 });
@@ -70,7 +70,7 @@ function harness({onUpload=async()=>true}={}){
  const state={closed:false,isOwner:false,user:{id:'sender'},room:{id:'room-1',active:true,photo_sending_paused:false},showArchive:false,busy:false};
  const sent=[],feedback=[];
  const factory=new Function('env',[
-  'const state=env.state,MAX_IMAGE_BYTES=12*1024*1024,window={};',
+  'const state=env.state,MAX_IMAGE_BYTES=12*1024*1024,window={addEventListener(){},dispatchEvent(){}}; const loadEntries=async()=>{};',
   'const $=env.get,node=(_tag,cls,txt)=>{const n=new env.Element();n.className=cls;n.textContent=txt||"";return n};',
   'const button=(label,fn,cls)=>{const n=new env.Element();n.textContent=label;n.className=cls;n.onClick=fn;return n};',
   'const show=(id,value)=>{env.feedback.push({id,value})};',
@@ -128,7 +128,7 @@ test('Rejected large/unsupported files cannot block good files in a batch',async
 });
 
 
-test('Android 11 Chrome: actual REDLINE + menu shows both choices and phone picker stays on-site',async()=>{
+test('Android 11 Chrome: actual REDLINE + menu shows all three choices and phone picker stays on-site',async()=>{
  const start=core.indexOf('const redlinePhotoQueue=[];'),end=core.indexOf('async function uploadPhoto(...args)',start);
  assert.ok(start>0&&end>start);
  const actions=core.slice(start,end);
@@ -147,7 +147,7 @@ test('Android 11 Chrome: actual REDLINE + menu shows both choices and phone pick
   'window.BLACKCELL_REDLINE_UPLOAD_UI.open();',
   'const overlay=$("redlinePhotoSourceOverlay"),phone=$("redlineSourceDevice"),photos=$("redlineSourceLibrary");',
   'document.body.dataset.chooserVisible=String(!!overlay&&!overlay.hidden&&!!phone&&!!photos&&getComputedStyle(phone).display!=="none");',
-  'document.body.dataset.choices=String(overlay?.querySelectorAll(".redline-source-actions button").length===2);',
+  'document.body.dataset.choices=String(overlay?.querySelectorAll(".redline-source-actions button").length===3&&!!$("redlineSourcePin"));',
   'phone.click();',
   'const picker=$("redlineDevicePicker");',
   'document.body.dataset.pickerReady=String(picker?.parentNode===document.body&&picker.multiple===true&&picker.dataset.nativePickerOpened==="true");',
@@ -233,8 +233,9 @@ test('REDLINE Photos chooser lists images, excludes videos, shows counts and use
  assert.match(adapter,/absentLegacyBucket/);
  assert.match(adapter,/legacyBucketMissing=true;break/);
  assert.match(adapter,/const rows=localRows|rows=localRows/);
- assert.match(core,/photoOnly:true/);
- assert.match(core,/redline-bunny-library1/);
+ assert.match(core,/browseRedlinePhotos/);
+ assert.match(core,/redline-quick-browse1/);
+ assert.match(library,/rows=result\.rows\.filter\(row=>\['image\/jpeg','image\/png','image\/webp','image\/heic','image\/heif'\]\.includes\(row\.type\)\)/);
  assert.match(library,/const frame=await cloudFrame\(storage,row\)/);
  assert.match(library,/rows=photoOnly\?result.rows.filter/);
  assert.match(library,/rows.length\+' photo'/);
@@ -254,6 +255,6 @@ test('REDLINE loads a correctly styled BLACKCELL Photos picker on Android rather
  assert.match(style,/body \.bc-pm-picker \.bc-pm-pick-list\{/);
  assert.match(style,/overflow:auto!important/);
  assert.match(style,/body \.bc-pm-picker .bc-pm-picker-panel>.bc-pm-button/);
- assert.match(core,/photoOnly:true/);
+ assert.match(core,/browseRedlinePhotos/);assert.match(library,/\.bc-rd-browse\{position:fixed!important;inset:0!important/);
  assert.match(library,/SEND SELECTED|actionLabel/);
 });

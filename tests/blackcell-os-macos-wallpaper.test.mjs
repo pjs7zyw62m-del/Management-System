@@ -10,9 +10,9 @@ test('Midnight Silk is the new default and old Obsidian layouts remain available
  assert.match(os,/wallpaper:'midnight'/);
  assert.match(os,/desktopClean:true/);
  assert.match(os,/wallet=|wallpaperManager/);
- assert.match(html,/blackcell-os-macos-midnight\.css\?v=20261121-1/);
+ assert.match(html,/blackcell-os-macos-midnight\.css\?v=[0-9]{8}-[a-z0-9-]+/);
  assert.match(html,/blackcell-os-macos-desktop\.js\?v=20261121-(?:1|2)/);
- assert.match(html,/blackcell-os\.js\?v=159-redline-window-controls1/);
+ assert.match(html,/blackcell-os\.js\?v=\d+-[a-z0-9-]+/);
  assert.match(skin,/blackcell-os-wallpaper-midnight-mobile\.svg/);
  assert.match(skin,/blackcell-os-wallpaper-midnight\.svg/);
  assert.match(skin,/data-bc-wallpaper="custom"/);

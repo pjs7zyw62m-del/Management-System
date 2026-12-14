@@ -34,19 +34,20 @@ test('group picker and send panel work with a mocked authorized RPC',async()=>{
 
 test('Calls belongs above Messages and compose options contain both creation actions',()=>{
  const html=read('corporate-chat.html'),js=read('corporate-chat.js'),css=read('blackcell-chat-groups.css');
- const rail=html.slice(html.indexOf('<nav class="bc-message-rail"'),html.indexOf('<div class="apple-inbox-top"'));
- assert.ok(rail.indexOf('id="bcCallsOpen"')>=0&&rail.indexOf('id="bcCallsOpen"')<rail.indexOf('data-rail-filter="all"'));
+ const inbox=html.slice(html.indexOf('<aside class="sidebar apple-inbox"'),html.indexOf('id="peers"'));
+ assert.ok(inbox.indexOf('id="bcCallsOpen"')>=0&&inbox.indexOf('id="bcCallsOpen"')<inbox.indexOf('id="inboxHeading"'));
+ assert.match(inbox,/data-inbox-filter="all"/);
  const groupInbox=html.slice(html.indexOf('id="bcGroupInbox"'),html.indexOf('id="peers"'));
  assert.doesNotMatch(groupInbox,/bcGroupCreate/);
  const menu=html.slice(html.indexOf('id="bcNewChatMenu"'));
  assert.match(menu,/id="bcDirectCreate"/);assert.match(menu,/id="bcGroupCreate"/);
  assert.match(js,/toggleNewChatMenu\(e.currentTarget\)/);assert.match(js,/addEventListener\('click',startDirectChat\)/);
- assert.match(html,/id="bcCallsCompact"/);assert.match(css,/#osChatSidebar>#bcGroupInbox\{grid-column:2;grid-row:5/);
+ assert.match(html,/id="bcCallsOpen"/);assert.match(css,/#osChatSidebar>#bcGroupInbox\{grid-column:2;grid-row:5/);
 });
 
 test('iMessage launchers request the fresh release and allow safe manual refresh',()=>{
  const os=read('blackcell-os.js'),html=read('blackcell-os.html'),dock=read('corporate-chat-dock.js');
- assert.match(html,/corporate-chat\.html\?v=[^"]+navmenu2"/);
+ assert.match(html,/corporate-chat\.html\?v=[^"]+navmenu2[^"]*"/);
  assert.match(html,/chatRefresh=20261128-2/);
  assert.match(os,/id==='developerpreview'\|\|baseId==='chat'\)url\.searchParams\.set\('_bc_release'/);
  assert.match(os,/id==='photoledger'\|\|id==='chat'\)\&\&!chatPopout/);

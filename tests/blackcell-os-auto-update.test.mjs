@@ -51,8 +51,8 @@ test('All production updates are explicitly manual, including old on preferences
   const api=factory({getItem:()=>val,setItem:()=>{}},'bc.os.auto-updates.v1');
   assert.equal(api.autoEnabled(),false);assert.equal(api.setAutoEnabled(true),false);
  }
- assert.match(settings,/row\(p,'Automatic updates','Off'/);
- assert.match(settings,/\.install\?\.\(\)/);
+ assert.match(settings,/\['Automatic Updates','Off'\]/);
+ assert.match(settings,/\.install\?\.\(expected\)/);
  assert.match(updater,/if\(!policyAllowsReload\(\)\|\|\(!testing&&!osRequested\)\|\|guardReason\(pending\)\)return/);
  assert.doesNotMatch(updater,/setInterval\(/);
  assert.doesNotMatch(updater,/function showOSNotice\(/);

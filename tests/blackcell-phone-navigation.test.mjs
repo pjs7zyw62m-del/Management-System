@@ -71,7 +71,7 @@ test('Desktop Genie preserves the existing window and respects reduced motion an
  assert.match(os,/\['Minimize','−',\(\)=>minimizeWindow\(r\)\]/);
  assert.match(os,/startGenie\(r,target,false,\(\)=>suspend\(r\)\)/);
  assert.match(os,/startGenie\(r,restoreTarget,true\)/);
- assert.match(os,/function suspend\(r\)\{cancelGenie\(r\);r.el.hidden=true/);
+ assert.match(os,/function suspend\(r\)\{[^}]*cancelGenie\(r\);r\.el\.hidden=true/);
 });
 
 // The same final viewport contract covers unknown future app IDs.
