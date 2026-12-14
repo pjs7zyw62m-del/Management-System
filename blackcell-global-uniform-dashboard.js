@@ -673,6 +673,14 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 .shell[data-view=home] #dominionWelcome .ud2-feature{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
 .shell[data-view=home] #dominionWelcome .ud2-copy{align-self:flex-start;margin:0 auto 0 0;padding-top:clamp(12px,1.1cqw,20px);padding-left:clamp(12px,1.1cqw,20px)}
 @container(max-width:760px){.shell[data-view=home] #dominionWelcome .ud2-copy{padding-top:38px}}
+/* DOMINION 30: single-line editorial title and subtitle at all supported widths. */
+.shell[data-view=home] #dominionWelcome .ud2-feature{container-type:inline-size;min-width:0}
+.shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,560px);max-width:100%}
+#dominionWelcome .ud2-feature h2{font-size:clamp(15px,5.7cqw,36px);white-space:nowrap;line-height:1.05;margin:9px 0 7px}
+#dominionWelcome .ud2-feature h2 span{display:inline;white-space:nowrap}
+#dominionWelcome .ud2-feature h2 span:first-child:before{margin-right:clamp(3px,1cqw,7px)}
+#dominionWelcome .ud-ref-subtitle{white-space:nowrap;font-size:clamp(7px,2.2cqw,9px);letter-spacing:.08em}
+#dominionWelcome .ud2-feature p{max-width:320px;line-height:1.4;font-size:clamp(10px,3.1cqw,12px);margin:6px 0 10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 `;sh.append(compactDesktopSidebarStyle);
 const sidebarViewport=sh.querySelector('.shell');
 const syncSidebarHeight=()=>{const h=sidebarViewport.clientHeight;if(h>0)sidebarViewport.style.setProperty('--ud-sidebar-height',h+'px')};
@@ -1071,7 +1079,7 @@ function renderWelcome(){
   // Approved panoramic illustration; retain the existing local scene as a fallback.
   const scene=el('img',undefined,'ud2-scene');scene.alt='';scene.setAttribute('aria-hidden','true');scene.src=new URL('./7719087d-d011-4628-9431-c3a159fecab5.png',import.meta.url).href;scene.decoding='async';scene.loading='eager';scene.fetchPriority='high';scene.onerror=()=>{scene.onerror=()=>{scene.onerror=null;scene.src=referenceArt('hero')};scene.src=new URL('./assets/war-room/hero-hd.webp',import.meta.url).href};welcome.append(scene);
   const copy=el('div',undefined,'ud2-copy');
-  const headline=el('h2');headline.append(el('span','Uniform'),el('span','Dominion'));copy.append(el('div','BLACKCELL CORPORATION','ud2-kicker'),headline,el('div','Global Uniform Intelligence Archive','ud-ref-subtitle'),el('p','A comprehensive military and service uniform archive. Explore global forces, organizations, and uniform history with precision and depth.'));
+  const headline=el('h2');headline.append(el('span','Uniform Dominion'));copy.append(el('div','BLACKCELL CORPORATION','ud2-kicker'),headline,el('div','Global Uniform Intelligence Archive','ud-ref-subtitle'),el('p','Explore global forces, organizations, and uniform history.'));
   const actions=el('div',undefined,'ud2-actions');actions.append(button('Explore archive  ›',()=>go('all'),'ud2-primary'),button('Browse countries',()=>go('countries'),'ud2-secondary'));copy.append(actions);feature.append(copy,commandFrame());
   const desk=el('section',undefined,'ud2-console');desk.append(el('div','YOUR PRIVATE COLLECTION','ud2-kicker'),el('h3','Archive desk'),el('p','Manage, import and organize your media library.'));
   const metrics=el('div',undefined,'ud2-metrics');
