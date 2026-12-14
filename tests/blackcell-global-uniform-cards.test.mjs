@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion46-men-only/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion47-male-casualties/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion46-men-only/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion47-male-casualties/);
 });
 
 
