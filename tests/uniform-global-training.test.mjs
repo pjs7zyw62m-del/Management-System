@@ -407,3 +407,5 @@ async function checkVisualV2Page(createWorkspace, setDocument){
  app.dispose();
 }
 test('Visual V2 lab opens from its navigation tab and loads private history',async()=>{const original=globalThis.document;try{await checkVisualV2Page(createVostekWorkspace,d=>{globalThis.document=d})}finally{if(original===undefined)delete globalThis.document;else globalThis.document=original}});
+
+test('Scanner links to the isolated report lab without changing scan inference',()=>{const s=source('blackcell-uniform-inbox-intelligence.js'),d=source('blackcell-global-uniform-dashboard.js');assert.match(s,/Open Visual V2 Evaluation Lab/);assert.match(s,/visualLabLink\.disabled=scanning\|\|applying\|\|!openVisualEvaluation/);assert.match(s,/if\(scanning\|\|applying\|\|!alive\(\)\|\|!openVisualEvaluation\)return/);assert.match(d,/openVisualEvaluation:\(\)=>vostek\.open\('visualv2'\)/);assert.match(s,/no live inference here/);});
