@@ -177,7 +177,9 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  const knowledgeKey=userId?'bc.vostek.knowledge-drafts.v1.'+userId:'';
  let knowledgeDrafts=[],knowledgeRows=[],knowledgeStorage=false,knowledgeSyncing=false,knowledgeSyncError='',legacyKnowledge=[],legacyReadError=false;
  // Legacy recovery data is read-only. Never remove or overwrite this key.
- if(knowledgeKey){try{const raw=JSON.parse(localStorage.getItem(knowledgeKey)||'[]');if(Array.isArray(raw))legacyKnowledge=raw;else legacyReadError=true}catch{legacyReadError=true}}
+ let legacyRaw=null;
+ if(knowledgeKey){try{legacyRaw=localStorage.getItem(knowledgeKey);const raw=JSON.parse(legacyRaw||'[]');if(Array.isArray(raw))legacyKnowledge=raw;else legacyReadError=true}catch{legacyReadError=true}}
+ function exportLegacyKnowledge(){if(legacyRaw===null)return;const url=URL.createObjectURL(new Blob([legacyRaw],{type:'application/json'})),a=E('a');a.href=url;a.download='BLACKCELL-VOSTEK-device-recovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  knowledgeDrafts=legacyKnowledge.map(normalizeKnowledgeDraft).filter(Boolean);
  async function syncKnowledge(){
   if(knowledgeSyncing||photoBusy||ke)return;
@@ -222,14 +224,15 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  let kc='United States',kb='U.S. Army',kq='',ks='All',ke=null,kmessage='',photoRecord=-1,photoKind='Camouflage only',photoBusy=false;const photoURLs=new Set();
  function clearKnowledgePreviews(){for(const u of photoURLs)URL.revokeObjectURL(u);photoURLs.clear();previewQueue=[]}
  const previewCache=new Map();let previewQueue=[],previewActive=0;
+ if(knowledgeDrafts.length&&!knowledgeDrafts.some(r=>r.country===kc&&knowledgeBranch(r,kb))){kc=knowledgeDrafts[0].country;kb=knowledgeDrafts[0].branch}
  const usBranches=['U.S. Army','U.S. Marine Corps','U.S. Navy','U.S. Air Force','U.S. Space Force','U.S. Coast Guard','Shared-service / Unknown'];
  function knowledgePage(){
   const redraw=()=>renderPage(sections.get('knowledge'));
   const cmd=(label,fn,primary=false)=>{const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>{if(!photoBusy&&!knowledgeSyncing)fn()};return b};
   const discardEdit=()=>!ke||window.confirm('Discard unsaved knowledge changes?');
   const select=(values,current,fn)=>{const n=E('select');for(const value of values){const o=E('option',value);o.value=value;n.append(o)}n.value=current;n.onchange=()=>{if(!photoBusy)fn(n.value);else n.value=current};return n};
-  const head=E('div',null,'vk-header'),copy=E('div');copy.append(E('div','VOSTEK / KNOWLEDGE & DATA','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','KNOWLEDGE STUDIO · BUILD 20261213-KNOWLEDGE4','vostek-kicker'));
-  const headActions=E('div',null,'vostek-actions');const add=cmd('+ Add knowledge record',()=>{if(!discardEdit())return;ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true);add.disabled=!knowledgeStorage;headActions.append(add,cmd('Sync server / recover this device',()=>void syncKnowledge()),cmd('Reference Library (V1)',()=>choose('library')));head.append(copy,headActions);page.append(head);
+  const head=E('div',null,'vk-header'),copy=E('div');copy.append(E('div','VOSTEK / KNOWLEDGE & DATA','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','KNOWLEDGE STUDIO · BUILD 20261214-SERVER-RECOVERY1','vostek-kicker'));
+  const headActions=E('div',null,'vostek-actions');const add=cmd('+ Add knowledge record',()=>{if(!discardEdit())return;ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true);add.disabled=!knowledgeStorage;headActions.append(add,cmd('Sync server / recover this device',()=>void syncKnowledge()),cmd('Reference Library (V1)',()=>choose('library')));if(legacyRaw!==null)headActions.append(cmd('Export device recovery copy',exportLegacyKnowledge));head.append(copy,headActions);page.append(head);
   const layout=E('div',null,'vk-layout'),side=E('aside',null,'vk-side'),main=E('section',null,'vk-main'),inspector=E('aside',null,'vk-inspector');layout.append(side,main,inspector);page.append(layout);
   side.append(E('h3','Countries & branches'));
   const countries=[...new Set(['United States',kc,...knowledgeDrafts.map(r=>r.country)])];
@@ -243,6 +246,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   main.append(E('div',kc+' / '+kb,'vostek-kicker'),E('h3','Uniform & camouflage library'),metrics,E('p','Knowledge drafts and photo links require the BLACKCELL private server. Originals use the private media vault. These are not verified server training records. Source review is required.','vk-notice'));
   if(kmessage){const status=E('p',kmessage,'vk-notice');status.setAttribute('role','status');main.append(status)}
   main.append(E('p','All branches: '+knowledgeDrafts.length+' visible records · This device: '+legacyKnowledge.length+' legacy records found','vk-notice'));
+  main.append(E('p','Device storage origin: '+location.origin+' · '+(legacyRaw===null?'No matching local key found':'Local key present')+'. Records saved under another sign-in or website origin are not automatically accessible.','vk-notice'));
   if(legacyReadError)main.append(E('p','Legacy browser storage could not be read. Do not clear website data.','vk-notice'));
   if(knowledgeSyncing)main.append(E('p','Checking private server and recovering this device’s records…','vk-notice'));else if(!knowledgeStorage)main.append(E('p','Server sync unavailable. Editing disabled; any displayed local recovery copy is read-only. '+knowledgeSyncError,'vk-notice'));
   if(ke){
