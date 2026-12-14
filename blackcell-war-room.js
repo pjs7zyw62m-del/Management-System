@@ -318,16 +318,16 @@ export function createWarRoom(sh,options={}){
  function fatalityPanel(){
  const panel=el('section',undefined,'wr-panel wr-fatality-panel');
  panel.append(el('h2','Human Cost of War'),el('p',selected.title+' · Deaths, not total casualties','wr-muted'));
- const rows=(fatalityData?.records||[]).filter(r=>r.theater===selected.id);
+ const rows=(fatalityData?.records||[]).filter(r=>r.theater===selected.id&&r.sex==='men');
  const grid=el('div',undefined,'wr-fatality-grid');
- for(const [group,sex,label] of [['military','men','Male military fatalities'],['civilian','men','Adult male civilian fatalities'],['military','all','Military fatalities · all sexes'],['civilian','all','Civilian fatalities · all sexes']]){
+ for(const [group,sex,label] of [['military','men','Male military fatalities'],['civilian','men','Adult male civilian fatalities']]){
   const box=el('section',undefined,'wr-fatality-card');box.append(el('h3',label));
   const entries=rows.filter(r=>r.group===group&&r.sex===sex).sort((a,b)=>b.through.localeCompare(a.through));
   if(!entries.length)box.append(el('strong','Data unavailable','wr-fatality-number'),el('p','No reviewed figure for this category.','wr-muted'));
   for(const r of entries){const item=el('div',undefined,'wr-fatality-entry');item.append(el('strong',r.count.toLocaleString(),'wr-fatality-number'),el('p',r.population+' · '+r.status),el('p',r.from+' to '+r.through,'wr-muted'),el('p',r.note,'wr-muted'),link(r.source+' ↗',r.url,'wr-action'));box.append(item)}
   grid.append(box)
  }
- panel.append(grid,el('p','Figures may overlap, differ in coverage and be revised. Do not add male-only figures to all-sex totals or combine source estimates. Missing persons and injuries are excluded. No sex is inferred.','wr-muted'),el('p',fatalityFailed?'Fatality source refresh unavailable; displayed records may be cached.':fatalityData?'Reviewed snapshot dated '+fatalityData.updatedAt.slice(0,10)+'; reporting dates shown per record.':'Awaiting reviewed fatality data.','wr-freshness'));
+ panel.append(grid,el('p','Men only. Figures may overlap, differ in coverage and be revised. Do not combine overlapping estimates. Missing persons and injuries are excluded. No sex is inferred.','wr-muted'),el('p',fatalityFailed?'Fatality source refresh unavailable; displayed records may be cached.':fatalityData?'Reviewed snapshot dated '+fatalityData.updatedAt.slice(0,10)+'; reporting dates shown per record.':'Awaiting reviewed fatality data.','wr-freshness'));
  return panel
  }
  function paint(){
