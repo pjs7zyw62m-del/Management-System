@@ -1,0 +1,34 @@
+{
+  "scope": "synthetic-textile-swatches",
+  "engine": "fixture-only",
+  "artifact_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "queries": [
+    {
+      "query": "q1",
+      "relevant": [
+        "a"
+      ],
+      "ranked": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "query": "q2",
+      "relevant": [
+        "c"
+      ],
+      "ranked": [
+        "b",
+        "c"
+      ]
+    },
+    {
+      "query": "q3",
+      "relevant": [
+        "d"
+      ],
+      "ranked": []
+    }
+  ]
+}
