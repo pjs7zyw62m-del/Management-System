@@ -683,6 +683,10 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 #dominionWelcome .ud2-layout-controls button{font-size:10px;padding:4px 7px}
 .shell[data-view=home] #dominionWelcome[data-cinematic=true]{grid-template-columns:minmax(0,1fr)}
 @container(max-width:760px){.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr);min-height:0}.shell[data-view=home] #dominionWelcome .ud2-feature{min-height:250px}.shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,340px);padding-top:38px}.shell[data-view=home] #dominionWelcome .ud2-console{width:min(340px,calc(100% - 24px));justify-self:end;margin:0 12px 12px}#dominionWelcome .ud2-metrics button{min-height:44px}}
+/* Build 26: anchor the complete editorial block at the upper-left of the banner. */
+.shell[data-view=home] #dominionWelcome .ud2-feature{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+.shell[data-view=home] #dominionWelcome .ud2-copy{align-self:flex-start;margin:0 auto 0 0;padding-top:clamp(12px,1.1cqw,20px);padding-left:clamp(12px,1.1cqw,20px)}
+@container(max-width:760px){.shell[data-view=home] #dominionWelcome .ud2-copy{padding-top:38px}}
 `;sh.append(compactDesktopSidebarStyle);
 const sidebarViewport=sh.querySelector('.shell');
 const syncSidebarHeight=()=>{const h=sidebarViewport.clientHeight;if(h>0)sidebarViewport.style.setProperty('--ud-sidebar-height',h+'px')};
