@@ -38,6 +38,14 @@ export const VOSTEK_STAGES=[
  ['Scheduled candidate training','Run only with sufficient verified data and approval.','','Not scheduled'],
  ['Global readiness','Inspect coverage; real telemetry and rollback still required.','guardian','Not connected']]}
 ];
+// Public reference artwork only; no private knowledge data is sent with these image requests.
+export const US_KNOWLEDGE_BRANCH_FLAGS=Object.freeze({"U.S. Army":["https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Flag_of_the_United_States_Army.svg/330px-Flag_of_the_United_States_Army.svg.png","Flag_of_the_United_States_Army.svg"],"U.S. Marine Corps":["https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Flag_of_the_United_States_Marine_Corps.svg/330px-Flag_of_the_United_States_Marine_Corps.svg.png","Flag_of_the_United_States_Marine_Corps.svg"],"U.S. Navy":["https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Flag_of_the_United_States_Navy.svg/330px-Flag_of_the_United_States_Navy.svg.png","Flag_of_the_United_States_Navy.svg"],"U.S. Air Force":["https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Flag_of_the_United_States_Air_Force.svg/330px-Flag_of_the_United_States_Air_Force.svg.png","Flag_of_the_United_States_Air_Force.svg"],"U.S. Space Force":["https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Flag_of_the_United_States_Space_Force.svg/330px-Flag_of_the_United_States_Space_Force.svg.png","Flag_of_the_United_States_Space_Force.svg"],"U.S. Coast Guard":["https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Flag_of_the_United_States_Coast_Guard.svg/330px-Flag_of_the_United_States_Coast_Guard.svg.png","Flag_of_the_United_States_Coast_Guard.svg"]});
+export function knowledgeBranchFlag(country,branch){
+ if(!['united states','united states of america','us','usa','u.s.','u.s.a.'].includes(String(country).trim().toLowerCase()))return null;
+ const clean=value=>String(value).toLowerCase().replace(/\./g,'').replace(/^(united states|us)\s+/,'').trim();
+ const key=Object.keys(US_KNOWLEDGE_BRANCH_FLAGS).find(b=>clean(b)===clean(branch));
+ return key?{name:key,url:US_KNOWLEDGE_BRANCH_FLAGS[key][0],source:'https://commons.wikimedia.org/wiki/File:'+US_KNOWLEDGE_BRANCH_FLAGS[key][1]}:null;
+}
 export const KNOWLEDGE_PHOTO_KINDS=['Camouflage only','Complete uniform','Partial uniform'];
 export function normalizeKnowledgePhotos(raw){
  const out=[],seen=new Set();
@@ -158,6 +166,10 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  /* Active legacy tools retain the full width on smaller desktop/tablet screens. */
  @media(max-width:1450px){.vostek-body[data-layout=live]{grid-template-columns:minmax(0,1fr)}.vostek-body[data-layout=live]>.vostek-tabs{display:none}.vostek-frame[data-layout=live] .vostek-mobile{display:block!important;max-width:230px}}
  @media(max-width:850px){.dialog.vostek-shell{height:96dvh!important;width:98vw!important}.vostek-body{grid-template-columns:minmax(0,1fr)}.vostek-tabs{display:none}.vostek-mobile{display:block!important;width:100%;max-width:none!important;order:5}.vostek-header{padding:9px;gap:8px;flex-wrap:wrap}.vostek-name strong{font-size:18px}.vostek-name span{font-size:10px}.vostek-logo{width:34px;height:34px;font-size:22px}.vostek-header-status{display:none}.vostek-page{padding:13px}.vostek-hero{padding:15px}.vostek-grid{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}}
+ .vk-side .vk-branch-button{display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 6px;white-space:normal;box-sizing:border-box}
+ .vk-branch-flag{display:block;flex:none;width:42px;height:34px;object-fit:contain;border:1px solid #ffffff24;border-radius:4px;background:#080a0e}
+ .vk-branch-words{display:grid;min-width:0;gap:3px}.vk-branch-words strong{font-size:11px;line-height:1.3;overflow-wrap:anywhere}.vk-branch-words small{font-size:10px;color:#9da6b3}
+ .vk-active-branch{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px;background:#17191e;border:1px solid #30353d;border-radius:10px}.vk-active-branch .vk-branch-flag{width:90px;height:72px}.vk-active-branch h3{margin:5px 0!important;font-size:19px}.vk-flag-source{font-size:10px;color:#9bb9d7}
  @media(prefers-reduced-motion:no-preference){.vostek-card,.vostek-tab{transition:background .15s,border-color .15s}}
  `);
  const frame=E('div',null,'vostek-frame'),header=E('header',null,'vostek-header');
@@ -225,7 +237,11 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  function clearKnowledgePreviews(){for(const u of photoURLs)URL.revokeObjectURL(u);photoURLs.clear();previewQueue=[]}
  const previewCache=new Map();let previewQueue=[],previewActive=0;
  if(knowledgeDrafts.length&&!knowledgeDrafts.some(r=>r.country===kc&&knowledgeBranch(r,kb))){kc=knowledgeDrafts[0].country;kb=knowledgeDrafts[0].branch}
- const usBranches=['U.S. Army','U.S. Marine Corps','U.S. Navy','U.S. Air Force','U.S. Space Force','U.S. Coast Guard','Shared-service / Unknown'];
+ const usBranches=[...Object.keys(US_KNOWLEDGE_BRANCH_FLAGS),'Shared-service / Unknown'];
+ function branchFlagNode(country,branch){
+  const f=knowledgeBranchFlag(country,branch);if(!f)return null;
+  const image=E('img',null,'vk-branch-flag');image.alt=f.name+' service flag';image.referrerPolicy='no-referrer';image.decoding='async';image.loading='lazy';image.draggable=false;image.title=f.name+' service flag';image.onerror=()=>{image.remove()};image.src=f.url;return image;
+ }
  function knowledgePage(){
   const redraw=()=>renderPage(sections.get('knowledge'));
   const cmd=(label,fn,primary=false)=>{const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>{if(!photoBusy&&!knowledgeSyncing)fn()};return b};
@@ -239,11 +255,12 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   const cl=E('label','Country');cl.append(select(countries,kc,v=>{if(!discardEdit()){cl.querySelector('select').value=kc;return}kc=v;kb=v==='United States'?'U.S. Army':knowledgeDrafts.find(r=>r.country===v)?.branch||'Unknown';ke=null;kq='';redraw()}));side.append(cl);
   const branches=[...new Set([...(kc==='United States'?usBranches:[]),kb,...knowledgeDrafts.filter(r=>r.country===kc).flatMap(r=>[r.branch,...r.sharedBranches.map(x=>x.branch)])])];
   side.append(E('div','SERVICE BRANCHES','vk-state'));
-  for(const b of branches){const count=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,b)).length;side.append(cmd(b+' · '+count,()=>{if(!discardEdit())return;kb=b;ke=null;kq='';redraw()},kb===b))}
+  for(const b of branches){const count=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,b)).length;const tile=cmd('',()=>{if(!discardEdit())return;kb=b;ke=null;kq='';redraw()},kb===b);tile.classList.add('vk-branch-button');tile.setAttribute('aria-pressed',String(kb===b));const flag=branchFlagNode(kc,b);if(flag)tile.append(flag);const words=E('span',null,'vk-branch-words');words.append(E('strong',b),E('small',count+' '+(count===1?'record':'records')));tile.append(words);side.append(tile)}
   side.append(E('p','Private server knowledge records. No automatic training or model changes.','vk-notice'));
   const scoped=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,kb)),metrics=E('div',null,'vk-metrics');
   for(const [v,label] of [[new Set(scoped.map(r=>r.uniform.toLowerCase())).size,'Uniform groups'],[scoped.length,'Knowledge records'],[scoped.reduce((n,r)=>n+r.photos.length,0),'Photo links']]){const m=E('div',null,'vk-metric');m.append(E('strong',String(v)),E('small',label));metrics.append(m)}
-  main.append(E('div',kc+' / '+kb,'vostek-kicker'),E('h3','Uniform & camouflage library'),metrics,E('p','Knowledge drafts and photo links require the BLACKCELL private server. Originals use the private media vault. These are not verified server training records. Source review is required.','vk-notice'));
+  const branchTitle=E('div',null,'vk-active-branch');const selectedFlag=branchFlagNode(kc,kb);if(selectedFlag)branchTitle.append(selectedFlag);const branchCopy=E('div');branchCopy.append(E('div',kc,'vostek-kicker'),E('h3',kb));const flagSource=knowledgeBranchFlag(kc,kb);if(flagSource){const link=E('a','Service flag reference','vk-flag-source');link.href=flagSource.source;link.target='_blank';link.rel='noopener noreferrer';branchCopy.append(link)}branchTitle.append(branchCopy);
+  main.append(branchTitle,E('h3','Uniform & camouflage library'),metrics,E('p','Knowledge drafts and photo links require the BLACKCELL private server. Originals use the private media vault. These are not verified server training records. Source review is required.','vk-notice'));
   if(kmessage){const status=E('p',kmessage,'vk-notice');status.setAttribute('role','status');main.append(status)}
   main.append(E('p','All branches: '+knowledgeDrafts.length+' visible records · This device: '+legacyKnowledge.length+' legacy records found','vk-notice'));
   main.append(E('p','Device storage origin: '+location.origin+' · '+(legacyRaw===null?'No matching local key found':'Local key present')+'. Records saved under another sign-in or website origin are not automatically accessible.','vk-notice'));
