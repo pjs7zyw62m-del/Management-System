@@ -15,6 +15,10 @@ on:
       - 'blackcell-uniform-server-training-center.js'
       - 'server/uniform-ai/**'
       - 'blackcell-global-uniform-dashboard.js'
+      - 'tests/uniform-global-training.test.mjs'
+      - 'tests/uniform-inbox-recognition.test.mjs'
+      - 'blackcell-vostek.js'
+      - '.github/workflows/uniform-global-training.yml'
 permissions:
   contents: read
 jobs:

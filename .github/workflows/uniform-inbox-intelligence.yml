@@ -13,6 +13,8 @@ on:
       - 'blackcell-uniform-inbox-*.js'
       - 'blackcell-uniform-local-vision-worker.js'
       - 'blackcell-global-uniform-dashboard.js'
+      - 'tests/uniform-inbox-recognition.test.mjs'
+      - '.github/workflows/uniform-inbox-intelligence.yml'
 permissions:
   contents: read
 jobs:

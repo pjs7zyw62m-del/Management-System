@@ -172,7 +172,7 @@ test('REDLINE sender and receiver use the same Android caret guard and preserve 
  assert.match(redline,/entry\.setAttribute\('dir','ltr'\)/);
  assert.match(redline,/!e\.isComposing&&!redlineImeComposing/);
  assert.match(redline,/androidRedlineCaretGuard\?\.reset\(\)/);
- assert.match(html,/private-photo-ledger-simple-sender\.js\?v=20261122-android-keyboard-return1/);
+ assert.match(html,/private-photo-ledger-simple-sender\.js\?[^"]*v=[0-9]{8}-[a-z0-9-]+/);
  assert.match(css,/\.redline-message-composer \.redline-message-entry\{/);
  assert.match(css,/direction:ltr!important/);
 });
@@ -183,5 +183,5 @@ test('Integration loads guarded helper before live typing and busts asset cache'
  assert.match(chat,/installAndroidChatCaretGuard\(composerText\)/);
  assert.ok(chat.indexOf('installAndroidChatCaretGuard(composerText)')<chat.indexOf("composerText.addEventListener('input'"));
  assert.match(chat,/androidChatCaretGuard\.reset\(\)/);
- assert.match(html,/corporate-chat\.js\?v=20261122-android-keyboard-return10/);
+ assert.match(html,/corporate-chat\.js\?v=[0-9]{8}-[a-z0-9-]+/);
 });

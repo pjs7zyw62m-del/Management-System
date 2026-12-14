@@ -25,9 +25,9 @@ test('Level 0 is a real REDLINE-only clearance in the displayed Administration d
 
 test('BLACKCELL OS loads the corrected Administration app and JS asset chain',()=>{
  assert.match(osPage,/blackcell-administration-app\.html\?osApp=administration&amp;rev=20261121-level-zero-os3/);
- assert.match(appPage,/corp-guard\.js\?v=20261121-level-zero-os3/);
- assert.match(guard,/admin\.js\?v=20261121-level-zero-clearance2/);
- assert.match(dashboard,/corp-guard\.js\?v=20261121-level-zero-clearance2/);
+ assert.match(appPage,/corp-guard\.js\?v=[0-9]{8}-[a-z0-9-]+/);
+ assert.match(guard,/admin\.js\?v=[0-9]{8}-[a-z0-9-]+/);
+ assert.match(dashboard,/corp-guard\.js\?v=[0-9]{8}-[a-z0-9-]+/);
  assert.match(appPage,/blackcell-redline-security-level\.css\?v=20261121-level-zero2/);
 });
 

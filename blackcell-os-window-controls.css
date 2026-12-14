@@ -135,7 +135,8 @@ html:is(.bc-os-phone,.bc-os-tablet) #desktop > .os-window:not([hidden]) > .os-wi
  color:#f2f2f4!important;letter-spacing:0!important;
  min-height:0!important;
 }
-html:is(.bc-os-phone,.bc-os-tablet) #desktop > .os-window:not([hidden]) > .os-window-head > .traffic > button:nth-child(-n+3)::before{
+html:is(.bc-os-phone,.bc-os-tablet) #desktop > .os-window:not([hidden]) > .os-window-head > .traffic > button:nth-child(-n+3)::before,
+html:is(.bc-os-phone,.bc-os-tablet) #desktop > .os-window.os-chat-popout:not([hidden]) > .os-window-head > .traffic > button.os-chat-park-button::before{
  width:15px;height:15px;box-shadow:inset 0 1px #ffffff45;
 }
 html.bc-os-tablet #desktop > .os-window.bc-os-window-compact:not([hidden]){

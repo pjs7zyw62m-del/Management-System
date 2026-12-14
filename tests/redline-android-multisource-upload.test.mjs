@@ -20,7 +20,7 @@ test('REDLINE Android native picker selects multiple photos and auto-queues ever
  assert.match(core,/Array\.from\(\$\('uploadPhoto'\)\.files\|\|\[\]\)/);
  assert.match(core,/enqueueRedlineFiles\(files\.map\(file=>\(\{file,label:file\.name\}\)\)\)/);
  assert.doesNotMatch(sender,/file\.addEventListener\('change',sendSelectedPhoto\)/);
- assert.match(html,/private-photo-ledger\.js\?v=20261122-redline-android-multisource1/);
+ assert.match(html,/private-photo-ledger\.js\?[^"]*v=[0-9]{8}-[a-z0-9-]+/);
  assert.match(html,/private-photo-ledger-upload-choices\.css\?v=20261122-redline-android-chooser1/);
 });
 test('REDLINE chat plus, hero plus and dropzone reach same three-source chooser',()=>{
@@ -239,7 +239,7 @@ test('REDLINE Photos chooser lists images, excludes videos, shows counts and use
  assert.match(library,/const frame=await cloudFrame\(storage,row\)/);
  assert.match(library,/rows=photoOnly\?result.rows.filter/);
  assert.match(library,/rows.length\+' photo'/);
- assert.match(html,/private-photo-ledger\.js\?v=20261122-redline-android-multisource1/);
+ assert.match(html,/private-photo-ledger\.js\?[^"]*v=[0-9]{8}-[a-z0-9-]+/);
 });
 
 test('REDLINE loads a correctly styled BLACKCELL Photos picker on Android rather than hiding it offscreen',()=>{

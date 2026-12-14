@@ -45,12 +45,12 @@ test('Calls belongs above Messages and compose options contain both creation act
  assert.match(html,/id="bcCallsOpen"/);assert.match(css,/#osChatSidebar>#bcGroupInbox\{grid-column:2;grid-row:5/);
 });
 
-test('iMessage launchers request the fresh release and allow safe manual refresh',()=>{
+test('iMessage launchers request the fresh release; native chat excludes legacy refresh button',()=>{
  const os=read('blackcell-os.js'),html=read('blackcell-os.html'),dock=read('corporate-chat-dock.js');
  assert.match(html,/corporate-chat\.html\?v=[^"]+navmenu2[^"]*"/);
  assert.match(html,/chatRefresh=20261128-2/);
  assert.match(os,/id==='developerpreview'\|\|baseId==='chat'\)url\.searchParams\.set\('_bc_release'/);
- assert.match(os,/id==='photoledger'\|\|id==='chat'\)\&\&!chatPopout/);
+ assert.match(os,/id==='photoledger'\)&&!chatPopout&&id!=='chat'/);
  assert.match(os,/End the active call before refreshing iMessage/);
  assert.match(os,/child\.BLACKCELL_OS_BEFORE_CLOSE\?\.\(\)\?\.retain/);
  assert.match(dock,/navmenu-20261128-v2/);assert.match(dock,/url\.searchParams\.set\('_bc_release'/);

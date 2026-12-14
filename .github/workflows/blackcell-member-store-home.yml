@@ -12,6 +12,9 @@ on:
     paths:
       - 'blackcell-os.js'
       - 'blackcell-os-springboard.js'
+      - 'blackcell-os.html'
+      - 'tests/blackcell-member-store-home.test.mjs'
+      - '.github/workflows/blackcell-member-store-home.yml'
 permissions:
   contents: read
 jobs:
