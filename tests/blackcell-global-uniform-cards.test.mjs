@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion53-video-channel/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion54-sidebar-toggle/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion53-video-channel/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion54-sidebar-toggle/);
 });
 
 
@@ -168,4 +168,13 @@ test('Video Channel restores grid, watch later, history and private playback',()
  assert.match(dash,/setMode\(false\)/);
  assert.match(dash,/\['videos','Video'\]/);
  assert.match(dash,/openPrivateStream\(r,current\)/);
+});
+
+
+test('Desktop navigation can be hidden and reopened without changing the route',()=>{
+ assert.match(dash,/setSidebarCollapsed\(!sidebarCollapsed\)/);
+ assert.match(dash,/data-sidebar-collapsed=true/);
+ assert.match(dash,/sidebarToggle\.setAttribute\('aria-expanded',String\(!sidebarCollapsed\)\)/);
+ assert.match(dash,/localStorage\.setItem\(sidebarPreference,String\(sidebarCollapsed\)\)/);
+ assert.match(dash,/grid-template-columns:minmax\(0,1fr\)!important/);
 });
