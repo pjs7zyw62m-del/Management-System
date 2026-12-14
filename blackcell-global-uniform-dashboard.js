@@ -252,6 +252,48 @@ const videoChannelStyle=document.createElement('style');videoChannelStyle.textCo
 @container(max-width:800px){.ud-video-channel{grid-template-columns:1fr}.ud-video-nav{flex-direction:row;overflow-x:auto;min-height:0;border-right:0;border-bottom:1px solid #27272c;padding:5px 0}.ud-video-nav button{flex:none;white-space:nowrap;min-height:34px}.ud-video-content{padding:0 3px 18px}}
 @container(max-width:490px){.shell[data-view=videos]:not(.ud-is-watching) .ud-tube-grid{grid-template-columns:1fr}.shell[data-view=videos] .ud-tube-count{display:none}.ud-video-nav button{font-size:11px;gap:5px}}
 `;sh.append(videoChannelStyle);
+const countryArchiveStyle=document.createElement('style');countryArchiveStyle.textContent=`
+.shell[data-view=countries] .country-banner,.shell[data-view=countries] .directory-tabs,.shell[data-view=countries] .dominion-section-intro{display:none!important}
+.shell[data-view=countries] .workspace{display:block!important;padding:0!important;margin:0!important;border:0!important}
+.shell[data-view=countries] #countriesPanel{display:none!important}
+.shell[data-view=countries] .workspace>.panel:last-child,.shell[data-view=countries] #directory{padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.ud-country-archive{max-width:1600px;margin:0 auto;padding:clamp(16px,2.5cqw,36px) clamp(12px,2.6cqw,42px) 40px;min-width:0}
+.ud-country-archive-head{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin-bottom:24px}
+.ud-country-archive-head h2{font-size:clamp(24px,2.5cqw,36px);font-weight:750;letter-spacing:-.035em;margin:0 0 5px;color:#f7f7fa}
+.ud-country-archive-head p{margin:0;font-size:12px;line-height:1.55;color:#a9a9b0}
+.ud-country-archive-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ud-country-archive-search{display:flex;align-items:center;gap:7px;border:1px solid #ffffff1d;background:#19191c;border-radius:8px;padding:0 10px;min-width:190px;height:36px;color:#999}
+.ud-country-archive-search input{width:100%;min-width:0;background:none!important;border:0!important;box-shadow:none!important;padding:6px 0!important;outline:none;font-size:12px;color:#eee}
+.ud-country-archive-switch{display:flex;align-items:center;gap:7px;font-size:11px;color:#dedee2;cursor:pointer;position:relative;white-space:nowrap}
+.ud-country-archive-switch input{position:absolute;opacity:0;width:32px;height:20px;cursor:pointer;margin:0}
+.ud-country-switch-track{width:32px;height:19px;border-radius:20px;background:#35353b;border:1px solid #ffffff16;display:flex;align-items:center;padding:2px;box-sizing:border-box;pointer-events:none}
+.ud-country-switch-track:before{content:'';width:13px;height:13px;border-radius:50%;background:white;transition:transform .16s}
+.ud-country-archive-switch input:checked+.ud-country-switch-track{background:#1879bd}.ud-country-archive-switch input:checked+.ud-country-switch-track:before{transform:translateX(13px)}
+.ud-country-archive-switch input:focus-visible+.ud-country-switch-track{outline:2px solid #6cc6ff;outline-offset:2px}.ud-country-archive-switch input:disabled~span{opacity:.5}
+.ud-country-archive-filters{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;margin:0 0 20px}
+.ud-country-regions,.ud-country-letters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ud-country-regions button{font-size:11px;padding:6px 10px;border-radius:18px;border:1px solid #ffffff19;background:#141417;color:#b7b7be;min-height:28px}
+.ud-country-regions button[aria-pressed=true]{background:#143553;border-color:#388bd0;color:#c4e8ff}
+.ud-country-letters button{font-size:10px;min-width:20px;padding:5px 4px;border:0;background:transparent;border-radius:5px;color:#aaa}
+.ud-country-letters button[aria-pressed=true]{color:white;background:#383b42}
+.ud-country-archive-count{margin-left:auto;font-size:11px;color:#a7a7af;white-space:nowrap}
+.ud-country-archive-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.ud-country-archive-card{display:flex;flex-direction:column;min-width:0;width:100%;padding:0!important;border:1px solid #ffffff21!important;border-radius:11px!important;overflow:hidden;text-align:left;background:#151518!important;color:#f5f5f7;box-shadow:0 4px 10px #0003;transition:border-color .16s,box-shadow .16s}
+.ud-country-archive-card:hover,.ud-country-archive-card:focus-visible,.ud-country-archive-card[data-selected=true]{border-color:#58caff!important;box-shadow:0 0 0 1px #58caff,0 0 14px #299ce64d}
+.ud-country-archive-art{position:relative;width:100%;aspect-ratio:2.2/1;overflow:hidden;background:#19191c}
+.ud-country-archive-art>.dominion-country-flag{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;display:block!important}
+.ud-country-archive-art .dominion-country-flag img{width:100%!important;height:100%!important;object-fit:fill!important;filter:none!important;display:block}
+.ud-country-archive-art .dominion-country-flag img[hidden]{display:none!important}
+.ud-country-archive-art:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,#0004 0%,#fff2 22%,#0002 41%,#fff2 62%,#0003 82%,#fff1);mix-blend-mode:soft-light}
+.ud-country-archive-label{display:grid;gap:4px;width:100%;box-sizing:border-box;padding:10px 12px 11px;background:linear-gradient(150deg,#202023,#141416)}
+.ud-country-archive-label strong{font-size:13px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}.ud-country-archive-label small{font-size:11px;color:#a4a4ac}
+.ud-country-archive-card[data-populated=true] .ud-country-archive-label small{color:#7bd4ff}
+.ud-country-archive-empty{grid-column:1/-1;padding:30px;color:#aaa;text-align:center}
+@container(max-width:1150px){.ud-country-archive-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container(max-width:850px){.ud-country-archive-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@container(max-width:570px){.ud-country-archive-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ud-country-archive-head{margin-bottom:15px}.ud-country-archive-filters{gap:9px}.ud-country-archive-label{padding:8px}.ud-country-archive-count{margin-left:0}}
+@container(max-width:300px){.ud-country-archive-grid{grid-template-columns:1fr}}
+`;sh.append(countryArchiveStyle);
 const photoViewerStyle=document.createElement('style');photoViewerStyle.textContent=`
 /* Uniform Dominion Photos — dedicated full-screen original viewer. Video layout is untouched. */
 .dialog.theater.ud-photo-viewer[open]{position:fixed;inset:0;margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:#000;box-shadow:none;padding:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
@@ -1298,7 +1340,34 @@ function scenicCountryLayer(code){
  return node;
 }
 
+const countryArchiveRegions=Object.freeze({"Europe":"AD AL AT AX BA BE BG BY CH CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA","Asia":"AE AF AM AZ BD BH BN BT CN CY GE HK ID IL IN IO IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE","Americas":"AG AI AR AW BB BL BM BO BQ BR BS BZ CA CL CO CR CU CW DM DO EC FK GD GF GL GP GT GY HN HT JM KN KY LC MF MQ MS MX NI PA PE PM PR PY SR SV SX TC TT US UY VC VE VG VI","Africa":"AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG YT ZA ZM ZW","Oceania":"AS AU CC CK CX FJ FM GU KI MH MP NC NF NR NU NZ PF PG PN PW SB TK TO TV UM VU WF WS","Antarctica":"AQ BV GS HM TF"});
+const countryArchiveRegionByCode=new Map(Object.entries(countryArchiveRegions).flatMap(([region,values])=>values.split(' ').map(code=>[code,region])));
+let countryArchiveRegion='All',countryArchiveLetter='All',countryArchiveHideEmpty=false,countryArchiveSelected='';
+const countryArchiveFold=value=>String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function renderCountryArchive(d,q){
+ const section=el('section',undefined,'ud-country-archive'),header=el('header',undefined,'ud-country-archive-head'),copy=el('div'),tools=el('div',undefined,'ud-country-archive-tools');
+ copy.append(el('h2','Countries & territories'),el('p','Explore men in uniform by nation. Select a flag to enter its service and uniform collections.'));
+ const search=el('input');search.type='search';search.placeholder='Search countries…';search.value=$('search').value;search.setAttribute('aria-label','Search countries and territories');
+ const searchWrap=el('label',undefined,'ud-country-archive-search');searchWrap.append(el('span','⌕'),search);
+ const hide=el('input');hide.type='checkbox';hide.checked=countryArchiveHideEmpty;hide.disabled=!catalogComplete;const toggle=el('label',undefined,'ud-country-archive-switch');toggle.append(hide,el('span',undefined,'ud-country-switch-track'),el('span','Hide empty countries'));tools.append(searchWrap,toggle);header.append(copy,tools);
+ const filter=el('div',undefined,'ud-country-archive-filters'),regionBar=el('div',undefined,'ud-country-regions'),letters=el('div',undefined,'ud-country-letters'),count=el('span',undefined,'ud-country-archive-count');count.setAttribute('aria-live','polite');
+ regionBar.setAttribute('role','group');regionBar.setAttribute('aria-label','Filter by region');letters.setAttribute('role','group');letters.setAttribute('aria-label','Filter by first letter');
+ for(const region of ['All',...Object.keys(countryArchiveRegions)]){const b=button(region,()=>{countryArchiveRegion=region;countryArchiveLetter='All';update()});b.dataset.region=region;regionBar.append(b)}
+ for(const letter of ['All',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']){const b=button(letter==='All'?'All':letter,()=>{countryArchiveLetter=countryArchiveLetter===letter?'All':letter;update()});b.dataset.letter=letter;b.setAttribute('aria-label',letter==='All'?'All letters':'Countries beginning with '+letter);letters.append(b)}
+ filter.append(regionBar,letters,count);const grid=el('div',undefined,'ud-country-archive-grid');section.append(header,filter,grid);d.append(section);
+ const totals=new Map();for(const r of records){if(r.inbox||r.country==='ZZ')continue;const t=totals.get(r.country)||{p:0,v:0};if(r.type.startsWith('image/'))t.p++;else if(r.type.startsWith('video/'))t.v++;totals.set(r.country,t)}
+ const all=countryCodes.filter(code=>code!=='ZZ');
+ function update(){
+  for(const b of regionBar.children)b.setAttribute('aria-pressed',String(b.dataset.region===countryArchiveRegion));for(const b of letters.children)b.setAttribute('aria-pressed',String(b.dataset.letter===countryArchiveLetter));
+  const needle=countryArchiveFold(search.value.trim());const visible=all.filter(code=>{const t=totals.get(code),n=countryArchiveFold(name(code));return (countryArchiveRegion==='All'||countryArchiveRegionByCode.get(code)===countryArchiveRegion)&&(countryArchiveLetter==='All'||n.startsWith(countryArchiveLetter.toLowerCase()))&&(!needle||n.includes(needle)||code.toLowerCase()===needle)&&(!catalogComplete||!countryArchiveHideEmpty||Boolean(t&&(t.p||t.v)))});
+  count.textContent=visible.length===all.length?all.length+' countries & territories':visible.length+' of '+all.length+' countries & territories';
+  const cards=visible.map(code=>{const t=totals.get(code)||{p:0,v:0},populated=t.p+t.v>0;const card=button('',()=>{countryArchiveSelected=code;for(const old of grid.querySelectorAll('[data-selected=true]'))old.dataset.selected='false';card.dataset.selected='true';openCountrySelector(code)},'ud-country-archive-card');card.dataset.selected=String(countryArchiveSelected===code);card.dataset.populated=String(populated);card.setAttribute('aria-label','Open '+name(code));const art=el('div',undefined,'ud-country-archive-art');art.append(darkCountryFlag(code,'dominion-country-flag'));const label=el('div',undefined,'ud-country-archive-label');label.append(el('strong',name(code)),el('small',!catalogComplete?'Media count unavailable':populated?t.p.toLocaleString()+' photos · '+t.v.toLocaleString()+' videos':'Coming soon'));card.append(art,label);return card});
+  grid.replaceChildren(...cards);if(!visible.length)grid.append(el('p','No matching countries. Try another filter.','ud-country-archive-empty'));
+ }
+ search.oninput=()=>{$('search').value=search.value;saveBrowseRoute();update()};hide.onchange=()=>{countryArchiveHideEmpty=hide.checked;update()};update();
+}
 function renderWorld(d,q){
+ if(mode==='countries'){renderCountryArchive(d,q);return}
  const classified=records.filter(r=>!r.inbox);
  const section=(title,action,fn)=>{const g=el('section',undefined,'world-section'),h=el('div',undefined,'world-section-head');h.append(el('h3',title));if(action)h.append(button(action,fn,'world-link'));g.append(h);d.append(g);return g};
  const go=(m)=>{country='ZZ';cat='All';branch='';mode=m;$('search').value='';render()};
@@ -2173,7 +2242,7 @@ function switchExperience(next){
  if(vostekVisible)vostek.close();
  if(next==='user'){writeBrowseState();ownerRoute=readBrowseState();ownerCatalog=records;records=previewCatalog(ownerCatalog);mode='home';country='ZZ';cat='All';branch='';tubeTopic='All';$('search').value='';$('countrySearch').value=''}
  else{records=ownerCatalog;mode='home';country='ZZ';cat='All';branch='';if(ownerRoute)applyBrowseState(ownerRoute);ownerRoute=null}
- experience=next;videoChannelScreen='home';videoManage=false;readPhotoPreferences();photoCountry=photoCategory='all';selected.clear();cache.clear();$('dominionWelcome').replaceChildren();
+ experience=next;countryArchiveRegion=countryArchiveLetter='All';countryArchiveHideEmpty=false;countryArchiveSelected='';videoChannelScreen='home';videoManage=false;readPhotoPreferences();photoCountry=photoCategory='all';selected.clear();cache.clear();$('dominionWelcome').replaceChildren();
  ownerViewButton.setAttribute('aria-pressed',String(next==='owner'));userViewButton.setAttribute('aria-pressed',String(next==='user'));
  experienceHint.textContent=next==='user'?'Owner-only visual preview · no permission changes':'Owner controls · private archive';
  render()
