@@ -1,0 +1,120 @@
+/* BLACKCELL War Room — public conflict research, no operational tracking. */
+const ART=new URL('./assets/war-room/',import.meta.url);
+const CFR='https://www.cfr.org/global-conflict-tracker', UCDP='https://ucdp.uu.se/', UN='https://news.un.org/en/';
+const WATCH=[
+ {id:'ukraine',title:'Russia – Ukraine war',region:'Europe & Eurasia',type:'Interstate war',flag:'🇺🇦',x:58.6,y:25.5,terms:/ukrain|russia/i},
+ {id:'israel-palestine',title:'Israeli–Palestinian conflict',region:'Middle East',type:'Armed conflict',flag:'🌐',x:59.8,y:37.2,terms:/gaza|palestin|israel/i},
+ {id:'sudan',title:'Sudan civil war',region:'Africa',type:'Civil war',flag:'🇸🇩',x:58.4,y:49,terms:/sudan/i},
+ {id:'myanmar',title:'Myanmar conflict',region:'Asia',type:'Civil war',flag:'🇲🇲',x:77,y:44,terms:/myanmar|burma/i},
+ {id:'drc',title:'DR Congo conflict',region:'Africa',type:'Armed conflict',flag:'🇨🇩',x:56.6,y:59,terms:/congo|drc/i},
+ {id:'armenia',title:'Armenia–Azerbaijan tensions',region:'Europe & Eurasia',type:'Territorial dispute',flag:'🌐',x:62.7,y:31,terms:/armenia|azerbaijan/i},
+ {id:'haiti',title:'Violence in Haiti',region:'Americas',type:'Criminal violence',flag:'🇭🇹',x:29.8,y:46,terms:/haiti/i},
+ {id:'yemen',title:'Conflict in Yemen and the Red Sea',region:'Middle East',type:'Armed conflict',flag:'🇾🇪',x:63.5,y:49,terms:/yemen|red sea/i}
+];
+const style=`
+.shell[data-view=warroom]>.main>.hero,.shell[data-view=warroom] .dominion-section-intro,.shell[data-view=warroom] #countriesPanel,.shell[data-view=warroom] #tabs,.shell[data-view=warroom] #cards,.shell[data-view=warroom] .country-banner,.shell[data-view=warroom] #directoryTabs,.shell[data-view=warroom]>.main>p.notice{display:none!important}
+.shell[data-view=warroom] .workspace{display:block;margin:0;padding:0 14px 24px;min-width:0}
+.shell[data-view=warroom] .workspace>.panel{border:0;background:none;padding:0;box-shadow:none;min-width:0}
+.shell[data-view=warroom] #directory{display:block;padding:0}
+@media(min-width:1000px){.shell[data-view=warroom][data-experience=owner]:not(.ud-is-watching){grid-template-columns:15.5% minmax(0,1fr)}}
+.bc-war{color:#f4f4f5;font-family:inherit;display:grid;gap:12px;margin:8px 0;min-width:0}
+.bc-war *{box-sizing:border-box}
+.bc-war button,.bc-war select{font:inherit;color:inherit;cursor:pointer}
+.bc-war h1,.bc-war h2,.bc-war h3,.bc-war p{margin:0}
+.bc-war a{color:#e2e2e5;text-decoration:none}
+.bc-war a:hover{color:#ff6b75}
+.bc-war .wr-panel{border:1px solid #ffffff26;border-radius:11px;background:linear-gradient(145deg,#191c20,#0a0c0e);overflow:hidden;min-width:0;padding:12px}
+.bc-war .wr-top{display:grid;grid-template-columns:minmax(0,3fr) minmax(225px,1fr);gap:10px}
+.bc-war .wr-hero{position:relative;isolation:isolate;overflow:hidden;min-height:310px;padding:19px 20px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;border:1px solid #ffffff1d;border-radius:9px;background:radial-gradient(ellipse at 80% 20%,#4b3432,#111318 55%,#08090b)}
+.bc-war .wr-hero-image{position:absolute;z-index:-2;inset:0 0 0 auto;width:74%;height:100%;object-fit:cover;object-position:center top}
+.bc-war .wr-hero:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#07080bf5,#090b0cd0 26%,#090a0b16 70%),linear-gradient(0deg,#08090bdc,transparent 45%)}
+.bc-war .wr-eyebrow{align-self:flex-start;margin-bottom:auto;background:linear-gradient(90deg,#a30e20,#4b1420aa);border:1px solid #df304b88;padding:7px 11px;border-radius:6px;font-size:11px;letter-spacing:.08em;font-weight:700;text-transform:uppercase}
+.bc-war h1{font-size:clamp(26px,3cqw,48px);font-weight:850;line-height:.98;letter-spacing:-.035em;text-transform:uppercase;text-shadow:0 2px 10px #000}
+.bc-war .wr-sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#d2d2d6;margin-top:9px}
+.bc-war .wr-hero p{font-size:12px;max-width:360px;color:#d9d9de;line-height:1.5;margin-top:8px}
+.bc-war .wr-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+.bc-war .wr-action,.bc-war .wr-actions a{background:linear-gradient(#26292d,#121416);border:1px solid #ffffff30;border-radius:6px;padding:8px 12px;font-size:11px;font-weight:650;color:white;text-align:center}
+.bc-war .wr-primary{background:linear-gradient(#ba2034,#7e0d20)!important;border-color:#df4c60!important}
+.bc-war .wr-disclaimer{font-size:10px;color:#c4c4c9;position:absolute;bottom:5px;right:7px}
+.bc-war .wr-side{display:grid;gap:10px}
+.bc-war .wr-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.bc-war h2{font-size:clamp(17px,1.8cqw,25px);font-weight:780;letter-spacing:-.025em;text-transform:uppercase}
+.bc-war h2:before,.bc-war h3:before{content:'//';color:#dc3046;letter-spacing:-.13em;font-style:italic;margin-right:9px;font-weight:900}
+.bc-war h3{font-size:13px;text-transform:uppercase}
+.bc-war .wr-meta{display:grid;gap:4px;margin-top:10px}
+.bc-war .wr-meta-row{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #ffffff0d;padding:5px 0;font-size:11px;color:#a8aab1}
+.bc-war .wr-meta-row strong{color:#e9e9ed;text-align:right}
+.bc-war .wr-source{display:flex;gap:10px;align-items:center;border:1px solid #ffffff16;border-radius:6px;padding:8px;margin-top:7px;font-size:11px}
+.bc-war .wr-source b{font-size:17px;color:#f04b60;min-width:44px}
+.bc-war .wr-source small{display:block;color:#a7a9b2;font-size:10px;margin-top:3px}
+.bc-war .wr-middle{display:grid;grid-template-columns:minmax(0,2fr) minmax(225px,1fr);gap:10px}
+.bc-war .wr-map{position:relative;aspect-ratio:720/290;background:#0b1620;border:1px solid #ffffff20;border-radius:9px;margin-top:10px;overflow:hidden}
+.bc-war .wr-map img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.bc-war .wr-map-note{font-size:10px;color:#b6bbc6;margin-top:7px}
+.bc-war .wr-marker{position:absolute;transform:translate(-50%,-50%);width:15px;height:15px;border-radius:50%;border:2px solid #ffb8c0;background:#c82239;box-shadow:0 0 9px #e52c4777;padding:0}
+.bc-war .wr-marker[aria-pressed=true]{background:#fff;border-color:#ef324c;box-shadow:0 0 0 5px #e92b4144}
+.bc-war .wr-list{display:grid;gap:5px;margin-top:9px;max-height:285px;overflow:auto}
+.bc-war .wr-list button{display:flex;align-items:center;text-align:left;gap:10px;background:#ffffff05;border:1px solid #ffffff0d;padding:9px;border-radius:6px;width:100%}
+.bc-war .wr-list button[aria-pressed=true]{border-color:#ed354e;background:linear-gradient(90deg,#69152677,#1c1117)}
+.bc-war .wr-list .wr-flag{font-size:23px;flex:none}
+.bc-war .wr-list strong{font-size:12px;display:block}
+.bc-war .wr-list small{display:block;color:#aeb1b8;font-size:10px;margin-top:3px}
+.bc-war .wr-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bc-war .wr-filter select{background:#181b20;border:1px solid #ffffff25;border-radius:6px;padding:7px;font-size:12px;width:auto}
+.bc-war .wr-cards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(158px,calc((100% - 40px)/5));gap:9px;overflow:auto;scroll-snap-type:x proximity;padding:3px 0 5px}
+.bc-war .wr-card{position:relative;isolation:isolate;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;overflow:hidden;text-align:left;border:1px solid #ffffff25;border-radius:8px;background:#11161b;padding:10px;scroll-snap-align:start}
+.bc-war .wr-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.bc-war .wr-card:before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#080a0dfc 0%,#080a0dc0 30%,transparent 82%);z-index:-1}
+.bc-war .wr-card[aria-pressed=true]{border-color:#e8354e;box-shadow:inset 0 0 0 1px #e8354e}
+.bc-war .wr-card strong{font-size:13px;text-transform:uppercase}
+.bc-war .wr-card small{font-size:11px;color:#c8c8cc;margin-top:4px}
+.bc-war .wr-news{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin-top:10px}
+.bc-war .wr-news a{display:flex;flex-direction:column;gap:7px;border:1px solid #ffffff1b;border-radius:7px;background:#12151a;padding:12px;font-size:13px;line-height:1.4}
+.bc-war .wr-news time,.bc-war .wr-muted{font-size:11px;color:#a7aab1}
+.bc-war .wr-news a strong{font-weight:650}
+.bc-war .wr-refresh{font-size:11px;color:#bfc0c6}
+.bc-war .wr-details{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:9px;font-size:12px}
+@container(max-width:850px){.bc-war .wr-top,.bc-war .wr-middle{grid-template-columns:1fr}.bc-war .wr-side{grid-template-columns:1fr 1fr}.bc-war .wr-hero{min-height:300px}.bc-war .wr-cards{grid-auto-columns:180px}}
+@container(max-width:450px){.bc-war .wr-side{grid-template-columns:1fr}.bc-war .wr-hero{padding:14px;min-height:290px}.bc-war .wr-hero-image{width:100%;opacity:.65}.bc-war .wr-hero:after{background:linear-gradient(90deg,#08090bcf,#08090b33),linear-gradient(0deg,#08090bf0,transparent)}.bc-war .wr-cards{grid-auto-columns:165px}.bc-war .wr-disclaimer{display:none}}
+`;
+export function createWarRoom(sh){
+ const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
+ const btn=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b};
+ const link=(label,url,cls)=>{const a=el('a',label,cls);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
+ const image=(file,cls)=>{const i=el('img',undefined,cls);i.alt='';i.loading='lazy';i.src=new URL(file,ART).href;i.onerror=()=>i.remove();return i};
+ const css=el('style',style);sh.append(css);
+ let selected=WATCH[0],region='All',query='',snapshot=null,root=null,host=null,timer=null,controller=null,disposed=false,refreshState='Awaiting source data';
+ const matches=w=>(region==='All'||w.region===region)&&(!query||[w.title,w.region,w.type].join(' ').toLowerCase().includes(query));
+ const select=w=>{selected=w;paint()};
+ function stop(){if(timer!==null)clearInterval(timer);timer=null;controller?.abort();controller=null;host=null;root=null}
+ function paint(){
+ if(!host?.isConnected||disposed)return;
+ if(!root){root=el('section',undefined,'bc-war');host.replaceChildren(root)}else if(!root.isConnected)host.replaceChildren(root);
+ const rows=WATCH.filter(matches),top=el('div',undefined,'wr-top'),hero=el('section',undefined,'wr-hero'),side=el('aside',undefined,'wr-side');
+ hero.append(image('hero.webp','wr-hero-image'),el('div','WAR ROOM // GLOBAL CONFLICT CENTER','wr-eyebrow'),el('h1','Russia – Ukraine war'),el('div','Full-scale invasion · conflict research','wr-sub'),el('p','Russia launched its full-scale invasion of Ukraine on 24 February 2022. Explore public conflict research and dated humanitarian reporting. No live battlefield positions are shown.'));
+ const actions=el('div',undefined,'wr-actions');actions.append(btn('View theater',()=>{selected=WATCH[0];paint();root.querySelector('.wr-detail-panel')?.scrollIntoView({block:'nearest'})},'wr-action wr-primary'),btn('Conflict map',()=>root.querySelector('.wr-map')?.scrollIntoView({block:'center'}),'wr-action'),btn('Latest reports',()=>root.querySelector('.wr-report-panel')?.scrollIntoView({block:'start'}),'wr-action'),link('UCDP data',UCDP,'wr-action'));hero.append(actions,el('small','Illustrative artwork · not a documentary photo','wr-disclaimer'));
+ const overview=el('section',undefined,'wr-panel');overview.append(el('h3','Conflict overview'));const meta=el('div',undefined,'wr-meta');
+ for(const [k,v] of [['Focus',selected.title],['Region',selected.region],['Type',selected.type],['Full-scale invasion',selected.id==='ukraine'?'24 Feb 2022':'—'],['Data',snapshot?.updatedAt?new Date(snapshot.updatedAt).toLocaleDateString():'Awaiting source sync']]){const row=el('div',undefined,'wr-meta-row');row.append(el('span',k),el('strong',v));meta.append(row)}overview.append(meta);
+ const sources=el('section',undefined,'wr-panel');sources.append(el('h3','Data sources'));
+ for(const [short,title,desc,url] of [['UCDP','Uppsala Conflict Data Program','Research datasets · API token required',UCDP],['CFR','Council on Foreign Relations','Global Conflict Tracker',CFR],['UN','United Nations News','Dated public reports',UN]]){const a=link('',url,'wr-source'),copy=el('div');copy.append(el('strong',title),el('small',desc));a.append(el('b',short),copy);sources.append(a)}
+ side.append(overview,sources);top.append(hero,side);
+ const middle=el('div',undefined,'wr-middle'),mapPanel=el('section',undefined,'wr-panel'),mapHead=el('div',undefined,'wr-heading');mapHead.append(el('h2','Global conflict map'),el('span','Country / region overview','wr-muted'));mapPanel.append(mapHead);
+ const map=el('div',undefined,'wr-map'),mapImg=image('world.svg');mapImg.alt='World map showing broad country locations';map.append(mapImg);
+ for(const w of rows){const b=btn('',()=>select(w),'wr-marker');b.style.left=w.x+'%';b.style.top=w.y+'%';b.title=w.title;b.setAttribute('aria-label',w.title);b.setAttribute('aria-pressed',String(w===selected));map.append(b)}
+ mapPanel.append(map,el('p','Markers indicate broad country or regional reference locations, not incidents, front lines, territorial control, troop movements or severity.','wr-map-note'));
+ const listPanel=el('section',undefined,'wr-panel');const listHead=el('div',undefined,'wr-heading');listHead.append(el('h3','Conflict watchlist'),link('CFR tracker ↗',CFR,'wr-muted'));const list=el('div',undefined,'wr-list');for(const w of rows){const b=btn('',()=>select(w)),copy=el('span');copy.append(el('strong',w.title),el('small',w.region+' · '+w.type));b.append(el('span',w.flag,'wr-flag'),copy);b.setAttribute('aria-pressed',String(w===selected));list.append(b)}if(!rows.length)list.append(el('p','No matching conflicts.','wr-muted'));listPanel.append(listHead,list);middle.append(mapPanel,listPanel);
+ const theaters=el('section'),th=el('div',undefined,'wr-heading'),filters=el('div',undefined,'wr-filter');th.append(el('h2','Conflict watchlist'));const regionSelect=el('select');regionSelect.setAttribute('aria-label','Filter conflict region');for(const r of ['All',...new Set(WATCH.map(w=>w.region))]){const o=el('option',r==='All'?'All regions':r);o.value=r;regionSelect.append(o)}regionSelect.value=region;regionSelect.onchange=()=>{region=regionSelect.value;paint()};filters.append(regionSelect);th.append(filters);theaters.append(th);const cards=el('div',undefined,'wr-cards');for(const w of rows){const b=btn('',()=>select(w),'wr-card');if(['ukraine','israel-palestine','sudan','myanmar','drc'].includes(w.id))b.append(image(w.id+'.webp'));b.append(el('strong',w.title),el('small',w.type+' · '+w.region));b.setAttribute('aria-pressed',String(w===selected));cards.append(b)}theaters.append(cards);
+ const detail=el('section',undefined,'wr-panel wr-detail-panel');detail.append(el('h3',selected.title));const dt=el('div',undefined,'wr-details');dt.append(el('span',selected.region+' · '+selected.type),link('Conflict tracker ↗',CFR,'wr-action'),link('Research datasets ↗',UCDP,'wr-action'));detail.append(dt);
+ const reports=el('section',undefined,'wr-panel wr-report-panel'),rh=el('div',undefined,'wr-heading');rh.append(el('h2','Latest developments'),btn('Refresh reports',()=>void refresh(),'wr-action'));reports.append(rh,el('p',refreshState,'wr-refresh'));
+ const news=el('div',undefined,'wr-news');const items=(snapshot?.reports||[]).filter(x=>selected.terms.test(x.title)).slice(0,8);
+ for(const item of items){const a=link('',item.url);a.append(el('strong',item.title),el('time','UN News · '+new Date(item.published).toLocaleString()));news.append(a)}
+ if(!items.length)news.append(el('p','No matching reports in the latest downloaded feed. See the original sources for further coverage.','wr-muted'));reports.append(news);
+ root.replaceChildren(top,middle,theaters,detail,reports);
+ }
+ async function refresh(){if(disposed||!host?.isConnected||controller)return;const ac=new AbortController();controller=ac;const timeout=setTimeout(()=>ac.abort(),12000);
+ try{const r=await fetch(new URL('./assets/war-room/feed.json',import.meta.url),{cache:'no-store',signal:ac.signal,credentials:'same-origin'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(!d.updatedAt||!Number.isFinite(Date.parse(d.updatedAt))||!Array.isArray(d.reports))throw Error('No published snapshot');snapshot={updatedAt:d.updatedAt,reports:d.reports.filter(x=>{try{return typeof x.title==='string'&&Number.isFinite(Date.parse(x.published))&&new URL(x.url).protocol==='https:'&&new URL(x.url).hostname==='news.un.org'}catch{return false}}).slice(0,100)};const stale=Date.now()-Date.parse(snapshot.updatedAt)>7200000;refreshState=(stale?'Last successful sync (stale): ':'Last successful sync: ')+new Date(snapshot.updatedAt).toLocaleString()+' · UN News';}
+ catch{refreshState=snapshot?'Refresh unavailable · showing last downloaded reports from '+new Date(snapshot.updatedAt).toLocaleString():'Source sync not available yet · open UN News for current reporting.'}
+ finally{clearTimeout(timeout);if(controller===ac)controller=null;if(host?.isConnected&&!disposed)paint()}
+ }
+ return {render(d,q){host=d;query=String(q||'').toLowerCase();paint();if(timer===null){void refresh();timer=setInterval(()=>void refresh(),300000)}},stop,dispose(){disposed=true;stop();css.remove()}};
+}
