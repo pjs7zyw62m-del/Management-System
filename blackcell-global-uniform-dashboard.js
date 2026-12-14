@@ -2,7 +2,7 @@ import {createWarRoom} from './blackcell-war-room.js?v=20261214-warroom24-no-col
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {mountUniformInboxIntelligence,safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261213-vostek3-ui';
-import {createVostekWorkspace} from './blackcell-vostek.js?v=20261213-knowledge-studio4';
+import {createVostekWorkspace} from './blackcell-vostek.js?v=20261214-server-recovery1';
 import {mountUniformServerTrainingCenter} from './blackcell-uniform-server-training-center.js?v=20261213-trainingfeedback301';
 export function unsortedResetTargets(records,userId,root){
  const prefix=userId+'/'+root+'/@inbox/';
@@ -2133,7 +2133,21 @@ async function readKnowledgePhoto(hash){
  const p=await drive.readPreview(r.id);if(!p||p.size<20||p.size>524288||!usable())return null;
  const blob=p.slice(16,p.size,'image/jpeg');if(!safePreviewDimensions(new Uint8Array(await blob.arrayBuffer())))return null;return blob;
 }
-const vostek=createVostekWorkspace({shadow:sh,alive:usable,userId,saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos:()=>connected&&catalogComplete?[...knowledgePhotos,...records].filter(r=>r.hash&&!r.adult&&r.type.startsWith('image/')).map(r=>({hash:r.hash,name:r.name,isolated:knowledgePhotos.includes(r),inbox:r.inbox})):[],isolateKnowledgePhoto,getIntakeCount:()=>connected&&catalogComplete?records.filter(r=>r.inbox).length:null,onVisibility:value=>{vostekVisible=value;if(!usable())return;const scroll=shellEl().scrollTop;thumbGeneration++;jobs=[];observer?.disconnect();cache.clear();if(value){warRoom.stop();$('directory').replaceChildren();$('dominionCountries').replaceChildren()}else{renderDirectory();shellEl().scrollTop=scroll}}});
+const vostekJournal=(()=>{
+ async function request(action,scope,extra={}){
+  if(userPreview()||!usable())throw Error('Verified owner session required.');
+  const {data,error}=await client.auth.getSession();const session=data?.session;
+  if(error||!session?.access_token||session.user?.id!==userId)throw Error('Verify corporate access.');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  try{
+   const res=await fetch('https://api.blackcellcorp.com/uniform-ai/v1',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,scope,...extra}),cache:'no-store',redirect:'error',signal:controller.signal});
+   const result=await res.json().catch(()=>null);if(!res.ok||result?.ok!==true)throw Error(result?.error||'Private VOSTEK server unavailable (HTTP '+res.status+').');
+   return result
+  }finally{clearTimeout(timer)}
+ }
+ return {async list(scope){const r=await request('vostek_list',scope);if(!Array.isArray(r.records))throw Error('Invalid server records');return r.records},async save(scope,id,expectedRevision,payload){const r=await request('vostek_save',scope,{id,expectedRevision,payload});if(!r.record?.id||!Number.isSafeInteger(r.record.revision))throw Error('Missing server receipt');return r.record}}
+})();
+const vostek=createVostekWorkspace({shadow:sh,alive:usable,userId,journal:vostekJournal,saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos:()=>connected&&catalogComplete?[...knowledgePhotos,...records].filter(r=>r.hash&&!r.adult&&r.type.startsWith('image/')).map(r=>({hash:r.hash,name:r.name,isolated:knowledgePhotos.includes(r),inbox:r.inbox})):[],isolateKnowledgePhoto,getIntakeCount:()=>connected&&catalogComplete?records.filter(r=>r.inbox).length:null,onVisibility:value=>{vostekVisible=value;if(!usable())return;const scroll=shellEl().scrollTop;thumbGeneration++;jobs=[];observer?.disconnect();cache.clear();if(value){warRoom.stop();$('directory').replaceChildren();$('dominionCountries').replaceChildren()}else{renderDirectory();shellEl().scrollTop=scroll}}});
 const trainingCenter=mountUniformServerTrainingCenter({shadow:sh,embeddedHost:vostek.host,userId,client,drive,getRecords:()=>records,canStart:()=>!userPreview()&&usable()&&!busy&&!loading,canTrain:()=>!userPreview()&&usable()&&!busy,archiveReady:()=>connected&&catalogComplete,alive:usable,setBusy:value=>{busy=value;onBusy?.(value)},countries:countryCodes.filter(c=>c!=='ZZ').map(c=>[c,name(c)]),categories:CATS,countryName:name,branches,styles:STYLE_GROUPS});
 const intelligence=mountUniformInboxIntelligence({
  shadow:sh,embeddedHost:vostek.host,onExit:()=>vostek.close(),drive,blockedReason:()=>busy?'Another archive operation is active. Finish it before starting.':loading?'Private catalog is loading. Reopen after refresh completes.':!connected?'Private storage is unavailable. Refresh the library and try again.':!catalogComplete?'Private catalog is incomplete or at its limit. Refresh the library before making changes.':'',getRecords:()=>records,canStart:()=>!userPreview()&&usable()&&!busy&&!loading&&connected&&catalogComplete,alive:usable,
