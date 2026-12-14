@@ -302,7 +302,7 @@ export function createWarRoom(sh,options={}){
  const heroIsHD=w=>['ukraine','israel-palestine','sudan','drc','yemen'].includes(w.id);
  const artFallback=(img,fallback,onMissing)=>()=>{if(fallback){const previous=fallback;fallback=null;img.src=new URL(previous,ART).href}else onMissing()};
  const css=el('style',style);sh.append(css);
- let fatalityData=null,fatalityFailed=false;
+ let fatalityData=null,fatalityFailed=false,casualtyRegistry=null;
  let scope='armed',category='All',selected=WATCH[0],region='All',query='',snapshot=null,root=null,host=null,timer=null,controller=null,disposed=false,refreshState='Awaiting source data',research=null,researchState='Awaiting first research sync',zoom=1,cfrData=null,history=null,historyFailed=false,cfrFailed=false,newsFailed=false,researchFailed=false,drawerKind=null,previousFocus=null,heroId=null,requestEpoch=0,pageMode='global',globalScroll=0,clockTimer=null;
  const armedTypes=new Set(['Interstate war','Armed conflict']);
  const monitorTypes=new Set(['Civil war','Territorial dispute','Criminal violence']);
@@ -350,6 +350,11 @@ export function createWarRoom(sh,options={}){
  }
  if(!countries.length)countryGrid.append(el('p','No reviewed country classifications available.','wr-muted'));
  panel.append(countryGrid,el('p','Men only. Figures may overlap, differ in coverage and be revised. Do not combine overlapping estimates. Location is not nationality. Missing persons and injuries are excluded. No sex or country is inferred.','wr-muted'),el('p',fatalityFailed?'Fatality source refresh unavailable; displayed records may be cached.':fatalityData?'Reviewed snapshot dated '+fatalityData.updatedAt.slice(0,10)+'; reporting dates shown per record.':'Awaiting reviewed fatality data.','wr-freshness'),el('p','BLACKCELL INTELLIGENCE ARCHIVE · Historical preservation','wr-muted'));
+ if(casualtyRegistry?.theater===selected.id){
+  const sources=el('details',undefined,'wr-fatality-country');sources.append(el('summary','Casualty Intelligence Sources'),el('p','Public source registry · Review required before any new figures are accepted. Scheduled checks require private server activation.','wr-muted'));
+  for(const s of casualtyRegistry.sources){const item=el('div',undefined,'wr-fatality-entry');item.append(link(s.name+' ↗',s.url,'wr-action'),el('p',s.eligibility,'wr-muted'),el('p','Proposed check interval: '+(s.intervalMinutes===1440?'daily':s.intervalMinutes+' minutes'),'wr-muted'));sources.append(item)}
+  panel.append(sources);
+ }
  return panel
  }
  function paint(){
@@ -431,13 +436,15 @@ export function createWarRoom(sh,options={}){
  async function refresh(){if(disposed||!host?.isConnected||controller)return;const ac=new AbortController(),epoch=++requestEpoch;controller=ac;const timeout=setTimeout(()=>ac.abort(),20000);
  try{
  for(const b of root?.querySelectorAll('[data-source-refresh]')||[]){b.disabled=true;b.textContent='Refreshing…'}
- const [news,monthly,editorial,annual,fatalities]=await Promise.allSettled([
+ const [news,monthly,editorial,annual,fatalities,registry]=await Promise.allSettled([
  loadSnapshot('feed.json',ac.signal,d=>Number.isFinite(Date.parse(d?.updatedAt))&&Array.isArray(d.reports)),
  loadSnapshot('research.json',ac.signal,x=>/^\d{2}\.0\.\d{1,2}$/.test(x?.version||'')&&/^\d{4}-\d{2}$/.test(x.period||'')&&Number.isFinite(Date.parse(x.checkedAt))&&Array.isArray(x.countries)&&Number.isSafeInteger(x.countryCount)&&Number.isSafeInteger(x.eventCount)),
  loadSnapshot('cfr.json',ac.signal,x=>Number.isFinite(Date.parse(x?.checkedAt))&&x.theaters&&typeof x.theaters==='object'),
  loadSnapshot('history.json',ac.signal,x=>/^\d{2}\.\d+$/.test(x?.version||'')&&Number.isFinite(Date.parse(x.checkedAt))&&Array.isArray(x.rows)),
- loadSnapshot('fatalities.json',ac.signal,x=>Number.isFinite(Date.parse(x?.updatedAt))&&Array.isArray(x.records)&&x.records.every(validFatalityRecord))]);
+ loadSnapshot('fatalities.json',ac.signal,x=>Number.isFinite(Date.parse(x?.updatedAt))&&Array.isArray(x.records)&&x.records.every(validFatalityRecord)),
+ loadSnapshot('casualty-sources.json',ac.signal,x=>x?.theater==='ukraine'&&Array.isArray(x.sources)&&x.sources.every(s=>{try{return typeof s.name==='string'&&typeof s.eligibility==='string'&&Number.isSafeInteger(s.intervalMinutes)&&s.intervalMinutes>0&&new URL(s.url).protocol==='https:'&&!new URL(s.url).username&&!new URL(s.url).password}catch{return false}}))]);
  if(epoch!==requestEpoch||disposed||!host?.isConnected)return;
+ if(registry.status==='fulfilled')casualtyRegistry=registry.value;
  fatalityFailed=fatalities.status!=='fulfilled';if(!fatalityFailed)fatalityData=fatalities.value;
  newsFailed=news.status!=='fulfilled';researchFailed=monthly.status!=='fulfilled';cfrFailed=editorial.status!=='fulfilled';
  if(!newsFailed){const d=news.value;snapshot={updatedAt:d.updatedAt,reports:d.reports.filter(x=>{try{return typeof x.title==='string'&&Number.isFinite(Date.parse(x.published))&&new URL(x.url).protocol==='https:'&&new URL(x.url).hostname==='news.un.org'}catch{return false}}).slice(0,150)};refreshState='UN News · '+(freshness(snapshot.updatedAt,false,7200000)==='fresh'?'Synced ':'Cached · ')+relativeTime(snapshot.updatedAt)}else refreshState=snapshot?'Refresh failed · cached UN News · '+relativeTime(snapshot.updatedAt):'UN News source unavailable';
