@@ -319,3 +319,12 @@ test('Photos has compact gallery controls for both views and no filename toggle'
 test('Knowledge uses server receipts and preserves the old device key',()=>{
  const s=source('blackcell-vostek.js');assert.match(s,/await journal\.save\('knowledge'/);assert.match(s,/localStorage\.getItem\(knowledgeKey\)/);assert.doesNotMatch(s,/localStorage\.(setItem|removeItem)\(knowledgeKey/);
 });
+
+import {US_KNOWLEDGE_BRANCH_FLAGS,knowledgeBranchFlag} from '../blackcell-vostek.js';
+test('Knowledge Core uses six identified service flags without inventing others',()=>{
+ assert.equal(Object.keys(US_KNOWLEDGE_BRANCH_FLAGS).length,6);
+ for(const branch of Object.keys(US_KNOWLEDGE_BRANCH_FLAGS)){assert.match(knowledgeBranchFlag('United States',branch).url,/^https:\/\/(?:upload|thumb)\.wikimedia\.org\//);}
+ assert.equal(knowledgeBranchFlag('United States','Shared-service / Unknown'),null);
+ assert.equal(knowledgeBranchFlag('France','Army'),null);
+ assert.equal(knowledgeBranchFlag('US','United States Marine Corps').name,'U.S. Marine Corps');
+});
