@@ -85,3 +85,14 @@ test('Scanner offers manual reference workspace navigation and accurately scopes
  assert.match(s,/Strong text match; not verified/);
  assert.match(s,/In progress \(partial report\)/);
 });
+
+test('Server inventory panel is separate from scanner inference and uses authenticated persistent jobs',()=>{
+ const s=readFileSync(new URL('../blackcell-uniform-inbox-intelligence.js',import.meta.url),'utf8');
+ const d=readFileSync(new URL('../blackcell-global-uniform-dashboard.js',import.meta.url),'utf8');
+ assert.match(s,/Server inventory audit · separate from AI scanning/);
+ assert.match(s,/archiveJobs\.submit\(auditPending\.id,auditPending\.items\)/);
+ assert.match(s,/inbox\(\)\.map\(r=>\[r\.hash\|\|'',r\.size\]\)/);
+ assert.match(s,/Original content not verified/);
+ assert.match(d,/request\('archive_job_list','scanner'\)/);
+ assert.match(d,/request\('archive_job_submit','scanner',\{id,items\}\)/);
+});

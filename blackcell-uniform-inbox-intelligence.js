@@ -12,7 +12,7 @@ export function safePreviewDimensions(bytes){
 /* Owner's private intake review. No media is re-uploaded, no paid inference API is called.
  * Bounded read of the first chunk and the existing thumbnail. File moves require explicit approval.
  */
-export function mountUniformInboxIntelligence({shadow,drive,getRecords,canStart,blockedReason=()=>'',alive,setBusy,refresh,countries,countryName,branches,styles,moveApproved,manualReview,openTraining=()=>{},openReferenceComparison=null,onPanelVisibility=()=>{},embeddedHost=null,onExit=()=>{}}){
+export function mountUniformInboxIntelligence({shadow,drive,getRecords,canStart,blockedReason=()=>'',alive,setBusy,refresh,countries,countryName,branches,styles,moveApproved,manualReview,openTraining=()=>{},openReferenceComparison=null,archiveJobs=null,onPanelVisibility=()=>{},embeddedHost=null,onExit=()=>{}}){
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
  const btn=(label,fn,primary=false)=>{const b=el('button',label);b.type='button';if(primary)b.className='primary';b.onclick=fn;return b};
  const dialog=el(embeddedHost?'section':'dialog');dialog.className=embeddedHost?'vostek-embedded':'dialog';dialog.setAttribute('aria-label','Uniform Intelligence');dialog.classList.add('uic-command');dialog.style.cssText=embeddedHost?'width:100%;height:100%;min-height:0;overflow:hidden;border:0!important;border-radius:0!important;box-shadow:none!important':'width:min(1600px,97vw);height:min(930px,94dvh);max-width:97vw;max-height:94dvh;padding:0;overflow:hidden';if(embeddedHost)dialog.hidden=true;const isOpen=()=>embeddedHost?!dialog.hidden:dialog.open;const requestClose=()=>embeddedHost?onExit():dialog.close();
@@ -46,7 +46,28 @@ export function mountUniformInboxIntelligence({shadow,drive,getRecords,canStart,
  const toolbar=el('div');toolbar.className='uic-toolbar';row.className='uic-actions';row.append(scan,stop);actions.className='uic-actions';actions.append(select,apply);toolbar.append(filters,row,actions);
  const exportReport=btn('Export CSV report',()=>downloadReport());const previewToggle=btn('Load page previews',()=>{if(scanning||applying)return;previewsEnabled=!previewsEnabled;if(!previewsEnabled)clearPreviews();render()});actions.append(previewToggle,exportReport);
  list.className='uic-grid';list.style.cssText='';const pager=el('div');pager.className='uic-page';const prev=btn('‹ Previous',()=>{page--;render()}),next=btn('Next ›',()=>{page++;render()}),pageLabel=el('small');pager.append(prev,pageLabel,next);
- main.append(heading,banner,toolbar,list,pager);layout.append(sidebar,main,inspector);dialog.append(layout);(embeddedHost||shadow).append(dialog);
+ const auditPanel=el('details');auditPanel.className='uic-system';auditPanel.style.marginTop='0';const auditSummary=el('summary','Server inventory audit · separate from AI scanning');const auditStatus=el('p','Server capability not checked.');auditStatus.setAttribute('role','status');const auditList=el('div');auditList.style.cssText='display:grid;gap:8px;max-height:280px;overflow:auto';
+ let auditBusy=false,auditPending=null;
+ const auditRefresh=btn('Refresh server jobs',()=>void refreshAudit());
+ const auditSubmit=btn('Queue inventory audit',()=>void submitAudit());
+ const auditButtons=el('div');auditButtons.className='uic-actions';auditButtons.append(auditSubmit,auditRefresh);
+ auditPanel.append(auditSummary,el('small','Checks catalog-recorded SHA-256 hashes and byte sizes only. Does not read original files, classify people or change media. Jobs and results persist on the server after closing this window.'),auditButtons,auditStatus,auditList);
+ auditPanel.ontoggle=()=>{if(auditPanel.open)void refreshAudit()};
+ function auditLock(value){auditBusy=value;auditRefresh.disabled=value||!archiveJobs;auditSubmit.disabled=value||!archiveJobs||!canStart()}
+ async function refreshAudit(){
+  if(auditBusy||!enabled()||!archiveJobs)return;auditLock(true);auditStatus.textContent='Checking private server jobs…';
+  try{const jobs=await archiveJobs.list();if(!enabled())return;auditList.replaceChildren();for(const j of jobs){const card=el('div');card.style.cssText='padding:8px;border:1px solid #343941;border-radius:6px;overflow-wrap:anywhere';card.append(el('strong',String(j.state)+' · '+j.processed+' / '+j.total),el('small','Job '+j.id+' · '+j.updatedAt));if(j.result){const r=j.result;card.append(el('p','Repeated recorded hashes: '+r.repeatedRecordedHashes+' · Missing hashes: '+r.missingRecordedHashes+' · Conflicting sizes: '+r.conflictingRecordedSizes+' · Zero sizes: '+r.zeroRecordedSizes),el('small','Original content not verified. No originals changed.'))}if(j.error)card.append(el('small',String(j.error)));auditList.append(card)}auditStatus.textContent=jobs.length?'Showing latest '+jobs.length+' server jobs. Refresh for current status.':'Server connected. No inventory jobs yet.'}
+  catch(e){if(enabled())auditStatus.textContent='Server inventory capability not verified: '+String(e?.message||e).slice(0,180)}finally{auditLock(false)}
+ }
+ async function submitAudit(){
+  if(auditBusy||!enabled()||!archiveJobs||!canStart())return;
+  if(!auditPending){const items=inbox().map(r=>[r.hash||'',r.size]);if(!items.length||items.length>5000){auditStatus.textContent='Inventory audit requires 1–5000 inbox entries.';return}auditPending={id:crypto.randomUUID(),items}}
+  auditLock(true);auditStatus.textContent='Submitting inventory snapshot to server…';
+  try{const j=await archiveJobs.submit(auditPending.id,auditPending.items);auditPending=null;auditSubmit.textContent='Queue inventory audit';if(enabled())auditStatus.textContent='Server accepted job '+j.id}
+  catch(e){if(enabled()){auditStatus.textContent='Submission not confirmed. Retry uses the same job ID and snapshot. '+String(e?.message||e).slice(0,180);auditSubmit.textContent='Retry same inventory job'}return}finally{auditLock(false)}
+  await refreshAudit()
+ }
+ if(archiveJobs)main.append(heading,banner,auditPanel,toolbar,list,pager);else main.append(heading,banner,toolbar,list,pager);layout.append(sidebar,main,inspector);dialog.append(layout);(embeddedHost||shadow).append(dialog);
  const PAGE_SIZE=12,previewCache=new Map();let previewEpoch=0,previewQueue=[],previewRunning=0,previewsEnabled=false,panelVisible=false;
  function clearPreviews(){previewEpoch++;previewQueue=[];for(const x of previewCache.values())if(x.url)URL.revokeObjectURL(x.url);previewCache.clear()}
  function attachPreview(node,url){const img=el('img');img.alt='Private media preview';img.decoding='async';img.src=url;node.replaceChildren(img);node.style.cssText='padding:0;width:100%;height:100%'}
@@ -75,6 +96,7 @@ export function mountUniformInboxIntelligence({shadow,drive,getRecords,canStart,
   })
  }
  function render(){
+  auditLock(auditBusy);
   const rows=inbox(),byId=new Map(rows.map(r=>[r.id,r])),valid=[...results.values()].filter(x=>byId.get(x.r.id)?.path===x.r.path);
   const validMap=new Map(valid.map(x=>[x.r.id,x]));for(const id of [...chosen])if(!validMap.has(id)||!eligible(validMap.get(id),byId))chosen.delete(id);
   const strong=valid.filter(x=>x.suggestion.strong).length,review=valid.length-strong;
