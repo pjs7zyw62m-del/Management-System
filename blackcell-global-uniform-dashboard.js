@@ -1266,6 +1266,48 @@ importCSS.textContent=`
 #importDialog #importError{margin:12px 0 0;color:#c8c8cf;font-size:12px;line-height:1.4;min-height:0}
 #importDialog #uniformUploadBuild{font-size:10px;color:#81818b;margin:12px 0 0}
 @media(max-width:480px){#importDialog{width:calc(100vw - 20px);max-width:calc(100vw - 20px);padding:18px 15px;border-radius:19px}#importDialog .ud-import-limits{padding:10px 3px;gap:0}#importDialog .ud-import-limit{gap:5px;padding:0 4px}#importDialog .ud-import-limit svg{width:17px;height:17px}#importDialog .ud-import-limit strong{font-size:11px}#importDialog .ud-import-limit small{font-size:9px}#importDialog .ud-drop-zone{min-height:168px;border-radius:14px}#importDialog .ud-drop-icon svg{width:38px;height:38px}#importDialog .actions button{flex:1 1 auto;min-width:90px;padding:10px 12px}#importDialog .ud-import-brand{margin-bottom:12px}#importDialog .ud-import-description{margin-bottom:13px}}
+/* DOMINION 29: compact import sheet; presentation only. */
+#importDialog{width:min(570px,calc(100vw - 28px));max-width:calc(100vw - 28px);padding:18px 22px;border-radius:18px}
+#importDialog .ud-import-brand{gap:7px;margin:0 28px 8px}
+#importDialog .ud-import-brand .mark{width:18px;flex-basis:18px;height:26px}
+#importDialog .ud-import-brand strong{font-size:13px}
+#importDialog .ud-import-brand small{font-size:8px;margin-top:2px}
+#importDialog .ud-import-close{top:10px;right:10px;width:32px;height:32px;font-size:21px}
+#importDialog h2{font-size:clamp(25px,3vw,30px);margin:0 0 4px}
+#importDialog .ud-import-description{font-size:12px;line-height:1.35;margin:0 0 11px}
+#importDialog .ud-import-limits{padding:7px 4px;margin:0 0 11px;border-radius:10px}
+#importDialog .ud-import-limit{gap:6px;padding:0 6px}
+#importDialog .ud-import-limit svg{width:20px;height:20px}
+#importDialog .ud-import-limit strong{font-size:11px}
+#importDialog .ud-import-limit small{font-size:9px;margin-top:2px}
+#importDialog .ud-import-extras{gap:7px}
+#importDialog .ud-import-surface{gap:9px}
+#importDialog .ud-drop-zone{min-height:132px;padding:10px 12px;gap:3px;border-radius:13px}
+#importDialog .ud-drop-icon{margin:0 0 1px}
+#importDialog .ud-drop-icon svg{width:32px;height:32px}
+#importDialog .ud-drop-title{font-size:17px}
+#importDialog .ud-drop-hint{font-size:11px}
+#importDialog .ud-drop-choose{padding:7px 15px;margin-top:3px;gap:6px;border-radius:7px;font-size:12px}
+#importDialog .ud-drop-choose svg{width:15px;height:15px}
+#importDialog .ud-import-or{gap:9px;font-size:10px}
+#importDialog .ud-url-row{gap:6px}
+#importDialog .ud-url-field{padding:0 10px;gap:6px}
+#importDialog .ud-url-field svg{width:16px;height:16px}
+#importDialog .ud-url-row input{padding:8px 0!important;font-size:12px}
+#importDialog .ud-url-row button{min-width:70px;padding:7px 12px;font-size:12px}
+#importDialog .ud-import-secondary{gap:5px}
+#importDialog .ud-import-secondary button{padding:3px 0;font-size:11px}
+#importDialog .ud-import-queue{max-height:104px}
+#importDialog .ud-import-safe{gap:9px;margin:8px 0 2px;padding-top:8px}
+#importDialog .ud-import-safe small{margin-top:2px}
+#importDialog .ud-import-progress{margin-top:7px}
+#importDialog .actions{gap:7px;margin-top:10px}
+#importDialog .actions button{min-height:36px;min-width:80px;padding:7px 13px;font-size:12px;border-radius:8px}
+#importDialog .actions #confirmImport{min-width:104px}
+#importDialog .actions #confirmImport svg{width:16px;height:16px}
+#importDialog #importError,#importDialog #uniformUploadBuild{margin-top:7px}
+@media(max-width:480px){#importDialog{width:calc(100vw - 20px);max-width:calc(100vw - 20px);padding:14px 12px}#importDialog .ud-import-limit{gap:4px;padding:0 3px}#importDialog .ud-import-limit svg{width:16px;height:16px}#importDialog .ud-import-limit small{font-size:9px}#importDialog .ud-url-row input{font-size:16px}#importDialog .ud-url-row button,#importDialog .actions button{min-height:44px}#importDialog .ud-drop-choose{min-height:40px}#importDialog .ud-import-close{width:40px;height:40px}#importDialog .ud-import-secondary button{min-height:36px}}
+@media(pointer:coarse){#importDialog .ud-url-row button,#importDialog .actions button{min-height:44px}#importDialog .ud-url-row input{font-size:16px}}
 @media(prefers-reduced-motion:reduce){#importDialog *{transition:none!important}}
 `;
 importExtras.className='ud-import-extras';sh.append(importCSS);

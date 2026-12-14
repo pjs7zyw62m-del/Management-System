@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion28/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion29/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -39,4 +39,16 @@ test('Compact cinematic overlays retain live metrics and use approved asset slot
 test('Home editorial block anchors to the upper left',()=>{
  assert.match(dash,/\.ud2-feature\{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start\}/);
  assert.match(dash,/\.ud2-copy\{align-self:flex-start;margin:0 auto 0 0;/);
+});
+
+
+test('Compact import sheet retains all import methods and touch-friendly actions',()=>{
+ assert.match(dash,/#importDialog\{width:min\(570px,calc\(100vw - 28px\)\)/);
+ assert.match(dash,/\.ud-drop-zone\{min-height:132px/);
+ assert.match(dash,/\.ud-import-surface\{gap:9px/);
+ assert.match(dash,/Drag & Drop Files Here/);
+ assert.match(dash,/Import a folder/);
+ assert.match(dash,/Originals only/);
+ assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion29/);
 });
