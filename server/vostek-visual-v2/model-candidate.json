@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "decision_date": "2026-12-14",
+  "candidate": "DINOv2 Small (ViT-S/14)",
+  "upstream": "facebook/dinov2-small",
+  "reported_license": "Apache-2.0",
+  "runtime_candidate": "ONNX Runtime CPU",
+  "scope": "synthetic-textile-swatches",
+  "status": "selected_for_review",
+  "model_installed": false,
+  "artifact_audit_complete": false,
+  "dependency_audit_complete": false,
+  "runtime_test_complete": false,
+  "production_integration": false,
+  "resource_ceiling": {
+    "cpus": 1,
+    "memory_gib": 3,
+    "network": "none"
+  },
+  "production_archive_access": false,
+  "automatic_deploy": false
+}
