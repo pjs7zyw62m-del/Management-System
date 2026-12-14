@@ -1133,8 +1133,8 @@ function renderVideoLatest(d,rows){
 }
 function renderDominionTube(d,q){
  const all=records.filter(r=>r.type.startsWith('video/'));if(all.some(r=>!formatRatios.has(r.id)&&!formatChecked.has(r.id))&&!formatScanActive)setTimeout(()=>void scanVideoFormats(),0);
- const history=readVideoChannelData('history'),later=readVideoChannelData('later');
- const matches=all.filter(r=>(videoChannelScreen==='shorts'?isShort(r):videoChannelScreen==='history'?Boolean(history[r.id]):videoChannelScreen==='later'?Boolean(later[r.id]):videoChannelScreen==='library'?Boolean(history[r.id]||later[r.id]||readCinemaProgress()[r.id]):true)&&(tubeTopic==='All'||(tubeTopic==='Today'?String(r.date).slice(0,10)===new Date().toISOString().slice(0,10):tubeTopic==='Unwatched'?!history[r.id]:tubeTopic==='Unsorted'?r.inbox:!r.inbox&&r.category===tubeTopic))&&(!q||[r.name,name(r.country),r.category,r.branch,r.agency,r.style].join(' ').toLowerCase().includes(q)));
+ const history=readVideoChannelData('history'),later=readVideoChannelData('later'),progress=readCinemaProgress();
+ const matches=all.filter(r=>(videoChannelScreen==='shorts'?isShort(r):videoChannelScreen==='history'?Boolean(history[r.id]):videoChannelScreen==='later'?Boolean(later[r.id]):videoChannelScreen==='library'?Boolean(history[r.id]||later[r.id]||progress[r.id]):true)&&(tubeTopic==='All'||(tubeTopic==='Today'?String(r.date).slice(0,10)===new Date().toISOString().slice(0,10):tubeTopic==='Unwatched'?!history[r.id]:tubeTopic==='Unsorted'?r.inbox:!r.inbox&&r.category===tubeTopic))&&(!q||[r.name,name(r.country),r.category,r.branch,r.agency,r.style].join(' ').toLowerCase().includes(q)));
  matches.sort((a,b)=>videoChannelScreen==='history'?Number(history[b.id])-Number(history[a.id]):tubeOrder==='title'?a.name.localeCompare(b.name):tubeOrder==='oldest'?String(a.date).localeCompare(String(b.date)):String(b.date).localeCompare(String(a.date)));
  const pages=Math.max(1,Math.ceil(matches.length/60));page=Math.min(Math.max(0,page),pages-1);
  const total=sh.querySelector('.ud-video-total');if(total)total.textContent=all.length+' '+(all.length===1?'VIDEO':'VIDEOS');
