@@ -175,7 +175,7 @@ test('mixed branches and styles stay separate, identical labels share a group',(
 
 import {ANNOTATION_BUILD,annotationCapabilities} from '../blackcell-uniform-server-training-center.js';
 test('Annotation Studio shows actual frontend build and verified server capability',()=>{
- assert.equal(ANNOTATION_BUILD,'3.0.1+20261213-trainingfeedback');
+ assert.equal(ANNOTATION_BUILD,'3.0.2+20261214-inlinefeedback');
  assert.equal(annotationCapabilities(null).grouped,'Not verified');
  const old={storage:'server',version:'blackcell-uniform-core-v1'};
  assert.equal(annotationCapabilities(old).grouped,'Server upgrade required');
@@ -336,4 +336,15 @@ test('Knowledge Core uses six identified service flags without inventing others'
  assert.equal(knowledgeBranchFlag('United States','Shared-service / Unknown'),null);
  assert.equal(knowledgeBranchFlag('France','Army'),null);
  assert.equal(knowledgeBranchFlag('US','United States Marine Corps').name,'U.S. Marine Corps');
+});
+
+test('Reference editor renders accessible inline feedback without changing request eligibility',()=>{
+ const s=source('blackcell-uniform-server-training-center.js');
+ assert.match(s,/feedback\.setAttribute\('role','status'\)/);
+ assert.match(s,/formpane\.append\(feedback,result\)/);
+ assert.match(s,/function editorStatus\(message\)\{if\(active\(\)\)\{feedback\.textContent=message;show\(message\)\}\}/);
+ const body=s.slice(s.indexOf('async function save(){'),s.indexOf('\n function renderValidation(){'));
+ assert.match(body,/if\(!canStart\(\)\)\{editorStatus\([^}]+return\}/);
+ assert.match(body,/if\(compare&&!serverStatus\?\.model\)\{editorStatus\([^}]+return\}/);
+ assert.match(body,/catch\(e\)[\s\S]+else editorStatus\(String\(e\?\.message\|\|e\)\)/);
 });
