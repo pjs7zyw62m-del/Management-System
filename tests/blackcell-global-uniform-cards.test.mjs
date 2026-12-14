@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion35/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion36/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion35/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion36/);
 });
 
 
@@ -63,4 +63,15 @@ test('Banner uses a single-line heading and subtitle with a concise description'
  assert.match(dash,/h2 span:first-child:before\{content:none;display:none\}/);
  assert.match(dash,/\.ud-ref-subtitle\{width:max-content;max-width:100%;white-space:nowrap/);
  assert.match(dash,/-webkit-line-clamp:2;overflow:hidden/);
+});
+
+
+test('Global Command shows one photo watchlist and no embedded atlas',()=>{
+ const war=readFileSync('blackcell-war-room.js','utf8');
+ assert.equal((war.match(/'Conflict watchlist'/g)||[]).length,1);
+ assert.match(war,/root\.replaceChildren\(command,featured,theaters,side,researchPanel,reports\)/);
+ assert.match(war,/pageMode==='theater'&&drawerKind==='atlas'/);
+ assert.match(war,/Filter conflict region/);
+ assert.match(war,/VIEW THEATER/);
+ assert.doesNotMatch(war,/BLACKCELL Global Conflict Atlas|middle\.append\(mapPanel,listPanel\)/);
 });
