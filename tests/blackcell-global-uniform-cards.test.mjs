@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion55-video-reference/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion56-country-archive/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion55-video-reference/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion56-country-archive/);
 });
 
 
@@ -188,4 +188,21 @@ test('Video Channel uses a standalone BLACKCELL Video header and navigation',()=
  assert.match(dash,/data-view=videos.*>\.sidebar\{display:none!important\}/);
  assert.match(dash,/if\(!userPreview\(\)&&videoManage\)d\.append\(sortToolbar\(matches\)\)/);
  assert.match(dash,/openPrivateStream\(r,current\)/);
+});
+
+
+test('Country archive displays actual counts and supports region, alphabetical and empty filters',()=>{
+ assert.match(dash,/function renderCountryArchive/);
+ assert.match(dash,/if\(mode==='countries'\)\{renderCountryArchive\(d,q\);return\}/);
+ assert.match(dash,/Hide empty collections/);
+ assert.match(dash,/countryArchiveRegionByCode\.get\(code\)/);
+ assert.match(dash,/countryArchiveLetter\.toLowerCase\(\)/);
+ assert.match(dash,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(dash,/openCountrySelector\(code\)/);
+ const codes=dash.match(/const codes='([A-Z ]+)'\.split/)[1].split(' ');
+ const regions=JSON.parse(dash.match(/const countryArchiveRegions=Object\.freeze\((\{[^\n]+\})\)/)[1]);
+ const assigned=Object.values(regions).flatMap(s=>s.split(' '));
+ assert.equal(codes.length,249);
+ assert.equal(new Set(assigned).size,249);
+ assert.deepEqual(assigned.sort(),codes.sort());
 });
