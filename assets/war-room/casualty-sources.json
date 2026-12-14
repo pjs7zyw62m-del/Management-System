@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "theater": "ukraine",
+  "sources": [
+    {
+      "id": "mediazona",
+      "name": "Mediazona / BBC",
+      "url": "https://en.zona.media/article/2026/12/07/casualties_eng-trl",
+      "country": "RU",
+      "group": "military",
+      "intervalMinutes": 60,
+      "eligibility": "Named deaths require a published male-only subtotal; never assume sex."
+    },
+    {
+      "id": "meduza",
+      "name": "Meduza / Mediazona mortality research",
+      "url": "https://meduza.io/en/feature/2026/11/23/more-than-700-000-russian-troops-died-in-the-war-in-ukraine-by-late-september-2026-meduza-and-mediazona-estimate",
+      "country": "RU",
+      "group": "military",
+      "intervalMinutes": 1440,
+      "eligibility": "Male mortality estimates only when explicit; model estimates remain distinct from confirmed deaths."
+    },
+    {
+      "id": "ua-losses",
+      "name": "UA Losses",
+      "url": "https://ualosses.org/en/soldiers/",
+      "country": "UA",
+      "group": "military",
+      "intervalMinutes": 60,
+      "eligibility": "Only explicit male deceased totals; exclude missing, prisoners and released personnel."
+    },
+    {
+      "id": "csis",
+      "name": "CSIS",
+      "url": "https://www.csis.org/",
+      "country": "UA",
+      "group": "military",
+      "intervalMinutes": 1440,
+      "eligibility": "Research context; all-sex and combined casualty estimates are excluded."
+    },
+    {
+      "id": "acled",
+      "name": "ACLED Ukraine Conflict Monitor",
+      "url": "https://acleddata.com/monitor/ukraine-conflict-monitor",
+      "country": "UA",
+      "group": "civilian",
+      "intervalMinutes": 1440,
+      "eligibility": "Context only unless male civilian fatality totals are explicitly documented."
+    },
+    {
+      "id": "ohchr",
+      "name": "UN OHCHR / HRMMU",
+      "url": "https://ukraine.ohchr.org/en/reports/protection-of-civilians",
+      "country": "UA",
+      "group": "civilian",
+      "intervalMinutes": 60,
+      "eligibility": "Published adult male civilian fatality subtotal; country is location, not nationality."
+    },
+    {
+      "id": "memorial",
+      "name": "Ukraine Memorial Platform",
+      "url": "https://everycasualty.org/casualty-recording-organisations/ukraine-memorial-platform/",
+      "country": "UA",
+      "group": "civilian",
+      "intervalMinutes": 1440,
+      "eligibility": "Historical reference; no automatic counts or personal records."
+    }
+  ]
+}
