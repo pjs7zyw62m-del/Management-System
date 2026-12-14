@@ -81,7 +81,11 @@ test('VOSTEK shares one dialog and blocks switching during operations',()=>{
   const shadow=new Node('shadow'),events=[],visibility=[];let busy=false;
   const make=key=>({open(){events.push('open '+key)},leave(){events.push('leave '+key);return true},canLeave:()=>!busy,dispose(){events.push('dispose '+key)}});
   const app=createVostekWorkspace({shadow,alive:()=>true,onVisibility:v=>visibility.push(v)});
-  app.attach(make('scanner'),make('training'));app.open('overview');assert.deepEqual(events,[]);app.open('scanner');assert.equal(shadow.children.length,1);assert.equal(shadow.children[0].tag,'dialog');assert.deepEqual(events,['open scanner']);
+  app.attach(make('scanner'),make('training'));app.open('overview');assert.deepEqual(events,[]);
+  const all=n=>[n,...n.children.flatMap(all)];
+  const findButton=label=>all(shadow).find(n=>n.tag==='button'&&n.textContent===label);
+  app.open('stage5');findButton('Next stage →').onclick();assert.ok(all(shadow).some(n=>n.textContent==='VOSTEK V2 / STEP 06'));assert.ok(all(shadow).some(n=>n.textContent==='Status: proposed · not deployed or validated.'));
+  app.open('stage13');assert.ok(all(shadow).some(n=>n.textContent==='VOSTEK V2 / STEP 13'));assert.equal(findButton('Next stage →'),undefined);assert.ok(findButton('← Previous stage'));assert.deepEqual(events,[]);app.open('scanner');assert.equal(shadow.children.length,1);assert.equal(shadow.children[0].tag,'dialog');assert.deepEqual(events,['open scanner']);
   busy=true;app.open('training');assert.equal(app.close(),false);assert.deepEqual(events,['open scanner']);
   busy=false;app.open('training');assert.deepEqual(events,['open scanner','leave scanner','open training']);assert.equal(app.close(),true);assert.deepEqual(visibility,[true,false]);assert.deepEqual(events,['open scanner','leave scanner','open training','leave training']);app.dispose();
  }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original}
@@ -218,10 +222,13 @@ test('Video deletion is confined to the exact selected owner video',()=>{
 });
 
 import {VOSTEK_STAGES,normalizeKnowledgeDraft} from '../blackcell-vostek.js';
-test('Five-stage workspace has six panels each and distinguishes pending services',()=>{
- assert.deepEqual(VOSTEK_STAGES.map(s=>s.id),['stage1','stage2','stage3','stage4','stage5']);
+test('Thirteen-stage roadmap retains the foundation and distinguishes proposed services',()=>{
+ assert.deepEqual(VOSTEK_STAGES.map(s=>s.id),Array.from({length:13},(_,i)=>'stage'+(i+1)));
+ assert.equal(VOSTEK_STAGES.flatMap(s=>s.panels).length,78);
  assert.ok(VOSTEK_STAGES.every(s=>s.panels.length===6));
- assert.ok(VOSTEK_STAGES.every(s=>s.panels.some(p=>p[3].includes('V1')||p[3].includes('Not'))));
+ assert.ok(VOSTEK_STAGES.slice(0,5).every(s=>!s.roadmap&&s.panels.some(p=>p[3].includes('V1')||p[3].includes('Not'))));
+ assert.ok(VOSTEK_STAGES.slice(5).every(s=>s.roadmap&&s.validation&&s.panels.every(p=>p[2]===''&&p[3]==='Proposed · not validated')));
+ assert.match(source('blackcell-vostek.js'),/i<VOSTEK_STAGES.length-1/);
  const s=source('blackcell-vostek.js');assert.match(s,/stagePage\(stage\)/);assert.match(s,/Military Knowledge Foundation/);assert.match(s,/not verified server training records/);assert.match(s,/V2 SERVICE REQUIRED/);
  const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/getIntakeCount:\(\)=>connected&&catalogComplete/);
 });
