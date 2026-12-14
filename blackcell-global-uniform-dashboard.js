@@ -635,10 +635,10 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 /* Build 24: one continuous cinematic home scene and compact glass desk. */
 .shell[data-view=home] #dominionWelcome.ud2-home{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,23%);min-height:340px;aspect-ratio:1722 / 584;gap:0;overflow:hidden;background:#080a0d}
 #dominionWelcome>.ud2-scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%;z-index:-2;pointer-events:none;filter:saturate(.85) contrast(1.06)}
-.shell[data-view=home] #dominionWelcome.ud2-home:before{content:none;display:none;background:none}
+.shell[data-view=home] #dominionWelcome.ud2-home:before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#07090bea 0%,#07090bb8 21%,#07090b38 45%,#07090b12 68%,#07090b38 100%),linear-gradient(0deg,#07090b85,transparent 35%)}
 .shell[data-view=home] #dominionWelcome .ud2-feature{min-height:0;background:transparent;box-shadow:none;overflow:visible}
 .shell[data-view=home] #dominionWelcome .ud2-feature:before,.shell[data-view=home] #dominionWelcome .ud2-feature:after{display:none}
-.shell[data-view=home] #dominionWelcome .ud2-copy{max-width:min(100%,490px);padding-right:20px;text-shadow:0 1px 3px #000d,0 2px 8px #0009}
+.shell[data-view=home] #dominionWelcome .ud2-copy{max-width:min(100%,490px);padding-right:20px;text-shadow:0 2px 12px #0009}
 .shell[data-view=home] #dominionWelcome .ud2-console{position:relative;min-width:0;align-self:start;margin:20px 16px 20px 8px;padding:clamp(12px,1.45cqw,24px);background:linear-gradient(145deg,#1013189c,#090b10bf);backdrop-filter:blur(10px) saturate(.8);-webkit-backdrop-filter:blur(10px) saturate(.8);border:1px solid #ffffff35;box-shadow:0 12px 32px #0005}
 #dominionWelcome .ud2-metrics button{background:#11151b91;border-color:#ffffff30}
 #dominionWelcome .ud2-metric-symbol{background:#ffffff12}
@@ -646,7 +646,7 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 
 /* Build 25: compact editorial title and archive overlay, leave the panoramic scene visible. */
 .shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr) minmax(242px,23%);min-height:340px}
-/* Shared scene stays evenly illuminated; no full-banner shading. */
+.shell[data-view=home] #dominionWelcome.ud2-home:before{background:linear-gradient(90deg,#07090bc9 0%,#07090b90 17%,#07090b26 34%,transparent 54%,#07090b20 100%),linear-gradient(0deg,#07090b55,transparent 26%)}
 .shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,340px);max-width:100%;padding:clamp(16px,1.65cqw,28px);align-self:center}
 #dominionWelcome .ud2-feature h2{font-size:clamp(28px,2.85cqw,46px);line-height:.97;margin:9px 0 7px;letter-spacing:-.035em}
 #dominionWelcome .ud2-feature h2 span:first-child:before{margin-right:7px}
