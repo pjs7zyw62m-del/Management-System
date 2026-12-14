@@ -52,6 +52,8 @@ const style=`
 .bc-war .wr-map img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .bc-war .wr-map-note{font-size:10px;color:#b6bbc6;margin-top:7px}
 .bc-war .wr-marker{position:absolute;transform:translate(-50%,-50%);width:15px;height:15px;border-radius:50%;border:2px solid #ffb8c0;background:#c82239;box-shadow:0 0 9px #e52c4777;padding:0}
+.bc-war .wr-map[data-ready=false] .wr-marker{display:none}
+.bc-war .wr-map-empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#b6bbc6;font-size:12px}
 .bc-war .wr-marker[aria-pressed=true]{background:#fff;border-color:#ef324c;box-shadow:0 0 0 5px #e92b4144}
 .bc-war .wr-list{display:grid;gap:5px;margin-top:9px;max-height:285px;overflow:auto}
 .bc-war .wr-list button{display:flex;align-items:center;text-align:left;gap:10px;background:#ffffff05;border:1px solid #ffffff0d;padding:9px;border-radius:6px;width:100%}
@@ -99,7 +101,7 @@ export function createWarRoom(sh){
  for(const [short,title,desc,url] of [['UCDP','Uppsala Conflict Data Program','Research datasets · API token required',UCDP],['CFR','Council on Foreign Relations','Global Conflict Tracker',CFR],['UN','United Nations News','Dated public reports',UN]]){const a=link('',url,'wr-source'),copy=el('div');copy.append(el('strong',title),el('small',desc));a.append(el('b',short),copy);sources.append(a)}
  side.append(overview,sources);top.append(hero,side);
  const middle=el('div',undefined,'wr-middle'),mapPanel=el('section',undefined,'wr-panel'),mapHead=el('div',undefined,'wr-heading');mapHead.append(el('h2','Global conflict map'),el('span','Country / region overview','wr-muted'));mapPanel.append(mapHead);
- const map=el('div',undefined,'wr-map'),mapImg=image('world.svg');mapImg.alt='World map showing broad country locations';map.append(mapImg);
+ const map=el('div',undefined,'wr-map'),mapImg=image('world.svg');mapImg.alt='World map showing broad country locations';map.append(mapImg);map.dataset.ready='false';mapImg.onload=()=>map.dataset.ready='true';mapImg.onerror=()=>{mapImg.remove();map.append(el('p','Map artwork awaiting installation. Use the conflict list below or the linked source tracker.','wr-map-empty'))};
  for(const w of rows){const b=btn('',()=>select(w),'wr-marker');b.style.left=w.x+'%';b.style.top=w.y+'%';b.title=w.title;b.setAttribute('aria-label',w.title);b.setAttribute('aria-pressed',String(w===selected));map.append(b)}
  mapPanel.append(map,el('p','Markers indicate broad country or regional reference locations, not incidents, front lines, territorial control, troop movements or severity.','wr-map-note'));
  const listPanel=el('section',undefined,'wr-panel');const listHead=el('div',undefined,'wr-heading');listHead.append(el('h3','Conflict watchlist'),link('CFR tracker ↗',CFR,'wr-muted'));const list=el('div',undefined,'wr-list');for(const w of rows){const b=btn('',()=>select(w)),copy=el('span');copy.append(el('strong',w.title),el('small',w.region+' · '+w.type));b.append(el('span',w.flag,'wr-flag'),copy);b.setAttribute('aria-pressed',String(w===selected));list.append(b)}if(!rows.length)list.append(el('p','No matching conflicts.','wr-muted'));listPanel.append(listHead,list);middle.append(mapPanel,listPanel);
