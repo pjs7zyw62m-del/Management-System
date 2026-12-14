@@ -30,6 +30,36 @@
       "note": "October 2026 report, page 4. Includes the adult male count; do not add them.",
       "countryCode": "UA",
       "countryBasis": "location"
+    },
+    {
+      "theater": "ukraine",
+      "group": "military",
+      "sex": "men",
+      "countryCode": "RU",
+      "countryBasis": "military affiliation",
+      "status": "estimate",
+      "from": "2022-02-24",
+      "through": "2026-09-29",
+      "source": "Mediazona / Meduza",
+      "url": "https://en.zona.media/article/2026/11/23/rosstat_leaked",
+      "count": 490000,
+      "population": "Russian-side registered military deaths, men aged 18–64",
+      "note": "Published November 23, 2026. Researchers classified registered deaths; includes court-declared deaths and some war-zone non-combat deaths. Citizenship Russian or unspecified. A research estimate, not an individually confirmed tally. Overlaps the modeled total."
+    },
+    {
+      "theater": "ukraine",
+      "group": "military",
+      "sex": "men",
+      "countryCode": "RU",
+      "countryBasis": "military affiliation",
+      "status": "estimate",
+      "from": "2022-02-24",
+      "through": "2026-09-29",
+      "source": "Mediazona / Meduza",
+      "url": "https://en.zona.media/article/2026/11/23/rosstat_leaked",
+      "count": 700000,
+      "population": "Russian-side male military deaths, modeled total",
+      "note": "Approximate estimate published November 23, 2026, for late September. Adjusted for registration delays and estimated deaths among missing personnel; not confirmed missing-person deaths. Includes the registered estimate; do not add them."
     }
   ]
 }
