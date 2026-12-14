@@ -22,6 +22,25 @@ class EngineTest(unittest.TestCase):
         self.store=Store(self.tmp.name)
     def tearDown(self):
         self.tmp.cleanup()
+    def test_vostek_recovery_revisions_and_owner_isolation(self):
+        draft={"country":"United States","branch":"U.S. Army","uniform":"Synthetic test","photos":[]}
+        first=dispatch(self.store,"owner-a",{"action":"vostek_save","scope":"knowledge","payload":draft})["record"]
+        self.assertEqual(first["revision"],1)
+        edited={**draft,"notes":"Updated"}
+        updated=self.store.journal_save("owner-a","knowledge",first["id"],1,edited)
+        self.assertEqual(updated["revision"],2)
+        self.assertEqual(self.store.journal_save("owner-a","knowledge",None,0,draft),updated)
+        with self.assertRaises(ValueError):
+            self.store.journal_save("owner-a","knowledge",first["id"],1,{**draft,"notes":"Stale edit"})
+        self.assertEqual(Store(self.tmp.name).journal_list("owner-a","knowledge"),[updated])
+        self.assertEqual(self.store.journal_list("owner-b","knowledge"),[])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM vostek_journal WHERE owner=? AND scope=?",("owner-a","knowledge")).fetchone()[0],2)
+    def test_vostek_archives_removed_training_references(self):
+        first=self.store.add("owner-a",ref(1,"US"),pixels("US",0))
+        self.store.remove("owner-a",first["hash"])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM vostek_ref_history WHERE owner=?",("owner-a",)).fetchone()[0],1)
     def populate(self):
         for i in range(3):
             self.store.add("owner-a",ref(i+1,"US"),pixels("US",i))
