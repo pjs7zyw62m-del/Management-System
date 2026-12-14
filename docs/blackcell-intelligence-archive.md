@@ -33,3 +33,15 @@ The generated HTML is a private offline snapshot viewer. Do not serve it directl
 - Full article bodies, original licensed upstream files, photographs and videos, manually authored intelligence, historical maps, classification change history, private media and user information require separate authorized ingestion and storage integration. No private data belongs in the public GitHub repository.
 - Append-only database triggers prevent normal SQL updates/deletes; they do not protect against filesystem administrators or physical loss.
 - Run regression tests with `python3 -m unittest discover -s tests -p test_intelligence_archive.py`. Verify source capture on the VPS, scheduled runs without browser sessions, restart persistence, checksum integrity, backups and authenticated access before launch.
+
+## Male Casualties source monitoring
+
+The Russia–Ukraine theater displays a public source registry and manually reviewed, dated male-only figures. The registered Russian estimate and the modeled Russian estimate overlap. Do not sum them. The latter includes estimated deaths among missing personnel, not confirmed deaths for every missing person.
+
+Run the following on the private VPS at least hourly using the archive service account and its existing timer:
+```sh
+python3 scripts/blackcell-intelligence-archive.py --directory /var/lib/blackcell-intelligence refresh --source casualty-source-checks --source fatalities
+```
+The metadata checker respects configured hourly/daily intervals, records source availability and change signals, and archives each run. HEAD responses and changes to ETag or Last-Modified are not proof that a new casualty number was published. Providers without reliable headers need manual review, and dated article links may require updating in the registry. The script does not access private or leaked raw data, scrape personal records, bypass paywalls, or automatically approve new numbers.
+
+A reviewer must check original published aggregate evidence, sex, fatality status, population, country basis, reporting period, and overlap before updating fatalities.json. Keep earlier revisions in the private archive and use an approved release process. Review pending checks via the archive CLI; there is no automatic figure extraction, reviewer approval UI, or production scheduler activation in this change.
