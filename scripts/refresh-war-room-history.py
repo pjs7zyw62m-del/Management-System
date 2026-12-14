@@ -5,7 +5,7 @@ from pathlib import Path
 
 INDEX="https://ucdp.uu.se/downloads/"
 DEST=Path(__file__).resolve().parents[1]/"assets/war-room/history.json"
-NAMES={"Ukraine","Russia","Israel","Palestine","Palestinian territories","Sudan","Myanmar","Myanmar (Burma)","DR Congo","Congo, Democratic Republic of","Democratic Republic of the Congo","Congo (Kinshasa)","Armenia","Azerbaijan","Haiti","Yemen","Yemen (North Yemen)","Yemen (South Yemen)"}
+NAMES={"Ukraine","Russia","Russia (Soviet Union)","Israel","Palestine","Palestinian territories","Sudan","Myanmar","Myanmar (Burma)","DR Congo","DR Congo (Zaire)","Congo, Democratic Republic of","Democratic Republic of the Congo","Congo (Kinshasa)","Armenia","Azerbaijan","Haiti","Yemen","Yemen (North Yemen)","Yemen (South Yemen)"}
 def get(url,headers=None,limit=20_000_000):
     req=urllib.request.Request(url,headers={"User-Agent":"BLACKCELL-Public-Research/1.0",**(headers or {})})
     with urllib.request.urlopen(req,timeout=45) as r:
