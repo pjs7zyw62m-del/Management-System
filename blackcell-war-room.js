@@ -266,7 +266,20 @@ const style=`
 @container(max-width:950px){.bc-war .wr-theater-content{grid-template-columns:1fr}.bc-war .wr-theater-rail{grid-template-columns:1fr 1fr}.bc-war .wr-theater-main .wr-hero{min-height:0}}
 @container(max-width:650px){.bc-war .wr-theater-facts,.bc-war .wr-theater-rail{grid-template-columns:1fr}.bc-war .wr-command-path{display:none}.bc-war .wr-command-clock{margin-left:0}.bc-war .wr-theater-main .wr-hero{aspect-ratio:auto;min-height:0}.bc-war .wr-theater-main .wr-hero h1,.bc-war .wr-theater-main .wr-hero p,.bc-war .wr-theater-main .wr-hero .wr-sub,.bc-war .wr-theater-main .wr-hero .wr-actions{max-width:100%}}
 
+.bc-war .wr-fatality-panel{display:grid;gap:10px}
+.bc-war .wr-fatality-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:9px}
+.bc-war .wr-fatality-card{background:#141417;border:1px solid #ffffff1e;border-radius:8px;padding:12px;display:grid;gap:8px;align-content:start}
+.bc-war .wr-fatality-number{display:block;font-size:clamp(17px,2.2cqw,32px);font-variant-numeric:tabular-nums;line-height:1.2}
+.bc-war .wr-fatality-entry{display:grid;gap:7px;font-size:12px;border-top:1px solid #ffffff15;padding-top:8px}
+.bc-war .wr-fatality-entry a{justify-self:start}
 `;
+export function validFatalityRecord(row){
+ if(!row||!WATCH.some(w=>w.id===row.theater)||!['military','civilian'].includes(row.group)||!['men','all'].includes(row.sex)||!Number.isSafeInteger(row.count)||row.count<0||!['verified minimum','confirmed','estimate','official claim'].includes(row.status))return false;
+ if(!['population','source','note'].every(k=>typeof row[k]==='string'&&row[k].trim()&&row[k].length<=1000))return false;
+ const validDay=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+ if(!validDay(row.from)||!validDay(row.through)||row.from>row.through||row.through>new Date().toISOString().slice(0,10))return false;
+ try{const url=new URL(row.url);return url.protocol==='https:'&&!url.username&&!url.password}catch{return false}
+}
 export function createWarRoom(sh,options={}){
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
  const btn=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b};
@@ -275,6 +288,7 @@ export function createWarRoom(sh,options={}){
  const heroIsHD=w=>['ukraine','israel-palestine','sudan'].includes(w.id);
  const artFallback=(img,fallback,onMissing)=>()=>{if(fallback){const previous=fallback;fallback=null;img.src=new URL(previous,ART).href}else onMissing()};
  const css=el('style',style);sh.append(css);
+ let fatalityData=null,fatalityFailed=false;
  let scope='armed',category='All',selected=WATCH[0],region='All',query='',snapshot=null,root=null,host=null,timer=null,controller=null,disposed=false,refreshState='Awaiting source data',research=null,researchState='Awaiting first research sync',zoom=1,cfrData=null,history=null,historyFailed=false,cfrFailed=false,newsFailed=false,researchFailed=false,drawerKind=null,previousFocus=null,heroId=null,requestEpoch=0,pageMode='global',globalScroll=0,clockTimer=null;
  const armedTypes=new Set(['Interstate war','Armed conflict']);
  const monitorTypes=new Set(['Civil war','Territorial dispute','Criminal violence']);
@@ -301,6 +315,21 @@ export function createWarRoom(sh,options={}){
  const openDrawer=kind=>{if(!drawerKind){previousFocus=sh.activeElement;returnAction=previousFocus?.textContent?.trim()||''}drawerKind=kind;paint()};
  const closeDrawer=()=>{drawerKind=null;zoom=1;paint();const replacement=Array.from(root?.querySelectorAll('.wr-actions button,.wr-source')||[]).find(b=>b.textContent.trim()===returnAction);if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});else replacement?.focus({preventScroll:true});previousFocus=null;returnAction=''};
  function stop(){requestEpoch++;if(timer!==null)clearInterval(timer);timer=null;if(clockTimer!==null)clearInterval(clockTimer);clockTimer=null;controller?.abort();controller=null;drawerKind=null;pageMode='global';shell()?.removeAttribute('data-war-page');host=null;root=null;heroId=null}
+ function fatalityPanel(){
+ const panel=el('section',undefined,'wr-panel wr-fatality-panel');
+ panel.append(el('h2','Human Cost of War'),el('p',selected.title+' · Deaths, not total casualties','wr-muted'));
+ const rows=(fatalityData?.records||[]).filter(r=>r.theater===selected.id);
+ const grid=el('div',undefined,'wr-fatality-grid');
+ for(const [group,sex,label] of [['military','men','Male military fatalities'],['civilian','men','Adult male civilian fatalities'],['military','all','Military fatalities · all sexes'],['civilian','all','Civilian fatalities · all sexes']]){
+  const box=el('section',undefined,'wr-fatality-card');box.append(el('h3',label));
+  const entries=rows.filter(r=>r.group===group&&r.sex===sex).sort((a,b)=>b.through.localeCompare(a.through));
+  if(!entries.length)box.append(el('strong','Data unavailable','wr-fatality-number'),el('p','No reviewed figure for this category.','wr-muted'));
+  for(const r of entries){const item=el('div',undefined,'wr-fatality-entry');item.append(el('strong',r.count.toLocaleString(),'wr-fatality-number'),el('p',r.population+' · '+r.status),el('p',r.from+' to '+r.through,'wr-muted'),el('p',r.note,'wr-muted'),link(r.source+' ↗',r.url,'wr-action'));box.append(item)}
+  grid.append(box)
+ }
+ panel.append(grid,el('p','Figures may overlap, differ in coverage and be revised. Do not add male-only figures to all-sex totals or combine source estimates. Missing persons and injuries are excluded. No sex is inferred.','wr-muted'),el('p',fatalityFailed?'Fatality source refresh unavailable; displayed records may be cached.':fatalityData?'Reviewed snapshot dated '+fatalityData.updatedAt.slice(0,10)+'; reporting dates shown per record.':'Awaiting reviewed fatality data.','wr-freshness'));
+ return panel
+ }
  function paint(){
  if(!host?.isConnected||disposed)return;
  if(!root){root=el('section',undefined,'bc-war');host.replaceChildren(root)}else if(!root.isConnected)host.replaceChildren(root);
@@ -353,13 +382,13 @@ export function createWarRoom(sh,options={}){
  const content=el('div',undefined,'wr-theater-content'),left=el('div',undefined,'wr-theater-main'),rail=el('aside',undefined,'wr-theater-rail');content.append(left,rail);
  const matrix=el('section',undefined,'wr-panel wr-uniform-matrix');matrix.append(el('h3','Uniform & historical reference archives'),el('p','Browse verified private country collections. Country tags do not establish current force composition.','wr-muted'));const matrixGrid=el('div',undefined,'wr-matrix-grid');for(const [label,code] of theater.actors){const card=el('div',undefined,'wr-matrix-card');card.append(el('span',code||'REFERENCE','wr-matrix-code'),el('strong',label));if(code&&typeof options.onArchive==='function')card.append(btn('Open uniform archive ↗',()=>options.onArchive(code),'wr-action'));else card.append(el('small','Historical actor context · no separate country archive','wr-muted'));matrixGrid.append(card)}matrix.append(matrixGrid);
  const historical=el('section',undefined,'wr-panel');historical.append(el('h3','Historical research & geography'),el('p',researchState,'wr-freshness'));const scoped=countryResearch(selected);for(const c of scoped){const row=el('div',undefined,'wr-meta-row');row.append(el('span',c.country+' · '+research.period),el('strong',c.events.toLocaleString()+' candidate events'));historical.append(row)}if(!scoped.length)historical.append(el('p','No matching country records in the current monthly release.','wr-muted'));const researchActions=el('div',undefined,'wr-actions');researchActions.append(btn('Historical dataset',()=>openDrawer('research'),'wr-action'),btn('CFR assessment',()=>openDrawer('cfr'),'wr-action'),link('Official brief ↗',brief(),'wr-action'));historical.append(researchActions);
- const facts=el('div',undefined,'wr-theater-facts');facts.append(overview,matrix,historical);left.append(facts);rail.append(reports,sources);root.replaceChildren(nav,hero,content);tickClock();
+ const facts=el('div',undefined,'wr-theater-facts');facts.append(overview,matrix,historical);left.append(facts,fatalityPanel());rail.append(reports,sources);root.replaceChildren(nav,hero,content);tickClock();
  }else{
  const command=el('section',undefined,'wr-global-command'),heading=el('div');heading.append(el('div','BLACKCELL / UNIFORM DOMINION','wr-muted'),el('h1',scope==='monitor'?'CONFLICT MONITOR':'GLOBAL COMMAND'),el('p',scope==='monitor'?'Civil wars, territorial disputes and criminal violence. Select a conflict to update this dashboard.':'Interstate wars and other armed conflicts. Select a conflict to update this dashboard.','wr-muted'));const quick=el('div',undefined,'wr-global-actions');if(typeof options.onNavigate==='function')for(const [label,route] of [[scope==='monitor'?'War Room':'Conflict Monitor',scope==='monitor'?'warroom':'conflictmonitor'],['Media vault','home'],['Photos','photos'],['Videos','videos'],['Collections','collections']])quick.append(btn(label,()=>options.onNavigate(route),'wr-action'));command.append(heading,quick);
  const featured=el('section',undefined,'wr-hero wr-featured');featured.dataset.art=theater.art?(heroIsHD(selected)?'hd':'card'):'none';
  if(theater.art){const featuredArt=image(theater.art,'wr-hero-image');featuredArt.alt='AI-generated illustration of the selected conflict';featuredArt.loading='eager';featuredArt.decoding='async';featuredArt.onerror=artFallback(featuredArt,theater.fallbackArt,()=>{featured.dataset.art='none';featuredArt.remove()});featured.append(featuredArt)}
  featured.append(el('span','SELECTED CONFLICT / '+selected.region.toUpperCase(),'wr-eyebrow'),el('span',selected.title,'wr-featured-title'),el('span',durationLabel(theater.start)+' · '+(theater.startLabel||selected.type),'wr-sub'),el('p',theater.summary));const entry=el('div',undefined,'wr-actions');entry.append(btn('ENTER THEATER COMMAND →',()=>openTheater(selected),'wr-action wr-primary'));featured.append(entry);
- root.replaceChildren(command,featured,theaters,side,researchPanel,reports);
+ root.replaceChildren(command,featured,theaters,side,researchPanel,reports);root.append(fatalityPanel());
  }
 
  if(drawerKind){const dialog=el('dialog',undefined,'wr-command-dialog');dialog.dataset.kind=drawerKind;dialog.setAttribute('aria-label','Theater source panel');const header=el('div',undefined,'wr-dialog-head'),body=el('div',undefined,'wr-dialog-body');const names={atlas:'Regional geographic overview',research:'UCDP research',reports:'UN News reports',cfr:'CFR editorial assessment'};header.append(el('h2',names[drawerKind]||'Sources'),btn('Close ×',closeDrawer));dialog.append(header,body);body.append(el('h3',selected.title));
@@ -380,12 +409,14 @@ export function createWarRoom(sh,options={}){
  async function refresh(){if(disposed||!host?.isConnected||controller)return;const ac=new AbortController(),epoch=++requestEpoch;controller=ac;const timeout=setTimeout(()=>ac.abort(),20000);
  try{
  for(const b of root?.querySelectorAll('[data-source-refresh]')||[]){b.disabled=true;b.textContent='Refreshing…'}
- const [news,monthly,editorial,annual]=await Promise.allSettled([
+ const [news,monthly,editorial,annual,fatalities]=await Promise.allSettled([
  loadSnapshot('feed.json',ac.signal,d=>Number.isFinite(Date.parse(d?.updatedAt))&&Array.isArray(d.reports)),
  loadSnapshot('research.json',ac.signal,x=>/^\d{2}\.0\.\d{1,2}$/.test(x?.version||'')&&/^\d{4}-\d{2}$/.test(x.period||'')&&Number.isFinite(Date.parse(x.checkedAt))&&Array.isArray(x.countries)&&Number.isSafeInteger(x.countryCount)&&Number.isSafeInteger(x.eventCount)),
  loadSnapshot('cfr.json',ac.signal,x=>Number.isFinite(Date.parse(x?.checkedAt))&&x.theaters&&typeof x.theaters==='object'),
- loadSnapshot('history.json',ac.signal,x=>/^\d{2}\.\d+$/.test(x?.version||'')&&Number.isFinite(Date.parse(x.checkedAt))&&Array.isArray(x.rows))]);
+ loadSnapshot('history.json',ac.signal,x=>/^\d{2}\.\d+$/.test(x?.version||'')&&Number.isFinite(Date.parse(x.checkedAt))&&Array.isArray(x.rows)),
+ loadSnapshot('fatalities.json',ac.signal,x=>Number.isFinite(Date.parse(x?.updatedAt))&&Array.isArray(x.records)&&x.records.every(validFatalityRecord))]);
  if(epoch!==requestEpoch||disposed||!host?.isConnected)return;
+ fatalityFailed=fatalities.status!=='fulfilled';if(!fatalityFailed)fatalityData=fatalities.value;
  newsFailed=news.status!=='fulfilled';researchFailed=monthly.status!=='fulfilled';cfrFailed=editorial.status!=='fulfilled';
  if(!newsFailed){const d=news.value;snapshot={updatedAt:d.updatedAt,reports:d.reports.filter(x=>{try{return typeof x.title==='string'&&Number.isFinite(Date.parse(x.published))&&new URL(x.url).protocol==='https:'&&new URL(x.url).hostname==='news.un.org'}catch{return false}}).slice(0,150)};refreshState='UN News · '+(freshness(snapshot.updatedAt,false,7200000)==='fresh'?'Synced ':'Cached · ')+relativeTime(snapshot.updatedAt)}else refreshState=snapshot?'Refresh failed · cached UN News · '+relativeTime(snapshot.updatedAt):'UN News source unavailable';
  if(!researchFailed){const x=monthly.value;research={...x,countries:x.countries.filter(c=>typeof c.country==='string'&&typeof c.region==='string'&&Number.isSafeInteger(c.events)&&c.events>=0)};researchState='Candidate '+x.version+' · '+x.period+' · Checked '+relativeTime(x.checkedAt)}else researchState=research?'Research refresh unavailable · showing release '+research.version:'Awaiting first UCDP release';
