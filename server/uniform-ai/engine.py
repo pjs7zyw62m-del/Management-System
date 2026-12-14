@@ -9,6 +9,7 @@ import math
 import os
 import re
 import sqlite3
+from archive_jobs import ArchiveJobs
 from collections import Counter, defaultdict
 from pathlib import Path
 from datetime import datetime, timezone
@@ -145,6 +146,7 @@ class Store:
             CREATE TRIGGER IF NOT EXISTS vostek_models_before_delete BEFORE DELETE ON models BEGIN INSERT INTO vostek_model_history VALUES(OLD.owner,OLD.payload,strftime('%Y-%m-%dT%H:%M:%fZ','now')); END;
             CREATE TRIGGER IF NOT EXISTS vostek_models_before_update BEFORE UPDATE ON models BEGIN INSERT INTO vostek_model_history VALUES(OLD.owner,OLD.payload,strftime('%Y-%m-%dT%H:%M:%fZ','now')); END;
             """)
+        self.archive_jobs=ArchiveJobs(self.path)
     def connect(self):
         return sqlite3.connect(self.path,timeout=10)
     def journal_list(self,owner,scope):

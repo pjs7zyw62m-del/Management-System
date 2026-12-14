@@ -4,6 +4,7 @@ Never publish its container port directly to the Internet.
 import json
 import os
 import uuid
+from threading import Thread
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
 from urllib.error import HTTPError, URLError
@@ -72,7 +73,11 @@ def dispatch(store,owner,body):
             model_info={"classes":len(model["classes"]),"mode":model.get("mode","multi_class"),"trainedAt":model["trainedAt"]}
         except ValueError:
             model_info=None
-        return {"version":VERSION,"storage":"server","vostekJournal":True,"model":model_info,"autoSort":False,"groupedReferences":True,"singleClassTraining":True}
+        return {"version":VERSION,"storage":"server","vostekJournal":True,"archiveInventoryJobs":True,"model":model_info,"autoSort":False,"groupedReferences":True,"singleClassTraining":True}
+    if action=="archive_job_submit":
+        return {"job":store.archive_jobs.submit(owner,body.get("id"),body.get("items"))}
+    if action=="archive_job_list":
+        return {"jobs":store.archive_jobs.list(owner)}
     if action=="vostek_list":
         return {"records":store.journal_list(owner,body.get("scope"))}
     if action=="vostek_save":
@@ -161,4 +166,6 @@ if __name__=="__main__":
     server=HTTPServer(("0.0.0.0",8765),Handler)
     server.auth=auth
     server.store=store
+    store.archive_jobs.recover()
+    Thread(target=store.archive_jobs.work,daemon=True,name='archive-inventory').start()
     server.serve_forever()
