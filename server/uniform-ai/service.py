@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from engine import Store, VERSION, decode_crop, features, predict, validate
 
 ORIGIN = "https://blackcellcorp.com"
-MAX_BODY = 65536
+MAX_BODY = 524288
 
 class Denied(Exception):
     pass
@@ -72,7 +72,11 @@ def dispatch(store,owner,body):
             model_info={"classes":len(model["classes"]),"mode":model.get("mode","multi_class"),"trainedAt":model["trainedAt"]}
         except ValueError:
             model_info=None
-        return {"version":VERSION,"storage":"server","model":model_info,"autoSort":False,"groupedReferences":True,"singleClassTraining":True}
+        return {"version":VERSION,"storage":"server","vostekJournal":True,"model":model_info,"autoSort":False,"groupedReferences":True,"singleClassTraining":True}
+    if action=="vostek_list":
+        return {"records":store.journal_list(owner,body.get("scope"))}
+    if action=="vostek_save":
+        return {"record":store.journal_save(owner,body.get("scope"),body.get("id"),body.get("expectedRevision",0),body.get("payload"))}
     if action=="list":
         return {"references":store.rows(owner)}
     if action=="add":
