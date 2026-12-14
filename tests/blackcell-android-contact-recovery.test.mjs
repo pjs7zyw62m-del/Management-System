@@ -12,7 +12,9 @@ const watchdog=readFileSync('corporate-chat-inbox-watchdog.js','utf8');
 
 test('authenticated contacts render before realtime or WebSocket connection',()=>{
  const bootStart=chat.indexOf('async function boot(){');
- const paint=chat.indexOf('  renderPeers();\n  void refreshInboxSummaries();',bootStart);
+ const paint=chat.indexOf('if(!popout){renderPeers();void refreshInboxSummaries();}',bootStart);
+ const authorized=chat.indexOf('contacts=data.peers;ready=true;',bootStart);
+ assert.ok(authorized>bootStart&&paint>authorized,'Render the authorized inbox before subscribing; pop-outs use their selected conversation');
  const subscribe=chat.indexOf("client.channel('blackcell-chat-'+self)",bootStart);
  assert.ok(bootStart>0&&paint>bootStart&&subscribe>paint);
  assert.match(chat,/try\{\s*client\.channel\('blackcell-chat-'\+self\)/);
