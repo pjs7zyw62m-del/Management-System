@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion31/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion32/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion31/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion32/);
 });
 
 
@@ -58,7 +58,7 @@ test('Banner uses a single-line heading and subtitle with a concise description'
  assert.match(dash,/headline\.append\(el\('span','Uniform Dominion'\)\)/);
  assert.match(dash,/Explore global forces, organizations, and uniform history\./);
  assert.doesNotMatch(dash,/A comprehensive military and service uniform archive/);
- assert.match(dash,/font-size:clamp\(14px,5\.7cqw,23px\);font-weight:800;letter-spacing:0;white-space:nowrap/);
+ assert.match(dash,/font-size:clamp\(15px,5\.7cqw,36px\);font-weight:800;letter-spacing:0;white-space:nowrap/);
  assert.match(dash,/align-items:center;gap:clamp\(7px,2cqw,10px\)/);
  assert.match(dash,/h2 span:first-child:before\{content:none;display:none\}/);
  assert.match(dash,/\.ud-ref-subtitle\{white-space:nowrap/);

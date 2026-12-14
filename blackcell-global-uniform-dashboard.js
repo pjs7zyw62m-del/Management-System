@@ -676,7 +676,7 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 /* DOMINION 30: single-line editorial title and subtitle at all supported widths. */
 .shell[data-view=home] #dominionWelcome .ud2-feature{container-type:inline-size;min-width:0}
 .shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,560px);max-width:100%}
-#dominionWelcome .ud2-feature h2{display:flex;align-items:center;gap:clamp(7px,2cqw,10px);font-family:var(--ud-display);font-size:clamp(14px,5.7cqw,23px);font-weight:800;letter-spacing:0;white-space:nowrap;line-height:1.1;margin:9px 0 7px;background:none;color:#c8c9cc;-webkit-text-fill-color:currentColor}
+#dominionWelcome .ud2-feature h2{display:flex;align-items:center;gap:clamp(7px,2cqw,10px);font-family:var(--ud-display);font-size:clamp(15px,5.7cqw,36px);font-weight:800;letter-spacing:0;white-space:nowrap;line-height:1.1;margin:9px 0 7px;background:none;color:#c8c9cc;-webkit-text-fill-color:currentColor}
 #dominionWelcome .ud2-feature h2:before{content:'//';display:block;flex:none;font:900 italic clamp(16px,6.2cqw,25px)/1 var(--ud-display);letter-spacing:-.13em;color:#db293b;-webkit-text-fill-color:#db293b;margin:0}
 #dominionWelcome .ud2-feature h2 span{display:block;white-space:nowrap}
 #dominionWelcome .ud2-feature h2 span:first-child:before{content:none;display:none}
