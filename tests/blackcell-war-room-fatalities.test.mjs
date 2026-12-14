@@ -12,6 +12,6 @@ test('reviewed figures require valid provenance and dates',()=>{
 test('missing figures are explicitly unavailable and no male/all-sex totals are combined',()=>{
  assert.match(code,/Data unavailable/);
  assert.match(code,/Do not add male-only figures/);
- assert.match(code,/left\.append\(facts,fatalityPanel\(\)\)/);
- assert.match(code,/root\.append\(fatalityPanel\(\)\)/);
+ assert.match(code,/root\.replaceChildren\(nav,hero,fatalityPanel\(\),content\)/);
+ assert.match(code,/root\.insertBefore\(fatalityPanel\(\),theaters\)/);
 });
