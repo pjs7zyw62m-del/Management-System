@@ -1,4 +1,4 @@
-import {createWarRoom} from './blackcell-war-room.js?v=20261214-warroom11-single-watchlist';
+import {createWarRoom} from './blackcell-war-room.js?v=20261214-warroom12-dashboard-selection';
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {mountUniformInboxIntelligence,safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261213-vostek3-ui';

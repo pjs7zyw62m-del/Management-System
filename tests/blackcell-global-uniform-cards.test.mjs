@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion36/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion37/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion36/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion37/);
 });
 
 
@@ -72,6 +72,18 @@ test('Global Command shows one photo watchlist and no embedded atlas',()=>{
  assert.match(war,/root\.replaceChildren\(command,featured,theaters,side,researchPanel,reports\)/);
  assert.match(war,/pageMode==='theater'&&drawerKind==='atlas'/);
  assert.match(war,/Filter conflict region/);
- assert.match(war,/VIEW THEATER/);
+ assert.match(war,/SELECT CONFLICT/);
  assert.doesNotMatch(war,/BLACKCELL Global Conflict Atlas|middle\.append\(mapPanel,listPanel\)/);
+});
+
+
+test('Watchlist updates the global dashboard without entering a theater',()=>{
+ const war=readFileSync('blackcell-war-room.js','utf8');
+ assert.match(war,/const select=w=>\{if\(pageMode!=='global'\)return;/);
+ assert.match(war,/selected=w;drawerKind=null;paint\(\)/);
+ assert.match(war,/btn\('ENTER THEATER COMMAND →',\(\)=>openTheater\(selected\)/);
+ assert.match(war,/const items=reportsFor\(selected\)\.slice\(0,15\)/);
+ assert.match(war,/const scoped=countryResearch\(selected\),stats=/);
+ assert.match(war,/el\('span',selected.title,'wr-featured-title'\)/);
+ assert.doesNotMatch(war,/const select=w=>openTheater\(w\)|featuredConflict=WATCH.find/);
 });
