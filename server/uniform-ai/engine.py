@@ -137,9 +137,58 @@ class Store:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS refs(owner TEXT NOT NULL, hash TEXT NOT NULL, crop_hash TEXT NOT NULL, metadata TEXT NOT NULL, crop BLOB NOT NULL, vector TEXT NOT NULL, PRIMARY KEY(owner,hash), UNIQUE(owner,crop_hash));
             CREATE TABLE IF NOT EXISTS models(owner TEXT PRIMARY KEY, payload TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS vostek_journal(owner TEXT NOT NULL, scope TEXT NOT NULL, record_id TEXT NOT NULL, revision INTEGER NOT NULL, payload TEXT NOT NULL, saved_at TEXT NOT NULL, PRIMARY KEY(owner,scope,record_id,revision));
+            CREATE TABLE IF NOT EXISTS vostek_ref_history(owner TEXT NOT NULL, hash TEXT NOT NULL, crop_hash TEXT NOT NULL, metadata TEXT NOT NULL, crop BLOB NOT NULL, vector TEXT NOT NULL, archived_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS vostek_model_history(owner TEXT NOT NULL, payload TEXT NOT NULL, archived_at TEXT NOT NULL);
+            CREATE TRIGGER IF NOT EXISTS vostek_refs_before_delete BEFORE DELETE ON refs BEGIN INSERT INTO vostek_ref_history VALUES(OLD.owner,OLD.hash,OLD.crop_hash,OLD.metadata,OLD.crop,OLD.vector,strftime('%Y-%m-%dT%H:%M:%fZ','now')); END;
+            CREATE TRIGGER IF NOT EXISTS vostek_refs_before_update BEFORE UPDATE ON refs BEGIN INSERT INTO vostek_ref_history VALUES(OLD.owner,OLD.hash,OLD.crop_hash,OLD.metadata,OLD.crop,OLD.vector,strftime('%Y-%m-%dT%H:%M:%fZ','now')); END;
+            CREATE TRIGGER IF NOT EXISTS vostek_models_before_delete BEFORE DELETE ON models BEGIN INSERT INTO vostek_model_history VALUES(OLD.owner,OLD.payload,strftime('%Y-%m-%dT%H:%M:%fZ','now')); END;
+            CREATE TRIGGER IF NOT EXISTS vostek_models_before_update BEFORE UPDATE ON models BEGIN INSERT INTO vostek_model_history VALUES(OLD.owner,OLD.payload,strftime('%Y-%m-%dT%H:%M:%fZ','now')); END;
             """)
     def connect(self):
         return sqlite3.connect(self.path,timeout=10)
+    def journal_list(self,owner,scope):
+        if scope not in ("knowledge","scanner","annotation","validation","comparison"):
+            raise ValueError("Invalid VOSTEK scope.")
+        with self.connect() as db:
+            rows=db.execute("""SELECT j.record_id,j.revision,j.payload,j.saved_at FROM vostek_journal j
+                WHERE j.owner=? AND j.scope=? AND j.revision=(SELECT max(k.revision) FROM vostek_journal k
+                WHERE k.owner=j.owner AND k.scope=j.scope AND k.record_id=j.record_id)
+                ORDER BY j.record_id""",(owner,scope)).fetchall()
+        return [{"id":i,"revision":v,"payload":json.loads(p),"savedAt":t} for i,v,p,t in rows]
+
+    def journal_save(self,owner,scope,record_id,expected,payload):
+        if scope not in ("knowledge","scanner","annotation","validation","comparison") or not isinstance(payload,dict):
+            raise ValueError("Invalid VOSTEK record.")
+        raw=json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False)
+        if len(raw.encode())>400000:
+            raise ValueError("VOSTEK record too large.")
+        if scope=="knowledge":
+            for k in ("country","branch","uniform"):
+                if not isinstance(payload.get(k),str) or not payload[k].strip():
+                    raise ValueError("Knowledge record requires country, branch and uniform.")
+            if not isinstance(payload.get("photos",[]),list) or len(payload.get("photos",[]))>60:
+                raise ValueError("Invalid knowledge photo links.")
+        # A migration ID depends on the entire original record, not on its title.
+        # Repeated migration is idempotent even after a newer revision was saved.
+        migrating=record_id is None
+        if migrating:
+            record_id=hashlib.sha256(raw.encode()).hexdigest()
+            expected=0
+        if not isinstance(record_id,str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}",record_id) or type(expected) is not int or expected<0:
+            raise ValueError("Invalid VOSTEK revision.")
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            prior=db.execute("SELECT revision,payload,saved_at FROM vostek_journal WHERE owner=? AND scope=? AND record_id=? ORDER BY revision DESC LIMIT 1",(owner,scope,record_id)).fetchone()
+            actual=prior[0] if prior else 0
+            if prior and (migrating or prior[1]==raw):
+                return {"id":record_id,"revision":actual,"payload":json.loads(prior[1]),"savedAt":prior[2]}
+            if actual!=expected:
+                raise ValueError("Revision conflict. Reload server records; unsaved changes were not applied.")
+            stamp=datetime.now(timezone.utc).isoformat()
+            db.execute("INSERT INTO vostek_journal VALUES(?,?,?,?,?,?)",(owner,scope,record_id,actual+1,raw,stamp))
+        return {"id":record_id,"revision":actual+1,"payload":payload,"savedAt":stamp}
+
     def rows(self,owner,include_vectors=False):
         with self.connect() as db:
             records=db.execute("SELECT metadata,vector FROM refs WHERE owner=? ORDER BY hash",(owner,)).fetchall()
