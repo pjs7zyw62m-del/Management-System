@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion50-photo-toolbar/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion51-unified-photo-toolbar/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion50-photo-toolbar/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion51-unified-photo-toolbar/);
 });
 
 
@@ -150,4 +150,12 @@ test('DR Congo and Yemen use installed independent HD WebP artwork',()=>{
 test('Uniform Dominion has no Collections page or navigation shortcut',()=>{
  assert.doesNotMatch(dash,/mode==='collections'|\['collections','Collections'\]|data-nav=\\?"collections/);
  assert.doesNotMatch(readFileSync('blackcell-war-room.js','utf8'),/\['Collections','collections'\]/);
+});
+
+
+test('Photos browsing and size controls share one toolbar',()=>{
+ assert.match(dash,/function photoBrowseToolbar\(controls\)/);
+ assert.match(dash,/bar\.append\(filters,controls\)/);
+ assert.match(dash,/if\(mode==='photos'\)controls=photoBrowseToolbar\(controls\)/);
+ assert.doesNotMatch(dash,/g\.append\(photoBrowseToolbar\(\)\)/);
 });
