@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion39/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion40/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion39/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion40/);
 });
 
 
@@ -100,4 +100,13 @@ test('Ukraine watchlist uses the new HD asset with a fresh cache key',()=>{
  const war=readFileSync('blackcell-war-room.js','utf8');
  assert.match(war,/20261214-hd2/);
  assert.ok(existsSync('assets/war-room/ukraine.webp'));
+});
+
+
+test('Israel–Palestine has independent banner and watchlist artwork with fallback',()=>{
+ const war=readFileSync('blackcell-war-room.js','utf8');
+ assert.match(war,/art:'israel-palestine-banner\.webp\?v=20261214-hd1'/);
+ assert.match(war,/cardArt:'israel-palestine-card\.webp\?v=20261214-hd1'/);
+ assert.match(war,/fallbackArt:'israel-palestine\.webp'/);
+ assert.match(war,/heroIsHD\(selected\)/);
 });
