@@ -2,6 +2,7 @@ name: Refresh War Room public reports
 on:
   schedule:
     - cron: '17,47 * * * *'
+    - cron: '17 3 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,12 +18,17 @@ jobs:
         with:
           ref: main
       - name: Refresh public UN News references
+        continue-on-error: true
         run: python3 scripts/refresh-war-room.py
+      - name: Check official UCDP monthly release (daily or manual)
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *'
+        continue-on-error: true
+        run: python3 scripts/refresh-war-room-research.py
       - name: Commit generated public report snapshot
         run: |
           git config user.name 'blackcell-war-room[bot]'
           git config user.email 'blackcell-war-room[bot]@users.noreply.github.com'
-          git add -- assets/war-room/feed.json
+          git add -- assets/war-room/feed.json assets/war-room/research.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Refresh War Room public reports'
           git push origin HEAD:main
