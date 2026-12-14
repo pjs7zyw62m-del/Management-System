@@ -101,6 +101,13 @@ export function knowledgeGroups(records,country,branch,query='',status='All'){
  });
  return [...groups.values()].sort((a,b)=>a.title.localeCompare(b.title));
 }
+export function normalizeVisualV2Report(r){
+ if(!r||r.framework!=="vostek-visual-v2-evaluation-0.1"||r.scope!=="synthetic-textile-swatches"||!["fixture-only","dinov2-small-cpu"].includes(r.engine))return null;
+ if(typeof r.run_id!=="string"||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(r.run_id)||typeof r.artifact_sha256!=="string"||!/^[a-f0-9]{64}$/.test(r.artifact_sha256)||typeof r.input_sha256!=="string"||!/^[a-f0-9]{64}$/.test(r.input_sha256)||typeof r.recorded_at!=="string"||r.recorded_at.length>60||!Number.isFinite(Date.parse(r.recorded_at)))return null;
+ const n=r.queries,a=r.hits_at_1,b=r.hits_at_5,m=r.mean_reciprocal_rank;
+ if(!Number.isInteger(n)||n<1||n>2000||!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<a||b>n||typeof m!=="number"||!Number.isFinite(m)||m<0||m>1)return null;
+ return {kind:"visual-v2-report",framework:r.framework,scope:r.scope,engine:r.engine,run_id:r.run_id.toLowerCase(),artifact_sha256:r.artifact_sha256,input_sha256:r.input_sha256,recorded_at:new Date(r.recorded_at).toISOString(),queries:n,hits_at_1:a,hits_at_5:b,hit_rate_at_1:a/n,hit_rate_at_5:b/n,mean_reciprocal_rank:m,provenance:"owner-imported report; not independently verified"};
+}
 const SECTIONS=[
  ['overview','Command Center','OVERVIEW','◈',null,null,'One workspace for archival intelligence, knowledge and model operations.'],
  ...VOSTEK_STAGES.map((s,i)=>[s.id,String(i+1).padStart(2,'0')+' · '+s.title,i<5?'FOUNDATION · 01–05':i<13?'EXPANSION · 06–13':'CERTIFICATION · 14–15',String(i+1).padStart(2,'0'),null,null,s.summary]),
@@ -115,6 +122,7 @@ const SECTIONS=[
  ['library','Reference Library','INTELLIGENCE','▣','training','library','Browse verified references stored on the private server.'],
  ['evidence','Evidence Center','INTELLIGENCE','≡',null,null,'Sourced evidence, calibrated candidate sets and historical compatibility.'],
  ['training','AI Training & Validation','MODEL OPERATIONS','◉','training','validation','Train and validate the existing V1 centroid model; V2 neural training is not connected.'],
+ ['visualv2','Visual V2 Evaluation Lab','MODEL OPERATIONS','◫',null,null,'Review and retain isolated synthetic textile benchmark reports.'],
  ['benchmark','Golden Benchmark','MODEL OPERATIONS','▥',null,null,'Independent evaluation, calibration and subgroup regression gates.'],
  ['vault','Model Vault','MODEL OPERATIONS','▰',null,null,'Candidate lineage, artifact integrity and approved recovery.'],
  ['operations','Server Operations','MODEL OPERATIONS','⌁',null,null,'Resource readiness, job supervision and isolated stability evaluation.'],
@@ -384,10 +392,45 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   }
   search.oninput=()=>{if(photoBusy){search.value=kq;return}kq=search.value;renderGroups()};renderGroups();
  }
+ function visualV2Page(){
+  const hero=E('div',null,'vostek-hero');
+  hero.append(E('div','VOSTEK / VISUAL V2','vostek-kicker'),E('h2','Visual V2 Evaluation Lab'),E('p','Private server-backed report history for the isolated synthetic textile evaluation. No live runtime connection, model execution, archive access or production classification is available in this lab.'));
+  const actions=E('div',null,'vostek-actions'),status=E('p','Checking private report journal…'),history=E('div',null,'vostek-grid');
+  status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const input=E('textarea');input.rows=7;input.placeholder='Paste evaluation-report.json contents from the isolated server report';input.setAttribute('aria-label','Synthetic evaluation report JSON');input.style.cssText='width:100%;background:#101217;color:#edf0f5;border:1px solid #414650;border-radius:7px;padding:10px;resize:vertical';
+  const file=E('input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Import evaluation report JSON');
+  const label=E('p','Import numerical benchmark reports only. No images, names, archive paths or personal data are required. Imported metrics are owner-supplied, not a live server attestation.');
+  let busy=false;
+  const refresh=cmd('Refresh server history',()=>void load());
+  const save=cmd('Save report to private server',()=>void store(),true);
+  const current=()=>alive()&&active==='visualv2'&&hero.isConnected;
+  function lock(value){busy=value;refresh.disabled=value;save.disabled=value||!journal;file.disabled=value;input.disabled=value}
+  async function load(){
+   if(busy||!current())return;lock(true);
+   try{if(!journal)throw Error('Private journal unavailable');const rows=await journal.list('validation');if(!current())return;
+    const reports=rows.filter(x=>x.payload?.kind==='visual-v2-report').map(x=>({report:normalizeVisualV2Report(x.payload),receipt:x})).filter(x=>x.report).sort((a,b)=>b.report.recorded_at.localeCompare(a.report.recorded_at));
+    history.replaceChildren();
+    for(const {report:r,receipt} of reports){const card=E('div',null,'vostek-card');card.style.cursor='default';card.append(E('strong',r.engine==='fixture-only'?'Synthetic fixture (not model output)':'DINOv2 Small · synthetic retrieval'),E('small',r.recorded_at),E('p','Top-1: '+r.hits_at_1+'/'+r.queries+' · Top-5: '+r.hits_at_5+'/'+r.queries+' · MRR: '+r.mean_reciprocal_rank.toFixed(3)),E('small','Run '+r.run_id),E('small','Server receipt: revision '+receipt.revision+' · '+receipt.savedAt),E('small','Owner-imported report; not real-world classification accuracy.'));history.append(card)}
+    status.textContent=reports.length+' evaluation report(s) retrieved from private server.';if(!reports.length)history.append(E('p','No imported Visual V2 reports yet.'));
+   }catch(e){if(current()){history.replaceChildren();status.textContent='Server history unavailable: '+String(e?.message||e)}}finally{lock(false)}
+  }
+  async function store(){
+   if(busy||!current()||!journal)return;lock(true);
+   try{if(input.value.length>250000)throw Error('Report too large');const raw=JSON.parse(input.value);const items=Array.isArray(raw)?raw:[raw];if(!items.length||items.length>100)throw Error('Expected 1–100 report records');
+    const reports=items.map(normalizeVisualV2Report);if(reports.some(r=>!r))throw Error('Only valid synthetic V2 benchmark reports are accepted');if(new Set(reports.map(r=>r.run_id)).size!==reports.length)throw Error('Duplicate run IDs in import');
+    for(const r of reports){if(!current())return;await journal.save('validation','visualv2-'+r.run_id,0,r)}
+    if(current()){input.value='';file.value='';status.textContent='Server receipts received.'}
+   }catch(e){if(current())status.textContent='Import stopped: '+String(e?.message||e)+' · Earlier records may already be saved; retry identical reports safely.';return}finally{lock(false)}
+   if(current())await load()
+  }
+  file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>250000)throw Error('Report too large');const value=await f.text();if(current()&&!busy)input.value=value}catch(e){if(current())status.textContent=String(e?.message||e)}};
+  actions.append(refresh,save);hero.append(label,file,input,actions,status);page.append(hero,E('h3','SERVER-BACKED REPORT HISTORY','vostek-section-title'),history);void load()
+ }
  function renderPage(s){
   clearKnowledgePreviews();page.replaceChildren();page.hidden=false;
   const stage=VOSTEK_STAGES.find(x=>x.id===s[0]);if(stage){stagePage(stage);return}
   if(s[0]==='knowledge'){knowledgePage();return}
+  if(s[0]==='visualv2'){visualV2Page();return}
   const hero=E('div',null,'vostek-hero');hero.append(E('div',s[0]==='overview'?'VOSTEK / UNIFIED COMMAND CENTER':s[2]+' / DEVELOPMENT','vostek-kicker'),E('h2',s[0]==='overview'?'Knowledge. Evidence. Intelligence.':s[1]),E('p',s[6]));
   const actions=E('div',null,'vostek-actions');
   if(s[0]==='overview'){hero.append(E('p','Explore 15 stages and 90 capability panels. Stages 01–05 retain their existing V1 tools and staged functions; stages 06–13 are proposed archival research and infrastructure work; stages 14–15 cover archival garment classification integrity and release approval. No new service, live feed or measured accuracy is claimed. Start with the military knowledge foundation.'));actions.append(action('Start military knowledge foundation','knowledge',true),action('Open Intelligence Scanner','scanner'))}
