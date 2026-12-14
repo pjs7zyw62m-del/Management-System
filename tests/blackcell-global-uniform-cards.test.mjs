@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion59-knowledge-flags/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion60-organization-flags/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion59-knowledge-flags/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion60-organization-flags/);
 });
 
 
@@ -211,4 +211,10 @@ test('Country archive displays actual counts and supports region, alphabetical a
 test('Uniform Dominion has no inactive Military MAN Training navigation',()=>{
  assert.doesNotMatch(dash,/Military MAN Training|data-nav=\\?"militarytraining|launchTraining/);
  assert.match(dash,/VOSTEK Intelligence/);
+});
+
+test('Organization and branch cards reuse Knowledge Core service flags',()=>{
+ assert.match(dash,/knowledgeBranchFlag\(c,b\)/);
+ assert.match(dash,/branch-service-flag/);
+ assert.match(dash,/mark=emblem\(r\.country,r\.category,r\.branch\)/);
 });
