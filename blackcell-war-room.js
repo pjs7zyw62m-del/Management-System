@@ -105,6 +105,35 @@ const style=`
 }
 @container(max-width:500px){.bc-war .wr-side{grid-template-columns:1fr}}
 
+
+/* Atlas: rich, restrained geographic display, independent research provenance. */
+.bc-war .wr-middle{grid-template-columns:minmax(0,2.6fr) minmax(220px,1fr);gap:12px}
+.bc-war .wr-map{aspect-ratio:2.15;min-height:230px;background:radial-gradient(ellipse at 50% 48%,#182c3e,#07111b 75%);border:1px solid #354655;box-shadow:inset 0 0 65px #0007}
+.bc-war .wr-atlas-layer{position:absolute;inset:0;transform-origin:center;transition:transform .2s ease}
+.bc-war .wr-map img{object-fit:fill;filter:brightness(1.08) saturate(.85)}
+.bc-war .wr-map:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,transparent 55%,#060b1238 100%)}
+.bc-war .wr-map-toolbar{position:absolute;z-index:4;top:12px;left:12px;display:flex;flex-direction:column;gap:5px}
+.bc-war .wr-map-toolbar button{width:35px;height:35px;background:#0c1724ed;border:1px solid #60718170;border-radius:7px;color:#eaf2ff;font-size:20px;line-height:1}
+.bc-war .wr-marker{width:11px;height:11px;background:#d75a64;border:1.5px solid #ffd5da;box-shadow:0 0 0 5px #e64c5626,0 0 15px #e64c5660;z-index:2}
+.bc-war .wr-marker[aria-pressed=true]{background:#ffedef;box-shadow:0 0 0 6px #e64c5655,0 0 17px #ef395a}
+.bc-war .wr-map-key{position:absolute;z-index:3;bottom:10px;left:12px;display:flex;align-items:center;gap:8px;padding:7px 10px;background:#0a131ded;border:1px solid #53657555;border-radius:6px;font-size:10px;color:#bfcbd5}
+.bc-war .wr-map-key:before{content:'';width:8px;height:8px;border-radius:50%;background:#d75a64;box-shadow:0 0 0 3px #d75a6430}
+.bc-war .wr-source-state{font-size:10px;color:#b3bcc7;line-height:1.5;margin-top:5px}
+.bc-war .wr-research-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.bc-war .wr-research-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.bc-war .wr-research-stat{background:linear-gradient(140deg,#202a36,#121921);border:1px solid #ffffff18;border-radius:8px;padding:13px}
+.bc-war .wr-research-stat b{display:block;font-size:clamp(19px,2.3cqw,30px);font-weight:700;font-variant-numeric:tabular-nums}
+.bc-war .wr-research-stat small{display:block;font-size:11px;color:#aeb9c6;margin-top:4px}
+.bc-war .wr-country-table{max-height:280px;overflow:auto;border:1px solid #ffffff12;border-radius:8px;margin:8px 0}
+.bc-war .wr-country-line{display:grid;grid-template-columns:1.2fr 1fr minmax(55px,.5fr);gap:8px;padding:9px 12px;border-bottom:1px solid #ffffff0d;font-size:12px;align-items:center}
+.bc-war .wr-country-line span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bc-war .wr-country-line:first-child{background:#202832;position:sticky;top:0;color:#cbd5df;font-size:10px;text-transform:uppercase;font-weight:650}
+.bc-war .wr-country-line span:nth-child(2){color:#acb7c4}
+.bc-war .wr-data-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@container(max-width:850px){.bc-war .wr-middle{grid-template-columns:1fr}}
+@container(max-width:500px){.bc-war .wr-map{aspect-ratio:1.6;min-height:185px}.bc-war .wr-research-stats{grid-template-columns:1fr 1fr}.bc-war .wr-country-line{font-size:11px;padding:8px}}
+@media(prefers-reduced-motion:reduce){.bc-war .wr-atlas-layer{transition:none}}
+
 `;
 export function createWarRoom(sh){
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
@@ -112,7 +141,7 @@ export function createWarRoom(sh){
  const link=(label,url,cls)=>{const a=el('a',label,cls);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
  const image=(file,cls)=>{const i=el('img',undefined,cls);i.alt='';i.loading='lazy';i.src=new URL(file,ART).href;i.onerror=()=>i.remove();return i};
  const css=el('style',style);sh.append(css);
- let selected=WATCH[0],region='All',query='',snapshot=null,root=null,host=null,timer=null,controller=null,disposed=false,refreshState='Awaiting source data';
+ let selected=WATCH[0],region='All',query='',snapshot=null,root=null,host=null,timer=null,controller=null,disposed=false,refreshState='Awaiting source data',research=null,researchState='Awaiting first research sync',zoom=1;
  const matches=w=>(region==='All'||w.region===region)&&(!query||[w.title,w.region,w.type].join(' ').toLowerCase().includes(query));
  const select=w=>{selected=w;paint()};
  function stop(){if(timer!==null)clearInterval(timer);timer=null;controller?.abort();controller=null;host=null;root=null}
@@ -125,25 +154,32 @@ export function createWarRoom(sh){
  const overview=el('section',undefined,'wr-panel');overview.append(el('h3','Conflict overview'));const meta=el('div',undefined,'wr-meta');
  for(const [k,v] of [['Focus',selected.title],['Region',selected.region],['Type',selected.type],['Full-scale invasion',selected.id==='ukraine'?'24 Feb 2022':'—'],['Data',snapshot?.updatedAt?new Date(snapshot.updatedAt).toLocaleDateString():'Awaiting source sync']]){const row=el('div',undefined,'wr-meta-row');row.append(el('span',k),el('strong',v));meta.append(row)}overview.append(meta);
  const sources=el('section',undefined,'wr-panel');sources.append(el('h3','Data sources'),el('p','Banner: AI-generated illustration.','wr-muted'));
- for(const [short,title,desc,url] of [['UCDP','Uppsala Conflict Data Program','Research datasets · API token required',UCDP],['CFR','Council on Foreign Relations','Global Conflict Tracker',CFR],['UN','United Nations News','Dated public reports',UN]]){const a=link('',url,'wr-source'),copy=el('div');copy.append(el('strong',title),el('small',desc));a.append(el('b',short),copy);sources.append(a)}
+ for(const [short,title,desc,url] of [['UCDP','Uppsala Conflict Data Program',researchState,'https://ucdp.uu.se/downloads/'],['CFR','Council on Foreign Relations','Original editorial tracker · open for latest assessments','https://www.cfr.org/global-conflict-tracker/dashboard'],['UN','United Nations News',refreshState,UN]]){const a=link('',url,'wr-source'),copy=el('div');copy.append(el('strong',title),el('small',desc));a.append(el('b',short),copy);sources.append(a)}
  side.append(overview,sources);top.append(hero,side);
  const middle=el('div',undefined,'wr-middle'),mapPanel=el('section',undefined,'wr-panel'),mapHead=el('div',undefined,'wr-heading');mapHead.append(el('h2','Global conflict map'),el('span','Country / region overview','wr-muted'));mapPanel.append(mapHead);
- const map=el('div',undefined,'wr-map'),mapImg=image('world.svg');mapImg.alt='World map showing broad country locations';map.append(mapImg);map.dataset.ready='false';mapImg.onload=()=>map.dataset.ready='true';mapImg.onerror=()=>{mapImg.remove();map.append(el('p','Map artwork awaiting installation. Use the conflict list below or the linked source tracker.','wr-map-empty'))};
- for(const w of rows){const b=btn('',()=>select(w),'wr-marker');b.style.left=w.x+'%';b.style.top=w.y+'%';b.title=w.title;b.setAttribute('aria-label',w.title);b.setAttribute('aria-pressed',String(w===selected));map.append(b)}
+ const map=el('div',undefined,'wr-map'),atlas=el('div',undefined,'wr-atlas-layer'),mapImg=image('world-rich.svg');mapImg.alt='World map showing broad country locations';atlas.append(mapImg);map.append(atlas);atlas.style.transform='scale('+zoom+')';const tools=el('div',undefined,'wr-map-toolbar');for(const [label,title,change] of [['+','Zoom in',()=>Math.min(2.2,zoom+.25)],['−','Zoom out',()=>Math.max(1,zoom-.25)],['⤢','Reset zoom',()=>1]]){const b=btn(label,()=>{zoom=change();atlas.style.transform='scale('+zoom+')'});b.setAttribute('aria-label',title);tools.append(b)}map.append(tools,el('div','Country watchlist · not live incident locations','wr-map-key'));map.dataset.ready='false';mapImg.onload=()=>map.dataset.ready='true';mapImg.onerror=()=>{mapImg.remove();map.append(el('p','Map artwork awaiting installation. Use the conflict list below or the linked source tracker.','wr-map-empty'))};
+ for(const w of rows){const b=btn('',()=>select(w),'wr-marker');b.style.left=w.x+'%';b.style.top=w.y+'%';b.title=w.title;b.setAttribute('aria-label',w.title);b.setAttribute('aria-pressed',String(w===selected));atlas.append(b)}
  mapPanel.append(map,el('p','Markers indicate broad country or regional reference locations, not incidents, front lines, territorial control, troop movements or severity.','wr-map-note'));
  const listPanel=el('section',undefined,'wr-panel');const listHead=el('div',undefined,'wr-heading');listHead.append(el('h3','Conflict watchlist'),link('CFR tracker ↗',CFR,'wr-muted'));const list=el('div',undefined,'wr-list');for(const w of rows){const b=btn('',()=>select(w)),copy=el('span');copy.append(el('strong',w.title),el('small',w.region+' · '+w.type));b.append(el('span',w.flag,'wr-flag'),copy);b.setAttribute('aria-pressed',String(w===selected));list.append(b)}if(!rows.length)list.append(el('p','No matching conflicts.','wr-muted'));listPanel.append(listHead,list);middle.append(mapPanel,listPanel);
  const theaters=el('section'),th=el('div',undefined,'wr-heading'),filters=el('div',undefined,'wr-filter');th.append(el('h2','Conflict watchlist'));const regionSelect=el('select');regionSelect.setAttribute('aria-label','Filter conflict region');for(const r of ['All',...new Set(WATCH.map(w=>w.region))]){const o=el('option',r==='All'?'All regions':r);o.value=r;regionSelect.append(o)}regionSelect.value=region;regionSelect.onchange=()=>{region=regionSelect.value;paint()};filters.append(regionSelect);th.append(filters);theaters.append(th);const cards=el('div',undefined,'wr-cards');for(const w of rows){const b=btn('',()=>select(w),'wr-card');if(['ukraine','israel-palestine','sudan','myanmar','drc'].includes(w.id))b.append(image(w.id+'.webp'));b.append(el('strong',w.title),el('small',w.type+' · '+w.region));b.setAttribute('aria-pressed',String(w===selected));cards.append(b)}theaters.append(cards);
  const detail=el('section',undefined,'wr-panel wr-detail-panel');detail.append(el('h3',selected.title));const dt=el('div',undefined,'wr-details');dt.append(el('span',selected.region+' · '+selected.type),link('Conflict tracker ↗',CFR,'wr-action'),link('Research datasets ↗',UCDP,'wr-action'));detail.append(dt);
+ const researchPanel=el('section',undefined,'wr-panel'),researchHead=el('div',undefined,'wr-research-head');researchHead.append(el('h2','UCDP research data'),link('Official dataset ↗','https://ucdp.uu.se/downloads/','wr-action'));researchPanel.append(researchHead,el('p',researchState,'wr-source-state'));
+ if(research){const stats=el('div',undefined,'wr-research-stats');for(const [label,value] of [['Release month',research.period],['Countries in release',research.countryCount],['Coded events in release',research.eventCount]]){const cell=el('div',undefined,'wr-research-stat');cell.append(el('b',typeof value==='number'?value.toLocaleString():value),el('small',label));stats.append(cell)}researchPanel.append(stats);
+ const table=el('div',undefined,'wr-country-table');const row=values=>{const line=el('div',undefined,'wr-country-line');for(const v of values)line.append(el('span',String(v)));return line};table.append(row(['Country','Region','Events']));for(const c of research.countries.filter(c=>!query||[c.country,c.region].join(' ').toLowerCase().includes(query)))table.append(row([c.country,c.region,c.events.toLocaleString()]));researchPanel.append(table);
+ researchPanel.append(el('p','Monthly candidate records are preliminary, not real-time incident counts. Source: Uppsala Conflict Data Program (UCDP), Candidate Events Dataset '+research.version+'; Hegre et al. (2020), Research & Politics.','wr-source-state'))}
+ else researchPanel.append(el('p','The automatic release importer has not supplied a verified dataset yet. No research totals are fabricated.','wr-source-state'));
+ const dataLinks=el('div',undefined,'wr-data-links');dataLinks.append(link('CFR interactive dashboard ↗','https://www.cfr.org/global-conflict-tracker/dashboard','wr-action'),link('CFR conflict map ↗',CFR,'wr-action'),link('UCDP conflict encyclopedia ↗',UCDP,'wr-action'),link('UCDP charts & maps ↗','https://ucdp.uu.se/downloads/charts/','wr-action'));researchPanel.append(dataLinks);
  const reports=el('section',undefined,'wr-panel wr-report-panel'),rh=el('div',undefined,'wr-heading');rh.append(el('h2','Latest developments'),btn('Refresh reports',()=>void refresh(),'wr-action'));reports.append(rh,el('p',refreshState,'wr-refresh'));
  const news=el('div',undefined,'wr-news');const items=(snapshot?.reports||[]).filter(x=>selected.terms.test(x.title)).slice(0,8);
  for(const item of items){const a=link('',item.url);a.append(el('strong',item.title),el('time','UN News · '+new Date(item.published).toLocaleString()));news.append(a)}
  if(!items.length)news.append(el('p','No matching reports in the latest downloaded feed. See the original sources for further coverage.','wr-muted'));reports.append(news);
- root.replaceChildren(top,middle,theaters,detail,reports);
+ root.replaceChildren(top,middle,theaters,detail,researchPanel,reports);
  }
  async function refresh(){if(disposed||!host?.isConnected||controller)return;const ac=new AbortController();controller=ac;const timeout=setTimeout(()=>ac.abort(),12000);
  try{const r=await fetch(new URL('./assets/war-room/feed.json',import.meta.url),{cache:'no-store',signal:ac.signal,credentials:'same-origin'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(!d.updatedAt||!Number.isFinite(Date.parse(d.updatedAt))||!Array.isArray(d.reports))throw Error('No published snapshot');snapshot={updatedAt:d.updatedAt,reports:d.reports.filter(x=>{try{return typeof x.title==='string'&&Number.isFinite(Date.parse(x.published))&&new URL(x.url).protocol==='https:'&&new URL(x.url).hostname==='news.un.org'}catch{return false}}).slice(0,100)};const stale=Date.now()-Date.parse(snapshot.updatedAt)>7200000;refreshState=(stale?'Last successful sync (stale): ':'Last successful sync: ')+new Date(snapshot.updatedAt).toLocaleString()+' · UN News';}
  catch{refreshState=snapshot?'Refresh unavailable · showing last downloaded reports from '+new Date(snapshot.updatedAt).toLocaleString():'Source sync not available yet · open UN News for current reporting.'}
  finally{clearTimeout(timeout);if(controller===ac)controller=null;if(host?.isConnected&&!disposed)paint()}
+ if(disposed||!host?.isConnected)return;try{const rs=await fetch(new URL('./assets/war-room/research.json',import.meta.url),{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(12000)});if(!rs.ok)throw Error('Research snapshot unavailable');const x=await rs.json();if(!/^\\d{2}\\.0\\.\\d{1,2}$/.test(x.version||'')||!/^\\d{4}-\\d{2}$/.test(x.period||'')||!Number.isFinite(Date.parse(x.checkedAt))||!Array.isArray(x.countries)||!Number.isSafeInteger(x.countryCount)||!Number.isSafeInteger(x.eventCount))throw Error('Research sync pending');research={...x,countries:x.countries.filter(c=>typeof c.country==='string'&&typeof c.region==='string'&&Number.isSafeInteger(c.events)&&c.events>=0)};researchState='Release '+x.version+' · '+x.period+' · '+(Date.now()-Date.parse(x.checkedAt)>172800000?'Stale check: ':'Checked: ')+new Date(x.checkedAt).toLocaleString();}catch{researchState=research?'Research refresh unavailable · showing release '+research.version+' ('+research.period+')':'Awaiting first successful UCDP release sync';}if(host?.isConnected&&!disposed)paint();
  }
  return {render(d,q){host=d;query=String(q||'').toLowerCase();paint();if(timer===null){void refresh();timer=setInterval(()=>void refresh(),300000)}},stop,dispose(){disposed=true;stop();css.remove()}};
 }
