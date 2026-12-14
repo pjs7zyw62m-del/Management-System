@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion41/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion42/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion41/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion42/);
 });
 
 
@@ -80,7 +80,7 @@ test('Global Command shows one photo watchlist and no embedded atlas',()=>{
 test('Watchlist updates the global dashboard without entering a theater',()=>{
  const war=readFileSync('blackcell-war-room.js','utf8');
  assert.match(war,/const select=w=>\{if\(pageMode!=='global'\)return;/);
- assert.match(war,/selected=w;drawerKind=null;paint\(\)/);
+ assert.match(war,/selected=w;selections\[scope\]=w;drawerKind=null;paint\(\)/);
  assert.match(war,/btn\('ENTER THEATER COMMAND →',\(\)=>openTheater\(selected\)/);
  assert.match(war,/const items=reportsFor\(selected\)\.slice\(0,15\)/);
  assert.match(war,/const scoped=countryResearch\(selected\),stats=/);
@@ -118,4 +118,15 @@ test('Sudan uses independent HD banner and watchlist artwork with fallback',()=>
  assert.match(war,/cardArt:'sudan-card\.webp\?v=20261214-hd1'/);
  assert.match(war,/fallbackArt:'sudan\.webp'/);
  assert.match(war,/heroIsHD=w=>\['ukraine','israel-palestine','sudan'\]/);
+});
+
+
+test('War Room and Conflict Monitor have separate watchlists and navigation',()=>{
+ const war=readFileSync('blackcell-war-room.js','utf8');
+ assert.match(war,/armedTypes=new Set\(\['Interstate war','Armed conflict'\]\)/);
+ assert.match(war,/monitorTypes=new Set\(\['Civil war','Territorial dispute','Criminal violence'\]\)/);
+ assert.match(war,/scopedWatch\(\)\.filter\(matches\)/);
+ assert.match(war,/Filter conflict category/);
+ assert.match(war,/BACK TO CONFLICT MONITOR/);
+ assert.match(dash,/\['warroom','War Room'\],\['conflictmonitor','Conflict Monitor'\]/);
 });
