@@ -78,6 +78,33 @@ const style=`
 .bc-war .wr-details{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:9px;font-size:12px}
 @container(max-width:850px){.bc-war .wr-top,.bc-war .wr-middle{grid-template-columns:1fr}.bc-war .wr-side{grid-template-columns:1fr 1fr}.bc-war .wr-hero{min-height:300px}.bc-war .wr-cards{grid-auto-columns:180px}}
 @container(max-width:450px){.bc-war .wr-side{grid-template-columns:1fr}.bc-war .wr-hero{padding:14px;min-height:290px}.bc-war .wr-hero-image{width:100%;opacity:.65}.bc-war .wr-hero:after{background:linear-gradient(90deg,#08090bcf,#08090b33),linear-gradient(0deg,#08090bf0,transparent)}.bc-war .wr-cards{grid-auto-columns:165px}.bc-war .wr-disclaimer{display:none}}
+
+/* Full-width panoramic hero: no stretching or object-fit cropping. */
+.bc-war .wr-top{grid-template-columns:minmax(0,1fr);gap:10px}
+.bc-war .wr-side{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bc-war .wr-hero{aspect-ratio:3/1;min-height:0;padding:clamp(16px,1.8cqw,30px);justify-content:flex-end;background:#0a0b0d}
+.bc-war .wr-hero-image{inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:1}
+.bc-war .wr-hero[data-art=fallback] .wr-hero-image{width:68%;left:auto;object-position:right center}
+.bc-war .wr-hero:after{background:linear-gradient(90deg,#08090bc9 0%,#08090b88 23%,#08090b12 40%,transparent 53%),linear-gradient(0deg,#08090b75,transparent 25%)}
+.bc-war .wr-eyebrow{margin-bottom:auto}
+.bc-war .wr-hero h1{max-width:37%;font-size:clamp(27px,3cqw,50px);line-height:1.02;text-wrap:balance}
+.bc-war .wr-hero .wr-sub{max-width:37%;font-size:10px;letter-spacing:.08em}
+.bc-war .wr-hero p{max-width:34%;font-size:clamp(11px,.94cqw,14px);line-height:1.45}
+.bc-war .wr-hero .wr-actions{max-width:37%;gap:6px;margin-top:12px}
+.bc-war .wr-hero .wr-actions .wr-action{padding:7px 10px}
+.bc-war .wr-disclaimer{display:block;right:9px;bottom:7px;padding:3px 5px;background:#0008;border-radius:3px}
+@container(max-width:1000px){
+ .bc-war .wr-hero{aspect-ratio:auto;display:flex;padding:0 0 15px;overflow:hidden;gap:8px;min-height:0}
+ .bc-war .wr-hero-image,.bc-war .wr-hero[data-art=fallback] .wr-hero-image{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:3/1;object-fit:contain;object-position:center;background:#0a0b0d;z-index:0}
+ .bc-war .wr-hero[data-art=fallback] .wr-hero-image{aspect-ratio:auto;max-height:300px}
+ .bc-war .wr-hero:after{display:none}
+ .bc-war .wr-hero .wr-eyebrow,.bc-war .wr-hero h1,.bc-war .wr-hero .wr-sub,.bc-war .wr-hero p,.bc-war .wr-hero .wr-actions{max-width:none;margin:0 15px}
+ .bc-war .wr-hero h1{font-size:clamp(25px,4cqw,40px);text-wrap:wrap}
+ .bc-war .wr-hero .wr-eyebrow{margin-top:4px}
+ .bc-war .wr-disclaimer{position:static;margin:0 15px;background:transparent;padding:0}
+}
+@container(max-width:500px){.bc-war .wr-side{grid-template-columns:1fr}}
+
 `;
 export function createWarRoom(sh){
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
@@ -93,7 +120,7 @@ export function createWarRoom(sh){
  if(!host?.isConnected||disposed)return;
  if(!root){root=el('section',undefined,'bc-war');host.replaceChildren(root)}else if(!root.isConnected)host.replaceChildren(root);
  const rows=WATCH.filter(matches),top=el('div',undefined,'wr-top'),hero=el('section',undefined,'wr-hero'),side=el('aside',undefined,'wr-side');
- hero.append(image('hero.webp','wr-hero-image'),el('div','WAR ROOM // GLOBAL CONFLICT CENTER','wr-eyebrow'),el('h1','Russia – Ukraine war'),el('div','Full-scale invasion · conflict research','wr-sub'),el('p','Russia launched its full-scale invasion of Ukraine on 24 February 2022. Explore public conflict research and dated humanitarian reporting. No live battlefield positions are shown.'));
+ const heroArt=image('hero-hd.webp','wr-hero-image');heroArt.loading='eager';heroArt.decoding='async';hero.dataset.art='hd';heroArt.onerror=()=>{hero.dataset.art='fallback';heroArt.onerror=()=>heroArt.remove();heroArt.src=new URL('hero.webp',ART).href};hero.append(heroArt,el('div','WAR ROOM // GLOBAL CONFLICT CENTER','wr-eyebrow'),el('h1','Russia – Ukraine war'),el('div','Full-scale invasion · conflict research','wr-sub'),el('p','Russia launched its full-scale invasion of Ukraine on 24 February 2022. Explore public conflict research and dated humanitarian reporting. No live battlefield positions are shown.'));
  const actions=el('div',undefined,'wr-actions');actions.append(btn('View theater',()=>{selected=WATCH[0];paint();root.querySelector('.wr-detail-panel')?.scrollIntoView({block:'nearest'})},'wr-action wr-primary'),btn('Conflict map',()=>root.querySelector('.wr-map')?.scrollIntoView({block:'center'}),'wr-action'),btn('Latest reports',()=>root.querySelector('.wr-report-panel')?.scrollIntoView({block:'start'}),'wr-action'),link('UCDP data',UCDP,'wr-action'));hero.append(actions,el('small','Illustrative artwork · not a documentary photo','wr-disclaimer'));
  const overview=el('section',undefined,'wr-panel');overview.append(el('h3','Conflict overview'));const meta=el('div',undefined,'wr-meta');
  for(const [k,v] of [['Focus',selected.title],['Region',selected.region],['Type',selected.type],['Full-scale invasion',selected.id==='ukraine'?'24 Feb 2022':'—'],['Data',snapshot?.updatedAt?new Date(snapshot.updatedAt).toLocaleDateString():'Awaiting source sync']]){const row=el('div',undefined,'wr-meta-row');row.append(el('span',k),el('strong',v));meta.append(row)}overview.append(meta);
