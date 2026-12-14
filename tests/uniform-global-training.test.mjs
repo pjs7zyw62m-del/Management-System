@@ -302,5 +302,16 @@ test('macOS photo rows fit the available width, retain proportions and support b
   for(const row of result){assert.ok(row.height>0);assert.ok(row.widths.reduce((a,b)=>a+b,0)+6*(row.widths.length-1)<=width);for(const w of row.widths){assert.ok(Math.abs(w-row.height*ratios[i++])<12);}}
  }
  assert.ok(rows([1,1,1,1,1,1],1200,520)[0].height>rows([1,1,1,1,1,1],1200,220)[0].height);
- assert.match(d,/let photoSize=3/);assert.match(d,/photoResize\?\.disconnect\(\)/);assert.match(d,/range\.oninput/);assert.match(d,/wrap\.append\(photoControls\(rs,wall\),box\)/);assert.match(d,/photoLabels/);assert.match(d,/Build WARROOM-DOMINION17/);
+ assert.match(d,/let photoSize=3/);assert.match(d,/photoResize\?\.disconnect\(\)/);assert.match(d,/range\.oninput/);assert.match(d,/wrap\.append\(controls,box\)/);assert.match(d,/photoDensity/);assert.doesNotMatch(d,/photoLabels/);assert.match(d,/Build WARROOM-DOMINION17/);
+});
+
+test('Photos has compact gallery controls for both views and no filename toggle',()=>{
+ const source=readFileSync('blackcell-global-uniform-dashboard.js','utf8');
+ assert.match(source,/function photoBrowseToolbar/);
+ assert.match(source,/Gallery density/);
+ assert.match(source,/Gallery view size/);
+ assert.match(source,/Filter photos by country/);
+ assert.match(source,/Filter photos by service/);
+ assert.doesNotMatch(source,/ud-photo-admin|el\('label','Names '\)/);
+ assert.match(source,/if\(mode==='photos'&&!userPreview\(\)\)controls.append\(sortToolbar\(rs\)\)/);
 });
