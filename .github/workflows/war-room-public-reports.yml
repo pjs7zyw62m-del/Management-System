@@ -1,5 +1,11 @@
 name: Refresh War Room public reports
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/war-room-public-reports.yml'
+      - 'scripts/refresh-war-room.py'
+      - 'scripts/refresh-war-room-research.py'
   schedule:
     - cron: '17,47 * * * *'
     - cron: '17 3 * * *'
@@ -18,10 +24,12 @@ jobs:
         with:
           ref: main
       - name: Refresh public UN News references
+        id: news
         continue-on-error: true
         run: python3 scripts/refresh-war-room.py
       - name: Check official UCDP monthly release (daily or manual)
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *'
+        id: research
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *'
         continue-on-error: true
         run: python3 scripts/refresh-war-room-research.py
       - name: Commit generated public report snapshot
@@ -32,3 +40,6 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Refresh War Room public reports'
           git push origin HEAD:main
+      - name: Report source import failures
+        if: steps.news.outcome == 'failure' || steps.research.outcome == 'failure'
+        run: exit 1
