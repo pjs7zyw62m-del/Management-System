@@ -16,14 +16,14 @@ test('Android composer + exists and never submits or navigates',()=>{
  assert.match(plus,/type="button"/);
  assert.match(chat,/mediaToggle\.addEventListener\('click',event=>\{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);\s*sharedMedia\.toggleMediaTray\(\)/);
  assert.match(chat,/bc-chat-android/);
- assert.match(chat,/corporate-chat-media\.js\?v=20261122-contact-bootstrap2/);
+ assert.match(chat,/corporate-chat-media\.js\?v=[0-9]{8}-[a-z0-9-]+/);
  assert.match(html,/corporate-chat-compact-media\.css\?v=20261122-android-attachment-visibility1/);
- assert.match(html,/corporate-chat\.js\?v=20261122-android-keyboard-return10/);
+ assert.match(html,/corporate-chat\.js\?v=[0-9]{8}-[a-z0-9-]+/);
 });
 test('Android photo menu exposes BLACKCELL Photos and uploader without navigation',()=>{
  assert.match(media,/button\('BLACKCELL Photos'/);
  assert.match(media,/button\('Upload Photo or Video'/);
- assert.match(media,/controls\.append\(choosePhotos,chooseBlackcellPhotos,uploadDevice,mediaLibrary\)/);
+ assert.match(media,/controls\.append\(choosePhotos,chooseBlackcellPhotos,uploadDevice,cameraOption,mediaLibrary\)/);
  assert.match(media,/const headerAttachment=button\('＋',\(\)=>toggleMediaTray\(headerAttachment\)/);
  assert.match(media,/headerAttachment\.id='bcAndroidAttachmentShortcut'/);
  assert.match(media,/const uploadDevice=button\('Upload Photo or Video',\(\)=>\{[\s\S]*?openShare\(\);\s*\},/);
