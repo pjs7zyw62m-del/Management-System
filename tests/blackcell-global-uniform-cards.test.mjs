@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion26/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion27/);
 });
 
 test('Home banner uses one shared scene and independent saved resize controls',()=>{
@@ -29,7 +29,8 @@ test('Home banner uses one shared scene and independent saved resize controls',(
 });
 
 test('Compact cinematic overlays retain live metrics and use approved asset slot',()=>{
- assert.match(dash,/dominion-global-battlefield\.webp/);
+ assert.match(dash,/7719087d-d011-4628-9431-c3a159fecab5\.png/);
+ assert.ok(existsSync('7719087d-d011-4628-9431-c3a159fecab5.png'));
  assert.match(dash,/width:23,height:null,cinematic:false/);
  assert.match(dash,/font-size:clamp\(28px,2\.85cqw,46px\)/);
  assert.match(dash,/min-height:48px;min-width:0/);
