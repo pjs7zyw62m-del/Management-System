@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion43/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion44/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion43/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion44/);
 });
 
 
@@ -117,7 +117,7 @@ test('Sudan uses independent HD banner and watchlist artwork with fallback',()=>
  assert.match(war,/art:'sudan-banner\.webp\?v=20261214-hd1'/);
  assert.match(war,/cardArt:'sudan-card\.webp\?v=20261214-hd1'/);
  assert.match(war,/fallbackArt:'sudan\.webp'/);
- assert.match(war,/heroIsHD=w=>\['ukraine','israel-palestine','sudan','drc'\]/);
+ assert.match(war,/heroIsHD=w=>\['ukraine','israel-palestine','sudan','drc','yemen'\]/);
 });
 
 
@@ -132,3 +132,16 @@ test('War Room and Conflict Monitor have separate watchlists and navigation',()=
 });
 
 test('DR Congo has separate HD artwork',()=>{const war=readFileSync('blackcell-war-room.js','utf8');assert.match(war,/art:'drc-banner\.webp/);assert.match(war,/cardArt:'drc-card\.webp/);assert.match(war,/fallbackArt:'drc\.webp'/);});
+
+
+test('DR Congo and Yemen use installed independent HD WebP artwork',()=>{
+ const war=readFileSync('blackcell-war-room.js','utf8');
+ assert.match(war,/art:'yemen-banner\.webp\?v=20261214-hd1'/);
+ assert.match(war,/cardArt:'yemen-card\.webp\?v=20261214-hd1'/);
+ assert.match(war,/\['ukraine','israel-palestine','sudan','myanmar','drc','yemen'\]\.includes\(w.id\)/);
+ for(const name of ['drc-banner','drc-card','yemen-banner','yemen-card']){
+  const b=readFileSync('assets/war-room/'+name+'.webp');
+  assert.equal(b.toString('ascii',0,4),'RIFF');
+  assert.equal(b.toString('ascii',8,12),'WEBP');
+ }
+});
