@@ -12,7 +12,9 @@
       "through": "2026-10-31",
       "source": "UN OHCHR / HRMMU",
       "url": "https://ukraine.ohchr.org/en/Protection-of-Civilians-in-Armed-Conflict-October-2026",
-      "note": "October 2026 report, page 4. Excludes boys and adults of unknown sex; actual toll may be higher."
+      "note": "October 2026 report, page 4. Excludes boys and adults of unknown sex; actual toll may be higher.",
+      "countryCode": "UA",
+      "countryBasis": "location"
     },
     {
       "theater": "ukraine",
@@ -25,7 +27,9 @@
       "through": "2026-10-31",
       "source": "UN OHCHR / HRMMU",
       "url": "https://ukraine.ohchr.org/en/Protection-of-Civilians-in-Armed-Conflict-October-2026",
-      "note": "October 2026 report, page 4. Includes the adult male count; do not add them."
+      "note": "October 2026 report, page 4. Includes the adult male count; do not add them.",
+      "countryCode": "UA",
+      "countryBasis": "location"
     }
   ]
 }
