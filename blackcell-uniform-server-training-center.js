@@ -1,5 +1,20 @@
 const MODEL='blackcell-uniform-core-v1';
-export const ANNOTATION_BUILD='3.0.2+20261214-inlinefeedback';
+export const ANNOTATION_BUILD='3.0.3+20261214-referencefilters';
+export function referenceSourceStates(refs){
+ const states=new Map();
+ for(const r of refs){
+  const hash=r.originalHash||r.hash;
+  if(!hash)continue;
+  const state=r.role==='holdout'?'validation':r.role==='train'?'trained':'used';
+  const prior=states.get(hash);
+  states.set(hash,prior&&prior!==state?'used':state);
+ }
+ return states;
+}
+export function referenceSourceMatches(states,hash,filter){
+ const state=states.get(hash)||'unused';
+ return filter==='all'||state===filter;
+}
 export function annotationCapabilities(status){
  const connected=status?.storage==='server'&&status?.version===MODEL;
  const grouped=connected&&status.groupedReferences===true;
@@ -89,14 +104,15 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   try{const res=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+session.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal:controller.signal,cache:'no-store',redirect:'error'});const body=await res.json().catch(()=>null);if(!res.ok||!body?.ok)throw Error(body?.error||'Private training server unavailable (HTTP '+res.status+').');return body}finally{clearTimeout(timer)}
  }
  function lock(value){busy=value;paintCapabilities();if(!disposed)setBusy(value);for(const b of nav.querySelectorAll('button'))b.disabled=value;for(const n of content.querySelectorAll('button,input,select'))n.disabled=value}
+ let refreshReferencePicker=()=>{};
  function resetSource(){sourceEpoch++;bitmap?.close?.();bitmap=null;source=null;crops=[]}
  function section(title,subtitle){const box=E('section');box.className='bc-training-section';box.append(E('strong',title));if(subtitle){const p=E('small',subtitle);p.style.color='#a5adb7';box.append(p)}content.append(box);return box}
- async function reload(){serverStatus=null;paintCapabilities();pill.textContent='Checking server';pill.dataset.state='pending';try{const next=await api('status');if(next.storage!=='server'||next.version!==MODEL)throw Error('Wrong server model version. No browser fallback.');const data=await api('list');if(!Array.isArray(data.references))throw Error('Invalid server reference library.');refs=data.references;serverStatus=next;if(!active())return;const counts=[refs.length,refs.filter(r=>r.role==='train').length,refs.filter(r=>r.role==='holdout').length,serverStatus.model?.classes??0];counts.forEach((v,i)=>values[i].textContent=String(v));pill.textContent='● Server connected';pill.dataset.state='online';summary.textContent=(serverStatus.model?'Model trained · independent validation required':'Model not trained')+' · '+new Set(refs.map(r=>r.country)).size+' countries with references';paintCapabilities();}catch(e){serverStatus=null;if(active()){pill.textContent='Connection unverified';pill.dataset.state='error';paintCapabilities()}throw e}}
+ async function reload(){serverStatus=null;paintCapabilities();pill.textContent='Checking server';pill.dataset.state='pending';try{const next=await api('status');if(next.storage!=='server'||next.version!==MODEL)throw Error('Wrong server model version. No browser fallback.');const data=await api('list');if(!Array.isArray(data.references))throw Error('Invalid server reference library.');refs=data.references;serverStatus=next;if(!active())return;refreshReferencePicker();const counts=[refs.length,refs.filter(r=>r.role==='train').length,refs.filter(r=>r.role==='holdout').length,serverStatus.model?.classes??0];counts.forEach((v,i)=>values[i].textContent=String(v));pill.textContent='● Server connected';pill.dataset.state='online';summary.textContent=(serverStatus.model?'Model trained · independent validation required':'Model not trained')+' · '+new Set(refs.map(r=>r.country)).size+' countries with references';paintCapabilities();}catch(e){serverStatus=null;if(active()){refreshReferencePicker();pill.textContent='Connection unverified';pill.dataset.state='error';paintCapabilities()}throw e}}
  function displayName(r){return [countryName(r.country),r.category,r.branch,r.style,r.era,r.pattern].filter(x=>x&&x!=='Unassigned'&&x!=='Unclassified').join(' / ')}
  const buttons=[['coverage','Global Coverage'],['reference','Add Reference'],['compare','Compare Unknown'],['validation','Validation Lab'],['library','Reference Library']];
  for(const [id,name] of buttons){const b=B(name,()=>{if(busy||!serverStatus)return;resetSource();tab=id;render();main.scrollTop=0});b.dataset.tab=id;nav.append(b)}
  if(!embeddedHost)nav.append(B('Close',()=>{if(!busy){resetSource();stopWorker();dialog.close()}}));
- function render(){if(!active())return;for(const b of nav.querySelectorAll('[data-tab]')){if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}content.replaceChildren();if(tab==='coverage')renderCoverage();else if(tab==='reference'||tab==='compare')renderEditor(tab==='compare');else if(tab==='validation')renderValidation();else renderLibrary()}
+ function render(){if(!active())return;refreshReferencePicker=()=>{};for(const b of nav.querySelectorAll('[data-tab]')){if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}content.replaceChildren();if(tab==='coverage')renderCoverage();else if(tab==='reference'||tab==='compare')renderEditor(tab==='compare');else if(tab==='validation')renderValidation();else renderLibrary()}
  function renderCoverage(){
   if(!refs.length){const guide=section('Begin your private training library','No examples have been saved yet. Add verified uniform-only crops, then train and validate the model.');const note=E('p','Core V1 requires at least two distinct classes with three training examples each. Independent validation images are separate.');const go=B('Add first reference',()=>{tab='reference';render();main.scrollTop=0},true);const panel=E('div');panel.className='bc-training-guide';panel.append(note,go);guide.append(panel)}
   const box=section('Worldwide coverage','Actual reference coverage by country and service. Empty countries have no verified training examples.');
@@ -115,8 +131,20 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   const sync=()=>{fill(branch,[['Unassigned','Unassigned'],...(country.value&&category.value?branches(country.value,category.value).filter(b=>b!=='Unassigned').map(b=>[b,b]):[])]);fill(style,[['Unclassified','Unclassified'],...(styles[category.value]||[]).map(s=>[s,s])])};country.onchange=category.onchange=sync;
   labels.append(field('Country / territory',country),field('Service',category),field('Branch',branch),field('Uniform style',style),field('Era / date range',era),field('Camouflage / pattern',pattern),field('Reference use',role),field('Notes',notes),field('External source (required for imported references)',url),field('License / permission',license));
   const records=getRecords().filter(r=>!r.adult&&r.hash&&(r.type.startsWith('image/')||r.type.startsWith('video/'))&&(compare?r.inbox:!r.inbox&&r.country!=='ZZ'&&categories.includes(r.category)));
-  fill(picker,[['','Choose from your private archive…'],...records.map(r=>[r.id,r.name+' · '+(r.inbox?'Unsorted':countryName(r.country)+' / '+r.category)+(r.type.startsWith('video/')?' · still':'')])]);
-  const editor=E('div');editor.className='bc-training-editor';const imagepane=E('div');imagepane.className='bc-training-imagepane';const formpane=E('div');formpane.className='bc-training-formpane';const stage=E('div');stage.className='bc-training-stage';const placeholder=E('small','Choose a reference photo to begin selecting garment regions.');placeholder.className='bc-training-muted';stage.append(placeholder,preview);imagepane.append(E('strong','01 / Reference image'),field('Private archive',picker),field('Or import a non-explicit reference photo',file),sourceInfo,stage);formpane.append(E('strong',compare?'02 / Review crop':'02 / Verify classification'));const regionHeading=E('strong','Select a region to edit');const regionButtons=E('div');regionButtons.style.cssText='display:flex;flex-wrap:wrap;gap:6px';if(!compare)formpane.append(regionHeading,regionButtons,labels,verified.label);formpane.append(pixels.label,rights.label,modelConsent.label);editor.append(imagepane,formpane);box.append(editor);
+  const referenceFilter=sel([['unused','Unused references'],['trained','Already used for training'],['validation','Validation references'],['all','All references']]);
+  const referenceCount=E('small');referenceCount.setAttribute('role','status');
+  function paintReferencePicker(){
+   const prior=picker.value,states=referenceSourceStates(refs);
+   const visible=compare?records:serverStatus?records.filter(r=>referenceSourceMatches(states,r.hash,referenceFilter.value)):[];
+   const names={unused:'Unused',trained:'Training',validation:'Validation',used:'Used / review'};
+   fill(picker,[['',visible.length?'Choose from your private archive…':'No matching archive references'],...visible.map(r=>[r.id,r.name+' · '+(r.inbox?'Unsorted':countryName(r.country)+' / '+r.category)+(r.type.startsWith('video/')?' · still':'')+(compare?'':' · '+names[states.get(r.hash)||'unused'])])]);
+   if(visible.some(r=>r.id===prior))picker.value=prior;
+   referenceCount.textContent=serverStatus?visible.length+' of '+records.length+' eligible archive items · server reference status. Changing filters does not clear the loaded image or selected regions.':'Reference status unavailable — reconnect to the private server.';
+  }
+  referenceFilter.onchange=()=>{if(!busy)paintReferencePicker()};
+  refreshReferencePicker=()=>{if(!compare&&picker.isConnected)paintReferencePicker()};
+  paintReferencePicker();
+  const editor=E('div');editor.className='bc-training-editor';const imagepane=E('div');imagepane.className='bc-training-imagepane';const formpane=E('div');formpane.className='bc-training-formpane';const stage=E('div');stage.className='bc-training-stage';const placeholder=E('small','Choose a reference photo to begin selecting garment regions.');placeholder.className='bc-training-muted';stage.append(placeholder,preview);imagepane.append(E('strong','01 / Reference image'));if(!compare)imagepane.append(field('Reference status',referenceFilter),referenceCount);imagepane.append(field('Private archive',picker),field('Or import a non-explicit reference photo',file),sourceInfo,stage);formpane.append(E('strong',compare?'02 / Review crop':'02 / Verify classification'));const regionHeading=E('strong','Select a region to edit');const regionButtons=E('div');regionButtons.style.cssText='display:flex;flex-wrap:wrap;gap:6px';if(!compare)formpane.append(regionHeading,regionButtons,labels,verified.label);formpane.append(pixels.label,rights.label,modelConsent.label);editor.append(imagepane,formpane);box.append(editor);
   const action=B(compare?'Compare selected regions':'Save verified reference & index',()=>void save(),true),clear=B('Clear all regions',()=>{if(busy)return;crops=[];activeRegion=-1;draft=null;start=null;invalidate();paint()}),undo=B('Undo last region',()=>{if(busy)return;crops.pop();if(activeRegion>=crops.length){activeRegion=-1;if(crops.length)selectRegion(crops.length-1)}invalidate();paint()});
   const regionLimit=compare?MAX_REFERENCE_REGIONS:MAX_ANNOTATION_REGIONS;
   const selectionInfo=E('small','0 / '+regionLimit+' regions selected');selectionInfo.setAttribute('role','status');const composite=E('canvas');composite.width=composite.height=96;composite.style.cssText='width:96px;height:96px;background:#090a0c;border:1px solid #3a4048;display:none';const selectionBox=E('div');selectionBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #30343b;border-radius:8px';selectionBox.append(E('strong','Selected garment regions'),selectionInfo,E('small','Draw again to add a region. Click a numbered region to edit or remove it. A composite preview appears only for up to four matching regions; mixed labels are never combined. Save groups independently when server support is online.'),composite);imagepane.append(selectionBox);
@@ -168,6 +196,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
     }else{if(!f||f.size<=0||f.size>24*1024*1024||!/^image\/(jpeg|png|webp|avif)$/.test(f.type))throw Error('Choose a supported photo up to 24 MiB');blob=f;hash=await hashBlob(f);kind='imported photo'}
     if(!active()||epoch!==sourceEpoch)return;
     const decoded=await createImageBitmap(blob);if(!active()||epoch!==sourceEpoch){decoded.close();return}bitmap=decoded;const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));preview.width=Math.max(1,Math.round(bitmap.width*scale));preview.height=Math.max(1,Math.round(bitmap.height*scale));preview.style.display='block';placeholder.hidden=true;source={hash,kind,name:r?r.name:f.name,source:r?'archive':'licensed'};
+    if(!compare){const known=referenceSourceStates(refs).get(hash);if(known==='trained')role.value='train';else if(known==='validation')role.value='holdout';}
     if(r&&!compare){country.value=r.country;category.value=r.category;sync();if([...branch.options].some(o=>o.value===r.branch))branch.value=r.branch;if([...style.options].some(o=>o.value===r.style))style.value=r.style}
     sourceInfo.textContent=source.name+' · '+kind+' · '+bitmap.width+' × '+bitmap.height+' · select one or more garment regions';paint()
    }catch(e){show(String(e?.message||e));sourceInfo.textContent='No image loaded'}finally{lock(false)}
