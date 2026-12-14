@@ -125,9 +125,13 @@ def refresh(db, directory, selected):
                     archive(db, source, destination)
                 seed = ROOT / "assets" / "war-room" / (source + ".json")
                 if seed.exists():
-                    archive(db, source, seed)
-                    if not destination.exists():
-                        copy_atomic(seed, destination)
+                    try:
+                        archive(db, source, seed)
+                    except (ValueError, TypeError):
+                        print(source, "ignoring invalid initial public snapshot", file=sys.stderr)
+                    else:
+                        if not destination.exists():
+                            copy_atomic(seed, destination)
                 spec = importlib.util.spec_from_file_location("bc_source_" + source, ROOT / "scripts" / script)
                 module = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(module)
@@ -250,7 +254,7 @@ def main():
             # SQLite online backup; encrypt and transfer separately using approved
             # corporate backup tooling. Never upload to a public bucket.
             destination = directory / ("backup-" + now().replace(":", "-") + ".sqlite3")
-            with sqlite3.connect(destination) as target:
+            with contextlib.closing(sqlite3.connect(destination)) as target:
                 db.backup(target)
             print(destination)
     return 0
