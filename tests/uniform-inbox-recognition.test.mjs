@@ -61,3 +61,15 @@ test('Uniform transport sends bounded ArrayBuffers and identifies network failur
   assert.match(authFailed.error.message,/Session verification \/ start: Load failed/);
  }finally{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;globalThis.fetch=oldFetch}
 });
+
+test('Scanner discloses separate server reference workspace and reports actual archive progress',()=>{
+ const s=readFileSync(new URL('../blackcell-uniform-inbox-intelligence.js',import.meta.url),'utf8');
+ const d=readFileSync(new URL('../blackcell-global-uniform-dashboard.js',import.meta.url),'utf8');
+ assert.match(s,/Server model: separate manual reference workspace/);
+ assert.match(s,/does not run the trained server model/);
+ assert.match(s,/trainingLink.disabled=scanning\|\|applying/);
+ assert.match(d,/openTraining:\(\)=>vostek.open\('training'\)/);
+ assert.match(s,/scanDone=i\+1;scanReadErrors=readFailures;scanToolErrors=modelFailures/);
+ assert.match(s,/catch\(e\)\{scanError=/);
+ assert.match(s,/dispose\(\)\{disposed=true;cancelled=true;stopScanTimer\(\)/);
+});
