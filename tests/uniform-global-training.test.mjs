@@ -175,7 +175,7 @@ test('mixed branches and styles stay separate, identical labels share a group',(
 
 import {ANNOTATION_BUILD,annotationCapabilities} from '../blackcell-uniform-server-training-center.js';
 test('Annotation Studio shows actual frontend build and verified server capability',()=>{
- assert.equal(ANNOTATION_BUILD,'3.0.3+20261214-referencefilters');
+ assert.equal(ANNOTATION_BUILD,'3.0.4+20261214-unsortedreferences');
  assert.equal(annotationCapabilities(null).grouped,'Not verified');
  const old={storage:'server',version:'blackcell-uniform-core-v1'};
  assert.equal(annotationCapabilities(old).grouped,'Server upgrade required');
@@ -356,4 +356,17 @@ test('reference picker distinguishes unused originals, grouped training and hold
  assert.equal(referenceSourceMatches(states,'new','unused'),true);assert.equal(referenceSourceMatches(states,'a','unused'),false);assert.equal(referenceSourceMatches(states,'b','unused'),false);
  assert.equal(referenceSourceMatches(states,'b','validation'),true);assert.equal(referenceSourceMatches(states,'c','trained'),true);assert.equal(referenceSourceMatches(states,'d','all'),true);
  const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/referenceFilter=sel\(\[\['unused'/);assert.match(s,/refs=data.references;serverStatus=next;if\(!active\(\)\)return;refreshReferencePicker\(\)/);
+});
+
+import {eligibleArchiveReference} from '../blackcell-uniform-server-training-center.js';
+test('unsorted archive images are available for verified references without weakening content eligibility',()=>{
+ const r={hash:'original',type:'image/jpeg',inbox:true,country:'ZZ',category:''},categories=['Military'];
+ assert.equal(eligibleArchiveReference(r,false,categories),true);
+ assert.equal(eligibleArchiveReference({...r,inbox:false},false,categories),true);
+ assert.equal(eligibleArchiveReference({...r,inbox:false,country:'US',category:'Military'},false,categories),true);
+ assert.equal(eligibleArchiveReference({...r,adult:true},false,categories),false);
+ assert.equal(eligibleArchiveReference({...r,hash:''},false,categories),false);
+ assert.equal(eligibleArchiveReference({...r,type:'application/pdf'},false,categories),false);
+ assert.equal(eligibleArchiveReference({...r,inbox:false,country:'US',category:'Military'},true,categories),false);
+ const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/if\(r&&!compare&&!r.inbox&&r.country!=='ZZ'/);
 });
