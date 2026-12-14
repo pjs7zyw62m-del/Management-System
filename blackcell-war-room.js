@@ -212,6 +212,20 @@ const style=`
 .bc-war .wr-hero[data-art=card] .wr-hero-image:not(.wr-outgoing){object-position:right center}
 @container(max-width:1000px){.bc-war .wr-hero[data-art=card] .wr-hero-image:not(.wr-outgoing){width:100%;height:auto;object-fit:contain;aspect-ratio:3/1;object-position:center}.bc-war .wr-hero .wr-outgoing{display:none}}
 
+
+/* Dedicated theater workspace, not an atlas scroll shortcut. */
+.bc-war .wr-command-dialog[data-kind=theater]{width:min(1300px,calc(100% - 24px));max-height:92vh;overscroll-behavior:contain}
+.bc-war .wr-command-dialog[data-kind=theater] .wr-dialog-head{position:sticky;top:-18px;background:#0c1016;z-index:4;padding-top:10px}
+.bc-war .wr-theater-intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:center;border-bottom:1px solid #ffffff15;padding:10px 0 15px}
+.bc-war .wr-theater-intro h2{font-size:clamp(20px,3cqw,34px);margin:5px 0 8px}
+.bc-war .wr-theater-intro p{font-size:13px;line-height:1.55;margin:6px 0}
+.bc-war .wr-theater-art{width:100%;height:auto;max-height:180px;object-fit:contain;border-radius:8px}
+.bc-war .wr-theater-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(245px,1fr);gap:12px;align-items:start}
+.bc-war .wr-theater-grid .wr-panel{margin:0}
+.bc-war .wr-theater-grid .wr-map{aspect-ratio:1100/570;min-height:0}
+.bc-war .wr-command-dialog[data-kind=theater] .wr-actions{margin-top:12px}
+@media(max-width:850px){.bc-war .wr-theater-grid,.bc-war .wr-theater-intro{grid-template-columns:1fr}}
+
 `;
 export function createWarRoom(sh,options={}){
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
@@ -231,8 +245,9 @@ export function createWarRoom(sh,options={}){
  const freshness=(date,failed,maxAge)=>{const age=Date.now()-Date.parse(date);return !Number.isFinite(age)?'missing':failed||age>maxAge?'cached':'fresh'};
  const statusNode=(date,failed,maxAge,label)=>{const state=freshness(date,failed,maxAge),n=el('span',state==='fresh'?label:state==='cached'?'CACHED DATA':'NOT SYNCED','wr-live');n.dataset.state=state;return n};
  const scrollTo=(selector)=>root?.querySelector(selector)?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
- const openDrawer=kind=>{previousFocus=sh.activeElement;drawerKind=kind;paint()};
- const closeDrawer=()=>{drawerKind=null;paint();previousFocus?.isConnected&&previousFocus.focus();previousFocus=null};
+ let returnAction='';
+ const openDrawer=kind=>{if(!drawerKind){previousFocus=sh.activeElement;returnAction=previousFocus?.textContent?.trim()||''}drawerKind=kind;paint()};
+ const closeDrawer=()=>{drawerKind=null;zoom=1;paint();const replacement=Array.from(root?.querySelectorAll('.wr-actions button,.wr-source')||[]).find(b=>b.textContent.trim()===returnAction);if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});else replacement?.focus({preventScroll:true});previousFocus=null;returnAction=''};
  function stop(){requestEpoch++;if(timer!==null)clearInterval(timer);timer=null;controller?.abort();controller=null;drawerKind=null;host=null;root=null;heroId=null}
  function paint(){
  if(!host?.isConnected||disposed)return;
@@ -246,7 +261,7 @@ export function createWarRoom(sh,options={}){
  if(changed&&previousArt&&previousArt.complete&&previousArt.naturalWidth&&window.matchMedia('(prefers-reduced-motion:no-preference)').matches){const outgoing=previousArt.cloneNode(false);outgoing.classList.add('wr-outgoing');outgoing.alt='';outgoing.setAttribute('aria-hidden','true');outgoing.removeAttribute('style');outgoing.onanimationend=()=>outgoing.remove();hero.append(outgoing)}
  hero.append(el('div','WAR ROOM // '+selected.region.toUpperCase(),'wr-eyebrow'),el('h1',selected.title));
  const sub=el('div',undefined,'wr-sub');sub.append(el('span',selected.type+' · '),el('span',durationLabel(theater.start),'wr-duration'));hero.append(sub,el('p',theater.summary));
- const actions=el('div',undefined,'wr-actions');actions.append(btn('View theater',()=>{zoom=1.5;paint();scrollTo('.wr-map-panel')},'wr-action wr-primary'),btn('Conflict map',()=>openDrawer('atlas'),'wr-action'),btn('Latest reports',()=>openDrawer('reports'),'wr-action'),btn('UCDP data',()=>openDrawer('research'),'wr-action'));hero.append(actions);
+ const actions=el('div',undefined,'wr-actions');actions.append(btn('View theater',()=>{zoom=1.5;openDrawer('theater')},'wr-action wr-primary'),btn('Conflict map',()=>openDrawer('atlas'),'wr-action'),btn('Latest reports',()=>openDrawer('reports'),'wr-action'),btn('UCDP data',()=>openDrawer('research'),'wr-action'));hero.append(actions);
  const overview=el('section',undefined,'wr-panel');overview.append(el('h3','Conflict overview'));const meta=el('div',undefined,'wr-meta');
  for(const [k,v] of [['Focus',selected.title],['Region',selected.region],['Type',selected.type],[theater.startLabel||'Historical phase',theater.start||'Multiple phases'],['Escalation assessment',cfr?cfr.status+' · CFR'+(freshness(cfr.checkedAt,cfrFailed||cfrData.failed?.includes(selected.id),172800000)==='fresh'?'':' (cached)'):'Not available — CFR assessment pending']]){const row=el('div',undefined,'wr-meta-row');row.append(el('span',k),el('strong',v));meta.append(row)}overview.append(meta);
  const liveRow=el('div',undefined,'wr-source-status');liveRow.append(statusNode(snapshot?.updatedAt,newsFailed,7200000,'FEED CURRENT'),el('span','Synced '+relativeTime(snapshot?.updatedAt)));overview.append(liveRow);
@@ -274,14 +289,15 @@ export function createWarRoom(sh,options={}){
  for(const item of items){const a=link('',item.url);a.append(el('strong',item.title),el('time','UN News · '+new Date(item.published).toLocaleString()));news.append(a)}
  if(!items.length)news.append(el('p','No matching reports in the latest downloaded feed. See the original sources for further coverage.','wr-muted'));reports.append(news);
  
- const existing=root.querySelector('dialog.wr-command-dialog');if(existing?.open)existing.close();
+ const existing=root.querySelector('dialog.wr-command-dialog');const savedDialogScroll=existing?.dataset.kind===drawerKind?existing.scrollTop:0;if(existing?.open)existing.close();
  root.replaceChildren(top,middle,theaters,detail,researchPanel,reports);
- if(drawerKind){const dialog=el('dialog',undefined,'wr-command-dialog');dialog.dataset.kind=drawerKind;dialog.setAttribute('aria-label','Theater source panel');const header=el('div',undefined,'wr-dialog-head'),body=el('div',undefined,'wr-dialog-body');const names={atlas:'Regional geographic overview',research:'UCDP research',reports:'UN News reports',cfr:'CFR editorial assessment'};header.append(el('h2',names[drawerKind]||'Sources'),btn('Close ×',closeDrawer));dialog.append(header,body);body.append(el('h3',selected.title));
+ if(drawerKind){const dialog=el('dialog',undefined,'wr-command-dialog');dialog.dataset.kind=drawerKind;dialog.setAttribute('aria-label','Theater source panel');const header=el('div',undefined,'wr-dialog-head'),body=el('div',undefined,'wr-dialog-body');const names={theater:'THEATER COMMAND',atlas:'Regional geographic overview',research:'UCDP research',reports:'UN News reports',cfr:'CFR editorial assessment'};header.append(el('h2',names[drawerKind]||'Sources'),btn('Close ×',closeDrawer));dialog.append(header,body);body.append(el('h3',selected.title));
+ if(drawerKind==='theater'){const intro=el('section',undefined,'wr-theater-intro');const copy=el('div');copy.append(el('span',selected.region.toUpperCase(),'wr-muted'),el('h2',selected.title),el('p',theater.summary),el('p',durationLabel(theater.start),'wr-duration'));intro.append(copy);if(theater.art){const art=image(theater.art,'wr-theater-art');art.alt='Illustrative theater artwork';intro.append(art)}body.append(intro);const grid=el('div',undefined,'wr-theater-grid');grid.append(mapPanel,overview);body.append(grid);const researchSummary=el('section',undefined,'wr-panel');researchSummary.append(el('h3','UCDP research'),el('p',researchState,'wr-freshness'));const scoped=countryResearch(selected);for(const c of scoped){const row=el('div',undefined,'wr-meta-row');row.append(el('span',c.country+' · '+research.period),el('strong',c.events.toLocaleString()+' candidate events'));researchSummary.append(row)}if(!scoped.length)researchSummary.append(el('p','No matching country records in the current monthly release.','wr-muted'));const commandLinks=el('div',undefined,'wr-actions');commandLinks.append(btn('Historical research',()=>openDrawer('research'),'wr-action'),btn('CFR assessment',()=>openDrawer('cfr'),'wr-action'),link('Official CFR brief ↗',brief(),'wr-action'));researchSummary.append(commandLinks);body.append(researchSummary,reports)}
  if(drawerKind==='atlas'){body.append(mapPanel);body.append(el('p','Generalized country-level geography only. No current force positions, incident coordinates or operational layers.','wr-muted'))}
  if(drawerKind==='reports'){body.append(reports,link('Open UN News ↗',UN,'wr-action'))}
  if(drawerKind==='research'){const scoped=countryResearch(selected);body.append(el('p',researchState,'wr-freshness'));if(scoped.length){for(const c of scoped){const row=el('div',undefined,'wr-meta-row');row.append(el('span',c.country+' · '+research.period),el('strong',c.events.toLocaleString()+' candidate events'));body.append(row)}}else body.append(el('p','No country-level match in the current release.','wr-muted'));const annual=annualRows();body.append(el('h3','Historical organized violence by country and year'));if(annual.length){body.append(el('p','UCDP '+history.version+' · '+(historyFailed?'Cached · ':'Checked ')+relativeTime(history.checkedAt)+'. Country-year best estimates, not a conflict-specific death toll.','wr-freshness'));const table=el('div',undefined,'wr-country-table wr-history-table');const addRow=values=>{const row=el('div',undefined,'wr-country-line');for(const v of values)row.append(el('span',String(v)));table.append(row)};addRow(['Country','Year','State-based','Non-state','One-sided','Total']);for(const row of annual){addRow([row.country,row.year,row.stateBased.toLocaleString(),row.nonState.toLocaleString(),row.oneSided.toLocaleString(),(row.stateBased+row.nonState+row.oneSided).toLocaleString()])}body.append(table)}else body.append(el('p','Verified annual country-year records are not available for this selection yet. No values are estimated.','wr-muted'));body.append(el('p','Primary actor labels are historical context; the country-year series is not actor-specific or a count of individual attacks.','wr-muted'),link('UCDP official datasets ↗','https://ucdp.uu.se/downloads/','wr-action'),link('UCDP API documentation ↗','https://ucdp.uu.se/apidocs/','wr-action'),link('UCDP annual charts ↗','https://ucdp.uu.se/downloads/charts/','wr-action'))}
  if(drawerKind==='cfr'){body.append(el('p',cfr?cfr.status+' · checked '+relativeTime(cfr.checkedAt):'No automated assessment available yet.','wr-freshness'),el('p','CFR status is an editorial assessment, not a measured seven-day escalation index.','wr-muted'),link('Read official conflict brief ↗',brief(),'wr-action'),link('CFR dashboard ↗',cfrDashboard,'wr-action'),link('CFR methodology ↗',CFR+'/methodology','wr-action'))}
- const refreshButton=btn(controller?'Refreshing…':'Refresh available source snapshots',()=>void refresh(),'wr-action');refreshButton.dataset.sourceRefresh='1';refreshButton.disabled=!!controller;body.append(refreshButton);dialog.oncancel=e=>{e.preventDefault();closeDrawer()};root.append(dialog);try{dialog.showModal()}catch{dialog.setAttribute('open','')}}
+ const refreshButton=btn(controller?'Refreshing…':'Refresh available source snapshots',()=>void refresh(),'wr-action');refreshButton.dataset.sourceRefresh='1';refreshButton.disabled=!!controller;body.append(refreshButton);dialog.oncancel=e=>{e.preventDefault();closeDrawer()};root.append(dialog);try{dialog.showModal()}catch{dialog.setAttribute('open','')}dialog.scrollTop=savedDialogScroll||0}
 
  }
  async function loadSnapshot(name,signal,valid){
