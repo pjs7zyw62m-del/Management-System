@@ -282,7 +282,7 @@ const countryArchiveStyle=document.createElement('style');countryArchiveStyle.te
 .ud-country-archive-card:hover,.ud-country-archive-card:focus-visible,.ud-country-archive-card[data-selected=true]{border-color:#58caff!important;box-shadow:0 0 0 1px #58caff,0 0 14px #299ce64d}
 .ud-country-archive-art{position:relative;width:100%;aspect-ratio:2.2/1;overflow:hidden;background:#19191c}
 .ud-country-archive-art>.dominion-country-flag{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;display:block!important}
-.ud-country-archive-art .dominion-country-flag img{width:100%!important;height:100%!important;object-fit:fill!important;filter:none!important;display:block}
+.ud-country-archive-art .dominion-country-flag img{width:100%!important;height:100%!important;object-fit:cover!important;filter:none!important;display:block}
 .ud-country-archive-art .dominion-country-flag img[hidden]{display:none!important}
 .ud-country-archive-art:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,#0004 0%,#fff2 22%,#0002 41%,#fff2 62%,#0003 82%,#fff1);mix-blend-mode:soft-light}
 .ud-country-archive-label{display:grid;gap:4px;width:100%;box-sizing:border-box;padding:10px 12px 11px;background:linear-gradient(150deg,#202023,#141416)}
@@ -1349,7 +1349,7 @@ function renderCountryArchive(d,q){
  copy.append(el('h2','Countries & territories'),el('p','Explore men in uniform by nation. Select a flag to enter its service and uniform collections.'));
  const search=el('input');search.type='search';search.placeholder='Search countries…';search.value=$('search').value;search.setAttribute('aria-label','Search countries and territories');
  const searchWrap=el('label',undefined,'ud-country-archive-search');searchWrap.append(el('span','⌕'),search);
- const hide=el('input');hide.type='checkbox';hide.checked=countryArchiveHideEmpty;hide.disabled=!catalogComplete;const toggle=el('label',undefined,'ud-country-archive-switch');toggle.append(hide,el('span',undefined,'ud-country-switch-track'),el('span','Hide empty countries'));tools.append(searchWrap,toggle);header.append(copy,tools);
+ const hide=el('input');hide.type='checkbox';hide.checked=countryArchiveHideEmpty;hide.disabled=!catalogComplete;const toggle=el('label',undefined,'ud-country-archive-switch');toggle.append(hide,el('span',undefined,'ud-country-switch-track'),el('span','Hide empty collections'));tools.append(searchWrap,toggle);header.append(copy,tools);
  const filter=el('div',undefined,'ud-country-archive-filters'),regionBar=el('div',undefined,'ud-country-regions'),letters=el('div',undefined,'ud-country-letters'),count=el('span',undefined,'ud-country-archive-count');count.setAttribute('aria-live','polite');
  regionBar.setAttribute('role','group');regionBar.setAttribute('aria-label','Filter by region');letters.setAttribute('role','group');letters.setAttribute('aria-label','Filter by first letter');
  for(const region of ['All',...Object.keys(countryArchiveRegions)]){const b=button(region,()=>{countryArchiveRegion=region;countryArchiveLetter='All';update()});b.dataset.region=region;regionBar.append(b)}
