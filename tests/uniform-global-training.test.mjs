@@ -175,7 +175,7 @@ test('mixed branches and styles stay separate, identical labels share a group',(
 
 import {ANNOTATION_BUILD,annotationCapabilities} from '../blackcell-uniform-server-training-center.js';
 test('Annotation Studio shows actual frontend build and verified server capability',()=>{
- assert.equal(ANNOTATION_BUILD,'3.0.2+20261214-inlinefeedback');
+ assert.equal(ANNOTATION_BUILD,'3.0.3+20261214-referencefilters');
  assert.equal(annotationCapabilities(null).grouped,'Not verified');
  const old={storage:'server',version:'blackcell-uniform-core-v1'};
  assert.equal(annotationCapabilities(old).grouped,'Server upgrade required');
@@ -347,4 +347,13 @@ test('Reference editor renders accessible inline feedback without changing reque
  assert.match(body,/if\(!canStart\(\)\)\{editorStatus\([^}]+return\}/);
  assert.match(body,/if\(compare&&!serverStatus\?\.model\)\{editorStatus\([^}]+return\}/);
  assert.match(body,/catch\(e\)[\s\S]+else editorStatus\(String\(e\?\.message\|\|e\)\)/);
+});
+
+import {referenceSourceStates,referenceSourceMatches} from '../blackcell-uniform-server-training-center.js';
+test('reference picker distinguishes unused originals, grouped training and holdout sources',()=>{
+ const states=referenceSourceStates([{originalHash:'a',hash:'group1',role:'train'},{originalHash:'a',hash:'group2',role:'train'},{hash:'b',role:'holdout'},{hash:'c',role:'train'},{hash:'d',role:'train'},{hash:'d',role:'holdout'}]);
+ assert.equal(states.size,4);assert.equal(states.get('a'),'trained');assert.equal(states.get('d'),'used');
+ assert.equal(referenceSourceMatches(states,'new','unused'),true);assert.equal(referenceSourceMatches(states,'a','unused'),false);assert.equal(referenceSourceMatches(states,'b','unused'),false);
+ assert.equal(referenceSourceMatches(states,'b','validation'),true);assert.equal(referenceSourceMatches(states,'c','trained'),true);assert.equal(referenceSourceMatches(states,'d','all'),true);
+ const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/referenceFilter=sel\(\[\['unused'/);assert.match(s,/refs=data.references;serverStatus=next;if\(!active\(\)\)return;refreshReferencePicker\(\)/);
 });
