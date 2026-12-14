@@ -1,5 +1,81 @@
 {
-  "updatedAt": null,
+  "updatedAt": "2026-12-14T04:33:06.658900+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
-  "reports": []
+  "reports": [
+    {
+      "title": "Treating malnutrition, one child at a time in central Haiti",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168986",
+      "published": "2026-12-13T12:00:00+00:00"
+    },
+    {
+      "title": "Bringing war-torn Gaza’s historic Firas Market back to life",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168987",
+      "published": "2026-12-12T12:00:00+00:00"
+    },
+    {
+      "title": "World News in Brief: Violence escalates in Haiti, X, three-digit global health spending inequality, UN human rights experts under attack",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168993",
+      "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
+      "title": "DR Congo: Ebola cases top 13,000 as fighting hampers response",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168991",
+      "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: WHO delivers trauma kits amid spike in casualties",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168984",
+      "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
+      "title": "World News in Brief: Deadly floods in Gaza, human rights under attack, famine risk in Yemen",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168981",
+      "published": "2026-12-10T12:00:00+00:00"
+    },
+    {
+      "title": "South Sudan: Record 8.7 million face severe hunger as famine risk looms in five counties",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168980",
+      "published": "2026-12-10T12:00:00+00:00"
+    },
+    {
+      "title": "Myanmar: Families turn to opium cultivation as poverty and displacement deepen",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168973",
+      "published": "2026-12-10T12:00:00+00:00"
+    },
+    {
+      "title": "World News in Brief: $2 billion appeal for Myanmar, Blue Nile displacement doubles in Sudan, pregnant women at risk in Yemen",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168971",
+      "published": "2026-12-09T12:00:00+00:00"
+    },
+    {
+      "title": "Humanitarian truce needed in DRC to contain Ebola, WHO warns",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168970",
+      "published": "2026-12-09T12:00:00+00:00"
+    },
+    {
+      "title": "Civilian harm in Ukraine at highest level since early 2022, new report finds",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168969",
+      "published": "2026-12-09T12:00:00+00:00"
+    },
+    {
+      "title": "UN rights chief warns of worsening conflicts, shrinking freedoms",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168967",
+      "published": "2026-12-09T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: Continued fighting in DR Congo impacts Ebola response",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168966",
+      "published": "2026-12-09T12:00:00+00:00"
+    },
+    {
+      "title": "Somalia: Children’s lives on the line as humanitarian funding plummets, UN warns",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168963",
+      "published": "2026-12-08T12:00:00+00:00"
+    },
+    {
+      "title": "Ebola patients treated under gunfire as violence threatens DR Congo response",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168959",
+      "published": "2026-12-08T12:00:00+00:00"
+    }
+  ]
 }

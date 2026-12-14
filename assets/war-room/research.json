@@ -1,8 +1,273 @@
 {
-  "version": null,
-  "period": null,
-  "checkedAt": null,
-  "updatedAt": null,
-  "countries": [],
-  "regions": []
+  "version": "26.0.10",
+  "period": "2026-10",
+  "source": "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_10.csv",
+  "updatedAt": "2026-12-14T04:33:06.734316+00:00",
+  "checkedAt": "2026-12-14T04:33:06.734316+00:00",
+  "countryCount": 48,
+  "eventCount": 2418,
+  "countries": [
+    {
+      "country": "Afghanistan",
+      "region": "Asia",
+      "events": 19
+    },
+    {
+      "country": "Bangladesh",
+      "region": "Asia",
+      "events": 6
+    },
+    {
+      "country": "Brazil",
+      "region": "Americas",
+      "events": 40
+    },
+    {
+      "country": "Burkina Faso",
+      "region": "Africa",
+      "events": 35
+    },
+    {
+      "country": "Burundi",
+      "region": "Africa",
+      "events": 4
+    },
+    {
+      "country": "Cameroon",
+      "region": "Africa",
+      "events": 16
+    },
+    {
+      "country": "Canada",
+      "region": "Americas",
+      "events": 1
+    },
+    {
+      "country": "Central African Republic",
+      "region": "Africa",
+      "events": 5
+    },
+    {
+      "country": "Chad",
+      "region": "Africa",
+      "events": 6
+    },
+    {
+      "country": "Colombia",
+      "region": "Americas",
+      "events": 258
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "region": "Africa",
+      "events": 74
+    },
+    {
+      "country": "Ecuador",
+      "region": "Americas",
+      "events": 65
+    },
+    {
+      "country": "Eritrea",
+      "region": "Africa",
+      "events": 2
+    },
+    {
+      "country": "Ethiopia",
+      "region": "Africa",
+      "events": 231
+    },
+    {
+      "country": "Ghana",
+      "region": "Africa",
+      "events": 2
+    },
+    {
+      "country": "Guatemala",
+      "region": "Americas",
+      "events": 1
+    },
+    {
+      "country": "Haiti",
+      "region": "Americas",
+      "events": 12
+    },
+    {
+      "country": "India",
+      "region": "Asia",
+      "events": 19
+    },
+    {
+      "country": "Indonesia",
+      "region": "Asia",
+      "events": 5
+    },
+    {
+      "country": "Iran",
+      "region": "Middle East",
+      "events": 17
+    },
+    {
+      "country": "Iraq",
+      "region": "Middle East",
+      "events": 4
+    },
+    {
+      "country": "Israel",
+      "region": "Middle East",
+      "events": 107
+    },
+    {
+      "country": "Jordan",
+      "region": "Middle East",
+      "events": 1
+    },
+    {
+      "country": "Kenya",
+      "region": "Africa",
+      "events": 4
+    },
+    {
+      "country": "Lebanon",
+      "region": "Middle East",
+      "events": 5
+    },
+    {
+      "country": "Mali",
+      "region": "Africa",
+      "events": 85
+    },
+    {
+      "country": "Mexico",
+      "region": "Americas",
+      "events": 242
+    },
+    {
+      "country": "Mozambique",
+      "region": "Africa",
+      "events": 7
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "region": "Asia",
+      "events": 48
+    },
+    {
+      "country": "Niger",
+      "region": "Africa",
+      "events": 6
+    },
+    {
+      "country": "Nigeria",
+      "region": "Africa",
+      "events": 146
+    },
+    {
+      "country": "Pakistan",
+      "region": "Asia",
+      "events": 170
+    },
+    {
+      "country": "Papua New Guinea",
+      "region": "Asia",
+      "events": 1
+    },
+    {
+      "country": "Philippines",
+      "region": "Asia",
+      "events": 4
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "region": "Europe",
+      "events": 12
+    },
+    {
+      "country": "Saudi Arabia",
+      "region": "Middle East",
+      "events": 11
+    },
+    {
+      "country": "Serbia (Yugoslavia)",
+      "region": "Europe",
+      "events": 1
+    },
+    {
+      "country": "Somalia",
+      "region": "Africa",
+      "events": 20
+    },
+    {
+      "country": "South Africa",
+      "region": "Africa",
+      "events": 29
+    },
+    {
+      "country": "South Sudan",
+      "region": "Africa",
+      "events": 3
+    },
+    {
+      "country": "Sudan",
+      "region": "Africa",
+      "events": 66
+    },
+    {
+      "country": "Sweden",
+      "region": "Europe",
+      "events": 2
+    },
+    {
+      "country": "Syria",
+      "region": "Middle East",
+      "events": 95
+    },
+    {
+      "country": "Thailand",
+      "region": "Asia",
+      "events": 3
+    },
+    {
+      "country": "Uganda",
+      "region": "Africa",
+      "events": 1
+    },
+    {
+      "country": "Ukraine",
+      "region": "Europe",
+      "events": 257
+    },
+    {
+      "country": "Venezuela",
+      "region": "Americas",
+      "events": 8
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "region": "Middle East",
+      "events": 262
+    }
+  ],
+  "regions": [
+    {
+      "region": "Africa",
+      "events": 742
+    },
+    {
+      "region": "Americas",
+      "events": 627
+    },
+    {
+      "region": "Asia",
+      "events": 275
+    },
+    {
+      "region": "Europe",
+      "events": 272
+    },
+    {
+      "region": "Middle East",
+      "events": 502
+    }
+  ]
 }
