@@ -11,6 +11,20 @@ const WATCH=[
  {id:'haiti',title:'Violence in Haiti',region:'Americas',type:'Criminal violence',flag:'🇭🇹',x:31.186,y:37.053,terms:/haiti/i},
  {id:'yemen',title:'Conflict in Yemen and the Red Sea',region:'Middle East',type:'Armed conflict',flag:'🇾🇪',x:62.496,y:39.741,terms:/yemen|red sea/i}
 ];
+
+const THEATERS={
+ ukraine:{start:'2022-02-24',startLabel:'Full-scale invasion',summary:'Russia’s full-scale invasion of Ukraine began on 24 February 2022. Explore the historical record, humanitarian developments and public research.',art:'hero-hd.webp',actors:[['Ukraine','UA'],['Russia','RU']],cfr:'conflict-ukraine',names:['Ukraine']},
+ 'israel-palestine':{start:'2023-10-07',startLabel:'October 2023 war phase',summary:'A longstanding conflict over sovereignty, territory, security and Palestinian self-determination. This counter refers to the war phase that began in October 2023, not the entire historical conflict.',art:'israel-palestine.webp',actors:[['Israel','IL'],['Palestinian territories','PS'],['Hamas',null],['Palestinian Authority',null]],cfr:'israeli-palestinian-conflict',names:['Israel','Palestine','Palestinian territories']},
+ sudan:{start:'2023-04-15',startLabel:'Current civil war began',summary:'Sudan’s current civil war began in April 2023 between the Sudanese Armed Forces and Rapid Support Forces, with widespread humanitarian consequences.',art:'sudan.webp',actors:[['Sudanese Armed Forces','SD'],['Rapid Support Forces',null]],cfr:'power-struggle-sudan',names:['Sudan']},
+ myanmar:{start:'2021-02-01',startLabel:'Military coup / current phase',summary:'Myanmar’s 2021 military coup intensified longstanding internal armed conflicts involving the military, resistance groups and ethnic armed organizations.',art:'myanmar.webp',actors:[['Myanmar military','MM'],['Resistance and ethnic armed organizations',null]],cfr:'rohingya-crisis-myanmar',names:['Myanmar','Myanmar (Burma)']},
+ drc:{summary:'The Democratic Republic of Congo has experienced overlapping armed conflicts, political instability and displacement over decades. No single start date represents every conflict.',art:'drc.webp',actors:[['DR Congo','CD'],['Rwanda','RW'],['M23',null]],names:['DR Congo','Congo, Democratic Republic of','Democratic Republic of the Congo','Congo (Kinshasa)']},
+ armenia:{summary:'Armenia and Azerbaijan have a longstanding territorial dispute and a changing diplomatic relationship. No single current-war duration is assigned.',actors:[['Armenia','AM'],['Azerbaijan','AZ']],names:['Armenia','Azerbaijan']},
+ haiti:{summary:'Haiti faces armed criminal violence, political instability and a humanitarian crisis. This is not classified as a conventional interstate war.',actors:[['Haiti','HT'],['Armed criminal groups',null]],names:['Haiti']},
+ yemen:{summary:'Yemen’s civil war and related regional conflict involve multiple actors and phases. A single continuous active-war duration would be misleading.',actors:[['Yemen','YE'],['Ansar Allah (Houthis)',null],['Saudi Arabia','SA']],cfr:'war-yemen',names:['Yemen','Yemen (North Yemen)','Yemen (South Yemen)']}
+};
+const cfrDashboard='https://www.cfr.org/global-conflict-tracker/dashboard';
+function relativeTime(value){const t=Date.parse(value);if(!Number.isFinite(t))return 'Not synchronized';const m=Math.max(0,Math.floor((Date.now()-t)/60000));return m<1?'Just now':m<60?m+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'}
+function durationLabel(date){if(!date)return 'Multiple conflict phases';const now=new Date(),day=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()),start=Date.parse(date+'T00:00:00Z');return 'DAY '+Math.max(1,1+Math.floor((day-start)/86400000)).toLocaleString()}
 const style=`
 .shell[data-view=warroom]>.main>.hero,.shell[data-view=warroom] .dominion-section-intro,.shell[data-view=warroom] #countriesPanel,.shell[data-view=warroom] #tabs,.shell[data-view=warroom] #cards,.shell[data-view=warroom] .country-banner,.shell[data-view=warroom] #directoryTabs,.shell[data-view=warroom]>.main>p.notice{display:none!important}
 .shell[data-view=warroom] .workspace{display:block;margin:0;padding:0 14px 24px;min-width:0}
@@ -149,34 +163,86 @@ const style=`
 .bc-war .wr-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));max-height:none}
 @container(max-width:500px){.bc-war .wr-map{aspect-ratio:1100/570;min-height:0}.bc-war .wr-marker{width:9px;height:9px}.bc-war .wr-map-toolbar{margin-left:0}}
 
+
+/* Theater command controller */
+.bc-war .wr-hero-image{animation:wr-reveal .65s ease-out both;will-change:transform,opacity}
+.bc-war .wr-hero[data-art=hd] .wr-hero-image{transform:scale(1.01);transition:transform .55s ease-out}
+.bc-war .wr-hero[data-art=card] .wr-hero-image{object-fit:contain;object-position:right center;width:64%;opacity:.82}
+.bc-war .wr-hero[data-art=none]{background:radial-gradient(ellipse at 80% 25%,#344052,#10151e 50%,#08090b)}
+.bc-war .wr-hero[data-art=card] .wr-hero-image,.bc-war .wr-hero[data-art=none] .wr-hero-image{animation:wr-reveal .55s ease-out both}
+.bc-war .wr-hero[data-art=hd] .wr-hero-image{animation:wr-reveal .65s ease-out both}
+@keyframes wr-reveal{from{opacity:0}to{opacity:1}}
+.bc-war .wr-duration{font-weight:750;color:#ecbac1;letter-spacing:.045em}
+.bc-war .wr-live{display:inline-flex;gap:7px;align-items:center;font-size:10px;font-weight:700;letter-spacing:.06em}
+.bc-war .wr-live:before{content:'';width:7px;height:7px;border-radius:50%;background:#d39b54;box-shadow:0 0 0 3px #d39b5420}
+.bc-war .wr-live[data-state=fresh]:before{background:#56d3a0;box-shadow:0 0 0 3px #56d3a020;animation:wr-pulse 2.6s ease-in-out infinite}
+@keyframes wr-pulse{50%{box-shadow:0 0 0 6px #56d3a00c}}
+.bc-war .wr-actors{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.bc-war .wr-actors button,.bc-war .wr-actor{border:1px solid #ffffff22;background:#171c24;color:#d6dce6;padding:6px 9px;border-radius:16px;font-size:11px}
+.bc-war .wr-actors button:hover{border-color:#cc5264}
+.bc-war button.wr-source{width:100%;text-align:left;background:#ffffff04;cursor:pointer}
+.bc-war .wr-source .wr-source-copy{flex:1;min-width:0}
+.bc-war .wr-source-arrow{font-size:16px;color:#abb4c2}
+.bc-war .wr-source-status{display:flex;justify-content:space-between;gap:6px;align-items:center;margin:8px 0 0;font-size:11px;color:#aeb9c5}
+.bc-war .wr-detail-panel{scroll-margin-top:12px}
+.bc-war .wr-map-panel{scroll-margin-top:12px}
+.bc-war .wr-command-dialog{width:min(880px,calc(100% - 24px));max-width:none;max-height:90vh;overflow:auto;padding:18px;background:#0c1016;color:#f0f3f8;border:1px solid #414958;border-radius:14px;box-shadow:0 20px 80px #000c}
+.bc-war .wr-command-dialog::backdrop{background:#000a;backdrop-filter:blur(5px)}
+.bc-war .wr-command-dialog[data-kind=atlas]{width:min(1400px,calc(100% - 20px))}
+.bc-war .wr-command-dialog .wr-map{margin-top:16px}
+.bc-war .wr-command-dialog .wr-report-panel,.bc-war .wr-command-dialog .wr-panel{margin-top:12px}
+.bc-war .wr-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #ffffff20}
+.bc-war .wr-dialog-head button{background:#242932;border:1px solid #ffffff20;border-radius:7px;padding:7px 10px}
+.bc-war .wr-dialog-body{display:grid;gap:10px;margin-top:12px}
+.bc-war .wr-freshness{font-size:11px;color:#aeb9c5;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.bc-war .wr-hero-image,.bc-war .wr-live:before{animation:none!important;transition:none!important;transform:none!important}}
+
 `;
-export function createWarRoom(sh){
+export function createWarRoom(sh,options={}){
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
  const btn=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b};
  const link=(label,url,cls)=>{const a=el('a',label,cls);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
  const image=(file,cls)=>{const i=el('img',undefined,cls);i.alt='';i.loading='lazy';i.src=new URL(file,ART).href;i.onerror=()=>i.remove();return i};
  const css=el('style',style);sh.append(css);
- let selected=WATCH[0],region='All',query='',snapshot=null,root=null,host=null,timer=null,controller=null,disposed=false,refreshState='Awaiting source data',research=null,researchState='Awaiting first research sync',zoom=1;
+ let selected=WATCH[0],region='All',query='',snapshot=null,root=null,host=null,timer=null,controller=null,disposed=false,refreshState='Awaiting source data',research=null,researchState='Awaiting first research sync',zoom=1,cfrData=null,cfrFailed=false,newsFailed=false,researchFailed=false,drawerKind=null,previousFocus=null,heroId=null,requestEpoch=0;
  const matches=w=>(region==='All'||w.region===region)&&(!query||[w.title,w.region,w.type].join(' ').toLowerCase().includes(query));
- const select=w=>{selected=w;paint()};
+ const select=w=>{if(selected.id!==w.id){selected=w;zoom=1;paint()}};
  const countryNames={ukraine:/^Ukraine$/i,sudan:/^Sudan$/i,myanmar:/^Myanmar(?: \(Burma\))?$/i,drc:/^(?:DR Congo|Congo,? (?:Democratic Republic|DRC)|Democratic Republic of (?:the )?Congo|Congo \(Kinshasa\))$/i,haiti:/^Haiti$/i,yemen:/^Yemen$/i};
- const countryResearch=w=>{const pattern=countryNames[w.id];return research&&pattern?research.countries.filter(c=>pattern.test(c.country)):[]};
- function stop(){if(timer!==null)clearInterval(timer);timer=null;controller?.abort();controller=null;host=null;root=null}
+ const countryResearch=w=>{const names=THEATERS[w.id]?.names||[],pattern=countryNames[w.id];return research?research.countries.filter(c=>names.some(n=>n.toLowerCase()===c.country.toLowerCase())||pattern?.test(c.country)):[]};
+ const reportsFor=w=>(snapshot?.reports||[]).filter(x=>w.terms.test(x.title)).sort((a,b)=>Date.parse(b.published)-Date.parse(a.published));
+ const assessment=()=>cfrData?.theaters?.[selected.id]||null;
+ const brief=()=>assessment()?.url||(THEATERS[selected.id].cfr?CFR+'/conflict/'+THEATERS[selected.id].cfr:cfrDashboard);
+ const freshness=(date,failed,maxAge)=>{const age=Date.now()-Date.parse(date);return !Number.isFinite(age)?'missing':failed||age>maxAge?'cached':'fresh'};
+ const statusNode=(date,failed,maxAge,label)=>{const state=freshness(date,failed,maxAge),n=el('span',state==='fresh'?label:state==='cached'?'CACHED DATA':'NOT SYNCED','wr-live');n.dataset.state=state;return n};
+ const scrollTo=(selector)=>root?.querySelector(selector)?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ const openDrawer=kind=>{previousFocus=sh.activeElement;drawerKind=kind;paint()};
+ const closeDrawer=()=>{drawerKind=null;paint();previousFocus?.isConnected&&previousFocus.focus();previousFocus=null};
+ function stop(){requestEpoch++;if(timer!==null)clearInterval(timer);timer=null;controller?.abort();controller=null;drawerKind=null;host=null;root=null;heroId=null}
  function paint(){
  if(!host?.isConnected||disposed)return;
  if(!root){root=el('section',undefined,'bc-war');host.replaceChildren(root)}else if(!root.isConnected)host.replaceChildren(root);
  const rows=WATCH.filter(matches),top=el('div',undefined,'wr-top'),hero=el('section',undefined,'wr-hero'),side=el('aside',undefined,'wr-side');
- const heroArt=image('hero-hd.webp','wr-hero-image');heroArt.alt='AI-generated illustration of Ukrainian and Russian soldiers facing each other';heroArt.loading='eager';heroArt.decoding='async';hero.dataset.art='hd';heroArt.onerror=()=>{hero.dataset.art='fallback';heroArt.onerror=()=>heroArt.remove();heroArt.src=new URL('hero.webp',ART).href};hero.append(heroArt,el('div','WAR ROOM // GLOBAL CONFLICT CENTER','wr-eyebrow'),el('h1','Russia – Ukraine war'),el('div','Full-scale invasion · conflict research','wr-sub'),el('p','Russia launched its full-scale invasion of Ukraine on 24 February 2022. Explore public conflict research and dated humanitarian reporting. No live battlefield positions are shown.'));
- const actions=el('div',undefined,'wr-actions');actions.append(btn('View theater',()=>{selected=WATCH[0];paint();root.querySelector('.wr-detail-panel')?.scrollIntoView({block:'nearest'})},'wr-action wr-primary'),btn('Conflict map',()=>root.querySelector('.wr-map')?.scrollIntoView({block:'center'}),'wr-action'),btn('Latest reports',()=>root.querySelector('.wr-report-panel')?.scrollIntoView({block:'start'}),'wr-action'),link('UCDP data',UCDP,'wr-action'));hero.append(actions);
+
+ const theater=THEATERS[selected.id],latest=reportsFor(selected)[0],cfr=assessment();
+ if(theater.art){const heroArt=image(theater.art,'wr-hero-image');heroArt.alt='AI-generated illustrative theater artwork';heroArt.loading='eager';heroArt.decoding='async';hero.dataset.art=selected.id==='ukraine'?'hd':'card';heroArt.onerror=()=>{hero.dataset.art='none';heroArt.remove()};hero.append(heroArt);
+ if(selected.id==='ukraine'&&window.matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches){hero.onpointermove=e=>{const b=hero.getBoundingClientRect();const x=(e.clientX-b.left)/Math.max(b.width,1)-.5,y=(e.clientY-b.top)/Math.max(b.height,1)-.5;heroArt.style.transform='scale(1.03) translate('+(-x*1.2)+'%, '+(-y*1.2)+'%)'};hero.onpointerleave=()=>heroArt.style.transform='scale(1.01)'}
+ }else hero.dataset.art='none';
+ hero.append(el('div','WAR ROOM // '+selected.region.toUpperCase(),'wr-eyebrow'),el('h1',selected.title));
+ const sub=el('div',undefined,'wr-sub');sub.append(el('span',selected.type+' · '),el('span',durationLabel(theater.start),'wr-duration'));hero.append(sub,el('p',theater.summary));
+ const actions=el('div',undefined,'wr-actions');actions.append(btn('View theater',()=>{zoom=1.5;paint();scrollTo('.wr-map-panel')},'wr-action wr-primary'),btn('Conflict map',()=>openDrawer('atlas'),'wr-action'),btn('Latest reports',()=>openDrawer('reports'),'wr-action'),btn('UCDP data',()=>openDrawer('research'),'wr-action'));hero.append(actions);
  const overview=el('section',undefined,'wr-panel');overview.append(el('h3','Conflict overview'));const meta=el('div',undefined,'wr-meta');
- for(const [k,v] of [['Focus',selected.title],['Region',selected.region],['Type',selected.type],['Full-scale invasion',selected.id==='ukraine'?'24 Feb 2022':'—'],['Data',snapshot?.updatedAt?new Date(snapshot.updatedAt).toLocaleDateString():'Awaiting source sync']]){const row=el('div',undefined,'wr-meta-row');row.append(el('span',k),el('strong',v));meta.append(row)}overview.append(meta);
- const sources=el('section',undefined,'wr-panel');sources.append(el('h3','Data sources'),el('p','Banner: AI-generated illustration.','wr-muted'));
- for(const [short,title,desc,url] of [['UCDP','Uppsala Conflict Data Program',researchState,'https://ucdp.uu.se/downloads/'],['CFR','Council on Foreign Relations','Original editorial tracker · open for latest assessments','https://www.cfr.org/global-conflict-tracker/dashboard'],['UN','United Nations News',refreshState,UN]]){const a=link('',url,'wr-source'),copy=el('div');copy.append(el('strong',title),el('small',desc));a.append(el('b',short),copy);sources.append(a)}
+ for(const [k,v] of [['Focus',selected.title],['Region',selected.region],['Type',selected.type],[theater.startLabel||'Historical phase',theater.start||'Multiple phases'],['Escalation assessment',cfr?cfr.status+' · CFR':'Not available — CFR assessment pending']]){const row=el('div',undefined,'wr-meta-row');row.append(el('span',k),el('strong',v));meta.append(row)}overview.append(meta);
+ const liveRow=el('div',undefined,'wr-source-status');liveRow.append(statusNode(snapshot?.updatedAt,newsFailed,7200000,'FEED CURRENT'),el('span','Synced '+relativeTime(snapshot?.updatedAt)));overview.append(liveRow);
+ const actors=el('div',undefined,'wr-actors');for(const [label,code] of theater.actors){const chip=code&&typeof options.onArchive==='function'?btn(label,()=>options.onArchive(code),'wr-actor'):el('span',label,'wr-actor');if(code)chip.title='Browse country archive (not actor identification)';actors.append(chip)}overview.append(el('p','Primary actors / related archives','wr-muted'),actors);
+ const sources=el('section',undefined,'wr-panel');sources.append(el('h3','Data sources'),el('p','Banner: AI-generated illustration where shown.','wr-muted'));
+ const configs=[['UCDP','Uppsala Conflict Data Program',research?('Candidate '+research.version+' · '+research.period):'Awaiting first release sync','research',research?.checkedAt,researchFailed,172800000,'RELEASE CHECKED'],['CFR','Council on Foreign Relations',cfr?cfr.status+' · editorial assessment':'Official tracker · assessment import pending','cfr',cfrData?.checkedAt,cfrFailed,172800000,'CHECKED'],['UN','United Nations News',latest?latest.title:'No matching headline in imported feed','reports',snapshot?.updatedAt,newsFailed,7200000,'FEED CURRENT']];
+ for(const [short,title,desc,kind,date,failed,age,label] of configs){const row=btn('',()=>openDrawer(kind),'wr-source'),copy=el('div',undefined,'wr-source-copy');copy.append(el('strong',title),el('small',desc),statusNode(date,failed,age,label),el('small',relativeTime(date)));row.append(el('b',short),copy,el('span','›','wr-source-arrow'));sources.append(row)}
+ const sync=btn(controller?'Refreshing…':'Refresh source snapshots',()=>void refresh(),'wr-action');sync.disabled=!!controller;sources.append(sync);
  side.append(overview,sources);top.append(hero,side);
- const middle=el('div',undefined,'wr-middle'),mapPanel=el('section',undefined,'wr-panel'),mapHead=el('div',undefined,'wr-heading');mapHead.append(el('h2','BLACKCELL Global Conflict Atlas'),el('span','Equal Earth projection · Country overview','wr-muted'));mapPanel.append(mapHead);
- const map=el('div',undefined,'wr-map'),atlas=el('div',undefined,'wr-atlas-layer'),mapImg=image('world-equal-earth.svg');mapImg.alt='Equal Earth world atlas with generalized Natural Earth country borders';atlas.append(mapImg);map.append(atlas);atlas.style.transform='scale('+zoom+')';const tools=el('div',undefined,'wr-map-toolbar');for(const [label,title,change] of [['+','Zoom in',()=>Math.min(2.2,zoom+.25)],['−','Zoom out',()=>Math.max(1,zoom-.25)],['⤢','Reset zoom',()=>1]]){const b=btn(label,()=>{zoom=change();atlas.style.transform='scale('+zoom+')'});b.setAttribute('aria-label',title);tools.append(b)}mapHead.append(tools);map.dataset.ready='false';mapImg.onload=()=>map.dataset.ready='true';mapImg.onerror=()=>{mapImg.remove();map.append(el('p','Map artwork awaiting installation. Use the conflict list below or the linked source tracker.','wr-map-empty'))};
+ const middle=el('div',undefined,'wr-middle'),mapPanel=el('section',undefined,'wr-panel wr-map-panel'),mapHead=el('div',undefined,'wr-heading');mapHead.append(el('h2','BLACKCELL Global Conflict Atlas'),el('span','Equal Earth projection · Country overview','wr-muted'));mapPanel.append(mapHead);
+ const map=el('div',undefined,'wr-map'),atlas=el('div',undefined,'wr-atlas-layer'),mapImg=image('world-equal-earth.svg');mapImg.alt='Equal Earth world atlas with generalized Natural Earth country borders';atlas.append(mapImg);map.append(atlas);atlas.style.transformOrigin=zoom>1?selected.x+'% '+selected.y+'%':'center';atlas.style.transform='scale('+zoom+')';const tools=el('div',undefined,'wr-map-toolbar');for(const [label,title,change] of [['+','Zoom in',()=>Math.min(2.2,zoom+.25)],['−','Zoom out',()=>Math.max(1,zoom-.25)],['⤢','Reset zoom',()=>1]]){const b=btn(label,()=>{zoom=change();atlas.style.transformOrigin=zoom>1?selected.x+'% '+selected.y+'%':'center';atlas.style.transform='scale('+zoom+')'});b.setAttribute('aria-label',title);tools.append(b)}mapHead.append(tools);map.dataset.ready='false';mapImg.onload=()=>map.dataset.ready='true';mapImg.onerror=()=>{mapImg.remove();map.append(el('p','Map artwork awaiting installation. Use the conflict list below or the linked source tracker.','wr-map-empty'))};
  for(const w of rows){const b=btn('',()=>select(w),'wr-marker');b.style.left=w.x+'%';b.style.top=w.y+'%';const matched=countryResearch(w);b.title=w.title+(matched.length&&research?' · UCDP '+research.period+' candidate events: '+matched.reduce((n,c)=>n+c.events,0).toLocaleString():'');b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(w===selected));atlas.append(b)}
- const atlasFooter=el('div',undefined,'wr-atlas-footer');atlasFooter.append(el('span','Country watchlist','wr-map-key'),el('span','Equal Earth · Natural Earth 1:110m · Generalized boundaries, not territorial control','wr-muted'));mapPanel.append(map,atlasFooter,el('p','Markers refer to broad country or regional locations. They do not indicate live incidents, front lines or troop movements.','wr-map-note'));
+ const atlasFooter=el('div',undefined,'wr-atlas-footer');atlasFooter.append(el('span','Country watchlist','wr-map-key'),el('span','Equal Earth · Natural Earth 1:110m · Generalized boundaries, not territorial control','wr-muted'));const geoSummary=el('div',undefined,'wr-details');geoSummary.append(el('strong',selected.title),el('span',selected.region),link('CFR brief ↗',brief(),'wr-action'));mapPanel.append(map,atlasFooter,geoSummary,el('p','Markers refer to broad country or regional locations. They do not indicate live incidents, front lines or troop movements.','wr-map-note'));
  const listPanel=el('section',undefined,'wr-panel');const listHead=el('div',undefined,'wr-heading');listHead.append(el('h3','Conflict watchlist'),link('CFR tracker ↗',CFR,'wr-muted'));const list=el('div',undefined,'wr-list');for(const w of rows){const b=btn('',()=>select(w)),copy=el('span');copy.append(el('strong',w.title),el('small',w.region+' · '+w.type));b.append(el('span',w.flag,'wr-flag'),copy);b.setAttribute('aria-pressed',String(w===selected));list.append(b)}if(!rows.length)list.append(el('p','No matching conflicts.','wr-muted'));listPanel.append(listHead,list);middle.append(mapPanel,listPanel);
  const theaters=el('section'),th=el('div',undefined,'wr-heading'),filters=el('div',undefined,'wr-filter');th.append(el('h2','Conflict watchlist'));const regionSelect=el('select');regionSelect.setAttribute('aria-label','Filter conflict region');for(const r of ['All',...new Set(WATCH.map(w=>w.region))]){const o=el('option',r==='All'?'All regions':r);o.value=r;regionSelect.append(o)}regionSelect.value=region;regionSelect.onchange=()=>{region=regionSelect.value;paint()};filters.append(regionSelect);th.append(filters);theaters.append(th);const cards=el('div',undefined,'wr-cards');for(const w of rows){const b=btn('',()=>select(w),'wr-card');if(['ukraine','israel-palestine','sudan','myanmar','drc'].includes(w.id))b.append(image(w.id+'.webp'));b.append(el('strong',w.title),el('small',w.type+' · '+w.region));b.setAttribute('aria-pressed',String(w===selected));cards.append(b)}theaters.append(cards);
  const detail=el('section',undefined,'wr-panel wr-detail-panel');detail.append(el('h3',selected.title));const dt=el('div',undefined,'wr-details');dt.append(el('span',selected.region+' · '+selected.type),link('Conflict tracker ↗',CFR,'wr-action'),link('Research datasets ↗',UCDP,'wr-action'));detail.append(dt);const selectedResearch=countryResearch(selected);if(selectedResearch.length)detail.append(el('p','UCDP '+research.period+' · '+selectedResearch.map(c=>c.country+': '+c.events.toLocaleString()+' coded candidate events').join(' · ')+' · monthly research, not live incidents.','wr-source-state'));
@@ -187,10 +253,19 @@ export function createWarRoom(sh){
  else researchPanel.append(el('p','The automatic release importer has not supplied a verified dataset yet. No research totals are fabricated.','wr-source-state'));
  const dataLinks=el('div',undefined,'wr-data-links');dataLinks.append(link('CFR interactive dashboard ↗','https://www.cfr.org/global-conflict-tracker/dashboard','wr-action'),link('CFR conflict map ↗',CFR,'wr-action'),link('UCDP conflict encyclopedia ↗',UCDP,'wr-action'),link('UCDP charts & maps ↗','https://ucdp.uu.se/downloads/charts/','wr-action'));researchPanel.append(dataLinks);
  const reports=el('section',undefined,'wr-panel wr-report-panel'),rh=el('div',undefined,'wr-heading');rh.append(el('h2','Latest developments'),btn('Refresh reports',()=>void refresh(),'wr-action'));reports.append(rh,el('p',refreshState,'wr-refresh'));
- const news=el('div',undefined,'wr-news');const items=(snapshot?.reports||[]).filter(x=>selected.terms.test(x.title)).slice(0,8);
+ const news=el('div',undefined,'wr-news');const items=reportsFor(selected).slice(0,15);
  for(const item of items){const a=link('',item.url);a.append(el('strong',item.title),el('time','UN News · '+new Date(item.published).toLocaleString()));news.append(a)}
  if(!items.length)news.append(el('p','No matching reports in the latest downloaded feed. See the original sources for further coverage.','wr-muted'));reports.append(news);
+ 
+ const existing=root.querySelector('dialog.wr-command-dialog');if(existing?.open)existing.close();
  root.replaceChildren(top,middle,theaters,detail,researchPanel,reports);
+ if(drawerKind){const dialog=el('dialog',undefined,'wr-command-dialog');dialog.dataset.kind=drawerKind;dialog.setAttribute('aria-label','Theater source panel');const header=el('div',undefined,'wr-dialog-head'),body=el('div',undefined,'wr-dialog-body');const names={atlas:'Regional geographic overview',research:'UCDP research',reports:'UN News reports',cfr:'CFR editorial assessment'};header.append(el('h2',names[drawerKind]||'Sources'),btn('Close ×',closeDrawer));dialog.append(header,body);body.append(el('h3',selected.title));
+ if(drawerKind==='atlas'){body.append(mapPanel);body.append(el('p','Generalized country-level geography only. No current force positions, incident coordinates or operational layers.','wr-muted'))}
+ if(drawerKind==='reports'){body.append(reports,link('Open UN News ↗',UN,'wr-action'))}
+ if(drawerKind==='research'){const scoped=countryResearch(selected);body.append(el('p',researchState,'wr-freshness'));if(scoped.length){for(const c of scoped){const row=el('div',undefined,'wr-meta-row');row.append(el('span',c.country+' · '+research.period),el('strong',c.events.toLocaleString()+' candidate events'));body.append(row)}}else body.append(el('p','No country-level match in the current release.','wr-muted'));body.append(el('p','Annual fatalities, actor and event-type history require the authorized UCDP API or verified annual datasets. No values are estimated.','wr-muted'),link('UCDP official datasets ↗','https://ucdp.uu.se/downloads/','wr-action'),link('UCDP API documentation ↗','https://ucdp.uu.se/apidocs/','wr-action'),link('UCDP annual charts ↗','https://ucdp.uu.se/downloads/charts/','wr-action'))}
+ if(drawerKind==='cfr'){body.append(el('p',cfr?cfr.status+' · checked '+relativeTime(cfrData.checkedAt):'No automated assessment available yet.','wr-freshness'),el('p','CFR status is an editorial assessment, not a measured seven-day escalation index.','wr-muted'),link('Read official conflict brief ↗',brief(),'wr-action'),link('CFR dashboard ↗',cfrDashboard,'wr-action'),link('CFR methodology ↗',CFR+'/methodology','wr-action'))}
+ body.append(btn(controller?'Refreshing…':'Refresh available source snapshots',()=>void refresh(),'wr-action'));dialog.oncancel=e=>{e.preventDefault();closeDrawer()};root.append(dialog);try{dialog.showModal()}catch{dialog.setAttribute('open','')}}
+
  }
  async function loadSnapshot(name,signal,valid){
  // Fetch only the explicitly public conflict snapshots. No user data or credentials.
@@ -199,11 +274,18 @@ export function createWarRoom(sh){
  for(const url of urls){try{const response=await fetch(url,{cache:'no-store',signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('HTTP '+response.status);const value=await response.json();if(!valid(value))throw Error('Source snapshot pending');return value}catch(error){last=error;if(signal.aborted)break}}
  throw last||Error('No snapshot');
  }
- async function refresh(){if(disposed||!host?.isConnected||controller)return;const ac=new AbortController();controller=ac;const timeout=setTimeout(()=>ac.abort(),12000);
- try{const d=await loadSnapshot('feed.json',ac.signal,d=>Number.isFinite(Date.parse(d?.updatedAt))&&Array.isArray(d.reports));snapshot={updatedAt:d.updatedAt,reports:d.reports.filter(x=>{try{return typeof x.title==='string'&&Number.isFinite(Date.parse(x.published))&&new URL(x.url).protocol==='https:'&&new URL(x.url).hostname==='news.un.org'}catch{return false}}).slice(0,100)};const stale=Date.now()-Date.parse(snapshot.updatedAt)>7200000;refreshState=(stale?'Last successful sync (stale): ':'Last successful sync: ')+new Date(snapshot.updatedAt).toLocaleString()+' · UN News';}
- catch{refreshState=snapshot?'Refresh unavailable · showing last downloaded reports from '+new Date(snapshot.updatedAt).toLocaleString():'Source sync not available yet · open UN News for current reporting.'}
- finally{clearTimeout(timeout);if(controller===ac)controller=null;if(host?.isConnected&&!disposed)paint()}
- if(disposed||!host?.isConnected)return;try{const x=await loadSnapshot('research.json',AbortSignal.timeout(12000),x=>/^\d{2}\.0\.\d{1,2}$/.test(x?.version||'')&&/^\d{4}-\d{2}$/.test(x.period||'')&&Number.isFinite(Date.parse(x.checkedAt))&&Array.isArray(x.countries)&&Number.isSafeInteger(x.countryCount)&&Number.isSafeInteger(x.eventCount));research={...x,countries:x.countries.filter(c=>typeof c.country==='string'&&typeof c.region==='string'&&Number.isSafeInteger(c.events)&&c.events>=0)};researchState='Release '+x.version+' · '+x.period+' · '+(Date.now()-Date.parse(x.checkedAt)>172800000?'Stale check: ':'Checked: ')+new Date(x.checkedAt).toLocaleString();}catch{researchState=research?'Research refresh unavailable · showing release '+research.version+' ('+research.period+')':'Awaiting first successful UCDP release sync';}if(host?.isConnected&&!disposed)paint();
+ async function refresh(){if(disposed||!host?.isConnected||controller)return;const ac=new AbortController(),epoch=++requestEpoch;controller=ac;const timeout=setTimeout(()=>ac.abort(),20000);
+ try{
+ const [news,monthly,editorial]=await Promise.allSettled([
+ loadSnapshot('feed.json',ac.signal,d=>Number.isFinite(Date.parse(d?.updatedAt))&&Array.isArray(d.reports)),
+ loadSnapshot('research.json',ac.signal,x=>/^\d{2}\.0\.\d{1,2}$/.test(x?.version||'')&&/^\d{4}-\d{2}$/.test(x.period||'')&&Number.isFinite(Date.parse(x.checkedAt))&&Array.isArray(x.countries)&&Number.isSafeInteger(x.countryCount)&&Number.isSafeInteger(x.eventCount)),
+ loadSnapshot('cfr.json',ac.signal,x=>Number.isFinite(Date.parse(x?.checkedAt))&&x.theaters&&typeof x.theaters==='object')]);
+ if(epoch!==requestEpoch||disposed||!host?.isConnected)return;
+ newsFailed=news.status!=='fulfilled';researchFailed=monthly.status!=='fulfilled';cfrFailed=editorial.status!=='fulfilled';
+ if(!newsFailed){const d=news.value;snapshot={updatedAt:d.updatedAt,reports:d.reports.filter(x=>{try{return typeof x.title==='string'&&Number.isFinite(Date.parse(x.published))&&new URL(x.url).protocol==='https:'&&new URL(x.url).hostname==='news.un.org'}catch{return false}}).slice(0,150)};refreshState='UN News · '+(freshness(snapshot.updatedAt,false,7200000)==='fresh'?'Synced ':'Cached · ')+relativeTime(snapshot.updatedAt)}else refreshState=snapshot?'Refresh failed · cached UN News · '+relativeTime(snapshot.updatedAt):'UN News source unavailable';
+ if(!researchFailed){const x=monthly.value;research={...x,countries:x.countries.filter(c=>typeof c.country==='string'&&typeof c.region==='string'&&Number.isSafeInteger(c.events)&&c.events>=0)};researchState='Candidate '+x.version+' · '+x.period+' · Checked '+relativeTime(x.checkedAt)}else researchState=research?'Research refresh unavailable · showing release '+research.version:'Awaiting first UCDP release';
+ if(!cfrFailed){const x=editorial.value,theaters={};for(const [id,row] of Object.entries(x.theaters)){try{const u=new URL(row.url);if(THEATERS[id]&&['Worsening','Unchanging','Improving','Developing'].includes(row.status)&&u.protocol==='https:'&&u.hostname==='www.cfr.org'&&u.pathname.startsWith('/global-conflict-tracker/conflict/'))theaters[id]={status:row.status,url:u.href}}catch{}}cfrData={checkedAt:x.checkedAt,theaters}}
+ }finally{clearTimeout(timeout);if(controller===ac)controller=null;if(epoch===requestEpoch&&host?.isConnected&&!disposed)paint()}
  }
  return {render(d,q){host=d;query=String(q||'').toLowerCase();paint();if(timer===null){void refresh();timer=setInterval(()=>void refresh(),300000)}},stop,dispose(){disposed=true;stop();css.remove()}};
 }
