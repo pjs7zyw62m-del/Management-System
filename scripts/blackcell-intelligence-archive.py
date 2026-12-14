@@ -22,6 +22,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
     "fatalities": (None, None, "records", "updatedAt", "Reviewed fatality figures"),
+    "casualty-source-checks": ("refresh-war-room-casualty-sources.py", "main", "checks", "updatedAt", "Casualty source metadata checks"),
     "feed": ("refresh-war-room.py", "refresh", "reports", "updatedAt", "UN News"),
     "research": ("refresh-war-room-research.py", "main", "countries", "checkedAt", "UCDP candidate release"),
     "cfr": ("refresh-war-room-cfr.py", "main", "theaters", "checkedAt", "CFR assessment"),
