@@ -2081,6 +2081,28 @@ installDominionMenu();upgradeNavIcons();
  for(const id of ['trainingTop','refreshCatalog','openInbox','importTop'])internalActions.append($(id));
  topActions.append(internalActions);
  const headerSearch=el('div',undefined,'ud-header-search');topbar.insertBefore(headerSearch,topActions);headerSearch.append(searchBox,topActions.querySelector('.ud-menu-wrap'));headerSearch.before(topActions);
+ // Owner navigation can be hidden without changing the active route or media.
+ const sidebar=sh.querySelector('.shell>.sidebar'),sidebarPreference='bc.uniform-dominion.sidebar-collapsed.v1.'+userId;
+ sidebar.id='udMainSidebar';
+ let sidebarCollapsed=false;try{sidebarCollapsed=localStorage.getItem(sidebarPreference)==='true'}catch{}
+ const sidebarToggle=button('',()=>setSidebarCollapsed(!sidebarCollapsed),'ud-sidebar-toggle');
+ sidebarToggle.setAttribute('aria-controls',sidebar.id);
+ const sidebarGlyph=document.createElementNS(svgNS,'svg');sidebarGlyph.setAttribute('viewBox','0 0 24 24');sidebarGlyph.setAttribute('fill','none');sidebarGlyph.setAttribute('stroke','currentColor');sidebarGlyph.setAttribute('stroke-width','1.7');sidebarGlyph.setAttribute('stroke-linecap','round');sidebarGlyph.setAttribute('stroke-linejoin','round');sidebarGlyph.setAttribute('aria-hidden','true');
+ sidebarGlyph.innerHTML='<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="M5.5 8h1M5.5 11h1"/>';
+ sidebarToggle.append(sidebarGlyph);heading.before(sidebarToggle);
+ function setSidebarCollapsed(value,persist=true){sidebarCollapsed=Boolean(value);shellEl().dataset.sidebarCollapsed=String(sidebarCollapsed);sidebarToggle.setAttribute('aria-expanded',String(!sidebarCollapsed));const label=sidebarCollapsed?'Show navigation sidebar':'Hide navigation sidebar';sidebarToggle.setAttribute('aria-label',label);sidebarToggle.title=label;if(persist)try{localStorage.setItem(sidebarPreference,String(sidebarCollapsed))}catch{}schedulePhotoLayout()}
+ const sidebarToggleStyle=document.createElement('style');sidebarToggleStyle.textContent=`
+ .shell .topbar .ud-sidebar-toggle{display:none}
+ @media(min-width:721px){
+ .shell[data-experience=owner]:not(.ud-is-watching):not([data-war-page=theater]) .topbar .ud-sidebar-toggle{display:inline-grid;place-items:center;flex:0 0 34px;width:34px;height:34px;padding:0;border:1px solid #ffffff24;border-radius:8px;background:#ffffff09;color:#ececf0;order:-20}
+ .shell .topbar .ud-sidebar-toggle svg{width:20px;height:20px}
+ .shell .topbar .ud-sidebar-toggle:hover,.shell .topbar .ud-sidebar-toggle:focus-visible{background:#ffffff20}
+ .shell[data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching):not([data-war-page=theater]){grid-template-columns:minmax(0,1fr)!important}
+ .shell[data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching):not([data-war-page=theater])>.sidebar{display:none!important}
+ .shell[data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching):not([data-war-page=theater])>.main{grid-column:1/-1;min-width:0}
+ }
+ @container(max-width:850px){.shell[data-experience=owner] .topbar .ud-sidebar-toggle{display:none!important}}
+ `;sh.append(sidebarToggleStyle);setSidebarCollapsed(sidebarCollapsed,false);
 
 const experienceBar=el('div',undefined,'ud-profile-views'),comparePanel=el('div',undefined,'ud-view-compare');
 comparePanel.hidden=true;
