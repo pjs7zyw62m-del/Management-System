@@ -219,7 +219,7 @@ const macGalleryStyle=document.createElement('style');macGalleryStyle.textConten
 @container(max-width:1000px){.shell[data-view=photos] .ud-photo-browse-tools .ud-photo-controls{flex:1 1 100%;order:2}.shell[data-view=photos] .ud-photo-browse-tools .ud-photo-size{margin-left:0}.shell[data-view=photos] .ud-photo-browse-tools .ud-photo-filters{flex:1 1 auto}}
 @container(max-width:650px){.shell[data-view=photos] .ud-photo-browse-tools .ud-photo-filters{flex-basis:100%}.shell[data-view=photos] .ud-photo-browse-tools .ud-photo-size{margin-left:0;width:100%}.shell[data-view=photos] .country-banner{padding:8px 10px}.ud-photo-size input{width:95px}}
 `;sh.append(macGalleryStyle);
-const cinemaLibraryStyle=el('style');cinemaLibraryStyle.textContent=`
+const cinemaLibraryStyle=document.createElement('style');cinemaLibraryStyle.textContent=`
 .shell[data-view=videos]:not(.ud-is-watching) .country-banner,.shell[data-view=videos]:not(.ud-is-watching) .dominion-section-intro{display:none!important}
 .shell[data-view=videos]:not(.ud-is-watching) .ud-tube-header{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:10px 13px;margin-bottom:8px;background:linear-gradient(120deg,#281017,#121216 45%,#080809);border:1px solid #ffffff18;border-radius:10px}
 .shell[data-view=videos] .ud-tube-brandwords h2{font-size:clamp(23px,2.4cqw,34px);letter-spacing:-.04em}
