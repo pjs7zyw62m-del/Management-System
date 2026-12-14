@@ -2,14 +2,14 @@
 const ART=new URL('./assets/war-room/',import.meta.url);
 const CFR='https://www.cfr.org/global-conflict-tracker', UCDP='https://ucdp.uu.se/', UN='https://news.un.org/en/';
 const WATCH=[
- {id:'ukraine',title:'Russia – Ukraine war',region:'Europe & Eurasia',type:'Interstate war',flag:'🇺🇦',x:58.6,y:25.5,terms:/ukrain|russia/i},
- {id:'israel-palestine',title:'Israeli–Palestinian conflict',region:'Middle East',type:'Armed conflict',flag:'🌐',x:59.8,y:37.2,terms:/gaza|palestin|israel/i},
- {id:'sudan',title:'Sudan civil war',region:'Africa',type:'Civil war',flag:'🇸🇩',x:58.4,y:49,terms:/sudan/i},
- {id:'myanmar',title:'Myanmar conflict',region:'Asia',type:'Civil war',flag:'🇲🇲',x:77,y:44,terms:/myanmar|burma/i},
- {id:'drc',title:'DR Congo conflict',region:'Africa',type:'Armed conflict',flag:'🇨🇩',x:56.6,y:59,terms:/congo|drc/i},
- {id:'armenia',title:'Armenia–Azerbaijan tensions',region:'Europe & Eurasia',type:'Territorial dispute',flag:'🌐',x:62.7,y:31,terms:/armenia|azerbaijan/i},
- {id:'haiti',title:'Violence in Haiti',region:'Americas',type:'Criminal violence',flag:'🇭🇹',x:29.8,y:46,terms:/haiti/i},
- {id:'yemen',title:'Conflict in Yemen and the Red Sea',region:'Middle East',type:'Armed conflict',flag:'🇾🇪',x:63.5,y:49,terms:/yemen|red sea/i}
+ {id:'ukraine',title:'Russia – Ukraine war',region:'Europe & Eurasia',type:'Interstate war',flag:'🇺🇦',x:56.847,y:18.573,terms:/ukrain|russia/i},
+ {id:'israel-palestine',title:'Israeli–Palestinian conflict',region:'Middle East',type:'Armed conflict',flag:'🌐',x:58.605,y:28.91,terms:/gaza|palestin|israel/i},
+ {id:'sudan',title:'Sudan civil war',region:'Africa',type:'Civil war',flag:'🇸🇩',x:57.81,y:39.741,terms:/sudan/i},
+ {id:'myanmar',title:'Myanmar conflict',region:'Asia',type:'Civil war',flag:'🇲🇲',x:74.596,y:35.721,terms:/myanmar|burma/i},
+ {id:'drc',title:'DR Congo conflict',region:'Africa',type:'Armed conflict',flag:'🇨🇩',x:56.083,y:52.064,terms:/congo|drc/i},
+ {id:'armenia',title:'Armenia–Azerbaijan tensions',region:'Europe & Eurasia',type:'Territorial dispute',flag:'🌐',x:60.564,y:23.692,terms:/armenia|azerbaijan/i},
+ {id:'haiti',title:'Violence in Haiti',region:'Americas',type:'Criminal violence',flag:'🇭🇹',x:31.186,y:37.053,terms:/haiti/i},
+ {id:'yemen',title:'Conflict in Yemen and the Red Sea',region:'Middle East',type:'Armed conflict',flag:'🇾🇪',x:62.496,y:39.741,terms:/yemen|red sea/i}
 ];
 const style=`
 .shell[data-view=warroom]>.main>.hero,.shell[data-view=warroom] .dominion-section-intro,.shell[data-view=warroom] #countriesPanel,.shell[data-view=warroom] #tabs,.shell[data-view=warroom] #cards,.shell[data-view=warroom] .country-banner,.shell[data-view=warroom] #directoryTabs,.shell[data-view=warroom]>.main>p.notice{display:none!important}
@@ -134,6 +134,21 @@ const style=`
 @container(max-width:500px){.bc-war .wr-map{aspect-ratio:720/290;min-height:0}.bc-war .wr-research-stats{grid-template-columns:1fr 1fr}.bc-war .wr-country-line{font-size:11px;padding:8px}}
 @media(prefers-reduced-motion:reduce){.bc-war .wr-atlas-layer{transition:none}}
 
+
+/* Full-width cartographic atlas. Preserve the native equal-area projection. */
+.bc-war .wr-middle{grid-template-columns:minmax(0,1fr);gap:12px}
+.bc-war .wr-map{width:100%;aspect-ratio:1100/570;min-height:0;background:#07080b;border:0;border-radius:7px;box-shadow:none;margin-top:10px}
+.bc-war .wr-map img{object-fit:contain;filter:none}
+.bc-war .wr-map:after{display:none}
+.bc-war .wr-map-toolbar{position:static;flex-direction:row;gap:5px;margin-left:auto}
+.bc-war .wr-map-toolbar button{height:30px;width:32px;background:#12141b;border-color:#ffffff20}
+.bc-war .wr-map-key{position:static;white-space:nowrap;background:transparent;border:0;padding:4px 0}
+.bc-war .wr-atlas-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;padding:8px 2px 3px;border-top:1px solid #ffffff10}
+.bc-war .wr-marker{width:12px;height:12px;background:#b83c4d;border:1.5px solid #ffbbc4;box-shadow:0 0 0 4px #ef40552b,0 0 13px #f5324966}
+.bc-war .wr-marker[aria-pressed=true]{background:#ffd7dd;box-shadow:0 0 0 5px #f7354d44,0 0 15px #e43a56}
+.bc-war .wr-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));max-height:none}
+@container(max-width:500px){.bc-war .wr-map{aspect-ratio:1100/570;min-height:0}.bc-war .wr-marker{width:9px;height:9px}.bc-war .wr-map-toolbar{margin-left:0}}
+
 `;
 export function createWarRoom(sh){
  const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
@@ -158,10 +173,10 @@ export function createWarRoom(sh){
  const sources=el('section',undefined,'wr-panel');sources.append(el('h3','Data sources'),el('p','Banner: AI-generated illustration.','wr-muted'));
  for(const [short,title,desc,url] of [['UCDP','Uppsala Conflict Data Program',researchState,'https://ucdp.uu.se/downloads/'],['CFR','Council on Foreign Relations','Original editorial tracker · open for latest assessments','https://www.cfr.org/global-conflict-tracker/dashboard'],['UN','United Nations News',refreshState,UN]]){const a=link('',url,'wr-source'),copy=el('div');copy.append(el('strong',title),el('small',desc));a.append(el('b',short),copy);sources.append(a)}
  side.append(overview,sources);top.append(hero,side);
- const middle=el('div',undefined,'wr-middle'),mapPanel=el('section',undefined,'wr-panel'),mapHead=el('div',undefined,'wr-heading');mapHead.append(el('h2','Global conflict map'),el('span','Country / region overview','wr-muted'));mapPanel.append(mapHead);
- const map=el('div',undefined,'wr-map'),atlas=el('div',undefined,'wr-atlas-layer'),mapImg=image('world-rich.svg');mapImg.alt='World map showing broad country locations';atlas.append(mapImg);map.append(atlas);atlas.style.transform='scale('+zoom+')';const tools=el('div',undefined,'wr-map-toolbar');for(const [label,title,change] of [['+','Zoom in',()=>Math.min(2.2,zoom+.25)],['−','Zoom out',()=>Math.max(1,zoom-.25)],['⤢','Reset zoom',()=>1]]){const b=btn(label,()=>{zoom=change();atlas.style.transform='scale('+zoom+')'});b.setAttribute('aria-label',title);tools.append(b)}map.append(tools,el('div','Country watchlist · not live incident locations','wr-map-key'));map.dataset.ready='false';mapImg.onload=()=>map.dataset.ready='true';mapImg.onerror=()=>{mapImg.remove();map.append(el('p','Map artwork awaiting installation. Use the conflict list below or the linked source tracker.','wr-map-empty'))};
+ const middle=el('div',undefined,'wr-middle'),mapPanel=el('section',undefined,'wr-panel'),mapHead=el('div',undefined,'wr-heading');mapHead.append(el('h2','BLACKCELL Global Conflict Atlas'),el('span','Equal Earth projection · Country overview','wr-muted'));mapPanel.append(mapHead);
+ const map=el('div',undefined,'wr-map'),atlas=el('div',undefined,'wr-atlas-layer'),mapImg=image('world-equal-earth.svg');mapImg.alt='Equal Earth world atlas with generalized Natural Earth country borders';atlas.append(mapImg);map.append(atlas);atlas.style.transform='scale('+zoom+')';const tools=el('div',undefined,'wr-map-toolbar');for(const [label,title,change] of [['+','Zoom in',()=>Math.min(2.2,zoom+.25)],['−','Zoom out',()=>Math.max(1,zoom-.25)],['⤢','Reset zoom',()=>1]]){const b=btn(label,()=>{zoom=change();atlas.style.transform='scale('+zoom+')'});b.setAttribute('aria-label',title);tools.append(b)}mapHead.append(tools);map.dataset.ready='false';mapImg.onload=()=>map.dataset.ready='true';mapImg.onerror=()=>{mapImg.remove();map.append(el('p','Map artwork awaiting installation. Use the conflict list below or the linked source tracker.','wr-map-empty'))};
  for(const w of rows){const b=btn('',()=>select(w),'wr-marker');b.style.left=w.x+'%';b.style.top=w.y+'%';const matched=countryResearch(w);b.title=w.title+(matched.length&&research?' · UCDP '+research.period+' candidate events: '+matched.reduce((n,c)=>n+c.events,0).toLocaleString():'');b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(w===selected));atlas.append(b)}
- mapPanel.append(map,el('p','Markers indicate broad country or regional reference locations, not incidents, front lines, territorial control, troop movements or severity.','wr-map-note'));
+ const atlasFooter=el('div',undefined,'wr-atlas-footer');atlasFooter.append(el('span','Country watchlist','wr-map-key'),el('span','Equal Earth · Natural Earth 1:110m · Generalized boundaries, not territorial control','wr-muted'));mapPanel.append(map,atlasFooter,el('p','Markers refer to broad country or regional locations. They do not indicate live incidents, front lines or troop movements.','wr-map-note'));
  const listPanel=el('section',undefined,'wr-panel');const listHead=el('div',undefined,'wr-heading');listHead.append(el('h3','Conflict watchlist'),link('CFR tracker ↗',CFR,'wr-muted'));const list=el('div',undefined,'wr-list');for(const w of rows){const b=btn('',()=>select(w)),copy=el('span');copy.append(el('strong',w.title),el('small',w.region+' · '+w.type));b.append(el('span',w.flag,'wr-flag'),copy);b.setAttribute('aria-pressed',String(w===selected));list.append(b)}if(!rows.length)list.append(el('p','No matching conflicts.','wr-muted'));listPanel.append(listHead,list);middle.append(mapPanel,listPanel);
  const theaters=el('section'),th=el('div',undefined,'wr-heading'),filters=el('div',undefined,'wr-filter');th.append(el('h2','Conflict watchlist'));const regionSelect=el('select');regionSelect.setAttribute('aria-label','Filter conflict region');for(const r of ['All',...new Set(WATCH.map(w=>w.region))]){const o=el('option',r==='All'?'All regions':r);o.value=r;regionSelect.append(o)}regionSelect.value=region;regionSelect.onchange=()=>{region=regionSelect.value;paint()};filters.append(regionSelect);th.append(filters);theaters.append(th);const cards=el('div',undefined,'wr-cards');for(const w of rows){const b=btn('',()=>select(w),'wr-card');if(['ukraine','israel-palestine','sudan','myanmar','drc'].includes(w.id))b.append(image(w.id+'.webp'));b.append(el('strong',w.title),el('small',w.type+' · '+w.region));b.setAttribute('aria-pressed',String(w===selected));cards.append(b)}theaters.append(cards);
  const detail=el('section',undefined,'wr-panel wr-detail-panel');detail.append(el('h3',selected.title));const dt=el('div',undefined,'wr-details');dt.append(el('span',selected.region+' · '+selected.type),link('Conflict tracker ↗',CFR,'wr-action'),link('Research datasets ↗',UCDP,'wr-action'));detail.append(dt);const selectedResearch=countryResearch(selected);if(selectedResearch.length)detail.append(el('p','UCDP '+research.period+' · '+selectedResearch.map(c=>c.country+': '+c.events.toLocaleString()+' coded candidate events').join(' · ')+' · monthly research, not live incidents.','wr-source-state'));
