@@ -21,6 +21,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
+    "fatalities": (None, None, "records", "updatedAt", "Reviewed fatality figures"),
     "feed": ("refresh-war-room.py", "refresh", "reports", "updatedAt", "UN News"),
     "research": ("refresh-war-room-research.py", "main", "countries", "checkedAt", "UCDP candidate release"),
     "cfr": ("refresh-war-room-cfr.py", "main", "theaters", "checkedAt", "CFR assessment"),
@@ -80,6 +81,15 @@ def archive(db, source, path):
     expected = dict if source == "cfr" else list
     if not isinstance(data, dict) or not isinstance(data.get(field), expected):
         raise ValueError("Invalid source snapshot")
+    if source == "fatalities":
+        for row in data[field]:
+            if not isinstance(row, dict) or type(row.get("count")) is not int or row["count"] < 0 or row.get("group") not in ("military", "civilian") or row.get("sex") not in ("men", "all") or row.get("status") not in ("verified minimum", "confirmed", "estimate", "official claim"):
+                raise ValueError("Invalid fatality record")
+            if not all(isinstance(row.get(k), str) and row[k].strip() for k in ("theater", "population", "source", "note", "url", "from", "through")) or not row["url"].startswith("https://"):
+                raise ValueError("Missing fatality provenance")
+            start, end = dt.date.fromisoformat(row["from"]), dt.date.fromisoformat(row["through"])
+            if start > end or end > dt.datetime.now(dt.timezone.utc).date():
+                raise ValueError("Invalid fatality reporting period")
     stamp = data.get(time_field)
     if not isinstance(stamp, str):
         raise ValueError("Missing source timestamp")
@@ -132,6 +142,13 @@ def refresh(db, directory, selected):
                     else:
                         if not destination.exists():
                             copy_atomic(seed, destination)
+                if script is None:
+                    if not seed.exists():
+                        raise FileNotFoundError("Reviewed fatality snapshot missing")
+                    digest = archive(db, source, seed)
+                    copy_atomic(seed, destination)
+                    print(source, "archived reviewed snapshot", digest)
+                    continue
                 spec = importlib.util.spec_from_file_location("bc_source_" + source, ROOT / "scripts" / script)
                 module = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(module)
