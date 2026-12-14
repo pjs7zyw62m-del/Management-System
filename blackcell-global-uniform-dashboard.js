@@ -654,6 +654,35 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 .shell[data-view=home] #dominionWelcome[data-cinematic=true]{grid-template-columns:minmax(0,1fr)}
 #dominionWelcome[data-cinematic=true] .ud2-console{display:none!important}
 @container(max-width:760px){.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr);min-height:0}.shell[data-view=home] #dominionWelcome .ud2-feature{min-height:320px}.shell[data-view=home] #dominionWelcome .ud2-console{margin:0 12px 16px}.shell[data-view=home] #dominionWelcome .ud2-copy{max-width:100%;padding-top:45px}#dominionWelcome .ud2-resize{display:none}#dominionWelcome>.ud2-scene{object-position:center top}}
+
+/* Build 25: compact editorial title and archive overlay, leave the panoramic scene visible. */
+.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr) minmax(242px,var(--ud-desk-width,23%));min-height:var(--ud-banner-height,clamp(340px,27cqw,460px))}
+.shell[data-view=home] #dominionWelcome.ud2-home:before{background:linear-gradient(90deg,#07090bc9 0%,#07090b90 17%,#07090b26 34%,transparent 54%,#07090b20 100%),linear-gradient(0deg,#07090b55,transparent 26%)}
+.shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,340px);max-width:100%;padding:clamp(16px,1.65cqw,28px);align-self:center}
+#dominionWelcome .ud2-feature h2{font-size:clamp(28px,2.85cqw,46px);line-height:.97;margin:9px 0 7px;letter-spacing:-.035em}
+#dominionWelcome .ud2-feature h2 span:first-child:before{margin-right:7px}
+#dominionWelcome .ud2-feature .ud2-kicker,#dominionWelcome .ud-ref-subtitle{font-size:9px;letter-spacing:.13em}
+#dominionWelcome .ud-ref-subtitle{margin-bottom:8px}
+#dominionWelcome .ud2-feature p{font-size:12px;line-height:1.4;max-width:280px;margin:8px 0 12px;color:#e0e0e2}
+#dominionWelcome .ud2-actions{gap:6px}
+#dominionWelcome .ud2-actions button{min-height:31px;padding:6px 9px;font-size:10px;letter-spacing:0;white-space:normal}
+.shell[data-view=home] #dominionWelcome .ud2-console{margin:32px 12px 12px 6px;padding:12px;gap:4px;border-radius:10px;overflow:visible;justify-content:flex-start;background:linear-gradient(145deg,#10131894,#090b10aa);backdrop-filter:blur(10px) saturate(.8)}
+#dominionWelcome .ud2-console h3{font-size:clamp(18px,1.6cqw,25px);line-height:1.08;margin:0}
+#dominionWelcome .ud2-console .ud2-kicker{font-size:9px;letter-spacing:.08em}
+#dominionWelcome .ud2-console .ud2-kicker:before{font-size:12px;margin-right:5px}
+#dominionWelcome .ud2-console p{font-size:10px;line-height:1.3;margin:1px 0 4px}
+#dominionWelcome .ud2-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0}
+#dominionWelcome .ud2-metrics button{min-height:48px;min-width:0;padding:6px;grid-template-columns:25px minmax(0,1fr);column-gap:6px;border-radius:6px}
+#dominionWelcome .ud2-metrics .ud2-metric-symbol{width:25px;height:25px;border-radius:6px}
+#dominionWelcome .ud2-metrics .ud2-metric-symbol svg{width:17px;height:17px}
+#dominionWelcome .ud2-metrics b{font-size:clamp(15px,1.3cqw,21px);line-height:1.05;overflow-wrap:anywhere}
+#dominionWelcome .ud2-metrics small{font-size:8px;letter-spacing:0;line-height:1.12;overflow-wrap:anywhere}
+#dominionWelcome .ud2-console>.ud2-quick{min-height:28px;padding:5px 7px;font-size:10px}
+#dominionWelcome .ud2-console>.ud2-upload{min-height:31px;margin-top:3px;font-size:10px}
+#dominionWelcome .ud2-layout-controls{top:6px;right:12px}
+#dominionWelcome .ud2-layout-controls button{font-size:10px;padding:4px 7px}
+.shell[data-view=home] #dominionWelcome[data-cinematic=true]{grid-template-columns:minmax(0,1fr)}
+@container(max-width:760px){.shell[data-view=home] #dominionWelcome.ud2-home{grid-template-columns:minmax(0,1fr);min-height:0}.shell[data-view=home] #dominionWelcome .ud2-feature{min-height:250px}.shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,340px);padding-top:38px}.shell[data-view=home] #dominionWelcome .ud2-console{width:min(340px,calc(100% - 24px));justify-self:end;margin:0 12px 12px}#dominionWelcome .ud2-metrics button{min-height:44px}}
 `;sh.append(compactDesktopSidebarStyle);
 const sidebarViewport=sh.querySelector('.shell');
 const syncSidebarHeight=()=>{const h=sidebarViewport.clientHeight;if(h>0)sidebarViewport.style.setProperty('--ud-sidebar-height',h+'px')};
@@ -1043,14 +1072,14 @@ const REFERENCE_SERVICES={'Military':'military','Law Enforcement':'law-enforceme
 function referenceArt(name){return new URL('./assets/dominion-reference/'+name+'.webp',import.meta.url).href}
 function useReferenceArt(img,name){const original=img.src;img.onerror=()=>{img.onerror=null;img.src=original};img.src=referenceArt(name)}
 function installDominionBannerLayout(welcome,desk){
- const key='bc.uniform-dominion.banner-layout.v1.'+userId,clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
- let layout={width:30,height:null,cinematic:false};
- try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved){if(Number.isFinite(saved.width))layout.width=clamp(saved.width,23,47);if(Number.isFinite(saved.height))layout.height=clamp(saved.height,340,660);layout.cinematic=saved.cinematic===true}}catch{}
+ const key='bc.uniform-dominion.banner-layout.v2.'+userId,clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+ let layout={width:23,height:null,cinematic:false};
+ try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved){if(Number.isFinite(saved.width))layout.width=clamp(saved.width,19,40);if(Number.isFinite(saved.height))layout.height=clamp(saved.height,340,660);layout.cinematic=saved.cinematic===true}}catch{}
  const controls=el('div',undefined,'ud2-layout-controls');
  const toggle=button('Cinematic',()=>{layout.cinematic=!layout.cinematic;apply(true)});
- const reset=button('Reset layout',()=>{layout={width:30,height:null,cinematic:false};apply(true)});
+ const reset=button('Reset layout',()=>{layout={width:23,height:null,cinematic:false};apply(true)});
  toggle.setAttribute('aria-label','Toggle full-width cinematic view');reset.setAttribute('aria-label','Reset banner layout');controls.append(toggle,reset);
- const handle=(axis)=>{const node=el('div',undefined,'ud2-resize ud2-resize-'+axis),isWidth=axis==='width',lo=isWidth?23:340,hi=isWidth?47:660;
+ const handle=(axis)=>{const node=el('div',undefined,'ud2-resize ud2-resize-'+axis),isWidth=axis==='width',lo=isWidth?19:340,hi=isWidth?40:660;
  node.tabIndex=0;node.setAttribute('role','separator');node.setAttribute('aria-orientation',isWidth?'vertical':'horizontal');node.setAttribute('aria-label',isWidth?'Resize archive desk width':'Resize banner height');node.setAttribute('aria-valuemin',String(lo));node.setAttribute('aria-valuemax',String(hi));
  const current=()=>isWidth?layout.width:layout.height??clamp(welcome.getBoundingClientRect().height,lo,hi);
  let drag=null;
@@ -1071,8 +1100,8 @@ function renderWelcome(){
  if(!welcome.childElementCount){
   const go=m=>{country='ZZ';cat='All';branch='';mode=m;$('search').value='';render()};
   const feature=el('section',undefined,'ud2-feature');
-  // Existing local illustrative battlefield asset; replace with approved clean panoramic artwork when available.
-  const scene=el('img',undefined,'ud2-scene');scene.alt='';scene.setAttribute('aria-hidden','true');scene.src=new URL('./assets/war-room/hero-hd.webp',import.meta.url).href;scene.decoding='async';scene.loading='eager';scene.fetchPriority='high';scene.onerror=()=>{scene.onerror=null;scene.src=referenceArt('hero')};welcome.append(scene);
+  // Approved panoramic illustration; retain the existing local scene as a fallback.
+  const scene=el('img',undefined,'ud2-scene');scene.alt='';scene.setAttribute('aria-hidden','true');scene.src=new URL('./assets/dominion-reference/dominion-global-battlefield.webp',import.meta.url).href;scene.decoding='async';scene.loading='eager';scene.fetchPriority='high';scene.onerror=()=>{scene.onerror=()=>{scene.onerror=null;scene.src=referenceArt('hero')};scene.src=new URL('./assets/war-room/hero-hd.webp',import.meta.url).href};welcome.append(scene);
   const copy=el('div',undefined,'ud2-copy');
   const headline=el('h2');headline.append(el('span','Uniform'),el('span','Dominion'));copy.append(el('div','BLACKCELL CORPORATION','ud2-kicker'),headline,el('div','Global Uniform Intelligence Archive','ud-ref-subtitle'),el('p','A comprehensive military and service uniform archive. Explore global forces, organizations, and uniform history with precision and depth.'));
   const actions=el('div',undefined,'ud2-actions');actions.append(button('Explore archive  ›',()=>go('all'),'ud2-primary'),button('Browse countries',()=>go('countries'),'ud2-secondary'));copy.append(actions);feature.append(copy,commandFrame());
