@@ -1,6 +1,11 @@
 {
-  "updatedAt": "2026-12-14T04:33:06.658900+00:00",
+  "updatedAt": "2026-12-14T04:39:36.802964+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+  "sources": [
+    "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+    "https://news.un.org/feed/subscribe/en/news/region/europe/feed/rss.xml",
+    "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml"
+  ],
   "reports": [
     {
       "title": "Treating malnutrition, one child at a time in central Haiti",
@@ -76,6 +81,156 @@
       "title": "Ebola patients treated under gunfire as violence threatens DR Congo response",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168959",
       "published": "2026-12-08T12:00:00+00:00"
+    },
+    {
+      "title": "Drone strikes force children underground as Ukraine enters ‘deadliest winter’",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168957",
+      "published": "2026-12-08T12:00:00+00:00"
+    },
+    {
+      "title": "Live: Myanmar crisis in the spotlight",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168947",
+      "published": "2026-12-07T12:00:00+00:00"
+    },
+    {
+      "title": "Myanmar: UNICEF urges greater protection for children as violence ramps up",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168915",
+      "published": "2026-12-02T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: Thousands of homes at risk of confiscation in occupied regions",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168897",
+      "published": "2026-11-30T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: Winter attacks on Ukraine's power grid and Black Sea shipping threaten lives and global food supplies",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168859",
+      "published": "2026-11-23T12:00:00+00:00"
+    },
+    {
+      "title": "Shattered playgrounds and freezing classrooms: Inside Ukraine’s deadliest year for children",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168847",
+      "published": "2026-11-20T12:00:00+00:00"
+    },
+    {
+      "title": "‘You will not be alone’: General Assembly President tells Rohingya refugees after genocide ruling",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168853",
+      "published": "2026-11-20T12:00:00+00:00"
+    },
+    {
+      "title": "World’s top court finds Myanmar guilty of genocide against Rohingya",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168836",
+      "published": "2026-11-19T12:00:00+00:00"
+    },
+    {
+      "title": "At his final ASEAN Summit, Guterres upholds cooperation and action on Myanmar",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168809",
+      "published": "2026-11-16T12:00:00+00:00"
+    },
+    {
+      "title": "First Person: Managing risk on Ukraine’s frontline",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168807",
+      "published": "2026-11-15T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: Strikes on Ukraine’s power grid, as peace talks loom",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168761",
+      "published": "2026-11-09T12:00:00+00:00"
+    },
+    {
+      "title": "Air raid alerts and attacks on schools: the devastating face of education in Ukraine",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168724",
+      "published": "2026-11-03T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: WFP provides hot meals to Oleshky evacuees as UN pushes to restore power before winter",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168722",
+      "published": "2026-11-02T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: Oleshky ceasefire offers ‘hope’ for civilians as attacks on aid vehicles continue",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168712",
+      "published": "2026-10-30T12:00:00+00:00"
+    },
+    {
+      "title": "Myanmar’s illicit economy fuels escalating violence, with civilians bearing the brunt",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168705",
+      "published": "2026-10-29T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: Investigators find Russia committed war crimes by targeting civilians",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168670",
+      "published": "2026-10-26T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: Civilian casualty rates among ‘deadliest’ in years, as energy attacks intensify",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168614",
+      "published": "2026-10-16T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: Critical health supplies destroyed in ongoing Russian attacks",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168603",
+      "published": "2026-10-15T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: Cycle of escalating attacks on civilians in Ukraine ‘must end now’",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168564",
+      "published": "2026-10-09T12:00:00+00:00"
+    },
+    {
+      "title": "Afghanistan: Women face fresh dress code arrests amid record refugee returns",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168551",
+      "published": "2026-10-08T12:00:00+00:00"
+    },
+    {
+      "title": "Myanmar: Poverty deepens as families face multiple shocks with limited resources",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168550",
+      "published": "2026-10-08T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: UN condemns latest attacks and calls for civilian protection",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168548",
+      "published": "2026-10-07T12:00:00+00:00"
+    },
+    {
+      "title": "‘No plague case’ in Siberia, Russia tells WHO as assessments continue",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168547",
+      "published": "2026-10-07T12:00:00+00:00"
+    },
+    {
+      "title": "Testing and monitoring underway in suspected Russia plague death",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168533",
+      "published": "2026-10-06T12:00:00+00:00"
+    },
+    {
+      "title": "In Islamabad, Guterres calls for end to US-Iran conflict",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168532",
+      "published": "2026-10-06T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine war ‘a human rights catastrophe’ that must end, says Türk",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168513",
+      "published": "2026-10-02T12:00:00+00:00"
+    },
+    {
+      "title": "Zelenskyy urges stronger pressure on Russia, warns war’s impact is spreading beyond Ukraine",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168416",
+      "published": "2026-09-23T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: World leaders debate ongoing war in Ukraine",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168410",
+      "published": "2026-09-23T12:00:00+00:00"
+    },
+    {
+      "title": "‘Nowhere is safe’: UN experts detail Ukraine war’s toll and Russia’s reach beyond its borders",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168386",
+      "published": "2026-09-21T12:00:00+00:00"
+    },
+    {
+      "title": "Sexual violence against civilians and POWs in Ukraine widespread and ‘abhorrent’",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168374",
+      "published": "2026-09-18T12:00:00+00:00"
     }
   ]
 }
