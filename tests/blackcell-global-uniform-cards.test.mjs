@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion54-sidebar-toggle/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion55-video-reference/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion54-sidebar-toggle/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion55-video-reference/);
 });
 
 
@@ -177,4 +177,15 @@ test('Desktop navigation can be hidden and reopened without changing the route',
  assert.match(dash,/sidebarToggle\.setAttribute\('aria-expanded',String\(!sidebarCollapsed\)\)/);
  assert.match(dash,/localStorage\.setItem\(sidebarPreference,String\(sidebarCollapsed\)\)/);
  assert.match(dash,/grid-template-columns:minmax\(0,1fr\)!important/);
+});
+
+
+test('Video Channel uses a standalone BLACKCELL Video header and navigation',()=>{
+ assert.match(dash,/heading\.before\(videoMenu,videoLogo\)/);
+ assert.match(dash,/setVideoNavCollapsed\(!videoNavCollapsed\)/);
+ assert.match(dash,/Recommended for you/);
+ assert.match(dash,/function renderVideoLatest/);
+ assert.match(dash,/data-view=videos.*>\.sidebar\{display:none!important\}/);
+ assert.match(dash,/if\(!userPreview\(\)&&videoManage\)d\.append\(sortToolbar\(matches\)\)/);
+ assert.match(dash,/openPrivateStream\(r,current\)/);
 });
