@@ -1,0 +1,31 @@
+{
+  "updatedAt": "2026-12-14T09:00:00Z",
+  "records": [
+    {
+      "theater": "ukraine",
+      "group": "civilian",
+      "sex": "men",
+      "population": "Adult civilian men in Ukraine",
+      "count": 9499,
+      "status": "verified minimum",
+      "from": "2022-02-24",
+      "through": "2026-10-31",
+      "source": "UN OHCHR / HRMMU",
+      "url": "https://ukraine.ohchr.org/en/Protection-of-Civilians-in-Armed-Conflict-October-2026",
+      "note": "October 2026 report, page 4. Excludes boys and adults of unknown sex; actual toll may be higher."
+    },
+    {
+      "theater": "ukraine",
+      "group": "civilian",
+      "sex": "all",
+      "population": "All civilians in Ukraine",
+      "count": 17994,
+      "status": "verified minimum",
+      "from": "2022-02-24",
+      "through": "2026-10-31",
+      "source": "UN OHCHR / HRMMU",
+      "url": "https://ukraine.ohchr.org/en/Protection-of-Civilians-in-Armed-Conflict-October-2026",
+      "note": "October 2026 report, page 4. Includes the adult male count; do not add them."
+    }
+  ]
+}
