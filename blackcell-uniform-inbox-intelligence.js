@@ -38,7 +38,7 @@ export function mountUniformInboxIntelligence({shadow,drive,getRecords,canStart,
  for(const [id,label] of views){const b=btn(label,()=>{view=id;page=0;render()});navButtons.set(id,b);nav.append(b)}
  const trainingLink=btn('Open Validation Lab',()=>{if(scanning||applying)return;if(!embeddedHost)dialog.close();openTraining()});nav.append(trainingLink);
  const config=el('details');config.className='uic-config';config.append(el('summary','Scan configuration'),options,privacy);
- const sys=el('section');sys.className='uic-system';const engineStatus=el('small');sys.append(el('strong','ENGINE STATUS'),el('span','Current engine: metadata + optional local AI'),engineStatus,el('small','Server model: separate manual reference workspace · not used by batch scanner'));
+ const sys=el('section');sys.className='uic-system';const engineStatus=el('small');sys.append(el('strong','ENGINE STATUS'),el('span','Current engine: metadata + optional local AI'),engineStatus,el('small','Server model: separate manual reference workspace · not used by batch scanner'),el('small','VPS telemetry unavailable'));
  if(!embeddedHost)sidebar.append(brand);sidebar.append(nav,config,sys);if(!embeddedHost)sidebar.append(close);
  const heading=el('div');heading.className='uic-heading';title.textContent='Intelligence Scanner';heading.append(title);
  const banner=el('section');banner.className='uic-banner';const scanDetails=el('p','No scan started');scanDetails.className='uic-muted';const scanScope=el('small','Archive scan uses metadata and enabled optional tools only. It does not run the trained server model or verify military affiliation.');scanScope.className='uic-muted';banner.style.cssText='position:sticky;top:0;z-index:2';banner.append(stats,progress,scanDetails,status,scanScope);
