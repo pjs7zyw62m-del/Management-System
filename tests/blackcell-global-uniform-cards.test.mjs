@@ -12,7 +12,7 @@ test('Global Force category artwork uses existing HD portraits and safe top fram
  }
  assert.match(dash,/background-position:50% 0%/);
  assert.doesNotMatch(dash,/queueCategoryCovers|clearCategoryCovers/);
- assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion33/);
+ assert.match(readFileSync('blackcell-os.js','utf8'),/global-uniform-dashboard\.js\?v=20261214-warroom-dominion34/);
 });
 
 test('Home banner uses one shared scene and a permanent responsive composition',()=>{
@@ -50,7 +50,7 @@ test('Compact import sheet retains all import methods and touch-friendly actions
  assert.match(dash,/Import a folder/);
  assert.match(dash,/Originals only/);
  assert.match(dash,/@media\(pointer:coarse\)\{#importDialog/);
- assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion33/);
+ assert.match(readFileSync('blackcell-os.html','utf8'),/dominion=20261214-warroom-dominion34/);
 });
 
 
@@ -63,4 +63,11 @@ test('Banner uses a single-line heading and subtitle with a concise description'
  assert.match(dash,/h2 span:first-child:before\{content:none;display:none\}/);
  assert.match(dash,/\.ud-ref-subtitle\{width:max-content;max-width:100%;white-space:nowrap/);
  assert.match(dash,/-webkit-line-clamp:2;overflow:hidden/);
+});
+
+
+test('Shared battlefield has no directional darkening overlay',()=>{
+ const overlays=[...dash.matchAll(/#dominionWelcome\.ud2-home:before\{([^}]+)\}/g)].map(m=>m[1]);
+ assert.deepEqual(overlays,['content:none;display:none;background:none']);
+ assert.match(dash,/text-shadow:0 1px 3px #000d,0 2px 8px #0009/);
 });
