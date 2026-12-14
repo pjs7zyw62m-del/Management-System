@@ -370,3 +370,10 @@ test('unsorted archive images are available for verified references without weak
  assert.equal(eligibleArchiveReference({...r,inbox:false,country:'US',category:'Military'},true,categories),false);
  const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/if\(r&&!compare&&!r.inbox&&r.country!=='ZZ'/);
 });
+
+import {normalizeVisualV2Report} from '../blackcell-vostek.js';
+test('Visual V2 report import accepts only bounded synthetic metrics and strips unrelated fields',()=>{
+ const r={framework:'vostek-visual-v2-evaluation-0.1',scope:'synthetic-textile-swatches',engine:'dinov2-small-cpu',run_id:'ae8998f4-1ac9-4f8f-9ccc-21c509aaea4d',artifact_sha256:'a'.repeat(64),input_sha256:'b'.repeat(64),recorded_at:'2026-12-14T16:29:37Z',queries:6,hits_at_1:6,hits_at_5:6,mean_reciprocal_rank:1,private_photo:'discard'};
+ const out=normalizeVisualV2Report(r);assert.equal(out.hit_rate_at_1,1);assert.equal(out.private_photo,undefined);
+ assert.equal(normalizeVisualV2Report({...r,scope:'other'}),null);assert.equal(normalizeVisualV2Report({...r,hits_at_5:7}),null);assert.equal(normalizeVisualV2Report({...r,engine:'other'}),null);
+});
