@@ -102,7 +102,7 @@ const SECTIONS=[
  ['operations','Server Operations','MODEL OPERATIONS','⌁',null,null,'Resource readiness, job supervision and isolated stability evaluation.'],
  ['guardian','Guardian & Recovery','MODEL OPERATIONS','◈',null,null,'Release approval, resource safeguards and tested rollback.']
 ];
-export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=>null,saveKnowledgePhoto=null,readKnowledgePhoto=null,listKnowledgePhotos=()=>[],isolateKnowledgePhoto=null,onVisibility=()=>{}}){
+export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=>null,saveKnowledgePhoto=null,readKnowledgePhoto=null,listKnowledgePhotos=()=>[],isolateKnowledgePhoto=null,journal=null,onVisibility=()=>{}}){
  const E=(tag,value,cls)=>{const n=document.createElement(tag);if(value!=null)n.textContent=value;if(cls)n.className=cls;return n};
  const dialog=E('dialog',null,'dialog vostek-shell');dialog.setAttribute('aria-label','BLACKCELL VOSTEK 3.0');
  const css=E('style',`
@@ -175,8 +175,36 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  function action(label,key,primary=false){const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>choose(key);return b}
  function card(s){const b=E('button',null,'vostek-card');b.type='button';b.append(E('span',s[3],'vostek-card-mark'),E('strong',s[1]),E('small',s[6]),E('span',s[4]?'EXISTING V1 TOOL':'V3 INTEGRATION PENDING','vostek-badge'+(s[4]?' live':'')));b.onclick=()=>choose(s[0]);return b}
  const knowledgeKey=userId?'bc.vostek.knowledge-drafts.v1.'+userId:'';
- let knowledgeDrafts=[],knowledgeStorage=false;
- if(knowledgeKey){try{const raw=JSON.parse(localStorage.getItem(knowledgeKey)||'[]');if(Array.isArray(raw))knowledgeDrafts=raw.map(normalizeKnowledgeDraft).filter(Boolean).slice(0,500);knowledgeStorage=true}catch{}}
+ let knowledgeDrafts=[],knowledgeRows=[],knowledgeStorage=false,knowledgeSyncing=false,knowledgeSyncError='',legacyKnowledge=[],legacyReadError=false;
+ // Legacy recovery data is read-only. Never remove or overwrite this key.
+ if(knowledgeKey){try{const raw=JSON.parse(localStorage.getItem(knowledgeKey)||'[]');if(Array.isArray(raw))legacyKnowledge=raw;else legacyReadError=true}catch{legacyReadError=true}}
+ knowledgeDrafts=legacyKnowledge.map(normalizeKnowledgeDraft).filter(Boolean);
+ async function syncKnowledge(){
+  if(knowledgeSyncing||photoBusy||ke)return;
+  knowledgeSyncing=true;knowledgeStorage=false;knowledgeSyncError='';
+  if(active==='knowledge')renderPage(sections.get('knowledge'));
+  try{
+   if(!journal)throw Error('Private knowledge service unavailable.');
+   await journal.list('knowledge');
+   for(const raw of legacyKnowledge){if(!alive())return;const record=normalizeKnowledgeDraft(raw);if(record)await journal.save('knowledge',null,0,record)}
+   const rows=await journal.list('knowledge');
+   if(!alive())return;
+   knowledgeRows=rows.filter(x=>normalizeKnowledgeDraft(x.payload));knowledgeDrafts=knowledgeRows.map(x=>normalizeKnowledgeDraft(x.payload));
+   knowledgeStorage=true;photoRecord=-1;
+   if(knowledgeDrafts.length&&!knowledgeDrafts.some(r=>r.country===kc&&knowledgeBranch(r,kb))){kc=knowledgeDrafts[0].country;kb=knowledgeDrafts[0].branch}
+   kmessage=knowledgeDrafts.length+' records loaded from BLACKCELL private server.';
+   if(legacyReadError||legacyKnowledge.some(x=>!normalizeKnowledgeDraft(x)))kmessage+=' Some legacy data requires manual recovery; original local copy retained.';
+  }catch(e){knowledgeSyncError=String(e?.message||e);knowledgeStorage=false}
+  finally{knowledgeSyncing=false;if(alive()&&active==='knowledge')renderPage(sections.get('knowledge'))}
+ }
+ async function persistKnowledge(index,record){
+  if(!knowledgeStorage||!journal||!alive())throw Error('Server connection required. Nothing saved.');
+  const prior=index<0?null:knowledgeRows[index];if(index>=0&&!prior)throw Error('Reload the server records.');
+  const row=await journal.save('knowledge',prior?.id||crypto.randomUUID(),prior?.revision||0,record);
+  if(!alive())throw Error('Session closed. Reopen to verify saved record.');
+  const normalized=normalizeKnowledgeDraft(row.payload);if(!normalized)throw Error('Invalid server receipt.');
+  if(index<0){knowledgeRows.push(row);knowledgeDrafts.push(normalized)}else{knowledgeRows[index]=row;knowledgeDrafts[index]=normalized}
+ }
  function pipeline(){
   const grid=E('div',null,'vostek-pipeline');
   VOSTEK_STAGES.forEach((stage,i)=>grid.append(action('0'+(i+1)+'  '+stage.title,stage.id,active===stage.id)));
@@ -197,11 +225,11 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  const usBranches=['U.S. Army','U.S. Marine Corps','U.S. Navy','U.S. Air Force','U.S. Space Force','U.S. Coast Guard','Shared-service / Unknown'];
  function knowledgePage(){
   const redraw=()=>renderPage(sections.get('knowledge'));
-  const cmd=(label,fn,primary=false)=>{const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>{if(!photoBusy)fn()};return b};
+  const cmd=(label,fn,primary=false)=>{const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=()=>{if(!photoBusy&&!knowledgeSyncing)fn()};return b};
   const discardEdit=()=>!ke||window.confirm('Discard unsaved knowledge changes?');
   const select=(values,current,fn)=>{const n=E('select');for(const value of values){const o=E('option',value);o.value=value;n.append(o)}n.value=current;n.onchange=()=>{if(!photoBusy)fn(n.value);else n.value=current};return n};
   const head=E('div',null,'vk-header'),copy=E('div');copy.append(E('div','VOSTEK / KNOWLEDGE & DATA','vostek-kicker'),E('h2','Military Knowledge Foundation'),E('p','KNOWLEDGE STUDIO · BUILD 20261213-KNOWLEDGE4','vostek-kicker'));
-  const headActions=E('div',null,'vostek-actions');const add=cmd('+ Add knowledge record',()=>{if(!discardEdit())return;ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true);add.disabled=!knowledgeStorage;headActions.append(add,cmd('Reference Library (V1)',()=>choose('library')));head.append(copy,headActions);page.append(head);
+  const headActions=E('div',null,'vostek-actions');const add=cmd('+ Add knowledge record',()=>{if(!discardEdit())return;ke={index:-1,record:{country:kc,branch:kb,lifecycle:'Unknown'}};redraw()},true);add.disabled=!knowledgeStorage;headActions.append(add,cmd('Sync server / recover this device',()=>void syncKnowledge()),cmd('Reference Library (V1)',()=>choose('library')));head.append(copy,headActions);page.append(head);
   const layout=E('div',null,'vk-layout'),side=E('aside',null,'vk-side'),main=E('section',null,'vk-main'),inspector=E('aside',null,'vk-inspector');layout.append(side,main,inspector);page.append(layout);
   side.append(E('h3','Countries & branches'));
   const countries=[...new Set(['United States',kc,...knowledgeDrafts.map(r=>r.country)])];
@@ -209,12 +237,14 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   const branches=[...new Set([...(kc==='United States'?usBranches:[]),kb,...knowledgeDrafts.filter(r=>r.country===kc).flatMap(r=>[r.branch,...r.sharedBranches.map(x=>x.branch)])])];
   side.append(E('div','SERVICE BRANCHES','vk-state'));
   for(const b of branches){const count=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,b)).length;side.append(cmd(b+' · '+count,()=>{if(!discardEdit())return;kb=b;ke=null;kq='';redraw()},kb===b))}
-  side.append(E('p','Local knowledge drafts only. No training data or model changes.','vk-notice'));
+  side.append(E('p','Private server knowledge records. No automatic training or model changes.','vk-notice'));
   const scoped=knowledgeDrafts.filter(r=>r.country===kc&&knowledgeBranch(r,kb)),metrics=E('div',null,'vk-metrics');
   for(const [v,label] of [[new Set(scoped.map(r=>r.uniform.toLowerCase())).size,'Uniform groups'],[scoped.length,'Knowledge records'],[scoped.reduce((n,r)=>n+r.photos.length,0),'Photo links']]){const m=E('div',null,'vk-metric');m.append(E('strong',String(v)),E('small',label));metrics.append(m)}
-  main.append(E('div',kc+' / '+kb,'vostek-kicker'),E('h3','Uniform & camouflage library'),metrics,E('p','Knowledge drafts and photo links are stored in this browser. New reference uploads use a dedicated private folder, separate from the regular media catalog. These are not verified server training records. Source review is required.','vk-notice'));
+  main.append(E('div',kc+' / '+kb,'vostek-kicker'),E('h3','Uniform & camouflage library'),metrics,E('p','Knowledge drafts and photo links require the BLACKCELL private server. Originals use the private media vault. These are not verified server training records. Source review is required.','vk-notice'));
   if(kmessage){const status=E('p',kmessage,'vk-notice');status.setAttribute('role','status');main.append(status)}
-  if(!knowledgeStorage)main.append(E('p','Browser storage unavailable. Editing disabled.','vk-notice'));
+  main.append(E('p','All branches: '+knowledgeDrafts.length+' visible records · This device: '+legacyKnowledge.length+' legacy records found','vk-notice'));
+  if(legacyReadError)main.append(E('p','Legacy browser storage could not be read. Do not clear website data.','vk-notice'));
+  if(knowledgeSyncing)main.append(E('p','Checking private server and recovering this device’s records…','vk-notice'));else if(!knowledgeStorage)main.append(E('p','Server sync unavailable. Editing disabled; any displayed local recovery copy is read-only. '+knowledgeSyncError,'vk-notice'));
   if(ke){
    const editor=E('section',null,'vk-editor'),form=E('div',null,'vostek-kform'),inputs={};editor.append(E('h3',ke.index<0?'New knowledge record':'Edit knowledge record'),E('p','Uniform identity, service history and evidence.','vk-notice'));
    for(const [key,label] of [['country','Country'],['branch','Military branch'],['uniform','Uniform name'],['pattern','Camouflage / pattern'],['aliases','Common names / aliases'],['era','Era / service dates'],['lifecycle','Service status'],['source','Source URL (optional HTTPS)'],['notes','Distinguishing details / evidence']]){
@@ -231,15 +261,14 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
     const lifecycle=select(['Unknown','Current','Historical','Transitional'],saved?.lifecycle||'Unknown',()=>{});lifecycle.setAttribute('aria-label',branch+' service status');const source=E('input');source.placeholder='HTTPS source (optional)';source.setAttribute('aria-label',branch+' source');source.value=saved?.source||'';extra.append(era,lifecycle,source);extra.hidden=!check.checked;check.onchange=()=>{extra.hidden=!check.checked};line.append(label,extra);shared.append(line);branchInputs.push({branch,check,era,lifecycle,source});
    }
    const result=E('p','');result.setAttribute('role','status');
-   const save=cmd('Save reference draft',()=>{
+   const save=cmd('Save reference draft',async()=>{
     if(!alive()||!knowledgeStorage)return;
     const sharedBranches=branchInputs.filter(x=>x.check.checked).map(x=>({branch:x.branch,era:x.era.value,lifecycle:x.lifecycle.value,source:x.source.value}));
     if(sharedBranches.some(x=>x.source&&!normalizeSharedBranches([x],'').length)){result.textContent='Additional branch sources must be valid HTTPS URLs.';return}
     const r=normalizeKnowledgeDraft({...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),photos:ke.record.photos,sharedBranches});
     if(!r){result.textContent='Country, branch and uniform are required. If provided, the source must be a valid HTTPS URL.';return}
-    if(ke.index<0&&knowledgeDrafts.length>=500){result.textContent='Local draft limit reached.';return}
-    const next=knowledgeDrafts.slice();if(ke.index<0)next.push(r);else next[ke.index]=r;
-    try{localStorage.setItem(knowledgeKey,JSON.stringify(next));knowledgeDrafts=next;kc=r.country;kb=r.branch;photoRecord=ke.index<0?next.length-1:ke.index;ke=null;kq='';ks='All';kmessage='Knowledge draft saved. Source review still required.';redraw()}catch{result.textContent='Could not save the draft.'}
+    if(ke.index<0&&knowledgeDrafts.length>=500){result.textContent='Knowledge record limit reached.';return}
+    photoBusy=true;save.disabled=true;try{const index=ke.index;await persistKnowledge(index,r);kc=r.country;kb=r.branch;photoRecord=index<0?knowledgeDrafts.length-1:index;ke=null;kq='';ks='All';kmessage='Knowledge draft saved on the private server. Source review still required.'}catch(e){result.textContent='Save not confirmed: '+String(e?.message||e);return}finally{photoBusy=false;save.disabled=!knowledgeStorage}redraw()
    },true);save.disabled=!knowledgeStorage;
    editor.append(form,shared,save,cmd('Cancel',()=>{ke=null;redraw()}),result);inspector.append(editor);
   }
@@ -270,7 +299,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   function photoPanel(r,index){
    const panel=E('section',null,'vk-photo-panel'),status=E('p','');status.setAttribute('role','status');
    const refresh=()=>{if(active==='knowledge'&&alive())redraw()};
-   const write=photos=>{const next=knowledgeDrafts.slice();next[index]={...next[index],photos:normalizeKnowledgePhotos(photos)};localStorage.setItem(knowledgeKey,JSON.stringify(next));knowledgeDrafts=next};
+   const write=photos=>persistKnowledge(index,{...knowledgeDrafts[index],photos:normalizeKnowledgePhotos(photos)});
    panel.append(E('h4','Camouflage Reference Library'),E('p','New reference uploads are stored separately from Unsorted media and the ordinary gallery. Existing Unsorted references can be moved here without deleting their originals. Removing a link does not delete the original.','vk-notice'));
    const types=E('div',null,'vk-photo-types');
    for(const kind of KNOWLEDGE_PHOTO_KINDS){const n=r.photos.filter(p=>p.kind===kind).length;types.append(cmd(kind+' · '+n,()=>{if(!photoBusy){photoKind=kind;refresh()}},photoKind===kind))}
@@ -284,13 +313,13 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
     if(photoBusy||!alive()||!knowledgeStorage)return;if(!rights.checked){status.textContent='Confirm photo usage rights first.';return}
     const p=available.find(x=>x.hash===library.value);if(!p){status.textContent='Choose an archive photo.';return}
     if(knowledgeDrafts[index].photos.length>=60){status.textContent='60 photo links maximum per record.';return}
-    try{write([...knowledgeDrafts[index].photos,{...p,kind:photoKind,rights:true}]);if(photoKind==='Camouflage only'&&p.inbox&&isolateKnowledgePhoto){photoBusy=true;status.textContent='Separating linked camouflage original…';await isolateKnowledgePhoto(p.hash)}kmessage='Reference linked.'}catch(e){kmessage='Reference operation: '+String(e?.message||e).slice(0,180)}finally{photoBusy=false;refresh()}
+    try{photoBusy=true;await write([...knowledgeDrafts[index].photos,{...p,kind:photoKind,rights:true}]);if(photoKind==='Camouflage only'&&p.inbox&&isolateKnowledgePhoto){photoBusy=true;status.textContent='Separating linked camouflage original…';await isolateKnowledgePhoto(p.hash)}kmessage='Reference linked.'}catch(e){kmessage='Reference operation: '+String(e?.message||e).slice(0,180)}finally{photoBusy=false;refresh()}
    });
    async function upload(files){
     if(photoBusy||!alive()||!knowledgeStorage||!saveKnowledgePhoto)return;if(!rights.checked){status.textContent='Confirm photo usage rights first.';return}
     const items=Array.from(files).slice(0,10);if(!items.length)return;
     photoBusy=true;drop.disabled=addExisting.disabled=true;let added=0,failed=0,last='';
-    try{for(const f of items){if(!alive())break;try{if(knowledgeDrafts[index].photos.length>=60)throw Error('60 photo links maximum per record.');status.textContent='Saving '+f.name+'…';const p=await saveKnowledgePhoto(f);if(!alive())break;if(!knowledgeDrafts[index].photos.some(x=>x.hash===p.hash)){write([...knowledgeDrafts[index].photos,{...p,kind:photoKind,rights:true}]);added++}}catch(e){failed++;last=String(e?.message||e).slice(0,180)}}}
+    try{for(const f of items){if(!alive())break;try{if(knowledgeDrafts[index].photos.length>=60)throw Error('60 photo links maximum per record.');status.textContent='Saving '+f.name+'…';const p=await saveKnowledgePhoto(f);if(!alive())break;if(!knowledgeDrafts[index].photos.some(x=>x.hash===p.hash)){await write([...knowledgeDrafts[index].photos,{...p,kind:photoKind,rights:true}]);added++}}catch(e){failed++;last=String(e?.message||e).slice(0,180)}}}
     finally{photoBusy=false;kmessage=added+' reference photo links saved · '+failed+' failed'+(last?' · '+last:'')+(files.length>10?' · first 10 files processed; add remaining separately.':'');refresh()}
    }
    input.onchange=()=>void upload(input.files);
@@ -302,7 +331,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
    for(const p of photos){const item=E('div',null,'vk-photo-item'),preview=E('div','Preview not loaded','vk-photo-preview');const view=cmd('Load preview',async()=>{
     if(!readKnowledgePhoto||!alive())return;view.disabled=true;try{const blob=await readKnowledgePhoto(p.hash);if(!preview.isConnected||!alive())return;if(!blob){preview.textContent='Preview unavailable';return}const u=URL.createObjectURL(blob);photoURLs.add(u);const img=E('img');img.alt=p.name;img.onload=img.onerror=()=>{URL.revokeObjectURL(u);photoURLs.delete(u)};img.src=u;preview.replaceChildren(img)}catch{preview.textContent='Preview unavailable'}finally{view.disabled=false}
    });
-   const remove=cmd('Remove link',()=>{if(photoBusy||!alive()||!knowledgeStorage)return;if(!window.confirm('Remove this reference link? The private original will remain.'))return;try{write(knowledgeDrafts[index].photos.filter(x=>x.hash!==p.hash));refresh()}catch{status.textContent='Could not remove link.'}});
+   const remove=cmd('Remove link',async()=>{if(photoBusy||!alive()||!knowledgeStorage)return;if(!window.confirm('Remove this reference link? The private original will remain.'))return;try{photoBusy=true;await write(knowledgeDrafts[index].photos.filter(x=>x.hash!==p.hash))}catch(e){status.textContent='Could not remove link: '+String(e?.message||e);return}finally{photoBusy=false}refresh()});
    item.append(preview,E('small',p.name),view);if(photos.indexOf(p)<6)showPreview(p.hash,preview,p.name);const location=available.find(x=>x.hash===p.hash&&x.isolated)||available.find(x=>x.hash===p.hash);if(location?.isolated)item.append(E('small','Private reference folder','vk-state'));else if(location?.inbox&&isolateKnowledgePhoto){item.append(E('small','Currently in Unsorted','vk-state'),cmd('Move out of Unsorted',async()=>{if(photoBusy||!alive())return;photoBusy=true;status.textContent='Moving reference original…';try{await isolateKnowledgePhoto(p.hash);kmessage='Reference moved out of Unsorted; original and link retained.'}catch(e){kmessage='Move not confirmed: '+String(e?.message||e).slice(0,180)}finally{photoBusy=false;refresh()}},true))}else item.append(E('small',location?'Linked from regular archive':'Original not currently available','vk-state'));item.append(remove);gallery.append(item)}
    if(!photos.length)gallery.append(E('p','No '+photoKind.toLowerCase()+' references attached.','vk-notice'));panel.append(gallery);return panel
   }
@@ -341,19 +370,19 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  }
  function choose(key){
   if(disposed||!alive()||!modules||!sections.has(key))return;
-  if(photoBusy){mobile.value=active;notify('Reference photo upload in progress.');return}
+  if(photoBusy||knowledgeSyncing){mobile.value=active;notify('Reference photo upload in progress.');return}
   if(active===key)return;
   const previous=activeModule();if(previous&&!previous.canLeave()){mobile.value=active;notify('An operation is active. Finish it or stop the scan before switching.');return}
   if(previous&&!previous.leave()){mobile.value=active;return}
   const s=sections.get(key);active=key;notify('');for(const [id,b] of buttons)b.setAttribute('aria-selected',String(id===key));mobile.value=key;
   body.setAttribute('data-layout',s[4]?'live':'overview');frame.setAttribute('data-layout',s[4]?'live':'overview');
-  if(s[4]){page.hidden=true;page.replaceChildren();void modules[s[4]].open(s[5])}else renderPage(s);
+  if(s[4]){page.hidden=true;page.replaceChildren();void modules[s[4]].open(s[5])}else{renderPage(s);if(key==='knowledge')void syncKnowledge()}
  }
  let lastGroup='';
  for(const s of SECTIONS){const [key,label,group,symbol,engine]=s;if(group!==lastGroup){tabs.append(E('div',group,'vostek-group'));lastGroup=group}const b=E('button',null,'vostek-tab');b.type='button';b.append(E('span',symbol,'vostek-tab-symbol'),E('span',label,'vostek-tab-name'),E('span',null,'vostek-tab-state'+(engine?' live':'')));b.setAttribute('aria-selected','false');b.onclick=()=>choose(key);buttons.set(key,b);tabs.append(b);const option=E('option',label);option.value=key;mobile.append(option)}
  mobile.onchange=()=>choose(mobile.value);
  function release(){clearKnowledgePreviews();previewCache.clear();const m=activeModule();if(m)m.leave();active=null;page.hidden=true;page.replaceChildren();notify('');setVisible(false)}
- function close(){if(photoBusy){notify('Reference photo upload in progress.');return false}const m=activeModule();if(m&&!m.canLeave()){notify('An operation is active. Finish it or stop the scan before closing.');return false}release();if(dialog.open)dialog.close();return true}
+ function close(){if(photoBusy||knowledgeSyncing){notify('Reference photo upload in progress.');return false}const m=activeModule();if(m&&!m.canLeave()){notify('An operation is active. Finish it or stop the scan before closing.');return false}release();if(dialog.open)dialog.close();return true}
  const exit=E('button','×','vostek-close');exit.type='button';exit.setAttribute('aria-label','Close VOSTEK');exit.onclick=close;header.append(logo,name,status,mobile,exit);body.append(tabs,host);frame.append(header,notice,body,foot);dialog.append(css,frame);shadow.append(dialog);
  dialog.addEventListener('cancel',e=>{e.preventDefault();close()});dialog.addEventListener('close',()=>{if(!dialog.open&&!disposed)release()});
  return {host,attach(scanner,training){modules={scanner,training}},open(key='scanner'){if(disposed||!alive()||!modules)return;try{if(!dialog.open){dialog.showModal();setVisible(true)}choose(key)}catch(e){notify('VOSTEK could not open: '+String(e?.message||e).slice(0,160));if(!dialog.open)setVisible(false)}},close,dispose(){clearKnowledgePreviews();disposed=true;modules?.scanner.dispose();modules?.training.dispose();active=null;visible=false;if(dialog.open)dialog.close();dialog.remove()}};
