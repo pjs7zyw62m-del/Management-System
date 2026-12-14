@@ -11,6 +11,7 @@ import {spawn} from 'node:child_process';
 const media=readFileSync('corporate-chat-media.js','utf8');
 const chat=readFileSync('corporate-chat.js','utf8');
 const html=readFileSync('corporate-chat.html','utf8');
+const camera=readFileSync('blackcell-chat-camera.js','utf8').replace('export function mountChatCamera','function mountChatCamera');
 const stripped=media.replace(/^import\s+[^\n]+\n/gm,'').replace('export function setupCorporateMedia','function setupCorporateMedia');
 
 test('iMessage initializes attachment reference only after the DOM attachment button exists',()=>{
@@ -31,10 +32,12 @@ test('Actual media initializer runs to completion in Chromium so contacts boot m
   'const attachPhotoTransfer=()=>()=>{};',
   'const mountChatFilmstrip=()=>({root:document.createElement("div"),clear(){},refresh(){},follow(){},resume(){},pause(){}});',
   'const makeChatThumbnail=async()=>null;',
+  camera,
   stripped,
   'try { const api=setupCorporateMedia({client:{},context:()=>({ready:false}),reloadMessages:()=>{},status:()=>{}});',
   '  document.body.dataset.chatBoot=String(typeof api.toggleMediaTray==="function");',
   '  document.body.dataset.plusAvailable=String(!!document.getElementById("mediaToggleButton")&&!!document.getElementById("bcAttachmentMenu"));',
+  '  document.body.dataset.cameraReady=String(!!document.querySelector(".bc-chat-camera-dialog")&&!document.querySelector(".bc-chat-camera-dialog").open);',
   '  document.body.dataset.headerAvailable=String(!!document.getElementById("bcAndroidAttachmentShortcut"));',
   '} catch(error){ document.body.dataset.chatBoot="false"; document.body.dataset.startupError=String(error.stack||error.message); }'
  ].join('\n');
@@ -62,6 +65,7 @@ test('Actual media initializer runs to completion in Chromium so contacts boot m
    assert.equal(exit,0,profile.name+' Chromium failed: '+err.slice(-650));
    assert.match(output,/data-chat-boot="true"/,profile.name+' media startup failed: '+output.match(/data-startup-error="[^"]*/)?.[0]);
    assert.match(output,/data-plus-available="true"/,profile.name+' missing bottom attachment');
+   assert.match(output,/data-camera-ready="true"/,profile.name+' camera initializer missing or unexpectedly open');
    assert.match(output,/data-header-available="true"/,profile.name+' missing header attachment');
   }
  }finally{await new Promise(resolve=>server.close(resolve))}
