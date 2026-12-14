@@ -9,9 +9,14 @@ test('reviewed figures require valid provenance and dates',()=>{
  const row=seed.records[0];
  for(const invalid of [{count:-1},{count:null},{count:1.5},{sex:'inferred'},{url:'javascript:alert(1)'},{source:''},{through:'2026-02-30'},{from:'2099-01-01'},{theater:'unknown'}]) assert.equal(validFatalityRecord({...row,...invalid}),false);
 });
-test('missing figures are explicitly unavailable and no male/all-sex totals are combined',()=>{
+test('missing figures are explicitly unavailable and only male fatality cards are shown',()=>{
  assert.match(code,/Data unavailable/);
- assert.match(code,/Do not add male-only figures/);
+ assert.match(code,/Do not combine overlapping estimates/);
  assert.match(code,/root\.replaceChildren\(nav,hero,fatalityPanel\(\),content\)/);
  assert.match(code,/root\.insertBefore\(fatalityPanel\(\),theaters\)/);
+});
+
+test('fatality dashboard filters to men and omits both all-sex cards',()=>{
+ assert.match(code,/r\.theater===selected\.id&&r\.sex==='men'/);
+ assert.doesNotMatch(code,/Military fatalities · all sexes|Civilian fatalities · all sexes/);
 });
