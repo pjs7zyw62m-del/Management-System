@@ -269,7 +269,7 @@ test('Knowledge photo references keep three categories, deduplicate and preserve
  const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/async function saveKnowledgePhoto/);assert.match(d,/r\.hash===hash&&r\.type\.startsWith\('image\/'\)/);assert.match(d,/saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos/);
 });
 
-test('Knowledge desktop inspector selects saved pattern records and opens reference uploads',()=>{const s=source('blackcell-vostek.js');assert.match(s,/BUILD 20261213-KNOWLEDGE4/);assert.match(s,/inspector\.append\(referenceHub\)/);assert.match(s,/photoPanel\(selected,photoRecord/);assert.match(s,/No saved camouflage records in this branch/);assert.match(s,/photoRecord=ke\.index<0\?next\.length-1:ke\.index/);});
+test('Knowledge desktop inspector selects saved pattern records and opens reference uploads',()=>{const s=source('blackcell-vostek.js');assert.match(s,/BUILD 20261214-SERVER-RECOVERY1/);assert.match(s,/inspector\.append\(referenceHub\)/);assert.match(s,/photoPanel\(selected,photoRecord/);assert.match(s,/No saved camouflage records in this branch/);assert.match(s,/photoRecord=index<0\?knowledgeDrafts\.length-1:index/);});
 
 test('Knowledge originals use isolated folder and are excluded from ordinary gallery and bulk inbox deletion',()=>{const d=source('blackcell-global-uniform-dashboard.js');const k=source('blackcell-vostek.js');assert.match(d,/knowledge=parts\[1\]==='@knowledge'/);assert.match(d,/if\(knowledgeOnly!==knowledge\)continue/);assert.match(d,/ownerCatalog=parseCatalog\(raw\);records=userPreview\(\)\?previewCatalog\(ownerCatalog\):ownerCatalog;knowledgePhotos=parseCatalog\(raw,true\)/);assert.match(d,/ROOT,'@knowledge',hash/);assert.match(d,/async function isolateKnowledgePhoto/);assert.match(d,/drive\.move\(old\.path,dest\)/);assert.match(k,/Move out of Unsorted/);assert.match(k,/Private reference folder/);});
 
@@ -314,4 +314,8 @@ test('Photos has compact gallery controls for both views and no filename toggle'
  assert.match(source,/Filter photos by service/);
  assert.doesNotMatch(source,/ud-photo-admin|el\('label','Names '\)/);
  assert.match(source,/if\(mode==='photos'&&!userPreview\(\)\)controls.append\(sortToolbar\(rs\)\)/);
+});
+
+test('Knowledge uses server receipts and preserves the old device key',()=>{
+ const s=source('blackcell-vostek.js');assert.match(s,/await journal\.save\('knowledge'/);assert.match(s,/localStorage\.getItem\(knowledgeKey\)/);assert.doesNotMatch(s,/localStorage\.(setItem|removeItem)\(knowledgeKey/);
 });
