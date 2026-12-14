@@ -1,0 +1,2051 @@
+{
+  "version": "26.1",
+  "checkedAt": "2026-12-14T04:40:06.128980+00:00",
+  "source": "https://ucdp.uu.se/downloads/organizedviolencecy/organizedviolencecy-261-csv.zip",
+  "rows": [
+    {
+      "country": "Armenia",
+      "year": 1991,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 1992,
+      "stateBased": 85,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 1993,
+      "stateBased": 37,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 1994,
+      "stateBased": 30,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 1995,
+      "stateBased": 7,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 1996,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 1997,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 1998,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 1999,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2000,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2001,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2002,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2003,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2004,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2005,
+      "stateBased": 1,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2006,
+      "stateBased": 2,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2007,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2008,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2009,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2010,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2011,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2012,
+      "stateBased": 9,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2013,
+      "stateBased": 1,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2014,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2015,
+      "stateBased": 9,
+      "nonState": 0,
+      "oneSided": 7
+    },
+    {
+      "country": "Armenia",
+      "year": 2016,
+      "stateBased": 4,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2017,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2018,
+      "stateBased": 1,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2019,
+      "stateBased": 2,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2020,
+      "stateBased": 10,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2021,
+      "stateBased": 10,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2022,
+      "stateBased": 154,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2023,
+      "stateBased": 20,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2024,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Armenia",
+      "year": 2025,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 1991,
+      "stateBased": 35,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 1992,
+      "stateBased": 2082,
+      "nonState": 0,
+      "oneSided": 774
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 1993,
+      "stateBased": 1194,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 1994,
+      "stateBased": 1489,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 1995,
+      "stateBased": 55,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 1996,
+      "stateBased": 5,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 1997,
+      "stateBased": 29,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 1998,
+      "stateBased": 34,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 1999,
+      "stateBased": 18,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2000,
+      "stateBased": 13,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2001,
+      "stateBased": 6,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2002,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2003,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2004,
+      "stateBased": 8,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2005,
+      "stateBased": 24,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2006,
+      "stateBased": 5,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2007,
+      "stateBased": 12,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2008,
+      "stateBased": 30,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2009,
+      "stateBased": 7,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2010,
+      "stateBased": 20,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2011,
+      "stateBased": 21,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2012,
+      "stateBased": 16,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2013,
+      "stateBased": 11,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2014,
+      "stateBased": 46,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2015,
+      "stateBased": 63,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2016,
+      "stateBased": 137,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2017,
+      "stateBased": 36,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2018,
+      "stateBased": 16,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2019,
+      "stateBased": 9,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2020,
+      "stateBased": 7528,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2021,
+      "stateBased": 30,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2022,
+      "stateBased": 154,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2023,
+      "stateBased": 442,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2024,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Azerbaijan",
+      "year": 2025,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 1989,
+      "stateBased": 48,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 1990,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 14
+    },
+    {
+      "country": "Haiti",
+      "year": 1991,
+      "stateBased": 160,
+      "nonState": 40,
+      "oneSided": 70
+    },
+    {
+      "country": "Haiti",
+      "year": 1992,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 1993,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 37
+    },
+    {
+      "country": "Haiti",
+      "year": 1994,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 44
+    },
+    {
+      "country": "Haiti",
+      "year": 1995,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Haiti",
+      "year": 1996,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 1997,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 1998,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 1999,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 11
+    },
+    {
+      "country": "Haiti",
+      "year": 2000,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2001,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2002,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2003,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2004,
+      "stateBased": 207,
+      "nonState": 0,
+      "oneSided": 24
+    },
+    {
+      "country": "Haiti",
+      "year": 2005,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 40
+    },
+    {
+      "country": "Haiti",
+      "year": 2006,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2007,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2008,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2009,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2010,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2011,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2012,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2013,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2014,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2015,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2016,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Haiti",
+      "year": 2017,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 8
+    },
+    {
+      "country": "Haiti",
+      "year": 2018,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 71
+    },
+    {
+      "country": "Haiti",
+      "year": 2019,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Haiti",
+      "year": 2020,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 169
+    },
+    {
+      "country": "Haiti",
+      "year": 2021,
+      "stateBased": 0,
+      "nonState": 52,
+      "oneSided": 88
+    },
+    {
+      "country": "Haiti",
+      "year": 2022,
+      "stateBased": 0,
+      "nonState": 131,
+      "oneSided": 105
+    },
+    {
+      "country": "Haiti",
+      "year": 2023,
+      "stateBased": 0,
+      "nonState": 76,
+      "oneSided": 380
+    },
+    {
+      "country": "Haiti",
+      "year": 2024,
+      "stateBased": 217,
+      "nonState": 163,
+      "oneSided": 953
+    },
+    {
+      "country": "Haiti",
+      "year": 2025,
+      "stateBased": 1211,
+      "nonState": 0,
+      "oneSided": 1237
+    },
+    {
+      "country": "Israel",
+      "year": 1989,
+      "stateBased": 13,
+      "nonState": 0,
+      "oneSided": 80
+    },
+    {
+      "country": "Israel",
+      "year": 1990,
+      "stateBased": 20,
+      "nonState": 0,
+      "oneSided": 23
+    },
+    {
+      "country": "Israel",
+      "year": 1991,
+      "stateBased": 27,
+      "nonState": 2,
+      "oneSided": 18
+    },
+    {
+      "country": "Israel",
+      "year": 1992,
+      "stateBased": 59,
+      "nonState": 2,
+      "oneSided": 11
+    },
+    {
+      "country": "Israel",
+      "year": 1993,
+      "stateBased": 73,
+      "nonState": 0,
+      "oneSided": 15
+    },
+    {
+      "country": "Israel",
+      "year": 1994,
+      "stateBased": 59,
+      "nonState": 0,
+      "oneSided": 57
+    },
+    {
+      "country": "Israel",
+      "year": 1995,
+      "stateBased": 57,
+      "nonState": 0,
+      "oneSided": 21
+    },
+    {
+      "country": "Israel",
+      "year": 1996,
+      "stateBased": 75,
+      "nonState": 0,
+      "oneSided": 57
+    },
+    {
+      "country": "Israel",
+      "year": 1997,
+      "stateBased": 1,
+      "nonState": 0,
+      "oneSided": 24
+    },
+    {
+      "country": "Israel",
+      "year": 1998,
+      "stateBased": 5,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Israel",
+      "year": 1999,
+      "stateBased": 2,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Israel",
+      "year": 2000,
+      "stateBased": 102,
+      "nonState": 0,
+      "oneSided": 7
+    },
+    {
+      "country": "Israel",
+      "year": 2001,
+      "stateBased": 253,
+      "nonState": 0,
+      "oneSided": 103
+    },
+    {
+      "country": "Israel",
+      "year": 2002,
+      "stateBased": 627,
+      "nonState": 2,
+      "oneSided": 263
+    },
+    {
+      "country": "Israel",
+      "year": 2003,
+      "stateBased": 314,
+      "nonState": 0,
+      "oneSided": 154
+    },
+    {
+      "country": "Israel",
+      "year": 2004,
+      "stateBased": 431,
+      "nonState": 0,
+      "oneSided": 91
+    },
+    {
+      "country": "Israel",
+      "year": 2005,
+      "stateBased": 146,
+      "nonState": 0,
+      "oneSided": 68
+    },
+    {
+      "country": "Israel",
+      "year": 2006,
+      "stateBased": 477,
+      "nonState": 36,
+      "oneSided": 44
+    },
+    {
+      "country": "Israel",
+      "year": 2007,
+      "stateBased": 286,
+      "nonState": 235,
+      "oneSided": 17
+    },
+    {
+      "country": "Israel",
+      "year": 2008,
+      "stateBased": 708,
+      "nonState": 18,
+      "oneSided": 12
+    },
+    {
+      "country": "Israel",
+      "year": 2009,
+      "stateBased": 709,
+      "nonState": 28,
+      "oneSided": 14
+    },
+    {
+      "country": "Israel",
+      "year": 2010,
+      "stateBased": 65,
+      "nonState": 0,
+      "oneSided": 10
+    },
+    {
+      "country": "Israel",
+      "year": 2011,
+      "stateBased": 101,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Israel",
+      "year": 2012,
+      "stateBased": 252,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Israel",
+      "year": 2013,
+      "stateBased": 12,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Israel",
+      "year": 2014,
+      "stateBased": 2409,
+      "nonState": 0,
+      "oneSided": 3
+    },
+    {
+      "country": "Israel",
+      "year": 2015,
+      "stateBased": 10,
+      "nonState": 0,
+      "oneSided": 7
+    },
+    {
+      "country": "Israel",
+      "year": 2016,
+      "stateBased": 7,
+      "nonState": 0,
+      "oneSided": 5
+    },
+    {
+      "country": "Israel",
+      "year": 2017,
+      "stateBased": 24,
+      "nonState": 0,
+      "oneSided": 2
+    },
+    {
+      "country": "Israel",
+      "year": 2018,
+      "stateBased": 67,
+      "nonState": 0,
+      "oneSided": 11
+    },
+    {
+      "country": "Israel",
+      "year": 2019,
+      "stateBased": 80,
+      "nonState": 0,
+      "oneSided": 3
+    },
+    {
+      "country": "Israel",
+      "year": 2020,
+      "stateBased": 7,
+      "nonState": 0,
+      "oneSided": 3
+    },
+    {
+      "country": "Israel",
+      "year": 2021,
+      "stateBased": 273,
+      "nonState": 0,
+      "oneSided": 8
+    },
+    {
+      "country": "Israel",
+      "year": 2022,
+      "stateBased": 97,
+      "nonState": 0,
+      "oneSided": 3
+    },
+    {
+      "country": "Israel",
+      "year": 2023,
+      "stateBased": 26816,
+      "nonState": 0,
+      "oneSided": 719
+    },
+    {
+      "country": "Israel",
+      "year": 2024,
+      "stateBased": 21571,
+      "nonState": 0,
+      "oneSided": 51
+    },
+    {
+      "country": "Israel",
+      "year": 2025,
+      "stateBased": 14472,
+      "nonState": 0,
+      "oneSided": 91
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1989,
+      "stateBased": 1516,
+      "nonState": 0,
+      "oneSided": 18
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1990,
+      "stateBased": 536,
+      "nonState": 234,
+      "oneSided": 26
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1991,
+      "stateBased": 777,
+      "nonState": 355,
+      "oneSided": 243
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1992,
+      "stateBased": 1617,
+      "nonState": 0,
+      "oneSided": 132
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1993,
+      "stateBased": 141,
+      "nonState": 0,
+      "oneSided": 4
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1994,
+      "stateBased": 700,
+      "nonState": 8,
+      "oneSided": 86
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1995,
+      "stateBased": 324,
+      "nonState": 1046,
+      "oneSided": 126
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1996,
+      "stateBased": 232,
+      "nonState": 65,
+      "oneSided": 294
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1997,
+      "stateBased": 330,
+      "nonState": 0,
+      "oneSided": 458
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1998,
+      "stateBased": 65,
+      "nonState": 86,
+      "oneSided": 430
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 1999,
+      "stateBased": 52,
+      "nonState": 7,
+      "oneSided": 310
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2000,
+      "stateBased": 215,
+      "nonState": 70,
+      "oneSided": 463
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2001,
+      "stateBased": 227,
+      "nonState": 53,
+      "oneSided": 107
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2002,
+      "stateBased": 293,
+      "nonState": 0,
+      "oneSided": 250
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2003,
+      "stateBased": 52,
+      "nonState": 9,
+      "oneSided": 211
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2004,
+      "stateBased": 63,
+      "nonState": 0,
+      "oneSided": 114
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2005,
+      "stateBased": 141,
+      "nonState": 110,
+      "oneSided": 198
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2006,
+      "stateBased": 258,
+      "nonState": 2,
+      "oneSided": 192
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2007,
+      "stateBased": 366,
+      "nonState": 45,
+      "oneSided": 293
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2008,
+      "stateBased": 46,
+      "nonState": 1,
+      "oneSided": 55
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2009,
+      "stateBased": 205,
+      "nonState": 0,
+      "oneSided": 20
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2010,
+      "stateBased": 160,
+      "nonState": 0,
+      "oneSided": 25
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2011,
+      "stateBased": 720,
+      "nonState": 0,
+      "oneSided": 91
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2012,
+      "stateBased": 732,
+      "nonState": 134,
+      "oneSided": 105
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2013,
+      "stateBased": 281,
+      "nonState": 50,
+      "oneSided": 27
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2014,
+      "stateBased": 211,
+      "nonState": 2,
+      "oneSided": 43
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2015,
+      "stateBased": 675,
+      "nonState": 0,
+      "oneSided": 30
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2016,
+      "stateBased": 126,
+      "nonState": 0,
+      "oneSided": 57
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2017,
+      "stateBased": 531,
+      "nonState": 0,
+      "oneSided": 1864
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2018,
+      "stateBased": 118,
+      "nonState": 0,
+      "oneSided": 4
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2019,
+      "stateBased": 563,
+      "nonState": 0,
+      "oneSided": 24
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2020,
+      "stateBased": 197,
+      "nonState": 0,
+      "oneSided": 10
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2021,
+      "stateBased": 1073,
+      "nonState": 0,
+      "oneSided": 708
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2022,
+      "stateBased": 2054,
+      "nonState": 5,
+      "oneSided": 702
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2023,
+      "stateBased": 2464,
+      "nonState": 0,
+      "oneSided": 609
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2024,
+      "stateBased": 2352,
+      "nonState": 0,
+      "oneSided": 544
+    },
+    {
+      "country": "Myanmar (Burma)",
+      "year": 2025,
+      "stateBased": 2109,
+      "nonState": 0,
+      "oneSided": 208
+    },
+    {
+      "country": "Sudan",
+      "year": 1989,
+      "stateBased": 4515,
+      "nonState": 2018,
+      "oneSided": 1000
+    },
+    {
+      "country": "Sudan",
+      "year": 1990,
+      "stateBased": 5030,
+      "nonState": 35,
+      "oneSided": 270
+    },
+    {
+      "country": "Sudan",
+      "year": 1991,
+      "stateBased": 1313,
+      "nonState": 1002,
+      "oneSided": 2251
+    },
+    {
+      "country": "Sudan",
+      "year": 1992,
+      "stateBased": 1083,
+      "nonState": 1241,
+      "oneSided": 1990
+    },
+    {
+      "country": "Sudan",
+      "year": 1993,
+      "stateBased": 942,
+      "nonState": 4010,
+      "oneSided": 1090
+    },
+    {
+      "country": "Sudan",
+      "year": 1994,
+      "stateBased": 337,
+      "nonState": 167,
+      "oneSided": 473
+    },
+    {
+      "country": "Sudan",
+      "year": 1995,
+      "stateBased": 1036,
+      "nonState": 100,
+      "oneSided": 358
+    },
+    {
+      "country": "Sudan",
+      "year": 1996,
+      "stateBased": 2289,
+      "nonState": 385,
+      "oneSided": 61
+    },
+    {
+      "country": "Sudan",
+      "year": 1997,
+      "stateBased": 3859,
+      "nonState": 645,
+      "oneSided": 368
+    },
+    {
+      "country": "Sudan",
+      "year": 1998,
+      "stateBased": 4891,
+      "nonState": 407,
+      "oneSided": 660
+    },
+    {
+      "country": "Sudan",
+      "year": 1999,
+      "stateBased": 1408,
+      "nonState": 544,
+      "oneSided": 115
+    },
+    {
+      "country": "Sudan",
+      "year": 2000,
+      "stateBased": 2841,
+      "nonState": 401,
+      "oneSided": 295
+    },
+    {
+      "country": "Sudan",
+      "year": 2001,
+      "stateBased": 3457,
+      "nonState": 70,
+      "oneSided": 192
+    },
+    {
+      "country": "Sudan",
+      "year": 2002,
+      "stateBased": 2312,
+      "nonState": 173,
+      "oneSided": 722
+    },
+    {
+      "country": "Sudan",
+      "year": 2003,
+      "stateBased": 2008,
+      "nonState": 186,
+      "oneSided": 2816
+    },
+    {
+      "country": "Sudan",
+      "year": 2004,
+      "stateBased": 3671,
+      "nonState": 212,
+      "oneSided": 5829
+    },
+    {
+      "country": "Sudan",
+      "year": 2005,
+      "stateBased": 246,
+      "nonState": 500,
+      "oneSided": 759
+    },
+    {
+      "country": "Sudan",
+      "year": 2006,
+      "stateBased": 1030,
+      "nonState": 417,
+      "oneSided": 740
+    },
+    {
+      "country": "Sudan",
+      "year": 2007,
+      "stateBased": 242,
+      "nonState": 754,
+      "oneSided": 184
+    },
+    {
+      "country": "Sudan",
+      "year": 2008,
+      "stateBased": 620,
+      "nonState": 289,
+      "oneSided": 332
+    },
+    {
+      "country": "Sudan",
+      "year": 2009,
+      "stateBased": 373,
+      "nonState": 2127,
+      "oneSided": 189
+    },
+    {
+      "country": "Sudan",
+      "year": 2010,
+      "stateBased": 1056,
+      "nonState": 652,
+      "oneSided": 82
+    },
+    {
+      "country": "Sudan",
+      "year": 2011,
+      "stateBased": 1404,
+      "nonState": 983,
+      "oneSided": 180
+    },
+    {
+      "country": "Sudan",
+      "year": 2012,
+      "stateBased": 1411,
+      "nonState": 64,
+      "oneSided": 50
+    },
+    {
+      "country": "Sudan",
+      "year": 2013,
+      "stateBased": 597,
+      "nonState": 1335,
+      "oneSided": 27
+    },
+    {
+      "country": "Sudan",
+      "year": 2014,
+      "stateBased": 849,
+      "nonState": 969,
+      "oneSided": 94
+    },
+    {
+      "country": "Sudan",
+      "year": 2015,
+      "stateBased": 1264,
+      "nonState": 923,
+      "oneSided": 371
+    },
+    {
+      "country": "Sudan",
+      "year": 2016,
+      "stateBased": 1316,
+      "nonState": 232,
+      "oneSided": 449
+    },
+    {
+      "country": "Sudan",
+      "year": 2017,
+      "stateBased": 166,
+      "nonState": 316,
+      "oneSided": 66
+    },
+    {
+      "country": "Sudan",
+      "year": 2018,
+      "stateBased": 254,
+      "nonState": 103,
+      "oneSided": 75
+    },
+    {
+      "country": "Sudan",
+      "year": 2019,
+      "stateBased": 23,
+      "nonState": 193,
+      "oneSided": 219
+    },
+    {
+      "country": "Sudan",
+      "year": 2020,
+      "stateBased": 48,
+      "nonState": 518,
+      "oneSided": 61
+    },
+    {
+      "country": "Sudan",
+      "year": 2021,
+      "stateBased": 31,
+      "nonState": 726,
+      "oneSided": 105
+    },
+    {
+      "country": "Sudan",
+      "year": 2022,
+      "stateBased": 54,
+      "nonState": 1279,
+      "oneSided": 74
+    },
+    {
+      "country": "Sudan",
+      "year": 2023,
+      "stateBased": 11760,
+      "nonState": 692,
+      "oneSided": 2318
+    },
+    {
+      "country": "Sudan",
+      "year": 2024,
+      "stateBased": 4680,
+      "nonState": 107,
+      "oneSided": 2316
+    },
+    {
+      "country": "Sudan",
+      "year": 2025,
+      "stateBased": 12269,
+      "nonState": 130,
+      "oneSided": 62775
+    },
+    {
+      "country": "Ukraine",
+      "year": 1991,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 1992,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 1993,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 1994,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 1995,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 1996,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 1997,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 1998,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 1999,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2000,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2001,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2002,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2003,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2004,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2005,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2006,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2007,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2008,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2009,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2010,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2011,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2012,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2013,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2014,
+      "stateBased": 4901,
+      "nonState": 45,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2015,
+      "stateBased": 1894,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2016,
+      "stateBased": 699,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2017,
+      "stateBased": 447,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2018,
+      "stateBased": 243,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2019,
+      "stateBased": 311,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2020,
+      "stateBased": 196,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2021,
+      "stateBased": 208,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Ukraine",
+      "year": 2022,
+      "stateBased": 99472,
+      "nonState": 0,
+      "oneSided": 1132
+    },
+    {
+      "country": "Ukraine",
+      "year": 2023,
+      "stateBased": 76154,
+      "nonState": 0,
+      "oneSided": 313
+    },
+    {
+      "country": "Ukraine",
+      "year": 2024,
+      "stateBased": 91762,
+      "nonState": 0,
+      "oneSided": 17
+    },
+    {
+      "country": "Ukraine",
+      "year": 2025,
+      "stateBased": 90323,
+      "nonState": 0,
+      "oneSided": 22
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1989,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1990,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1991,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1992,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1993,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1994,
+      "stateBased": 1489,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1995,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1996,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1997,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1998,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 1999,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2000,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2001,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2002,
+      "stateBased": 2,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2003,
+      "stateBased": 0,
+      "nonState": 6,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2004,
+      "stateBased": 0,
+      "nonState": 29,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2005,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2006,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2007,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 6
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2008,
+      "stateBased": 54,
+      "nonState": 62,
+      "oneSided": 8
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2009,
+      "stateBased": 1413,
+      "nonState": 33,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2010,
+      "stateBased": 716,
+      "nonState": 43,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2011,
+      "stateBased": 1699,
+      "nonState": 619,
+      "oneSided": 297
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2012,
+      "stateBased": 2462,
+      "nonState": 533,
+      "oneSided": 2
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2013,
+      "stateBased": 599,
+      "nonState": 275,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2014,
+      "stateBased": 1855,
+      "nonState": 549,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2015,
+      "stateBased": 7761,
+      "nonState": 387,
+      "oneSided": 19
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2016,
+      "stateBased": 3161,
+      "nonState": 1008,
+      "oneSided": 3
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2017,
+      "stateBased": 3190,
+      "nonState": 473,
+      "oneSided": 4
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2018,
+      "stateBased": 4704,
+      "nonState": 350,
+      "oneSided": 2
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2019,
+      "stateBased": 2641,
+      "nonState": 378,
+      "oneSided": 2
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2020,
+      "stateBased": 6311,
+      "nonState": 406,
+      "oneSided": 52
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2021,
+      "stateBased": 23369,
+      "nonState": 62,
+      "oneSided": 35
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2022,
+      "stateBased": 2940,
+      "nonState": 259,
+      "oneSided": 26
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2023,
+      "stateBased": 816,
+      "nonState": 107,
+      "oneSided": 12
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2024,
+      "stateBased": 936,
+      "nonState": 67,
+      "oneSided": 27
+    },
+    {
+      "country": "Yemen (North Yemen)",
+      "year": 2025,
+      "stateBased": 1410,
+      "nonState": 262,
+      "oneSided": 46
+    },
+    {
+      "country": "Yemen (South Yemen)",
+      "year": 1989,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Yemen (South Yemen)",
+      "year": 1990,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 0
+    }
+  ]
+}

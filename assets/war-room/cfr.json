@@ -1,0 +1,46 @@
+{
+  "checkedAt": "2026-12-14T04:40:04.122356+00:00",
+  "theaters": {
+    "ukraine": {
+      "status": "Unchanging",
+      "url": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-ukraine",
+      "checkedAt": "2026-12-14T04:40:03.614341+00:00"
+    },
+    "israel-palestine": {
+      "status": "Worsening",
+      "url": "https://www.cfr.org/global-conflict-tracker/conflict/israeli-palestinian-conflict",
+      "checkedAt": "2026-12-14T04:40:03.693503+00:00"
+    },
+    "sudan": {
+      "status": "Worsening",
+      "url": "https://www.cfr.org/global-conflict-tracker/conflict/power-struggle-sudan",
+      "checkedAt": "2026-12-14T04:40:03.788141+00:00"
+    },
+    "myanmar": {
+      "status": "Unchanging",
+      "url": "https://www.cfr.org/global-conflict-tracker/conflict/rohingya-crisis-myanmar",
+      "checkedAt": "2026-12-14T04:40:03.833818+00:00"
+    },
+    "drc": {
+      "status": "Worsening",
+      "url": "https://www.cfr.org/global-conflict-tracker/conflict/violence-democratic-republic-congo",
+      "checkedAt": "2026-12-14T04:40:03.912875+00:00"
+    },
+    "armenia": {
+      "status": "Improving",
+      "url": "https://www.cfr.org/global-conflict-tracker/conflict/nagorno-karabakh-conflict",
+      "checkedAt": "2026-12-14T04:40:03.999255+00:00"
+    },
+    "haiti": {
+      "status": "Worsening",
+      "url": "https://www.cfr.org/global-conflict-tracker/conflict/instability-haiti",
+      "checkedAt": "2026-12-14T04:40:03.977311+00:00"
+    },
+    "yemen": {
+      "status": "Worsening",
+      "url": "https://www.cfr.org/global-conflict-tracker/conflict/war-yemen",
+      "checkedAt": "2026-12-14T04:40:04.122052+00:00"
+    }
+  },
+  "failed": []
+}
