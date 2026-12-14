@@ -393,6 +393,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   search.oninput=()=>{if(photoBusy){search.value=kq;return}kq=search.value;renderGroups()};renderGroups();
  }
  function visualV2Page(){
+  const cmd=(label,fn,primary=false)=>{const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=fn;return b};
   const hero=E('div',null,'vostek-hero');
   hero.append(E('div','VOSTEK / VISUAL V2','vostek-kicker'),E('h2','Visual V2 Evaluation Lab'),E('p','Private server-backed report history for the isolated synthetic textile evaluation. No live runtime connection, model execution, archive access or production classification is available in this lab.'));
   const actions=E('div',null,'vostek-actions'),status=E('p','Checking private report journal…'),history=E('div',null,'vostek-grid');
@@ -430,7 +431,10 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   clearKnowledgePreviews();page.replaceChildren();page.hidden=false;
   const stage=VOSTEK_STAGES.find(x=>x.id===s[0]);if(stage){stagePage(stage);return}
   if(s[0]==='knowledge'){knowledgePage();return}
-  if(s[0]==='visualv2'){visualV2Page();return}
+  if(s[0]==='visualv2'){
+   try{visualV2Page()}catch(e){page.replaceChildren(E('h2','Visual V2 Evaluation Lab'),E('p','Unable to open report lab: '+String(e?.message||e).slice(0,180)),action('Back to Command Center','overview',true))}
+   return
+  }
   const hero=E('div',null,'vostek-hero');hero.append(E('div',s[0]==='overview'?'VOSTEK / UNIFIED COMMAND CENTER':s[2]+' / DEVELOPMENT','vostek-kicker'),E('h2',s[0]==='overview'?'Knowledge. Evidence. Intelligence.':s[1]),E('p',s[6]));
   const actions=E('div',null,'vostek-actions');
   if(s[0]==='overview'){hero.append(E('p','Explore 15 stages and 90 capability panels. Stages 01–05 retain their existing V1 tools and staged functions; stages 06–13 are proposed archival research and infrastructure work; stages 14–15 cover archival garment classification integrity and release approval. No new service, live feed or measured accuracy is claimed. Start with the military knowledge foundation.'));actions.append(action('Start military knowledge foundation','knowledge',true),action('Open Intelligence Scanner','scanner'))}
