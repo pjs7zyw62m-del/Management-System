@@ -673,15 +673,18 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 .shell[data-view=home] #dominionWelcome .ud2-feature{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
 .shell[data-view=home] #dominionWelcome .ud2-copy{align-self:flex-start;margin:0 auto 0 0;padding-top:clamp(12px,1.1cqw,20px);padding-left:clamp(12px,1.1cqw,20px)}
 @container(max-width:760px){.shell[data-view=home] #dominionWelcome .ud2-copy{padding-top:38px}}
-/* DOMINION 30: single-line editorial title and subtitle at all supported widths. */
+/* DOMINION 33: reference-matched editorial lettering, independent of the shared banner artwork. */
 .shell[data-view=home] #dominionWelcome .ud2-feature{container-type:inline-size;min-width:0}
-.shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,560px);max-width:100%}
-#dominionWelcome .ud2-feature h2{display:flex;align-items:center;gap:clamp(7px,2cqw,10px);font-family:var(--ud-display);font-size:clamp(15px,5.7cqw,36px);font-weight:800;letter-spacing:0;white-space:nowrap;line-height:1.1;margin:9px 0 7px;background:none;color:#c8c9cc;-webkit-text-fill-color:currentColor}
-#dominionWelcome .ud2-feature h2:before{content:'//';display:block;flex:none;font:900 italic clamp(16px,6.2cqw,25px)/1 var(--ud-display);letter-spacing:-.13em;color:#db293b;-webkit-text-fill-color:#db293b;margin:0}
-#dominionWelcome .ud2-feature h2 span{display:block;white-space:nowrap}
+.shell[data-view=home] #dominionWelcome .ud2-copy{width:min(100%,560px);max-width:100%;container-type:inline-size}
+#dominionWelcome .ud2-feature .ud2-kicker{font:500 10px/1.2 Arial,sans-serif;letter-spacing:.085em;color:#dedee0}
+#dominionWelcome .ud2-feature .ud2-kicker:after{display:none}
+#dominionWelcome .ud2-feature h2{display:flex;align-items:center;gap:7px;font-family:Arial,sans-serif;font-size:clamp(13px,9cqw,31px);font-weight:800;letter-spacing:-.015em;white-space:nowrap;line-height:1.08;margin:32px 0 5px;background:none;color:#d0d1d2;-webkit-text-fill-color:currentColor}
+#dominionWelcome .ud2-feature h2:before{content:'//';display:block;flex:none;font:900 italic .88em/1 Arial,sans-serif;letter-spacing:-.15em;color:#db293b;-webkit-text-fill-color:#db293b;margin:0}
+#dominionWelcome .ud2-feature h2 span{display:block;white-space:nowrap;background:linear-gradient(180deg,#f3f3f4 0%,#a6a8ab 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 #dominionWelcome .ud2-feature h2 span:first-child:before{content:none;display:none}
-#dominionWelcome .ud-ref-subtitle{white-space:nowrap;font-size:clamp(7px,2.2cqw,9px);letter-spacing:.08em}
-#dominionWelcome .ud2-feature p{max-width:320px;line-height:1.4;font-size:clamp(10px,3.1cqw,12px);margin:6px 0 10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#dominionWelcome .ud-ref-subtitle{width:max-content;max-width:100%;white-space:nowrap;font:700 clamp(7px,3cqw,10px)/1.25 Arial,sans-serif;letter-spacing:.15em;color:#e3e3e5;border-bottom:1px solid #ffffff55;padding-bottom:5px;margin:0 0 6px}
+#dominionWelcome .ud2-feature p{max-width:278px;line-height:1.35;font-size:clamp(10px,4.2cqw,14px);margin:0 0 11px;color:#e5e5e6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#dominionWelcome .ud2-actions{gap:8px}
 `;sh.append(compactDesktopSidebarStyle);
 const sidebarViewport=sh.querySelector('.shell');
 const syncSidebarHeight=()=>{const h=sidebarViewport.clientHeight;if(h>0)sidebarViewport.style.setProperty('--ud-sidebar-height',h+'px')};
