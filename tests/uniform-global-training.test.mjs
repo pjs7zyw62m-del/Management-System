@@ -377,3 +377,33 @@ test('Visual V2 report import accepts only bounded synthetic metrics and strips 
  const out=normalizeVisualV2Report(r);assert.equal(out.hit_rate_at_1,1);assert.equal(out.private_photo,undefined);
  assert.equal(normalizeVisualV2Report({...r,scope:'other'}),null);assert.equal(normalizeVisualV2Report({...r,hits_at_5:7}),null);assert.equal(normalizeVisualV2Report({...r,engine:'other'}),null);
 });
+
+async function checkVisualV2Page(createWorkspace, setDocument){
+ class Node {
+  constructor(tag){this.tag=tag;this.children=[];this.open=false;this.listeners={};this.attributes={};this.style={};this.isConnected=true;this.value=""}
+  append(...nodes){this.children.push(...nodes)}
+  replaceChildren(...nodes){this.children=[...nodes]}
+  setAttribute(k,v){this.attributes[k]=v}
+  addEventListener(k,f){this.listeners[k]=f}
+  showModal(){this.open=true}
+  close(){this.open=false;this.listeners.close?.()}
+  remove(){this.isConnected=false}
+ }
+ setDocument({createElement:tag=>new Node(tag)});
+ const shadow=new Node("shadow"),calls=[];
+ const journal={async list(scope){calls.push(scope);return []}};
+ const m={open(){},leave(){return true},canLeave(){return true},dispose(){}};
+ const app=createWorkspace({shadow,alive:()=>true,journal});
+ app.attach(m,m);
+ app.open("overview");
+ const all=n=>[n,...n.children.flatMap(all)];
+ const tab=all(shadow).find(n=>n.tag==="button"&&n.children.some(c=>c.textContent==="Visual V2 Evaluation Lab")&&n.className==="vostek-tab");
+ if(!tab)throw Error("Missing lab tab");
+ tab.onclick();
+ await Promise.resolve();await Promise.resolve();
+ const nodes=all(shadow);
+ for(const label of ["Visual V2 Evaluation Lab","Refresh server history","Save report to private server","0 evaluation report(s) retrieved from private server.","No imported Visual V2 reports yet."]){if(!nodes.some(n=>n.textContent===label))throw Error("Missing rendered element: "+label)}
+ if(calls.length!==1||calls[0]!=="validation")throw Error("Expected authenticated journal request");
+ app.dispose();
+}
+test('Visual V2 lab opens from its navigation tab and loads private history',async()=>{const original=globalThis.document;try{await checkVisualV2Page(createVostekWorkspace,d=>{globalThis.document=d})}finally{if(original===undefined)delete globalThis.document;else globalThis.document=original}});
