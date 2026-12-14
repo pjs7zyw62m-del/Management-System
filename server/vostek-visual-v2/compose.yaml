@@ -1,0 +1,21 @@
+# Opt-in one-shot evaluation; never part of the production compose stack.
+services:
+  evaluation:
+    profiles: ["evaluation"]
+    build: .
+    network_mode: none
+    cpus: 1.0
+    mem_limit: 3g
+    pids_limit: 64
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    volumes:
+      - evaluation_history:/data
+volumes:
+  evaluation_history:
+    name: blackcell_vostek_visual_v2_evaluation_history
