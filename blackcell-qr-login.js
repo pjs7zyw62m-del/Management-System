@@ -49,11 +49,14 @@ if(isApproval){
 }else{
  const launch=$('bcQrLaunch'),dialog=$('bcQrDialog'),button=$('bcQrRenew'),close=$('bcQrCancel');
  let request=null,epoch=0,timer=null,release=null,claiming=false;
+ // Visual feedback only; the QR service and session exchange remain authoritative.
+ function optical(state,label){dialog.dataset.opticalState=state;const indicator=$('bcQrOpticalStatus');if(indicator)indicator.textContent=label;}
  function clear(){clearTimeout(timer);timer=null}
  function discard(send=true){epoch++;clear();const old=request;request=null;if(old&&send)void api({action:'cancel',id:old.id,poll:old.poll}).catch(()=>{});release?.();release=null;}
- function fail(message){clear();request=null;set('bcQrStatus',message);set('bcQrCountdown','');$('bcQrImage').replaceChildren();set('bcQrNumber','—');button.hidden=false;release?.();release=null;}
+ function fail(message){optical('failed','QR request unavailable');clear();request=null;set('bcQrStatus',message);set('bcQrCountdown','');$('bcQrImage').replaceChildren();set('bcQrNumber','—');button.hidden=false;release?.();release=null;}
  async function start(){
   if(claiming)return;discard();const id=epoch;
+  optical('preparing','Preparing secure QR request');
   button.hidden=true;set('bcQrStatus','Preparing a secure sign-in request…');set('bcQrNumber','—');set('bcQrCountdown','');$('bcQrImage').replaceChildren();
   release=window.BLACKCELL_LIVE_UPDATE?.hold('qr sign-in');
   try{
@@ -63,6 +66,7 @@ if(isApproval){
    request=r;
    const u=new URL('qr-approve.html',location.href);u.hash=r.id+'.'+r.scan;
    const qr=qrcode(0,'M');qr.addData(u.href,'Byte');qr.make();$('bcQrImage').innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});
+   optical('waiting','Awaiting phone approval');
    set('bcQrNumber',r.code);set('bcQrStatus','Scan with your phone and approve using the number below.');
    const expiry=Date.now()+Math.min(120,Number(r.expiresIn)||120)*1000;
    async function poll(){
@@ -75,10 +79,12 @@ if(isApproval){
      if(id!==epoch||!dialog.open)return;
      if(result.status==='expired'){discard(false);fail('QR code expired or cancelled.');return}
      if(result.status==='approved'&&result.token_hash){
-      claiming=true;close.disabled=true;button.hidden=true;set('bcQrStatus','Identity approved. Establishing your secure session…');set('bcQrCountdown','');
+      claiming=true;optical('verifying','Establishing secure session');close.disabled=true;button.hidden=true;set('bcQrStatus','Identity approved. Establishing your secure session…');set('bcQrCountdown','');
       const c=await auth();const {error}=await c.auth.verifyOtp({token_hash:result.token_hash,type:'email'});
       if(error)throw Error('Could not complete sign-in. Generate a fresh QR code.');
-      discard(false);location.reload();return;
+      // A successful token exchange is not a grant of corporate clearance.
+      optical('paired','Token paired');set('bcQrStatus','Phone approval accepted. Checking corporate access…');
+      discard(false);setTimeout(()=>location.reload(),650);return;
      }
      timer=setTimeout(poll,2200);
     }catch(e){claiming=false;close.disabled=false;discard();fail(e.message);}
@@ -90,5 +96,5 @@ if(isApproval){
  button.addEventListener('click',()=>void start());
  close.addEventListener('click',()=>{if(!claiming)dialog.close()});
  dialog.addEventListener('cancel',e=>{if(claiming)e.preventDefault()});
- dialog.addEventListener('close',()=>discard());
+ dialog.addEventListener('close',()=>{discard();optical('preparing','Preparing secure QR request')});
 }
