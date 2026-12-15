@@ -273,10 +273,13 @@ export function setupBlackcellPhotos({client,bucket,state,toast,mediaUrl,uploadA
   }
  }
  function goToCountryPage(page){
-  if(!page){location.assign('corporate-network.html?view=photos');return}
-  const list=[...new Set((page.country_codes||[]).filter(x=>/^[A-Z]{2}$/.test(x)))];
-  if(!list.length){toast('Select at least one country to open a separate page.');return}
-  location.assign('military-country.html?countries='+encodeURIComponent(list.join(',')));
+  const codes=normalizedCountrySet(page?.country_codes||[]);
+  const saved=codes.length?meta.countryPages.find(p=>identicalSets(p.country_codes,codes)):null;
+  meta.filter=codes.length?'countries':'global';meta.scope='network';meta.countryPageId=saved?.id||null;
+  world.updateCountryCollection(codes);
+  if($('myCountryPageName'))$('myCountryPageName').value=saved?.title||'';
+  setCountryPageUrl(saved?.id||(codes.length?'':'global'));
+  renderGallery();
  }
  async function saveCountryPage(){
   const btn=$('myCountriesSave'),codes=normalizedCountrySet(world.selectedCountryCodes());
