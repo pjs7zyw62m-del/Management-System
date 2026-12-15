@@ -122,6 +122,14 @@ for(const [id,portal] of [['bcQrUserMode','employee'],['bcQrAdminMode','admin']]
   });
 }
 
+// Leave the QR view through its existing cancellation path before returning
+// to Corporate Access. Do not interrupt an in-progress token exchange.
+document.getElementById('bcQrReturnGateway')?.addEventListener('click',event=>{
+  const cancel=document.getElementById('bcQrCancel');
+  if(!cancel||cancel.disabled){event.preventDefault();return;}
+  cancel.click();
+});
+
 function timed(promise, description, timeout=LOGIN_DEADLINE_MS){
   let timer;
   return Promise.race([
