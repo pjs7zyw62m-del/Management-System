@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from aiohttp import ClientSession, ClientTimeout, WSMsgType, web
 
 ORIGIN = "https://blackcellcorp.com"
+PREVIEW_ORIGIN = "https://preview.blackcellcorp.com"
+APP_ORIGINS = (ORIGIN, PREVIEW_ORIGIN)
 GATEWAY_ORIGIN = os.environ.get("BLACKCELL_BROWSER_ORIGIN", "https://browser-session.blackcellcorp.com")
 API = "https://api.blackcellcorp.com"
 KEY = os.environ["BLACKCELL_CORP_PUBLISHABLE_KEY"]
@@ -39,6 +41,8 @@ if not OWNER_UID or ROUTES.get(OWNER_UID) != 3191 or PHONE_PORT in ROUTES.values
     raise RuntimeError("Owner phone pilot requires a unique reserved port")
 
 def select_port(uid, device, agent):
+    if request.headers.get("Origin") == PREVIEW_ORIGIN and uid != OWNER_UID:
+        return cors(request, web.json_response({"error": "Owner preview only"}, status=403))
     if uid not in ROUTES:
         return None
     agent = agent or ""
@@ -95,8 +99,8 @@ async def verify(http, token):
     except (Exception,):
         return None
 
-def cors(response):
-    response.headers["Access-Control-Allow-Origin"] = ORIGIN
+def cors(request, response):
+    response.headers["Access-Control-Allow-Origin"] = request.headers.get("Origin", ORIGIN)
     response.headers["Access-Control-Allow-Credentials"] = "true"
     response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
     response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
@@ -105,19 +109,19 @@ def cors(response):
     return response
 
 async def open_session(request):
-    if request.headers.get("Origin") != ORIGIN:
+    if request.headers.get("Origin") not in APP_ORIGINS:
         raise web.HTTPForbidden()
     if request.method == "OPTIONS":
-        return cors(web.Response(status=204))
+        return cors(request, web.Response(status=204))
     token = request.headers.get("Authorization", "")
     if not token.startswith("Bearer "):
-        return cors(web.json_response({"error": "Corporate sign-in required"}, status=401))
+        return cors(request, web.json_response({"error": "Corporate sign-in required"}, status=401))
     token = token[7:]
     uid = await verify(request.app["auth"], token)
     if uid is None:
-        return cors(web.json_response({"error": "Corporate access denied"}, status=403))
+        return cors(request, web.json_response({"error": "Corporate access denied"}, status=403))
     if uid not in ROUTES:
-        return cors(web.json_response({"error": "Isolated browser not provisioned"}, status=503))
+        return cors(request, web.json_response({"error": "Isolated browser not provisioned"}, status=503))
     # The optional device hint is presentation-only; membership was verified above.
     device = request.query.get("device", "")
     port = select_port(uid, device, request.headers.get("User-Agent", ""))
@@ -131,20 +135,24 @@ async def open_session(request):
         if existing:
             sessions.pop(sid, None)
         if len(sessions) >= MAX_SESSIONS:
-            return cors(web.json_response({"error": "Browser gateway busy"}, status=503))
+            return cors(request, web.json_response({"error": "Browser gateway busy"}, status=503))
         sid = secrets.token_urlsafe(32)
         sessions[sid] = Grant(uid, token, time.monotonic() + TTL, port)
-    response = cors(web.json_response({"ok": True, "url": GATEWAY_ORIGIN + "/", "mode": "phone" if port == PHONE_PORT else "desktop"}))
+    response = cors(request, web.json_response({"ok": True, "url": GATEWAY_ORIGIN + "/", "mode": "phone" if port == PHONE_PORT else "desktop"}))
     response.set_cookie(COOKIE, sid, secure=True, httponly=True, samesite="Strict", path="/", max_age=TTL)
     return response
 
 async def revoke(request):
-    if request.headers.get("Origin") != ORIGIN:
+    if request.headers.get("Origin") not in APP_ORIGINS:
         raise web.HTTPForbidden()
     if request.method == "OPTIONS":
-        return cors(web.Response(status=204))
+        return cors(request, web.Response(status=204))
+    if request.headers.get("Origin") == PREVIEW_ORIGIN:
+        grant = sessions.get(request.cookies.get(COOKIE))
+        if grant and grant.uid != OWNER_UID:
+            return cors(request, web.json_response({"error": "Owner preview only"}, status=403))
     sessions.pop(request.cookies.get(COOKIE), None)
-    response = cors(web.Response(status=204))
+    response = cors(request, web.Response(status=204))
     response.del_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="Strict")
     return response
 
@@ -161,11 +169,13 @@ async def authorized(request):
 
 async def proxy(request):
     origin = request.headers.get("Origin")
-    if origin and origin not in (ORIGIN, GATEWAY_ORIGIN):
+    if origin and origin not in (*APP_ORIGINS, GATEWAY_ORIGIN):
         raise web.HTTPForbidden()
     sid, grant = await authorized(request)
     if not grant:
         raise web.HTTPUnauthorized(text="Open BLACKCELL Browser from the corporate OS.")
+    if origin == PREVIEW_ORIGIN and grant.uid != OWNER_UID:
+        raise web.HTTPForbidden()
     upstream = "https://127.0.0.1:" + str(grant.port) + request.rel_url.raw_path_qs
     client = request.app["proxy"]
     # Never forward the corporate bearer, gateway cookie, or identity headers.
@@ -215,7 +225,7 @@ async def proxy(request):
                 "content-type", "content-encoding", "content-length", "content-range", "accept-ranges",
                 "last-modified", "etag", "content-security-policy", "x-content-type-options")})
         response.headers["Cache-Control"] = "no-store"
-        response.headers.add("Content-Security-Policy", "frame-ancestors 'self' " + ORIGIN)
+        response.headers.add("Content-Security-Policy", "frame-ancestors 'self' " + " ".join(APP_ORIGINS))
         await response.prepare(request)
         async for chunk in remote.content.iter_chunked(65536):
             await response.write(chunk)
