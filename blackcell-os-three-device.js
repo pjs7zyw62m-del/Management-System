@@ -47,7 +47,7 @@
     const links=mk('div','bc-concept-quick-links');
     const candidates=[
       ['files','Files','folder'],['personalphotos','Photos','photo'],['film','Cinema','play'],
-      ['browser','Browser','browser'],['chat','Messages','chat'],['forces','Armed Forces','forces']
+      ['browser','Browser','browser'],['chat','Messages','chat'],['globaluniform','Uniform Dominion','forces']
     ];
     const buttons=candidates.map(([id,name,glyph])=>{
       const b=mk('button','bc-concept-quick-btn');b.type='button';b.dataset.launch=id;

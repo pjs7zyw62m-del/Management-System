@@ -8,7 +8,7 @@ const links=source=>[...source.matchAll(/\bdata-url="([^"]+)"/g)].map(x=>x[1].re
  [...source.matchAll(/(?:\burl|["']url["'])\s*:\s*["']([^"']+)["']/g)].map(x=>x[1]));
 test("Every configured desktop and optional app launch page exists",()=>{
  const targets=[...new Set([...links(html),...links(os)])];
- assert.ok(targets.length>=40,"Expected core, Uniform World and optional beta app URLs");
+ assert.ok(targets.length>=38,"Expected core, Uniform World and optional beta app URLs");
  for(const target of targets){
   if(/^https?:\/\//.test(target))continue;
   const route=decodeURIComponent(target.split("?")[0].split("#")[0]).replace(/^\.\//,"");
@@ -18,7 +18,7 @@ test("Every configured desktop and optional app launch page exists",()=>{
 test("No duplicate core desktop tile IDs",()=>{
  const ids=[...html.matchAll(/<button\b[^>]*\bdata-app="([a-z][a-z0-9]+)"/g)].map(x=>x[1]);
  assert.equal(ids.length,new Set(ids).size);
- for(const id of ['administration','personalphotos','files','settings','store','photoledger','browser','chat','worlduniform'])assert.ok(ids.includes(id),id+' missing');
+ for(const id of ['administration','personalphotos','files','settings','store','photoledger','browser','chat','worldmilitary'])assert.ok(ids.includes(id),id+' missing');
 });
 test("Retired Omega stays out of the app catalog while legacy entry redirects",()=>{
  assert.match(os,/retiredAppIds=new Set\(\[[^\]]*"omega"/);assert.doesNotMatch(html,/<button\b[^>]*data-app="omega"/);
@@ -35,4 +35,9 @@ test("App health audits are read-only, scoped and do not uninstall apps",()=>{
 test("Only exact unreferenced duplicate test page was retired",()=>{
  assert.ok(fs.existsSync(path.join(root,"site-update-test.html")));
  assert.equal(fs.existsSync(path.join(root,"site-update-test-v2.html")),false);
+});
+
+test("Legacy shared Dominion is not an installable desktop app",()=>{
+ assert.doesNotMatch(html,/data-(?:app|open)="(?:forces|worlduniform)"/);
+ assert.equal(fs.existsSync(path.join(root,"uniform-world.html")),false);
 });

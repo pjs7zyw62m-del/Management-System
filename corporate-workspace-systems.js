@@ -17,10 +17,10 @@ export function setup(client,ui){
    }},
   {id:'uniform',name:'BLACKCELL Uniform Dominion',group:'applications',provider:'Uniform collections / Supabase',
    icon:'◇',scope:'Landing page, collection code and catalog API',
-   desc:'Checks the Uniforms page, JavaScript and access to the approved-media catalog.',
-   url:'uniform-world.html',check:async()=>{
-    await staticPage('uniform-world.html','BLACKCELL Uniform Dominion');
-    await staticPage('mans-armed-forces.js',"MAN'S ARMED FORCES");
+   desc:'Checks the native Dominion module and existing approved-media catalog API.',
+   url:'blackcell-os.html',check:async()=>{
+    await staticPage('blackcell-os.html','BLACKCELL OS');
+    await staticPage('blackcell-global-uniform-dashboard.js','mountGlobalUniform');
     const {error}=await client.from('corp_social_assets').select('id',{count:'exact',head:true});
     if(error)throw Error('Uniform catalog query did not pass: '+(error.message||'Access denied'));
     return {label:'SITE + CATALOG API VERIFIED',detail:'Uniforms page and application code loaded; Supabase catalog API responded. This does not verify every Bunny image or gallery feature.'};

@@ -330,7 +330,7 @@ export function createProfileWorlds({client,state,previews,title,render,toast,re
    if(!unassigned.isConnected)return;
    let offset=0,loading=false;const displayed=new Set(),heading=make('div','bc-pw-heading'),gallery=make('div','bc-pw-feed'),notice=make('p','bc-pw-caption','');
    const info=make('div','bc-pw-feed-heading');info.append(make('h3','','Unsorted photographs'),make('p','bc-pw-caption','These photographs have not been assigned to a World yet.'));heading.append(info);
-   const link=make('a','bc-pw-quiet','Open Uniform World');link.href='uniform-world.html#collection';heading.append(link);unassigned.append(heading,gallery,notice);
+   unassigned.append(heading,gallery,notice);
    async function nextUnsorted(){
     if(loading||gen!==generation)return;loading=true;notice.textContent='Loading photographs…';
     let result;try{result=await client.from('corp_social_assets').select('*').eq('purpose','library').eq('kind','photo').contains('military_tags',['maf:unsorted']).not('military_tags','ov','{maf:military,maf:police,maf:fire,maf:security,maf:medical,maf:professional}').or('and(review_status.eq.approved,adult_restricted.eq.false),and(review_status.eq.pending,owner_id.eq.'+uid+')').order('created_at',{ascending:false}).order('id').range(offset,offset+23)}catch(e){result={error:e}}finally{loading=false}

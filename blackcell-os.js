@@ -306,7 +306,7 @@ function ensureReleaseTiles(){
   }
  }
 }
-function applyStore(data){storeAdmin=data.owner===true;storeLevel=data.level;storeRules=new Map((data.apps||[]).filter(a=>supportedApp(a.id)).map(a=>[a.id,a]));storeInstalled=new Set((data.apps||[]).filter(a=>supportedApp(a.id)&&a.allowed&&a.installed).map(a=>a.id));storeError='';ensureReleaseTiles();syncStore();syncParkedChatBubbles();void refreshPinPilot()}
+function applyStore(data){storeAdmin=data.owner===true;storeLevel=data.level;storeRules=new Map((data.apps||[]).filter(a=>supportedApp(a.id)||a.id==='forces').map(a=>[a.id,a]));storeInstalled=new Set((data.apps||[]).filter(a=>supportedApp(a.id)&&a.allowed&&a.installed).map(a=>a.id));storeError='';ensureReleaseTiles();syncStore();syncParkedChatBubbles();void refreshPinPilot()}
 function clearStore(error){pinGrantedUid=null;pinProbe++;storeRules.clear();storeInstalled.clear();storeAdmin=false;storeLevel=null;storeError=error;syncStore()}
 async function storeRequest(p_action,p_app=null,p_level=null,p_enabled=null){
  if(preview||!active||!storeProfile)return {ok:false,error:'Corporate access required.'};
@@ -339,12 +339,12 @@ async function storeRequest(p_action,p_app=null,p_level=null,p_enabled=null){
 }
 /* The six optional worlds are local BLACKCELL desktop installations, deliberately outside the App Store.
    They inherit the server-authorized Man's Armed Forces permission; saving a tile never grants media access. */
-const worldApps=Object.freeze({uniform:'worlduniform',military:'worldmilitary',police:'worldpolice',fire:'worldfire',security:'worldsecurity',medical:'worldmedical',professional:'worldprofessional'});
+const worldApps=Object.freeze({military:'worldmilitary',police:'worldpolice',fire:'worldfire',security:'worldsecurity',medical:'worldmedical',professional:'worldprofessional'});
 const worldAppIds=new Set(Object.values(worldApps));
-const worldLaunchPages=Object.freeze({worlduniform:'uniform-world.html',worldmilitary:'military-world.html',worldpolice:'law-enforcement-world.html',worldfire:'fire-rescue-world.html',worldsecurity:'corrections-world.html',worldmedical:'ems-world.html',worldprofessional:'aviation-world.html'});
+const worldLaunchPages=Object.freeze({worldmilitary:'military-world.html',worldpolice:'law-enforcement-world.html',worldfire:'fire-rescue-world.html',worldsecurity:'corrections-world.html',worldmedical:'ems-world.html',worldprofessional:'aviation-world.html'});
 function restoreWorldInstance(record){
- const page=record.id==='forces'?'uniform-world.html':worldLaunchPages[record.id];if(!page||!record.frame)return;
- try{const target=new URL(page,location.href),current=new URL(record.frame.contentWindow.location.href);const otherWorld=Object.values(worldLaunchPages).some(p=>new URL(p,location.href).pathname===current.pathname);const gateway=current.pathname===new URL('mans-armed-forces.html',location.href).pathname;const retired=/\/(usa-page|military-country|corporate-network)\.html$/.test(current.pathname);if(current.origin===target.origin&&(gateway||otherWorld||retired)&&current.pathname!==target.pathname){if(appBusy(record)){osNotice('Finish the active operation before returning to this world.');return}record.frameLoading?.begin();target.searchParams.set('v','20261115-world-cleanup');record.frame.contentWindow.location.replace(target.href)}}catch(_){}
+ const page=worldLaunchPages[record.id];if(!page||!record.frame)return;
+ try{const target=new URL(page,location.href),current=new URL(record.frame.contentWindow.location.href);const otherWorld=Object.values(worldLaunchPages).some(p=>new URL(p,location.href).pathname===current.pathname);const gateway=/\/(mans-armed-forces|uniform-world)\.html$/.test(current.pathname);const retired=/\/(usa-page|military-country|corporate-network)\.html$/.test(current.pathname);if(current.origin===target.origin&&(gateway||otherWorld||retired)&&current.pathname!==target.pathname){if(appBusy(record)){osNotice('Finish the active operation before returning to this world.');return}record.frameLoading?.begin();target.searchParams.set('v','20261115-world-cleanup');record.frame.contentWindow.location.replace(target.href)}}catch(_){}
 }
 
 let worldInstalled=new Set();
@@ -407,21 +407,21 @@ function militaryPhone(){return !document.documentElement.classList.contains('bc
 function trainingAccess(id){return id==='globaluniform'&&!preview&&active&&owner&&!leaving}
 // Retained OS applications. System functions and Armed Forces sub-world routes
 // remain available internally; they are not standalone catalog applications.
-const retainedAppIds=new Set(["settings","creativestudio","gunner","community","administration","personalphotos","files","photoledger","pin","browser","network","chat","forces","film","person","calendar","mail","globaluniform"]);
+const retainedAppIds=new Set(["settings","creativestudio","gunner","community","administration","personalphotos","files","photoledger","pin","browser","network","chat","film","person","calendar","mail","globaluniform"]);
 const internalAppIds=new Set(["store",...worldAppIds]);
 const catalogApp=id=>retainedAppIds.has(id);
 // Built-in App Store is launchable without appearing as an installable store listing.
 // The owner uses the native Dominion dashboard, not the retired shared interface.
-const ownerDominionAlias=id=>!preview&&active&&owner&&(id==='forces'||id==='worlduniform');
-const homeApp=id=>!ownerDominionAlias(id)&&(id==='store'||catalogApp(id));
+const retiredDominionAlias=id=>id==='forces'||id==='worlduniform';
+const homeApp=id=>id==='store'||catalogApp(id);
 const supportedApp=id=>catalogApp(id)||internalAppIds.has(id);
-const retiredAppIds=new Set(["usa","care","innovations","awards","omega","photos","shorts","uploadqueue","developerpreview","card","notes","reminders","contacts","music","cinema","wallet","journal","vault","terminal","voicememos","documents","spreadsheets","presentations","calculator","worldclock","imagediscovery","militarytraining","trainingground"]);
-function authorizedApp(id){if(ownerDominionAlias(id)||!supportedApp(id))return false;if(id==='pin')return !preview&&active&&!leaving&&!!storeProfile&&pinGrantedUid===storeProfile;if(id==='settings')return preview||(active&&!leaving);if(trainingApp(id))return trainingAccess(id);if(id==='developerpreview')return !preview&&active&&owner&&!leaving;return id==='store'||(worldAppIds.has(id)?!!storeRules.get('forces')?.allowed:!!storeRules.get(id)?.allowed)}
+const retiredAppIds=new Set(["forces","worlduniform","usa","care","innovations","awards","omega","photos","shorts","uploadqueue","developerpreview","card","notes","reminders","contacts","music","cinema","wallet","journal","vault","terminal","voicememos","documents","spreadsheets","presentations","calculator","worldclock","imagediscovery","militarytraining","trainingground"]);
+function authorizedApp(id){if(retiredDominionAlias(id)||!supportedApp(id))return false;if(id==='pin')return !preview&&active&&!leaving&&!!storeProfile&&pinGrantedUid===storeProfile;if(id==='settings')return preview||(active&&!leaving);if(trainingApp(id))return trainingAccess(id);if(id==='developerpreview')return !preview&&active&&owner&&!leaving;return id==='store'||(worldAppIds.has(id)?!!storeRules.get('forces')?.allowed:!!storeRules.get(id)?.allowed)}
 function installedApp(id){if(!supportedApp(id))return false;if(trainingApp(id)||id==='settings'||id==='pin')return authorizedApp(id);return id==='store'||authorizedApp(id)&&(worldAppIds.has(id)?worldInstalled.has(id):storeInstalled.has(id))}
 function worldStatus(){return Object.fromEntries(Object.entries(worldApps).map(([category,id])=>[category,installedApp(id)]))}
 function worldGatewayFrame(record){
- if(!record?.frame||!(record.id==='forces'||worldAppIds.has(record.id))||!installedApp(record.id))return false;
- try{return record.frame.contentWindow.location.origin===location.origin&&record.frame.contentWindow.location.pathname===new URL('uniform-world.html',location.href).pathname}catch(_){return false}
+ if(!record?.frame||!worldAppIds.has(record.id)||!installedApp(record.id))return false;
+ try{return record.frame.contentWindow.location.origin===location.origin&&record.frame.contentWindow.location.pathname===new URL(worldLaunchPages[record.id],location.href).pathname}catch(_){return false}
 }
 function sendWorldStatus(record,extra={}){
  if(!worldGatewayFrame(record))return;
@@ -501,7 +501,7 @@ function syncStore(){
  $('adminReturn').hidden=!installedApp('administration');
  renderFolderPins();refreshAppLockBadges();windows.get('settings')?.refreshSettings?.();broadcastWorldStatus();
 }
-function storeCatalog(){if(preview)return [];return [...document.querySelectorAll('.app[data-app]')].filter(t=>t.dataset.app!=='settings'&&catalogApp(t.dataset.app)&&!ownerDominionAlias(t.dataset.app)&&!t.disabled&&storeRules.has(t.dataset.app)).map(t=>{const r=storeRules.get(t.dataset.app),optional=t.dataset.optional==='true';return {id:t.dataset.app,title:t.dataset.title,sub:t.dataset.sub,desc:t.dataset.desc,url:t.dataset.url,icon:t.querySelector('svg'),optional,removable:true,installed:storeInstalled.has(t.dataset.app),allowed:r.allowed,minLevel:r.minLevel,enabled:r.enabled}})}
+function storeCatalog(){if(preview)return [];return [...document.querySelectorAll('.app[data-app]')].filter(t=>t.dataset.app!=='settings'&&catalogApp(t.dataset.app)&&!t.disabled&&storeRules.has(t.dataset.app)).map(t=>{const r=storeRules.get(t.dataset.app),optional=t.dataset.optional==='true';return {id:t.dataset.app,title:t.dataset.title,sub:t.dataset.sub,desc:t.dataset.desc,url:t.dataset.url,icon:t.querySelector('svg'),optional,removable:true,installed:storeInstalled.has(t.dataset.app),allowed:r.allowed,minLevel:r.minLevel,enabled:r.enabled}})}
 function storeInfo(){return {owner:storeAdmin,level:storeLevel,error:preview?'Design preview only. Sign in to see your approved app catalog.':storeError,missingLedger:owner&&!preview&&!storeRules.has('photoledger'),release:'2026.11.17 · Application maintenance',registered:storeRules.size,ledger:storeRules.has('photoledger')?(storeInstalled.has('photoledger')?'Installed':storeRules.get('photoledger').allowed?'Available':'Restricted'):'Not returned',sessionRequired:!preview&&/session|verify corporate access|sign in|clearance required/i.test(storeError)}}
 function appBusy(r){if(!r)return false;if(r.closing||r.filesBusy||r.storeBusy)return true;try{return !!r.frame?.contentDocument?.querySelector('[aria-busy=true],.is-uploading,[data-busy=true],progress:not([value])')}catch{return true}}
 async function closeForUninstall(id){const r=windows.get(id);if(!r)return {ok:true};if(appBusy(r))return {ok:false,error:r.title+' is busy. Finish your current operation before removing it.'};await requestClose(r);if(r.closing||windows.get(id)===r&&!r.suspended)return {ok:false,error:'The application is still saving. Try again when it finishes.'};return {ok:true}}
@@ -1536,7 +1536,7 @@ function toggleOSWindowSize(r){
 
 function showApp(id,initialState=null,passwordVerified=null){
  if(manualRestartInProgress)return;
- if(ownerDominionAlias(id))id='globaluniform';
+ if(retiredDominionAlias(id)){if(!trainingAccess('globaluniform'))return;id='globaluniform';}
  if(!/^chatpop-/.test(id)&&!supportedApp(id))return;
  closeRecycleBin();finishAppRearrange();closeAppContext();if((!active&&!preview)||workspaceLock?.isLocked())return;if(id==='administration'&&!owner&&!preview)return;if(trainingApp(id)&&!trainingAccess(id))return;
  const chatPopout=/^chatpop-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),baseId=chatPopout?'chat':id;
@@ -1547,7 +1547,7 @@ function showApp(id,initialState=null,passwordVerified=null){
  if(appProtected(baseId)&&passwordVerified!==appPasswordPermit&&(!windows.has(id)||windows.get(id).el.hidden)){askAppPassword(tile.dataset.title||'App','Unlock',()=>showApp(id,initialState,appPasswordPermit),{custom:customAppLock(baseId),recover:()=>changeAppPassword(baseId,tile.dataset.title||'App')});return;}
  if(chatPopout&&!windows.has(id)&&(!initialState||initialState.peerId!==id.slice(8)||[...windows.values()].filter(r=>r.chatPopout).length>=8)){osNotice('Close a chat pop-out before opening another.');return;}
  if(windows.has(id)){const existing=windows.get(id);if(id==='chat'&&existing.el.hidden&&!touchOS()&&!preview&&!workspaceRestoring)chatFrameMessage(existing,'blackcell-chat-open-inbox');if(existing.el.hidden&&!preview&&!workspaceRestoring)window.BLACKCELL_SYSTEM_SOUNDS?.play('open');restoreWorldInstance(existing);raise(existing);if(id==='files'&&initialState?.path){if(existing.openFolder)existing.openFolder(initialState.path);else{existing.fileState={path:[...initialState.path],layout:initialState.layout||'grid'};saveWorkspace()}}if(id==='settings'&&initialState?.section)existing.selectSettings?.(initialState.section);if(id==='store'){if(initialState?.category)existing.selectCategory?.(initialState.category);if(!preview&&!storeMutating)void storeRequest('catalog').then(()=>existing.refreshStore?.())}return}
- const url=new URL(worldLaunchPages[id]||tile.dataset.url,location.href);if(worldLaunchPages[id]||id==='forces')url.searchParams.set('v','20261215-dominion-replacement1');if(url.origin!==location.origin)return;
+ const url=new URL(worldLaunchPages[id]||tile.dataset.url,location.href);if(worldLaunchPages[id])url.searchParams.set('v','20261215-dominion-replacement1');if(url.origin!==location.origin)return;
  if(!preview&&!workspaceRestoring)window.BLACKCELL_SYSTEM_SOUNDS?.play('open');
  const networkWindow=url.pathname.endsWith('/corporate-network.html');
  if(networkWindow||id==='administration'||id==='photoledger'||id==='pin'||id==='developerpreview'||baseId==='chat')url.searchParams.set('_bc_release',String(Date.now()));
