@@ -18,6 +18,7 @@
  {id:'security',label:'Security',glyph:'♢',desc:'Verified identities, security sessions and recorded activity.',items:[['Personnel Command','Review member connections and account access.','modal','users'],['Security Operations Center','Monitor recorded security indicators, grants and administrator activity.','link','corporate-security-checks.html'],['Activity Logs','Review and export recorded activity.','link','corporate-activity-logs.html'],['My Account','Review the current administrator account.','modal','account']]},
  {id:'infrastructure',label:'Infrastructure',glyph:'◉',desc:'Service checks, applications and configuration recovery.',items:[['System Diagnostics','Run on-demand infrastructure checks.','link','corporate-diagnostics.html'],['Corporate Systems','Application directory and division links.','link','corporate-systems.html'],['Backup & Recovery','Review and restore configuration snapshots, not full data backups.','link','corporate-backups.html']]},
  {id:'intelligence',label:'Intelligence',glyph:'✧',desc:'Analyze content and plan improvements.',items:[['Content Intelligence','Review content gaps, AI suggestions and the roadmap.','link','corporate-content-intelligence.html']]},
+ {id:'developer',label:'Developer',glyph:'⌘',desc:'Private source control, deployment review and developer operations. The existing control center requires its own authorization.',items:[['Developer Control Center','Open the existing private developer workspace for repository review, deployments and audit history. Separate sign-in may be required.','external','https://blackcell-developer-control-center.genialaster7.chatgpt.site']]},
  {id:'settings',label:'Administration Settings',glyph:'⚙',desc:'Owner preferences and corporate configuration.',items:[['System Settings','Existing owner settings, appearance, divisions and preferences.','modal','settings'],['Corporate Notifications','Review your notifications.','modal','notifications']]},
  {id:'account',label:'Account',glyph:'◉',desc:'Current executive identity and session.',items:[['My Account','Administrator account information.','modal','account'],['Sign Out','End the current corporate session using the existing secure control.','modal','signout']]}
  ];
@@ -134,6 +135,9 @@
    for(const [name,desc,kind,target] of current.items||[]){
     const r=make('div','bc-admin-os-row'),icon=make('span','bc-admin-os-row-icon',current.glyph),copy=make('div','bc-admin-os-copy');copy.append(make('strong','',name),make('small','',desc));r.append(icon,copy);
     if(kind==='modal'){const trigger=document.querySelector('[data-open="'+target+'"]');const action=btn('Open ›',()=>{if(window.BLACKCELL_ADMIN_READY!==true||!document.documentElement.classList.contains('corp-ok'))return;if(target==='users'){select('users');return}if(['settings','notifications','account','nexus','mans'].includes(target)){showInline(target);return}if(inlineUsers)detachUsers();trigger?.click()});action.disabled=!trigger;r.append(action)}
+    else if(kind==='external'){
+     const link=make('a','bc-admin-os-button','Open Control Center ↗');link.href=target;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.addEventListener('click',e=>{if(window.BLACKCELL_ADMIN_READY!==true||!document.documentElement.classList.contains('corp-ok'))e.preventDefault()});r.append(link)
+    }
     else{const link=btn('Open ›',()=>openTarget(target,name));r.append(link)}
     panel.append(r)
    }
