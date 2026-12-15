@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="corp-device-layout.js?v=20261109-device1"></script>
 <meta name="theme-color" content="#000000">
-<meta name="blackcell-login-entry-build" content="20261215-unified-crimson1">
+<meta name="blackcell-login-entry-build" content="20261215-unified-portal2">
 <script>(()=>{try{const u=new URL(location.href);if(u.searchParams.get('entrance')==='glass'){if(u.searchParams.get('embedded')==='glass3'){document.documentElement.classList.add('bc-glass-embedded');window.addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('bc-glass-arrival'))),{once:true})}else document.documentElement.classList.add('bc-glass-arrival');document.documentElement.dataset.bcWelcomePending=u.searchParams.get('welcome')==='done'?'0':'1';u.searchParams.delete('entrance');u.searchParams.delete('welcome');u.searchParams.delete('embedded');history.replaceState(history.state,'',u.href)}}catch{}})();</script>
 <title>BLACKCELL CORPORATION | Sign In</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico">
 <style>
@@ -791,10 +791,48 @@ body main{overflow:auto!important;align-items:safe center!important;padding:18px
 .bc-admin-verification-note strong{font-size:10px;letter-spacing:.08em;color:#f87171}
 @media(max-width:600px){#loginCard>#bcQrDialog[open] .bc-reference-hero{min-height:204px}#loginCard>#bcQrDialog[open] .bc-reference-controls{padding:16px 12px}}
 </style>
+
+<style id="bc-unified-portal-palette">
+/* Shared corporate visual language. Authentication, QR generation and NEXUS
+   authorization are handled by the existing server-backed modules. */
+html{background:#060608}
+body{background:radial-gradient(ellipse at 50% 42%,#1c0609 0%,#060608 68%)}
+body:has(.stage-window:not(.show-pass) #loginCard:not(.signed-in)){background:radial-gradient(ellipse at 50% 42%,#1c0609 0%,#060608 68%)}
+#stageWindow,#stageWindow.show-pass,#stageWindow:not(.show-pass){width:min(580px,100%)!important;flex:0 1 580px!important}
+#stageWindow #loginCard,#stageWindow:not(.show-pass) #loginCard:not(.signed-in){background:#141419;border-radius:16px;box-shadow:0 28px 75px #000b}
+.bc-reference-hero{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--gateway-accent,#dc2626) 9%,transparent),transparent 58%),#070709;border-bottom-color:#ffffff17}
+.bc-reference-controls{padding:24px 28px 25px}
+#stageWindow:not(.show-pass) #loginRoleTabs,.bc-reference-modal-modes{background:#0b0b0e;border:1px solid #ffffff17}
+#stageWindow:not(.show-pass) #loginRoleTabs button[aria-selected="true"],#bcQrDialog .bc-reference-modal-modes button[aria-current="true"]{background:#b91c1c;color:#fff;box-shadow:0 2px 10px #dc262633}
+#login .bc-reference-fields input,#codeForm input{background:#08080b;border:1px solid #ffffff17;border-radius:8px}
+#login .bc-reference-fields .show{background:#1c1c22;border-radius:8px}
+#login #submit,#codeForm #authenticate,#continueVerified,#bcQrDialog #bcQrRenew{background:linear-gradient(180deg,#b91c1c,#991b1b);border:1px solid #dc262666;color:#fff}
+#login #submit:hover:not(:disabled),#codeForm #authenticate:hover:not(:disabled),#continueVerified:hover:not(:disabled),#bcQrDialog #bcQrRenew:hover:not(:disabled){background:linear-gradient(180deg,#dc2626,#b91c1c)}
+.bc-reference-action{border-top:1px solid #ffffff17;padding-top:14px}
+.bc-reference-phase{background:#0b0b0e;padding:7px 12px}
+#loginCard>#bcQrDialog[open] .bc-qr-optical{width:min(184px,100%)}
+#loginCard>#bcQrDialog[open] .bc-qr-number{font-size:26px;letter-spacing:.22em}
+#loginCard>#bcQrDialog[open] .bc-qr-count{font-size:11px;letter-spacing:.12em}
+#stageWindow.show-pass #inlineAccessStep{border:1px solid #dc26264d;border-radius:10px;padding:15px 16px;background:#0c0c10}
+#stageWindow.show-pass #inlineAccessStep .eyebrow{color:#f87171;font-weight:650}
+#stageWindow.show-pass #inlineAccessStep h2{font-size:18px;letter-spacing:0}
+#stageWindow.show-pass #loginRoleDescription{min-height:0}
+.bc-corporate-header{display:flex;align-items:center;gap:10px;min-width:0}
+.bc-corporate-header>div{min-width:0}
+.bc-corporate-mark{width:24px;height:24px;flex:none;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#33363c,#0b0d10);border:1px solid #ffffff42;border-radius:4px;font-size:14px;font-weight:750}
+.bc-corporate-mark:after{content:"";position:absolute;bottom:3px;width:10px;height:2px;background:#dc2626}
+header .restriction{display:flex;align-items:center;gap:8px}
+header .restriction:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:#dc2626}
+footer.bc-portal-footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:0 18px;border-top:1px solid #ffffff17;line-height:1.4;white-space:normal;font-size:9px;letter-spacing:.04em}
+.bc-portal-footer .bc-footer-class{text-align:left}
+.bc-portal-footer .bc-footer-class strong{color:#f87171}
+.bc-portal-footer .bc-footer-id{text-align:right}
+@media(max-width:600px){.bc-reference-controls,#loginCard>#bcQrDialog[open] .bc-reference-controls{padding:16px 14px}.bc-corporate-header{gap:7px}header strong{font-size:10px;letter-spacing:.07em}header small{font-size:8px;letter-spacing:.07em}header .restriction{font-size:9px;letter-spacing:.02em}.bc-portal-footer .bc-footer-class,.bc-portal-footer .bc-footer-id{display:none}footer.bc-portal-footer{grid-template-columns:1fr;font-size:9px;text-align:center}}
+</style>
 </head>
 <body>
 <header>
-<div><strong>BLACKCELL CORPORATION</strong><small>EXECUTIVE SYSTEMS DIVISION</small></div>
+<div class="bc-corporate-header"><span class="bc-corporate-mark" aria-hidden="true">B</span><div><strong>BLACKCELL CORPORATION</strong><small>PRIVATE CORPORATE NETWORK · EXECUTIVE SYSTEMS DIVISION</small></div></div>
 <span class="restriction">RESTRICTED ACCESS</span><button type="button" id="bcWelcomeSound" class="bc-welcome-sound" hidden>▶ WELCOME AUDIO</button>
 </header>
 <main>
@@ -827,7 +865,7 @@ body main{overflow:auto!important;align-items:safe center!important;padding:18px
 <section id="inlineAccessStep" class="inline-access-step" aria-label="Level 7 access pass verification" hidden>
 
 <div class="eyebrow">BLACKCELL / CLEARANCE VERIFICATION</div>
-<h2>Verify Access</h2>
+<h2>Security clearance verification</h2>
 <p class="support" id="codeSupport">Enter your existing NEXUS Access Code and Security Code.</p>
 <form id="codeForm">
 <label for="accessCode">ACCESS CODE</label>
@@ -854,7 +892,7 @@ body main{overflow:auto!important;align-items:safe center!important;padding:18px
 </section>
 </div>
 </main>
-<footer>BLACKCELL CORPORATION · EXECUTIVE SYSTEMS · AUTHORIZED ACCESS</footer>
+<footer class="bc-portal-footer"><span class="bc-footer-class">CLASSIFICATION: <strong>RESTRICTED</strong></span><span>BLACKCELL CORPORATION · EXECUTIVE SYSTEMS · AUTHORIZED ACCESS</span><span class="bc-footer-id">CORPORATE SYSTEMS</span></footer>
 <div id="accessMergeScene" class="access-merge-scene" aria-hidden="true">
  <svg class="merge-beams" id="mergeBeams" preserveAspectRatio="none" aria-hidden="true">
    <path id="mergeBeamIdentity" d=""></path><path id="mergeBeamPass" d=""></path>
