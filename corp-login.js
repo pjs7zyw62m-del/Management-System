@@ -5,6 +5,13 @@ const loginPanel=document.getElementById('loginPanel');
 const passPanel=document.getElementById('passPanel');
 const loginCard=document.getElementById('loginCard');
 const loginHeading=document.getElementById('loginHeading');
+// Presentation only. Never use these visual states as authorization.
+const gatewayStatus=document.getElementById('bcGatewayStatus');
+function gatewayState(state,label){
+  if(!gatewayStatus)return;
+  loginCard.dataset.gatewayState=state;
+  gatewayStatus.textContent=label;
+}
 const executivePass=document.getElementById('executivePass');
 const clearanceLevel=document.getElementById('clearanceLevel');
 const changeAccount=document.getElementById('accountChange');
@@ -64,10 +71,11 @@ function choosePortal(portal,{quiet=false,force=false}={}){
   loginRoleDescription.textContent='';
   renderPortalChoice();
   loginButton.textContent='SIGN IN';
-  if(!quiet)clearMessage(status);
+  if(!quiet){clearMessage(status);gatewayState('standby','Gateway standby');}
 }
 function handleAuthorizedRole(member){
   if(member?.role==='employee'){
+    gatewayState('verifying','Corporate identity confirmed · checking workspace access');
     message(status,'Employee account recognized. Opening your secure workspace…');
     // The employee page enforces account activation and
     // activation checks; no access is granted by this redirect.
@@ -81,6 +89,7 @@ function handleAuthorizedRole(member){
     }
     return false;
   }
+  gatewayState('rejected','Corporate access denied');
   message(status,'This account is not authorized for either Blackcell sign-in portal. Contact your administrator.');
   return true;
 }
@@ -127,6 +136,7 @@ function applyClearance(member){
 }
 
 function showPass(){
+  gatewayState('verifying','Additional security verification required');
   // The second credential form lives INSIDE the original login card.
   // No second window or executive pass is made visible.
   const before=adminLoginTab.getBoundingClientRect();
@@ -188,6 +198,7 @@ function verifiedResume(){
 }
 
 function showLogin(){
+  gatewayState('standby','Gateway standby');
   stage.classList.remove('show-pass','codes-approved');
   loginPanel.setAttribute('aria-hidden','false');
   passPanel.setAttribute('aria-hidden','true');
@@ -230,6 +241,7 @@ function approvalAndLaunch(){
   // verification and Corporate Session authorization both succeeded.
   if(approvalPending)return;
   approvalPending=true;
+  gatewayState('verified','Session verified');
   access.value='';
   security.value='';
   authButton.disabled=true;
@@ -283,7 +295,7 @@ async function initialState(epoch){
     message(status,'Unable to verify the security session. Please try again.');
     return;
   }
-  if(data.verified===true){navigateAuthorizedWorkspace('blackcell-destination.html');return;}
+  if(data.verified===true){gatewayState('verified','Session verified');navigateAuthorizedWorkspace('blackcell-destination.html');return;}
   if(data.expired===true){
     await client.auth.signOut({scope:'local'});
     if(current())message(status,'Signed out after 60 minutes of inactivity. Please sign in again.');
@@ -305,13 +317,14 @@ form.addEventListener('submit',async event=>{
   if(!client){message(status,'Secure login is still starting. Please try again.');return;}
   ++savedSessionEpoch;
   loginInProgress=true;
+  gatewayState('verifying','Verifying credentials');
   loginButton.disabled=true;
   loginButton.textContent='SIGNING IN…';
   message(status,'Verifying your email and password…');
   try{
     const submittedEmail=emailInput.value.trim();
     const submittedPassword=password.value;
-    if(!submittedEmail||!submittedPassword){message(status,'Enter your email and password.');return;}
+    if(!submittedEmail||!submittedPassword){gatewayState('standby','Enter your credentials');message(status,'Enter your email and password.');return;}
     const {error}=await timed(client.auth.signInWithPassword({
       email:submittedEmail,
       password:submittedPassword
@@ -319,28 +332,34 @@ form.addEventListener('submit',async event=>{
     if(error){
       const code=String(error.code||'');
       const hint=code==='invalid_credentials'?'The private authentication server rejected the email or password. Check the exact password, including capitalization and spaces.':code==='over_request_rate_limit'||error.status===429?'Too many sign-in attempts. Try again later.':error.status===403?'The authentication connection was denied.':error.status>=500?'The authentication server is temporarily unavailable.':'Sign-in could not be completed. Check your connection.';
+      gatewayState(code==='invalid_credentials'?'rejected':'unavailable',code==='invalid_credentials'?'Credentials rejected':'Verification unavailable');
       message(status,hint+( /^[a-z0-9_]{1,64}$/.test(code)?' ('+code+')':''));return;
     }
+    gatewayState('verifying','Checking corporate authorization');
     message(status,'Email and password accepted. Checking corporate authorization…');
     const member=await timed(corporateAuthorize(client,{allowLedgerOnly:true}),'Corporate employee check');
     if(!member.ok){
       await client.auth.signOut({scope:'local'});
+      gatewayState(member.reason==='verification-error'?'unavailable':'rejected',member.reason==='verification-error'?'Verification unavailable':'Corporate access denied');
       message(status,member.reason==='verification-error'?'Cannot verify access right now.':'This account is not approved for Corporate Access.');
       return;
     }
     if(handleAuthorizedRole(member.member))return;
     if(!applyClearance(member.member)){
+      gatewayState('rejected','Administrator clearance denied');
       message(status,'Administrator clearance cannot be verified.');
       return;
     }
     const {data, error:checkError}=await timed(client.rpc('corp_code_status'),'Corporate code status check');
     if(checkError||data?.ok!==true){
+      gatewayState('unavailable','Verification unavailable');
       message(status,'Unable to start code verification.');
       return;
     }
     if(data.verified===true){showPass();approvalAndLaunch();return;}
     showPass();
   }catch(error){
+    gatewayState('unavailable','Verification unavailable');
     message(status,explain(error,'Sign in could not be completed. Check your connection.'));
   }finally{
     loginInProgress=false;
@@ -353,6 +372,7 @@ form.addEventListener('submit',async event=>{
 
 continueVerified.addEventListener('click',async()=>{
   continueVerified.disabled=true;
+  gatewayState('verifying','Rechecking authorization');
   clearMessage(codeStatus);
   try{
     const {data,error}=await client.rpc('corp_code_status');
@@ -374,6 +394,7 @@ formCode.addEventListener('submit',async event=>{
   event.preventDefault();
   if(!client)return;
   authButton.disabled=true;
+  gatewayState('verifying','Verifying security codes');
   authButton.textContent='AUTHENTICATING…';
   clearMessage(codeStatus);
   try{
@@ -381,17 +402,20 @@ formCode.addEventListener('submit',async event=>{
       body:{accessCode:access.value,securityCode:security.value}
     });
     if(verificationError||verified?.verified!==true){
+      gatewayState(verificationError?'unavailable':'rejected',verificationError?'Verification unavailable':'Security codes rejected');
       message(codeStatus,'Access denied. Recheck both codes. Too many failed attempts may cause a temporary lock.');
       security.value='';
       return;
     }
     const {data:finalized,error:finalizeError}=await client.rpc('corp_finalize_nexus_verification');
     if(finalizeError||finalized?.ok!==true){
+      gatewayState('unavailable','Authorization could not be finalized');
       message(codeStatus,'Security verification succeeded, but Corporate Access could not be finalized. Please try again.');
       return;
     }
     approvalAndLaunch();
   }catch(_){
+    gatewayState('unavailable','Verification unavailable');
     message(codeStatus,'Authentication is unavailable. Try again later.');
   }finally{
     authButton.disabled=false;
