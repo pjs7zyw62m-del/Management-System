@@ -108,3 +108,12 @@ test('Retired Armed Forces page is absent and the installed app opens Dominion',
  const os=readFileSync('blackcell-os.html','utf8');
  assert.match(os,/data-app="forces"[^>]*data-url="uniform-world\.html\?/);
 });
+
+
+test('Owner sees only native Dominion while member shared permissions remain unchanged',()=>{
+ const os=readFileSync('blackcell-os.js','utf8');
+ assert.match(os,/const ownerDominionAlias=id=>!preview&&active&&owner&&\(id==='forces'\|\|id==='worlduniform'\)/);
+ assert.match(os,/if\(ownerDominionAlias\(id\)\)id='globaluniform'/);
+ assert.match(os,/function authorizedApp\(id\)\{if\(ownerDominionAlias\(id\)\|\|!supportedApp\(id\)\)return false/);
+ assert.match(os,/function trainingAccess\(id\)\{return id==='globaluniform'&&!preview&&active&&owner&&!leaving\}/);
+});

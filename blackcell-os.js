@@ -411,10 +411,12 @@ const retainedAppIds=new Set(["settings","creativestudio","gunner","community","
 const internalAppIds=new Set(["store",...worldAppIds]);
 const catalogApp=id=>retainedAppIds.has(id);
 // Built-in App Store is launchable without appearing as an installable store listing.
-const homeApp=id=>id==='store'||catalogApp(id);
+// The owner uses the native Dominion dashboard, not the retired shared interface.
+const ownerDominionAlias=id=>!preview&&active&&owner&&(id==='forces'||id==='worlduniform');
+const homeApp=id=>!ownerDominionAlias(id)&&(id==='store'||catalogApp(id));
 const supportedApp=id=>catalogApp(id)||internalAppIds.has(id);
 const retiredAppIds=new Set(["usa","care","innovations","awards","omega","photos","shorts","uploadqueue","developerpreview","card","notes","reminders","contacts","music","cinema","wallet","journal","vault","terminal","voicememos","documents","spreadsheets","presentations","calculator","worldclock","imagediscovery","militarytraining","trainingground"]);
-function authorizedApp(id){if(!supportedApp(id))return false;if(id==='pin')return !preview&&active&&!leaving&&!!storeProfile&&pinGrantedUid===storeProfile;if(id==='settings')return preview||(active&&!leaving);if(trainingApp(id))return trainingAccess(id);if(id==='developerpreview')return !preview&&active&&owner&&!leaving;return id==='store'||(worldAppIds.has(id)?!!storeRules.get('forces')?.allowed:!!storeRules.get(id)?.allowed)}
+function authorizedApp(id){if(ownerDominionAlias(id)||!supportedApp(id))return false;if(id==='pin')return !preview&&active&&!leaving&&!!storeProfile&&pinGrantedUid===storeProfile;if(id==='settings')return preview||(active&&!leaving);if(trainingApp(id))return trainingAccess(id);if(id==='developerpreview')return !preview&&active&&owner&&!leaving;return id==='store'||(worldAppIds.has(id)?!!storeRules.get('forces')?.allowed:!!storeRules.get(id)?.allowed)}
 function installedApp(id){if(!supportedApp(id))return false;if(trainingApp(id)||id==='settings'||id==='pin')return authorizedApp(id);return id==='store'||authorizedApp(id)&&(worldAppIds.has(id)?worldInstalled.has(id):storeInstalled.has(id))}
 function worldStatus(){return Object.fromEntries(Object.entries(worldApps).map(([category,id])=>[category,installedApp(id)]))}
 function worldGatewayFrame(record){
@@ -499,7 +501,7 @@ function syncStore(){
  $('adminReturn').hidden=!installedApp('administration');
  renderFolderPins();refreshAppLockBadges();windows.get('settings')?.refreshSettings?.();broadcastWorldStatus();
 }
-function storeCatalog(){if(preview)return [];return [...document.querySelectorAll('.app[data-app]')].filter(t=>t.dataset.app!=='settings'&&catalogApp(t.dataset.app)&&!t.disabled&&storeRules.has(t.dataset.app)).map(t=>{const r=storeRules.get(t.dataset.app),optional=t.dataset.optional==='true';return {id:t.dataset.app,title:t.dataset.title,sub:t.dataset.sub,desc:t.dataset.desc,url:t.dataset.url,icon:t.querySelector('svg'),optional,removable:true,installed:storeInstalled.has(t.dataset.app),allowed:r.allowed,minLevel:r.minLevel,enabled:r.enabled}})}
+function storeCatalog(){if(preview)return [];return [...document.querySelectorAll('.app[data-app]')].filter(t=>t.dataset.app!=='settings'&&catalogApp(t.dataset.app)&&!ownerDominionAlias(t.dataset.app)&&!t.disabled&&storeRules.has(t.dataset.app)).map(t=>{const r=storeRules.get(t.dataset.app),optional=t.dataset.optional==='true';return {id:t.dataset.app,title:t.dataset.title,sub:t.dataset.sub,desc:t.dataset.desc,url:t.dataset.url,icon:t.querySelector('svg'),optional,removable:true,installed:storeInstalled.has(t.dataset.app),allowed:r.allowed,minLevel:r.minLevel,enabled:r.enabled}})}
 function storeInfo(){return {owner:storeAdmin,level:storeLevel,error:preview?'Design preview only. Sign in to see your approved app catalog.':storeError,missingLedger:owner&&!preview&&!storeRules.has('photoledger'),release:'2026.11.17 · Application maintenance',registered:storeRules.size,ledger:storeRules.has('photoledger')?(storeInstalled.has('photoledger')?'Installed':storeRules.get('photoledger').allowed?'Available':'Restricted'):'Not returned',sessionRequired:!preview&&/session|verify corporate access|sign in|clearance required/i.test(storeError)}}
 function appBusy(r){if(!r)return false;if(r.closing||r.filesBusy||r.storeBusy)return true;try{return !!r.frame?.contentDocument?.querySelector('[aria-busy=true],.is-uploading,[data-busy=true],progress:not([value])')}catch{return true}}
 async function closeForUninstall(id){const r=windows.get(id);if(!r)return {ok:true};if(appBusy(r))return {ok:false,error:r.title+' is busy. Finish your current operation before removing it.'};await requestClose(r);if(r.closing||windows.get(id)===r&&!r.suspended)return {ok:false,error:'The application is still saving. Try again when it finishes.'};return {ok:true}}
@@ -1534,6 +1536,7 @@ function toggleOSWindowSize(r){
 
 function showApp(id,initialState=null,passwordVerified=null){
  if(manualRestartInProgress)return;
+ if(ownerDominionAlias(id))id='globaluniform';
  if(!/^chatpop-/.test(id)&&!supportedApp(id))return;
  closeRecycleBin();finishAppRearrange();closeAppContext();if((!active&&!preview)||workspaceLock?.isLocked())return;if(id==='administration'&&!owner&&!preview)return;if(trainingApp(id)&&!trainingAccess(id))return;
  const chatPopout=/^chatpop-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),baseId=chatPopout?'chat':id;
