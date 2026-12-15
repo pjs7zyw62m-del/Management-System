@@ -1,67 +1,71 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#09090a"><meta name="blackcell-landing-build" content="20261214-crimson-gateway1"><title>BLACKCELL Corporation | Corporate Access</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico"><meta name="description" content="Official BLACKCELL Corporation secure corporate access portal. Authorized personnel only."><meta name="robots" content="index,follow"><link rel="canonical" href="https://blackcellcorp.com/"><meta property="og:type" content="website"><meta property="og:site_name" content="BLACKCELL Corporation"><meta property="og:title" content="BLACKCELL Corporation | Corporate Access"><meta property="og:description" content="Official BLACKCELL Corporation secure corporate access portal. Authorized personnel only."><meta property="og:url" content="https://blackcellcorp.com/"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="BLACKCELL Corporation | Corporate Access"><meta name="twitter:description" content="Official BLACKCELL Corporation secure corporate access portal. Authorized personnel only."><style>
-:root{color-scheme:dark;--bg:#070709;--fg:#f4f4f5;--muted:#a1a1aa;--line:#ffffff14;--red:#b91c1c;--red-hover:#dc2626}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#09090a"><meta name="blackcell-landing-build" content="20261215-metallic-entrance1"><title>BLACKCELL Corporation | Corporate Access</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico"><meta name="description" content="Official BLACKCELL Corporation secure corporate access portal. Authorized personnel only."><meta name="robots" content="index,follow"><link rel="canonical" href="https://blackcellcorp.com/"><meta property="og:type" content="website"><meta property="og:site_name" content="BLACKCELL Corporation"><meta property="og:title" content="BLACKCELL Corporation | Corporate Access"><meta property="og:description" content="Official BLACKCELL Corporation secure corporate access portal. Authorized personnel only."><meta property="og:url" content="https://blackcellcorp.com/"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="BLACKCELL Corporation | Corporate Access"><meta name="twitter:description" content="Official BLACKCELL Corporation secure corporate access portal. Authorized personnel only."><style>
+:root{color-scheme:dark;--bg:#08090b;--fg:#f3f2f4;--muted:#a5a0ac;--line:#ffffff12;--red:#b91c32;--red-hover:#dc263b}
 *{box-sizing:border-box}
-html{min-height:100%;scrollbar-width:none}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);isolation:isolate;overflow-x:hidden}
+html{min-height:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:16px;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;isolation:isolate;overflow-x:hidden}
 button{font:inherit;cursor:pointer}button:disabled{cursor:wait}button:focus-visible,a:focus-visible{outline:2px solid #fca5a5;outline-offset:4px}
-.ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#1c0709 0%,#070709 68%)}
-header,main,footer{position:relative;z-index:1}
-header,footer{width:100%;padding-inline:clamp(16px,3vw,32px)}
-.header-inner,.footer-inner{max-width:1600px;margin-inline:auto}
-.header-inner{min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;border-bottom:1px solid var(--line)}
+.ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#08090b}
+.gateway-shell{position:relative;width:min(100%,660px);margin:auto;display:flex;flex-direction:column;min-width:0;border:1px solid #ffffff12;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#37121765,transparent 50%),linear-gradient(180deg,#0d0e10,#0a0b0d);box-shadow:0 22px 75px #0009}
+header,main,footer{position:relative;z-index:1;width:100%;min-width:0}
+header,footer{padding-inline:24px;background:#0b0c0e80}
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding-block:7px}
+header{border-bottom:1px solid var(--line)}
 .header-brand,.header-right{display:flex;align-items:center;gap:9px;min-width:0}
-.header-mark{width:24px;height:25px;flex:none;border:1px solid #ffffff59;display:grid;place-items:center;font-size:15px;font-weight:750;position:relative}
-.header-mark span{transform:translateY(-2px)}
-.header-mark:after{content:"";position:absolute;bottom:3px;width:12px;height:2px;background:var(--red-hover)}
-.header-brand strong{font-size:11px;font-weight:700;letter-spacing:.1em;white-space:nowrap}
-.private-label{padding-left:12px;border-left:1px solid var(--line);font-size:10px;color:var(--muted);letter-spacing:.12em;white-space:nowrap}
-.header-right{color:#b5b5be;font-size:10px;letter-spacing:.12em;white-space:nowrap}
-.status-dot{width:6px;height:6px;background:var(--red-hover);border-radius:50%;box-shadow:0 0 8px var(--red-hover);animation:status-pulse 3s ease-in-out infinite;flex:none}
-main{flex:1;display:flex;align-items:center;justify-content:center;width:100%;padding:40px 24px}
-.portal{width:min(100%,760px);display:flex;flex-direction:column;align-items:center}
+.header-mark{width:20px;height:20px;flex:none;border:1px solid #ffffff42;display:grid;place-items:center;font-size:12px;font-weight:750;position:relative;background:linear-gradient(145deg,#33363c,#0b0d10)}
+.header-mark span{transform:translateY(-1px)}
+.header-mark:after{content:"";position:absolute;bottom:2px;width:9px;height:2px;background:#dc263b}
+.header-brand strong{font-size:12px;font-weight:650;letter-spacing:.06em;white-space:nowrap}
+.private-label{padding-left:10px;border-left:1px solid var(--line);font-size:11px;color:var(--muted);letter-spacing:.06em;white-space:nowrap}
+.header-right{color:#cac6ce;font-size:11px;letter-spacing:.04em;white-space:nowrap}
+.status-dot{width:6px;height:6px;border-radius:50%;background:#c2263c;box-shadow:0 0 7px #c2263c55;flex:none}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:22px 24px 21px}
+.portal{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center}
 .hero{text-align:center;width:100%}
-.eyebrow{font-size:11px;letter-spacing:.25em;color:var(--muted);margin:0 0 16px}
+.eyebrow{font-size:12px;letter-spacing:.17em;color:var(--muted);margin:0 0 16px;font-weight:550}
 .brand-lockup{display:inline-flex;align-items:center;justify-content:center;gap:20px;max-width:100%;text-align:left}
-.brand-symbol{position:relative;width:58px;aspect-ratio:1;flex:none;display:grid;place-items:center;overflow:hidden;border:1.5px solid #ffffff59;background:#ffffff05}
-.brand-symbol svg{width:80%;height:82%;display:block}
-.brand-symbol:after{content:"";position:absolute;inset:0 auto 0 -100%;width:60%;background:linear-gradient(90deg,transparent,#ffffff40,transparent);transform:skewX(-20deg);animation:logo-glint 5s infinite;pointer-events:none}
+.brand-symbol{position:relative;width:63px;aspect-ratio:1;flex:none;display:grid;place-items:center;overflow:hidden;border:1px solid #ffffff42;border-radius:3px;background:repeating-linear-gradient(0deg,transparent 0 10px,#ffffff09 10px 11px),radial-gradient(ellipse at 20% 0%,#9da3aa80,transparent 64%),linear-gradient(145deg,#41454d,#181b20 70%,#0b0d10);box-shadow:inset 0 1px 1px #ffffff30,0 6px 18px #0008}
+.brand-symbol .brand-letter{font-size:31px;line-height:1;font-weight:750;color:#fff;transform:translateY(-2px);text-shadow:0 2px 5px #0008}
+.brand-symbol:before{content:"";position:absolute;width:22px;height:3px;bottom:10px;left:50%;transform:translateX(-50%);background:#d9384d;box-shadow:0 0 8px #d9384d55}
+.brand-symbol:after{content:"";position:absolute;inset:0 auto 0 -100%;width:60%;background:linear-gradient(90deg,transparent,#ffffff30,transparent);transform:skewX(-20deg);animation:logo-glint 6s infinite;pointer-events:none}
 .brand-divider{display:none}
 .brand-text{min-width:0}
-.brand-text h1{margin:0;font-size:clamp(23px,5vw,34px);line-height:1.1;letter-spacing:.14em;font-weight:700;white-space:nowrap}
-.brand-text p{margin:6px 0 0;font-size:13px;letter-spacing:.38em;color:var(--muted);white-space:nowrap}
-.divisions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px;font-size:10px;letter-spacing:.16em;color:var(--muted)}
-.divisions span{transition:color .2s}
-.divisions span:hover{color:var(--fg)}
-.divisions i{display:block;width:3px;height:3px;border-radius:50%;background:var(--red-hover);flex:none}
-.checkpoint{width:100%;margin-top:36px;text-align:left;background:#101014eb;border:1px solid var(--line);box-shadow:0 24px 60px #000a}
-.checkpoint-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--line);color:var(--muted);font-size:10px;letter-spacing:.12em}
-.warning{display:flex;align-items:center;gap:8px;line-height:1.5}
-.warning svg{width:15px;height:15px;flex:none;color:#f87171}
+.brand-text h1{margin:0;font-size:26px;line-height:1.15;letter-spacing:.12em;font-weight:650;white-space:nowrap}
+.brand-text p{margin:5px 0 0;font-size:12px;letter-spacing:.32em;color:var(--muted);white-space:nowrap}
+.divisions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:21px;margin-top:24px;font-size:12px;letter-spacing:.09em;color:var(--muted)}
+.divisions span{transition:color .2s}.divisions span:hover{color:var(--fg)}
+.divisions i{display:block;width:4px;height:4px;border-radius:50%;background:#a92638;flex:none}
+.checkpoint{width:100%;margin-top:28px;text-align:left;background:#111214e8;border:1px solid #ffffff17;border-radius:4px;overflow:hidden;box-shadow:0 10px 28px #0004}
+.checkpoint-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:#18141688;border-bottom:1px solid var(--line);color:var(--muted);font-size:11px;letter-spacing:.04em}
+.warning{display:flex;align-items:center;gap:8px;line-height:1.45;color:#e8e5e9;font-weight:650}
+.warning svg{width:14px;height:14px;flex:none;color:#e3384c}
 .checkpoint-label{white-space:nowrap}
-.access-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:28px 24px}
-.access-copy h2{font-size:16px;letter-spacing:.12em;margin:0 0 6px}
-.access-copy .sub{font-size:12px;line-height:1.6;color:var(--muted);margin:0}
-.launch{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:14px 22px;border:1px solid transparent;background:var(--red);color:#fff;font-size:11px;font-weight:650;letter-spacing:.12em;white-space:nowrap;transition:background .2s}
-.launch:hover,.launch:focus-visible{background:var(--red-hover)}
-.launch:after{content:"";position:absolute;inset:0 auto 0 -100%;width:50%;background:linear-gradient(90deg,transparent,#ffffff4d,transparent);transition:left .45s;pointer-events:none}
+.access-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:22px 24px}
+.access-copy h2{font-size:19px;letter-spacing:.025em;font-weight:650;margin:0 0 8px}
+.access-copy .sub{font-size:12px;line-height:1.65;color:var(--muted);margin:0}
+.launch{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 18px;border:1px solid #da324655;border-radius:999px;background:linear-gradient(180deg,#ae142b,#8d1023);color:#fff;font-size:13px;font-weight:650;letter-spacing:.05em;white-space:nowrap;transition:background .2s,box-shadow .2s}
+.launch:hover,.launch:focus-visible{background:#b91c32;box-shadow:0 0 18px #b91c323b}
+.launch:after{content:"";position:absolute;inset:0 auto 0 -100%;width:50%;background:linear-gradient(90deg,transparent,#ffffff30,transparent);transition:left .45s;pointer-events:none}
 .launch:hover:after{left:150%}
-.launch svg{width:16px;height:16px;flex:none}.lock-divider{display:none}.launch .arrow{font-size:18px;line-height:1}
-.notice{padding:12px 24px;border-top:1px solid var(--line);margin:0;color:var(--muted);font-size:10px;letter-spacing:.06em;line-height:1.6}
-.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:32px 0 0;padding:0;gap:10px;text-align:center}
-.meta dt{color:var(--muted);font-size:10px;letter-spacing:.14em;margin-bottom:5px}
-.meta dd{font-size:10px;font-weight:650;letter-spacing:.12em;margin:0;overflow-wrap:anywhere}
-.meta>div:last-child dd{color:#f87171}
-.footer-inner{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:16px;align-items:center;border-top:1px solid var(--line);padding-block:18px;color:var(--muted);font-size:10px;letter-spacing:.08em}
-.classification strong{color:#f87171}.security-notice{margin:0;text-align:center;line-height:1.5}.footer-id{white-space:nowrap}
-.bc-landing-sound{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;background:transparent;color:var(--muted);border:1px solid #38383e;border-radius:5px}
+.launch svg{width:14px;height:14px;flex:none}.lock-divider{display:none}.launch .arrow{font-size:17px;line-height:1}
+.notice{padding:9px 20px;border-top:1px solid var(--line);margin:0;color:var(--muted);font-size:11px;letter-spacing:.015em;line-height:1.5}
+.notice strong{font-weight:550;letter-spacing:.06em}.notice .notice-sep{color:#d9384d;padding-inline:7px}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:26px 0 0;padding:0;gap:10px;text-align:center}
+.meta dt{color:var(--muted);font-size:11px;letter-spacing:.12em;margin-bottom:5px}
+.meta dd{font-size:12px;font-weight:650;letter-spacing:.035em;margin:0;overflow-wrap:anywhere}
+.meta>div:last-child dd{color:#f04a5c}
+footer{border-top:1px solid var(--line)}
+.footer-inner{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;padding-block:11px;color:var(--muted);font-size:11px}
+.classification{border-left:2px solid #d9384d;padding-left:8px}.classification strong{color:#f04a5c;margin-left:5px}
+.security-notice{grid-column:1/-1;grid-row:2;margin:0;font-size:10px;line-height:1.5;color:var(--muted);text-align:center}
+.footer-id{white-space:nowrap;justify-self:end;letter-spacing:.04em}
+.bc-landing-sound{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;background:#18191d;color:var(--muted);border:1px solid #ffffff12;border-radius:50%}
 .bc-landing-sound svg{width:15px;height:15px}.bc-landing-sound .sound-slash{display:none}.bc-landing-sound.sound-muted .sound-slash{display:block}.bc-landing-sound.sound-muted .sound-waves{display:none}
 @keyframes logo-glint{0%,75%{left:-100%}100%{left:160%}}
-@keyframes status-pulse{0%,100%{opacity:1}50%{opacity:.45}}
-@media(max-width:900px){.private-label{display:none}.footer-inner{grid-template-columns:1fr;gap:7px}.security-notice{text-align:left}.footer-id{display:none}}
-@media(max-width:600px){main{padding:32px 18px}.header-inner{gap:6px}.header-brand{gap:6px}.header-brand strong{font-size:9px;letter-spacing:.04em}.header-right{gap:6px;font-size:9px;letter-spacing:.04em}.brand-lockup{gap:12px}.brand-symbol{width:52px}.brand-text h1{font-size:clamp(22px,7vw,34px);letter-spacing:.09em}.brand-text p{font-size:11px;letter-spacing:.28em}.divisions{gap:7px;font-size:9px;letter-spacing:.07em}.checkpoint{margin-top:28px}.checkpoint-top,.notice{padding:12px 16px}.checkpoint-top{font-size:9px;letter-spacing:.07em}.checkpoint-label{display:none}.access-card{grid-template-columns:1fr;padding:22px 16px;gap:18px}.launch{width:100%}.meta{margin-top:24px;gap:4px}.meta dt{font-size:8px}.meta dd{font-size:9px;letter-spacing:.04em}.footer-inner{font-size:9px}.bc-landing-sound{width:26px;height:26px}}
-@media(max-width:360px){.header-right .restricted{display:none}}
-@media(prefers-reduced-motion:reduce){.status-dot,.brand-symbol:after{animation:none!important}.launch,.launch:after{transition:none}}
+@media(max-width:660px){.private-label{display:none}}
+@media(max-width:520px){body{padding:10px}.gateway-shell{border-radius:16px}header,footer{padding-inline:14px}.header-inner{gap:6px}.header-brand{gap:6px}.header-brand strong,.header-right{font-size:10px}.header-right{gap:6px}main{padding:24px 15px}.brand-lockup{gap:14px}.brand-symbol{width:56px}.brand-text h1{font-size:24px}.brand-text p{font-size:10px}.divisions{gap:10px;font-size:10px;letter-spacing:.05em}.checkpoint{margin-top:23px}.checkpoint-top,.notice{padding:10px 13px}.checkpoint-top{font-size:10px}.checkpoint-label{display:none}.access-card{grid-template-columns:1fr;padding:18px 14px;gap:15px}.launch{width:100%;min-height:44px}.meta{margin-top:23px;gap:6px}.meta dt{font-size:10px;letter-spacing:.04em}.meta dd{font-size:11px}.footer-inner{font-size:10px}.security-notice{font-size:9px}}
+@media(max-width:350px){.header-right .restricted{display:none}.brand-text h1{font-size:21px}.divisions{gap:7px}}
+@media(prefers-reduced-motion:reduce){.brand-symbol:after{animation:none!important}.launch,.launch:after{transition:none}}
 /* Glass entrance: presentation only. */
 body.bc-glass-leave main{filter:blur(5px);opacity:.13;transform:scale(.985);transition:filter .24s ease,opacity .24s ease,transform .24s ease;pointer-events:none}
 body.bc-glass-leave header,body.bc-glass-leave footer{opacity:.45;transition:opacity .24s ease}
@@ -79,11 +83,11 @@ body.bc-glass-open #bcLandingSound{position:fixed;top:16px;right:16px;z-index:80
 body.bc-glass-open header{opacity:1}
 @media(prefers-reduced-motion:reduce){.bc-glass-login-frame{transition:none}}
 </style><link rel="prefetch" href="login.html?bc_release=20261215-unified-crimson1"><script src="blackcell-live-update.js?v=20261114-auto3" defer data-mode="auto"></script></head>
-<body><div class="ambient" aria-hidden="true"></div><header><div class="header-inner"><div class="header-brand"><span class="header-mark" aria-hidden="true"><span>B</span></span><strong>BLACKCELL CORPORATION</strong><span class="private-label">PRIVATE CORPORATE NETWORK</span></div><div class="header-right"><span class="status-dot" aria-hidden="true"></span><span class="restricted">RESTRICTED ACCESS</span><button type="button" class="bc-landing-sound" id="bcLandingSound" aria-label="Mute entrance audio" aria-pressed="false" title="Mute entrance audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-slash" d="m16 9 6 6m0-6-6 6"/></svg></button></div></div></header>
-<main><div class="portal"><section class="hero" aria-label="BLACKCELL Corporation"><p class="eyebrow">EXECUTIVE SYSTEMS DIVISION</p><div class="brand-lockup"><div class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 100 105" fill="none"><path fill="#f1f1f3" fill-rule="evenodd" d="M16 8h40c20 0 29 11 29 24 0 10-5 17-13 20 11 3 17 11 17 23 0 15-11 24-31 24H16V8zm18 17v20h21c8 0 12-4 12-10s-4-10-12-10H34zm0 36v21h23c9 0 14-4 14-11s-5-10-14-10H34z" transform="translate(4 0) scale(.91 .81)"/><path d="M16 92h70v9H16z" fill="#e21a2c"/></svg></div><div class="brand-divider"></div><div class="brand-text"><h1>BLACKCELL</h1><p>CORPORATION</p></div></div><div class="divisions"><span>ADMINISTRATION</span><i aria-hidden="true"></i><span>SECURITY</span><i aria-hidden="true"></i><span>TECHNOLOGY</span><i aria-hidden="true"></i><span>OPERATIONS</span></div></section>
-<section class="checkpoint" aria-label="Restricted Corporate Access"><div class="checkpoint-top"><span class="warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3 21 20H3L12 3Z"/><path d="M12 9v5m0 3v1"/></svg> RESTRICTED SYSTEM / AUTHORIZED PERSONNEL ONLY</span><span class="checkpoint-label">AUTHORIZATION REQUIRED</span></div><div class="access-card"><div class="access-copy"><h2>CORPORATE ACCESS</h2><p class="sub">This is a private corporate network. Valid authorization is required to proceed.</p></div><button type="button" id="launch" class="launch"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2" fill="currentColor"/><path d="M7 10V7a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="2"/><path d="M12 14v4" stroke="#a90c16" stroke-width="2.3" stroke-linecap="round"/></svg><span class="lock-divider" aria-hidden="true"></span><span>AUTHORIZED ACCESS</span><span class="arrow" aria-hidden="true">›</span></button></div><p class="notice">SECURITY NOTICE &nbsp; / &nbsp; If you are not authorized to access this system, do not proceed.</p></section>
-<dl class="meta"><div><dt>NETWORK</dt><dd>PRIVATE CORPORATE</dd></div><div><dt>DIVISION</dt><dd>EXECUTIVE SYSTEMS</dd></div><div><dt>CLASSIFICATION</dt><dd>RESTRICTED</dd></div></dl></div></main>
-<footer><div class="footer-inner"><div class="classification">CLASSIFICATION <strong>RESTRICTED</strong></div><p class="security-notice">Property of BLACKCELL Corporation. Unauthorized access, use or disclosure is prohibited.</p><div class="footer-id">CORPORATE SYSTEMS</div></div></footer>
+<body><div class="ambient" aria-hidden="true"></div><div class="gateway-shell"><header><div class="header-inner"><div class="header-brand"><span class="header-mark" aria-hidden="true"><span>B</span></span><strong>BlackCell Corporation</strong><span class="private-label">Private corporate network</span></div><div class="header-right"><span class="status-dot" aria-hidden="true"></span><span class="restricted">Restricted access</span><button type="button" class="bc-landing-sound" id="bcLandingSound" aria-label="Mute entrance audio" aria-pressed="false" title="Mute entrance audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-slash" d="m16 9 6 6m0-6-6 6"/></svg></button></div></div></header>
+<main><div class="portal"><section class="hero" aria-label="BLACKCELL Corporation"><p class="eyebrow">Executive systems division</p><div class="brand-lockup"><div class="brand-symbol" aria-hidden="true"><span class="brand-letter">B</span></div><div class="brand-divider"></div><div class="brand-text"><h1>BlackCell</h1><p>Corporation</p></div></div><div class="divisions"><span>Administration</span><i aria-hidden="true"></i><span>Security</span><i aria-hidden="true"></i><span>Technology</span><i aria-hidden="true"></i><span>Operations</span></div></section>
+<section class="checkpoint" aria-label="Restricted Corporate Access"><div class="checkpoint-top"><span class="warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3 21 20H3L12 3Z"/><path d="M12 9v5m0 3v1"/></svg> Restricted system / Authorized personnel only</span><span class="checkpoint-label">Authorization required</span></div><div class="access-card"><div class="access-copy"><h2>Corporate access</h2><p class="sub">This is a private corporate network. Valid authorization is required to proceed.</p></div><button type="button" id="launch" class="launch"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2" fill="currentColor"/><path d="M7 10V7a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="2"/><path d="M12 14v4" stroke="#a90c16" stroke-width="2.3" stroke-linecap="round"/></svg><span class="lock-divider" aria-hidden="true"></span><span>Authorized access</span><span class="arrow" aria-hidden="true">›</span></button></div><p class="notice"><strong>Security notice</strong><span class="notice-sep">/</span>If you are not authorized to access this system, do not proceed.</p></section>
+<dl class="meta"><div><dt>Network</dt><dd>Private corporate</dd></div><div><dt>Division</dt><dd>Executive systems</dd></div><div><dt>Classification</dt><dd>Restricted</dd></div></dl></div></main>
+<footer><div class="footer-inner"><div class="classification">Classification <strong>Restricted</strong></div><p class="security-notice">Property of BLACKCELL Corporation. Unauthorized access, use or disclosure is prohibited.</p><div class="footer-id">Corporate systems</div></div></footer></div>
 <div class="bc-glass-scan" aria-hidden="true"></div>
 <iframe id="bcGlassLoginFrame" class="bc-glass-login-frame" title="BLACKCELL corporate sign in" allow="autoplay" hidden></iframe>
 <script src="blackcell-landing-audio.js?v=20261214-no-front-warning1"></script>
