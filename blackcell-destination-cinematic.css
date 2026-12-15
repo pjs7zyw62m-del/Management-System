@@ -24,36 +24,22 @@ main{position:relative;border-inline:1px solid var(--line);background:radial-gra
 .identity h1{font-size:24px;line-height:1.1;font-weight:650;letter-spacing:.28em;margin:0;padding-left:.28em}
 .identity p{font-size:11px;letter-spacing:.18em;color:#b2aeb8;margin:3px 0 0}
 .identity .subtitle{font-size:9px;letter-spacing:.12em;color:var(--muted);margin-top:5px}
-.choices{--profiles-glow:#dc2626;--os-glow:#65656c;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"profiles os";gap:0;padding:0 20px 12px;min-height:0}
+.choices{--profiles-glow:#74747c;--os-glow:#74747c;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"profiles os";gap:0;padding:0 20px 12px;min-height:0}
 .destination{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;position:relative;min-width:0;text-align:center;color:inherit;text-decoration:none;padding:7px 23px 12px;z-index:1;outline-offset:-4px;background:transparent}
 .profiles{grid-area:profiles}
 .os{grid-area:os}
 .destination:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 45%,#b91c1c24,transparent 72%)}
-.profiles:before{opacity:1}
-.choices:has(.os:is(:hover,:focus-visible)){--profiles-glow:#65656c;--os-glow:#dc2626}
-.choices:has(.os:is(:hover,:focus-visible)) .profiles:before{opacity:0}
-.os:is(:hover,:focus-visible):before{opacity:1}
 .art{position:relative;display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;aspect-ratio:1.58;overflow:hidden;border:7px solid #09090b;border-radius:5px;background:#101114;box-shadow:0 10px 30px #0007;transition:border-color .25s,filter .25s}
 .art svg{display:block;width:100%;height:100%;filter:grayscale(.82) brightness(.78)}
 .art .art-photo{display:none}
 html.bc-cinematic-ready .art>svg:not(.art-photo){display:none}
 html.bc-cinematic-ready .art .art-photo{display:block;width:100%;height:100%}
-.profiles .art{border-color:#241316}
-.choices:has(.os:is(:hover,:focus-visible)) .profiles .art{border-color:#09090b}
-.os:is(:hover,:focus-visible) .art{border-color:#241316}
-.destination:is(:hover,:focus-visible) .art svg{filter:grayscale(.6) brightness(.96)}
 .copy{padding:13px 0 0;display:flex;flex:1;flex-direction:column;align-items:center;width:100%;min-width:0;position:relative}
 .copy>span:first-child{font-size:11px;letter-spacing:.23em;font-weight:600;color:#a1a1aa}
-.profiles .copy>span:first-child{color:#f87171}
-.choices:has(.os:is(:hover,:focus-visible)) .profiles .copy>span:first-child{color:#a1a1aa}
-.os:is(:hover,:focus-visible) .copy>span:first-child{color:#f87171}
 .copy h2{font-size:clamp(21px,3vw,32px);font-weight:650;letter-spacing:.12em;line-height:1.15;margin:4px 0 7px}
 .copy p{font-size:11px;line-height:1.5;letter-spacing:.045em;text-transform:uppercase;color:#a1a1aa;margin:0 0 12px;max-width:330px}
 .cta{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:38px;min-width:145px;max-width:100%;padding:8px 20px;margin-top:auto;border:1px solid #ffffff14;border-radius:999px;background:#292a30;color:#f4f4f5;font-size:12px;font-weight:650;letter-spacing:.09em;transition:background .25s,border-color .25s}
 .cta b{font-size:15px;line-height:1;font-weight:500}
-.profiles .cta{background:#dc2626;border-color:#dc2626}
-.choices:has(.os:is(:hover,:focus-visible)) .profiles .cta{background:#292a30;border-color:#ffffff14}
-.os:is(:hover,:focus-visible) .cta{background:#dc2626;border-color:#dc2626}
 .split-spine{position:absolute;inset:-38px 0 13px;z-index:2;pointer-events:none}
 .split-spine>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .spine-line,.spine-shadow{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;transition:stroke .25s}
@@ -79,3 +65,57 @@ html.bc-cinematic-ready .art .art-photo{display:block;width:100%;height:100%}
 @media(max-width:700px){body{padding:10px}.top,.selector-footer{padding-inline:14px}.choices{padding-inline:6px}.destination{padding:7px 13px 12px}.copy p{font-size:10px}.copy h2{font-size:23px}.medallion{width:62px}.art{border-width:5px}.footer:has(.adult-entry){padding:12px 14px}.selector-footer>span:nth-child(2){display:none}}
 @media(max-width:480px){.top{gap:8px}.brand,.account{gap:6px}.brand>span:nth-child(2){font-size:10px;letter-spacing:.1em}.account{font-size:10px}.account #name{max-width:80px}.account button{padding:7px 9px}.avatar{min-width:28px;padding:0 5px}.choices{grid-template-columns:1fr;grid-template-areas:"profiles" "os";padding:0 12px 8px}.destination{padding:12px 10px 16px}.destination+.destination{border-top:1px solid var(--line)}.split-spine{display:none}.art{max-width:285px}.copy h2{font-size:25px}.copy p{font-size:11px}.cta{min-height:44px}.selector-footer{font-size:9px;letter-spacing:.03em}.selector-footer>span:last-child{white-space:nowrap}.adult-entry small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+
+/* Reference interaction polish: crossfade fixed lighting layers instead of
+   attempting to interpolate incompatible radial gradients. CSS-only, no
+   simulated destination launches or changes to corporate authorization. */
+.scene{background:radial-gradient(circle at 50% 48%,#dc262624,transparent 48%),radial-gradient(circle at 20% 45%,#b91c1c14,transparent 42%),radial-gradient(circle at 80% 45%,#ffffff0d,transparent 42%),#07080a}
+main{isolation:isolate;background:radial-gradient(circle at 50% 48%,#dc262624,transparent 48%),radial-gradient(circle at 20% 45%,#b91c1c14,transparent 42%),radial-gradient(circle at 80% 45%,#ffffff0d,transparent 42%),#0b0c0e}
+.scene:before,.scene:after,main:before,main:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s ease;z-index:-1}
+.scene:before,main:before{background:radial-gradient(circle at 32% 48%,#dc262647,transparent 52%),radial-gradient(circle at 80% 45%,#ffffff05,transparent 40%)}
+.scene:after,main:after{background:radial-gradient(circle at 68% 48%,#dc262647,transparent 52%),radial-gradient(circle at 20% 45%,#ffffff05,transparent 40%)}
+.destination{transition:opacity .35s ease}
+.art{transition:transform .45s cubic-bezier(.22,1,.36,1),border-color .25s ease}
+.art svg{transition:filter .35s ease}
+.cta{transition:background .25s,border-color .25s,box-shadow .25s,transform .2s}
+.medallion-mark{overflow:hidden;background:linear-gradient(145deg,#44464c,#15161a 65%,#0a0a0c)}
+.medallion-mark:before{content:"";position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,#ffffff47,transparent);transform:skewX(-20deg);animation:bcDestinationGlint 5s infinite;pointer-events:none}
+@keyframes bcDestinationGlint{0%,75%{left:-100%}100%{left:160%}}
+/* Keyboard focus gets the same feedback, even without a mouse. */
+body:has(#choices:not([hidden]) .profiles:focus-visible) .scene:before,
+main:has(#choices:not([hidden]) .profiles:focus-visible):before,
+body:has(#choices:not([hidden]) .os:focus-visible) .scene:after,
+main:has(#choices:not([hidden]) .os:focus-visible):after{opacity:1}
+.choices:has(.profiles:focus-visible){--profiles-glow:#dc2626}
+.choices:has(.os:focus-visible){--os-glow:#dc2626}
+.destination:focus-visible:before{opacity:1}
+.destination:focus-visible .art{transform:scale(1.035);border-color:#6c2229}
+.destination:focus-visible .art svg{filter:grayscale(.6) brightness(.96)}
+.destination:focus-visible .copy>span:first-child{color:#f87171}
+.destination:focus-visible .cta{background:linear-gradient(180deg,#b91c1c,#881313);border-color:#f871718c;box-shadow:0 12px 32px #dc262673;transform:translateY(-1px)}
+@media(min-width:481px){
+ .choices:has(.profiles:focus-visible) .os,.choices:has(.os:focus-visible) .profiles{opacity:.52}
+}
+@media(hover:hover) and (pointer:fine){
+ body:has(#choices:not([hidden]) .profiles:hover) .scene:before,
+ main:has(#choices:not([hidden]) .profiles:hover):before,
+ body:has(#choices:not([hidden]) .os:hover) .scene:after,
+ main:has(#choices:not([hidden]) .os:hover):after{opacity:1}
+ .choices:has(.profiles:hover){--profiles-glow:#dc2626}
+ .choices:has(.os:hover){--os-glow:#dc2626}
+ .destination:hover:before{opacity:1}
+ .destination:hover .art{transform:scale(1.035);border-color:#6c2229}
+ .destination:hover .art svg{filter:grayscale(.6) brightness(.96)}
+ .destination:hover .copy>span:first-child{color:#f87171}
+ .destination:hover .cta{background:linear-gradient(180deg,#b91c1c,#881313);border-color:#f871718c;box-shadow:0 12px 32px #dc262673;transform:translateY(-1px)}
+}
+@media(min-width:481px) and (hover:hover) and (pointer:fine){
+ .choices:has(.profiles:hover) .os,.choices:has(.os:hover) .profiles{opacity:.52}
+}
+/* If a mouse and keyboard point at different cards, visible keyboard focus
+   takes priority, and its destination must never be dimmed. */
+.destination:focus-visible{opacity:1!important}
+@media(prefers-reduced-motion:reduce){
+ .destination:hover .art,.destination:focus-visible .art,.destination:hover .cta,.destination:focus-visible .cta{transform:none}
+ .medallion-mark:before{animation:none}
+}
