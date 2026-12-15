@@ -15,11 +15,11 @@ export function setup(client,ui){
     if(error||data?.ok!==true||data?.verified!==true)throw Error('Owner gateway database verification failed.');
     return {label:'SITE + OWNER GATEWAY VERIFIED',detail:'Corporate dashboard HTML and Administration code loaded; owner gateway RPC passed. This does not test every feature.'};
    }},
-  {id:'uniform',name:"Man's Armed Forces",group:'applications',provider:'Uniform collections / Supabase',
+  {id:'uniform',name:'BLACKCELL Uniform Dominion',group:'applications',provider:'Uniform collections / Supabase',
    icon:'◇',scope:'Landing page, collection code and catalog API',
    desc:'Checks the Uniforms page, JavaScript and access to the approved-media catalog.',
-   url:'mans-armed-forces.html',check:async()=>{
-    await staticPage('mans-armed-forces.html',"Man's Armed Forces");
+   url:'uniform-world.html',check:async()=>{
+    await staticPage('uniform-world.html','BLACKCELL Uniform Dominion');
     await staticPage('mans-armed-forces.js',"MAN'S ARMED FORCES");
     const {error}=await client.from('corp_social_assets').select('id',{count:'exact',head:true});
     if(error)throw Error('Uniform catalog query did not pass: '+(error.message||'Access denied'));

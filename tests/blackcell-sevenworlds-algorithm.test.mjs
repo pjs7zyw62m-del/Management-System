@@ -86,7 +86,7 @@ test('RLS protects new video interest records and no anonymous mutation is possi
 });
 
 test('Every Seven Worlds page loads the updated signed-in algorithm',()=>{
- const pages=['mans-armed-forces.html','military-world.html','law-enforcement-world.html',
+ const pages=['military-world.html','law-enforcement-world.html',
   'fire-rescue-world.html','ems-world.html','corrections-world.html',
   'aviation-world.html','uniform-world.html'];
  for(const page of pages){
@@ -100,4 +100,13 @@ test('Every Seven Worlds page loads the updated signed-in algorithm',()=>{
  const personal=readFileSync('corporate-network-personalization.js','utf8');
  assert.match(personal,/corp_social_video_interest/);
  assert.match(personal,/videoSignals/);
+});
+
+
+test('Retired Armed Forces page redirects to the shared Dominion without loading the legacy UI',()=>{
+ const retired=readFileSync('mans-armed-forces.html','utf8');
+ assert.match(retired,/location\.replace\(new URL\('uniform-world\.html'/);
+ assert.doesNotMatch(retired,/src="mans-armed-forces\.js/);
+ const os=readFileSync('blackcell-os.html','utf8');
+ assert.match(os,/data-app="forces"[^>]*data-url="uniform-world\.html\?/);
 });

@@ -558,7 +558,7 @@ function startPortraitRotation(){
  portraitTimer=setInterval(()=>{if(!rotationVisible()||portraitsPaused)return;const now=Date.now();for(const state of portraitStates){if(state.due<=now)nextPortrait(state)}},1000);
 }
 function categoryEntry(id){
- return new URL(worldPages[id]||'mans-armed-forces.html',location.href);
+ return new URL(worldPages[id]||'uniform-world.html',location.href);
 }
 /* Installation is an OS-host operation, never a file download to the user's device. */
 const worldInstallLabels={uniform:'BLACKCELL Uniform Dominion · Shared',military:'Uniform Dominion · Military',police:'Law Enforcement World',fire:'Fire & Rescue World',security:'Corrections World',medical:'EMS World',professional:'Aviation World'};
