@@ -328,6 +328,42 @@ async function initialState(epoch){
 }
 
 
+// Custom validation stays local to the visible form. The server remains authoritative.
+function clearFieldValidation(fields,pill){
+  for(const field of fields)field.removeAttribute('aria-invalid');
+  if(pill?.hasAttribute('data-validation-error')){
+    pill.removeAttribute('data-validation-error');
+    pill.textContent='Ready';
+  }
+}
+function validateFields(rules,pill,statusBox){
+  clearFieldValidation(rules.map(rule=>rule[0]),pill);
+  for(const [field,invalid,label] of rules){
+    if(!invalid())continue;
+    if(statusBox){statusBox.hidden=true;statusBox.textContent='';}
+    field.setAttribute('aria-invalid','true');
+    if(pill){pill.setAttribute('data-validation-error','true');pill.textContent=label;}
+    field.focus({preventScroll:true});
+    return false;
+  }
+  return true;
+}
+const credentialPhase=document.getElementById('bcGatewayPhase');
+const codePhase=document.getElementById('bcCodePhase');
+const credentialRules=[
+  [emailInput,()=>!emailInput.value.trim(),'EMAIL REQUIRED'],
+  [emailInput,()=>emailInput.validity.typeMismatch,'VALID EMAIL REQUIRED'],
+  [password,()=>password.value.length===0,'PASSCODE REQUIRED']
+];
+const codeRules=[
+  [access,()=>access.value.length===0,'ACCESS CODE REQUIRED'],
+  [security,()=>security.value.length===0,'SECURITY CODE REQUIRED'],
+  [access,()=>access.value.length>256,'ACCESS CODE TOO LONG'],
+  [security,()=>security.value.length>256,'SECURITY CODE TOO LONG']
+];
+for(const [fields,pill] of [[[emailInput,password],credentialPhase],[[access,security],codePhase]]){
+  for(const field of fields)field.addEventListener('input',()=>clearFieldValidation(fields,pill));
+}
 passwordToggle.addEventListener('click',()=>{
   const show=password.type==='password';
   password.type=show?'text':'password';
@@ -337,6 +373,7 @@ passwordToggle.addEventListener('click',()=>{
 form.addEventListener('submit',async event=>{
   event.preventDefault();
   if(loginInProgress)return;
+  if(!validateFields(credentialRules,credentialPhase,status))return;
   if(!client){message(status,'Secure login is still starting. Please try again.');return;}
   ++savedSessionEpoch;
   loginInProgress=true;
@@ -415,9 +452,12 @@ continueVerified.addEventListener('click',async()=>{
 
 formCode.addEventListener('submit',async event=>{
   event.preventDefault();
+  if(authButton.disabled)return;
+  if(!validateFields(codeRules,codePhase,codeStatus))return;
   if(!client)return;
   authButton.disabled=true;
   gatewayState('verifying','Verifying NEXUS security codes');
+  if(codePhase)codePhase.textContent='Verifying…';
   authButton.textContent='AUTHENTICATING…';
   clearMessage(codeStatus);
   try{
@@ -443,6 +483,7 @@ formCode.addEventListener('submit',async event=>{
   }finally{
     authButton.disabled=false;
     authButton.textContent='AUTHENTICATE ↗';
+    if(codePhase)codePhase.textContent=loginCard.dataset.gatewayState==='verified'?'Verified':'Ready';
   }
 });
 
