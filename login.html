@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="corp-device-layout.js?v=20261109-device1"></script>
 <meta name="theme-color" content="#000000">
-<meta name="blackcell-login-entry-build" content="20261214-qr-optical1">
+<meta name="blackcell-login-entry-build" content="20261215-admin-crest1">
 <script>(()=>{try{const u=new URL(location.href);if(u.searchParams.get('entrance')==='glass'){if(u.searchParams.get('embedded')==='glass3'){document.documentElement.classList.add('bc-glass-embedded');window.addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('bc-glass-arrival'))),{once:true})}else document.documentElement.classList.add('bc-glass-arrival');document.documentElement.dataset.bcWelcomePending=u.searchParams.get('welcome')==='done'?'0':'1';u.searchParams.delete('entrance');u.searchParams.delete('welcome');u.searchParams.delete('embedded');history.replaceState(history.state,'',u.href)}}catch{}})();</script>
 <title>BLACKCELL CORPORATION | Sign In</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico">
 <style>
@@ -552,7 +552,7 @@ footer{height:36px;line-height:36px;padding:0;align-self:stretch;margin:0;white-
 </style>
 <link rel="stylesheet" href="corp-login-roles.css?v=20261109-roles1">
 <script src="corp-config.js?v=20261209-private-recovery4" defer></script>
-<script type="module" src="corp-login.js?v=20261214-live-crest1"></script>
+<script type="module" src="corp-login.js?v=20261215-admin-crest1"></script>
 <link rel="stylesheet" href="corp-adaptive-access.css?v=20261111-single-card2">
 <style>
 /* Neutral black surfaces; retain selected-tab and authorization state colors. */
@@ -687,6 +687,18 @@ body:has(.stage-window:not(.show-pass) #loginCard:not(.signed-in)) main{overflow
 @keyframes bcGatewayBreathe{0%,100%{opacity:1}50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){#stageWindow #loginCard .brand-crest:before,#stageWindow #loginCard .brand-crest:after{animation:none!important;transition:none}}
 </style>
+
+<style id="bc-admin-crest">
+/* The elevated-access marker indicates selected portal, not a granted privilege. */
+#stageWindow #loginCard .bc-admin-marker{display:none;position:absolute;top:4px;right:4px;width:12px;height:12px;border:1.5px solid var(--gateway-accent);border-radius:50%;background:#0c0d10;box-shadow:0 0 8px var(--gateway-accent);z-index:2;pointer-events:none}
+#stageWindow #loginCard[data-gateway-portal="admin"] .bc-admin-marker{display:grid;place-items:center}
+.bc-admin-marker:after{content:"";width:4px;height:4px;border-radius:50%;background:var(--gateway-accent)}
+#loginCard[data-gateway-portal="admin"] #bcGatewayBadge{color:#f87171!important;letter-spacing:.12em}
+#loginCard[data-gateway-portal="admin"][data-gateway-state="verified"] #bcGatewayBadge{color:#86efac!important}
+#loginCard[data-gateway-portal="admin"][data-gateway-state="verifying"] .bc-admin-marker{animation:bcGatewayBreathe 1.3s ease-in-out infinite}
+#loginCard[data-gateway-portal="admin"][data-gateway-state="rejected"] .bc-admin-marker{animation:bcGatewayBreathe .55s ease-in-out 3}
+@media(prefers-reduced-motion:reduce){#loginCard .bc-admin-marker{animation:none!important}}
+</style>
 </head>
 <body>
 <header>
@@ -696,10 +708,10 @@ body:has(.stage-window:not(.show-pass) #loginCard:not(.signed-in)) main{overflow
 <main>
 <div class="stage-window" id="stageWindow">
 <section class="login-panel" id="loginPanel" aria-label="Corporate sign in">
-<div class="login-card" id="loginCard" data-gateway-state="standby">
-<div class="brand-crest" aria-hidden="true">B</div>
+<div class="login-card" id="loginCard" data-gateway-state="standby" data-gateway-portal="employee">
+<div class="brand-crest" aria-hidden="true">B<span class="bc-admin-marker"></span></div>
 <p id="bcGatewayStatus" role="status" aria-live="polite">Gateway standby</p>
-<div class="eyebrow">◈ CORPORATE ACCESS GATEWAY</div>
+<div class="eyebrow" id="bcGatewayBadge">◈ CORPORATE ACCESS GATEWAY</div>
 <h1 id="loginHeading">USER NETWORK SIGN IN</h1>
 <div class="login-role-tabs" id="loginRoleTabs" role="tablist" aria-label="Choose your Blackcell access portal">
   <button type="button" id="adminLoginTab" role="tab" aria-selected="false" aria-controls="login" tabindex="-1"><span>ADMINISTRATION</span><small>NETWORK ACCESS</small></button>
