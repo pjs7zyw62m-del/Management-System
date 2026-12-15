@@ -10,7 +10,7 @@ const gatewayStatus=document.getElementById('bcGatewayStatus');
 function gatewayState(state,label){
   if(!gatewayStatus)return;
   loginCard.dataset.gatewayState=state;
-  gatewayStatus.textContent=label;
+  gatewayStatus.textContent=state==='standby'&&selectedPortal==='admin'&&label==='Gateway standby'?'Administrator gateway ready':label;
 }
 const executivePass=document.getElementById('executivePass');
 const clearanceLevel=document.getElementById('clearanceLevel');
@@ -54,6 +54,10 @@ let selectedPortal=new URLSearchParams(location.search).get('portal')==='admin'?
 const portalLoginToggle=document.getElementById('portalLoginToggle');
 function renderPortalChoice(){
   const admin=selectedPortal==='admin';
+  loginCard.dataset.gatewayPortal=admin?'admin':'employee';
+  const badge=document.getElementById('bcGatewayBadge');
+  if(badge)badge.textContent=admin?'EXECUTIVE SYSTEMS DIVISION · ADMINISTRATOR ACCESS':'◈ CORPORATE ACCESS GATEWAY';
+  if(!loginCard.dataset.gatewayState||loginCard.dataset.gatewayState==='standby')gatewayState('standby','Gateway standby');
   if(portalLoginToggle){
     portalLoginToggle.textContent=admin?'User Network Login':'Administrator Login';
     portalLoginToggle.setAttribute('aria-pressed',String(admin));
@@ -136,7 +140,7 @@ function applyClearance(member){
 }
 
 function showPass(){
-  gatewayState('verifying','Additional security verification required');
+  gatewayState('verifying','NEXUS access and security codes required');
   // The second credential form lives INSIDE the original login card.
   // No second window or executive pass is made visible.
   const before=adminLoginTab.getBoundingClientRect();
@@ -394,7 +398,7 @@ formCode.addEventListener('submit',async event=>{
   event.preventDefault();
   if(!client)return;
   authButton.disabled=true;
-  gatewayState('verifying','Verifying security codes');
+  gatewayState('verifying','Verifying NEXUS security codes');
   authButton.textContent='AUTHENTICATING…';
   clearMessage(codeStatus);
   try{
