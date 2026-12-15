@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="corp-device-layout.js?v=20261109-device1"></script>
 <meta name="theme-color" content="#000000">
-<meta name="blackcell-login-entry-build" content="20261215-stable-gateway1">
+<meta name="blackcell-login-entry-build" content="20261215-custom-validation1">
 <script>(()=>{try{const u=new URL(location.href);if(u.searchParams.get('entrance')==='glass'){if(u.searchParams.get('embedded')==='glass3'){document.documentElement.classList.add('bc-glass-embedded');window.addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('bc-glass-arrival'))),{once:true})}else document.documentElement.classList.add('bc-glass-arrival');document.documentElement.dataset.bcWelcomePending=u.searchParams.get('welcome')==='done'?'0':'1';u.searchParams.delete('entrance');u.searchParams.delete('welcome');u.searchParams.delete('embedded');history.replaceState(history.state,'',u.href)}}catch{}})();</script>
 <title>BLACKCELL CORPORATION | Sign In</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico">
 <style>
@@ -552,7 +552,7 @@ footer{height:36px;line-height:36px;padding:0;align-self:stretch;margin:0;white-
 </style>
 <link rel="stylesheet" href="corp-login-roles.css?v=20261109-roles1">
 <script src="corp-config.js?v=20261209-private-recovery4" defer></script>
-<script type="module" src="corp-login.js?v=20261215-stable-gateway1"></script>
+<script type="module" src="corp-login.js?v=20261215-custom-validation1"></script>
 <link rel="stylesheet" href="corp-adaptive-access.css?v=20261111-single-card2">
 <style>
 /* Neutral black surfaces; retain selected-tab and authorization state colors. */
@@ -876,6 +876,13 @@ footer.bc-portal-footer,footer.bc-portal-footer .bc-footer-id{color:#a8a8b3}
 }
 @media(max-width:360px){#loginCard{--bc-mode-controls-height:480px}}
 </style>
+<style id="bc-custom-validation">
+#loginCard .bc-reference-phase[data-validation-error]{color:#ff8585;background:#20090d;border-color:#b91c1c;font-weight:650}
+#loginCard input[aria-invalid="true"]{border-color:#ef4444!important;outline-color:#ef4444}
+#loginCard .bc-code-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+#codeForm .bc-code-actions #authenticate{margin:0}
+#loginCard .bc-reference-phase{overflow-wrap:anywhere;min-width:0;line-height:1.35}
+</style>
 </head>
 <body>
 <header>
@@ -901,12 +908,12 @@ footer.bc-portal-footer,footer.bc-portal-footer .bc-footer-id{color:#a8a8b3}
   <button type="button" id="accessPassTab" class="access-pass-tab" role="tab" aria-selected="false" aria-controls="inlineAccessStep" tabindex="-1" disabled hidden><span>ACCESS PASS</span><small>SECURITY VERIFICATION</small></button>
 </div>
 <p class="login-role-description" id="loginRoleDescription" aria-live="polite"></p>
-<form id="login">
+<form id="login" novalidate>
 <div class="bc-reference-fields"><div><label for="email">Network ID · Email</label>
 <input id="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="name@example.com">
 </div><div><label for="password">Passcode</label>
 <div class="password"><input id="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button id="toggle" class="show" type="button">SHOW</button></div>
-</div></div><div class="bc-admin-verification-note"><strong>LEVEL 7 · NEXUS VERIFICATION REQUIRED</strong><span>After email and passcode verification, enter your existing Access Code and Security Code.</span></div><div class="bc-reference-action"><span id="bcGatewayPhase" class="bc-reference-phase" aria-hidden="true">Ready</span><button id="submit" class="primary" type="submit">Sign In</button></div>
+</div></div><div class="bc-admin-verification-note"><strong>LEVEL 7 · NEXUS VERIFICATION REQUIRED</strong><span>After email and passcode verification, enter your existing Access Code and Security Code.</span></div><div class="bc-reference-action"><span id="bcGatewayPhase" class="bc-reference-phase" role="status" aria-live="polite" aria-atomic="true">Ready</span><button id="submit" class="primary" type="submit">Sign In</button></div>
 
 </form>
 <section id="inlineAccessStep" class="inline-access-step" aria-label="Level 7 access pass verification" hidden>
@@ -914,12 +921,12 @@ footer.bc-portal-footer,footer.bc-portal-footer .bc-footer-id{color:#a8a8b3}
 <div class="eyebrow">BLACKCELL / CLEARANCE VERIFICATION</div>
 <h2>Security clearance verification</h2>
 <p class="support" id="codeSupport">Enter your existing NEXUS Access Code and Security Code.</p>
-<form id="codeForm">
+<form id="codeForm" novalidate>
 <label for="accessCode">ACCESS CODE</label>
 <input id="accessCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="256" aria-label="Access Code">
 <label for="securityCode">SECURITY CODE</label>
 <input id="securityCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="256" aria-label="Security Code">
-<button id="authenticate" type="submit" class="primary">AUTHENTICATE ↗</button>
+<div class="bc-code-actions"><span id="bcCodePhase" class="bc-reference-phase" role="status" aria-live="polite" aria-atomic="true">Ready</span><button id="authenticate" type="submit" class="primary">AUTHENTICATE ↗</button></div>
 </form>
 <button id="continueVerified" type="button" class="primary" hidden>CONTINUE TO WORKSPACE ↗</button>
 <p id="codeStatus" class="message" role="status" aria-live="polite" hidden></p>
