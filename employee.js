@@ -17,7 +17,7 @@ function syncEmployeeMessenger(permitted){
  if(!employeeDockLoading){
   employeeDockLoading=true;
   const script=document.createElement('script');
-  script.src='corporate-chat-dock.js?v=20261128-camera1';
+  script.src='corporate-chat-dock.js?v=20261214-no-legacy-orb1';
   script.addEventListener('error',()=>employeeDockLoading=false);
   document.body.append(script);
  }else window.dispatchEvent(new Event('blackcell-resume-imessage'));
