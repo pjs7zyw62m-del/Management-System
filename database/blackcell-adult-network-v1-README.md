@@ -1,6 +1,6 @@
 # BLACKCELL Adult Network — v1
-Status: committed web application and database setup; not applied or runtime-tested.
-Entry: /blackcell-adult-network.html. Linked from corporate Profiles, Men in Uniform, Military World and Man's Armed Forces.
+Status: standalone website retired on 2026-12-15. Historical schema and records retained; this document describes the original pilot.
+Entry: retired; the former standalone page and its navigation link have been removed.
 Existing media remains in its current library. This integration does not migrate or reclassify existing media, relax access or expose the owner-only archive.
 The pilot is private, text-only and moderation-first. It has a distinct alias, directory opt-in, interests, approved profiles, moderated feed and forum rooms, block/report and military navigation. No live broadcast, payment, private messaging, public signup, explicit media or adult photo uploads are enabled.
 ## Activation on the private server
