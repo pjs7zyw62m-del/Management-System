@@ -48,6 +48,9 @@ if(isApproval){
  });
 }else{
  const launch=$('bcQrLaunch'),dialog=$('bcQrDialog'),button=$('bcQrRenew'),close=$('bcQrCancel');
+ const inline=dialog.dataset.inlineGateway==='true';
+ const modeButtons=inline?[$('bcQrUserMode'),$('bcQrAdminMode')].filter(Boolean):[];
+ function lockModes(locked){for(const item of modeButtons)item.disabled=locked;}
  let request=null,epoch=0,timer=null,release=null,claiming=false;
  // Visual feedback only; the QR service and session exchange remain authoritative.
  function optical(state,label){dialog.dataset.opticalState=state;const indicator=$('bcQrOpticalStatus');if(indicator)indicator.textContent=label;}
@@ -79,7 +82,7 @@ if(isApproval){
      if(id!==epoch||!dialog.open)return;
      if(result.status==='expired'){discard(false);fail('QR code expired or cancelled.');return}
      if(result.status==='approved'&&result.token_hash){
-      claiming=true;optical('verifying','Establishing secure session');close.disabled=true;button.hidden=true;set('bcQrStatus','Identity approved. Establishing your secure session…');set('bcQrCountdown','');
+      claiming=true;lockModes(true);optical('verifying','Establishing secure session');close.disabled=true;button.hidden=true;set('bcQrStatus','Identity approved. Establishing your secure session…');set('bcQrCountdown','');
       const c=await auth();const {error}=await c.auth.verifyOtp({token_hash:result.token_hash,type:'email'});
       if(error)throw Error('Could not complete sign-in. Generate a fresh QR code.');
       // A successful token exchange is not a grant of corporate clearance.
@@ -87,14 +90,16 @@ if(isApproval){
       discard(false);setTimeout(()=>location.reload(),650);return;
      }
      timer=setTimeout(poll,2200);
-    }catch(e){claiming=false;close.disabled=false;discard();fail(e.message);}
+    }catch(e){claiming=false;lockModes(false);close.disabled=false;discard();fail(e.message);}
    }
    void poll();
   }catch(e){if(id===epoch){discard();fail(e.message)}}
  }
- launch.addEventListener('click',()=>{const submit=$('submit')||$('signinButton');if(submit?.disabled||dialog.open)return;dialog.showModal();void start()});
+ launch.addEventListener('click',()=>{const submit=$('submit')||$('signinButton');if(submit?.disabled||dialog.open)return;if(inline){dialog.show();launch.setAttribute('aria-selected','true');}else dialog.showModal();void start()});
  button.addEventListener('click',()=>void start());
- close.addEventListener('click',()=>{if(!claiming)dialog.close()});
+ function closeQr(){if(claiming||!dialog.open)return;discard();dialog.close();if(inline)launch.setAttribute('aria-selected','false');}
+ close.addEventListener('click',closeQr);
+ if(inline)dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeQr();}});
  dialog.addEventListener('cancel',e=>{if(claiming)e.preventDefault()});
- dialog.addEventListener('close',()=>{discard();optical('preparing','Preparing secure QR request')});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;discard();if(inline)launch.setAttribute('aria-selected','false');optical('preparing','Preparing secure QR request')});
 }
