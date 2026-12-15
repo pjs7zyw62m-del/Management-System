@@ -41,8 +41,6 @@ if not OWNER_UID or ROUTES.get(OWNER_UID) != 3191 or PHONE_PORT in ROUTES.values
     raise RuntimeError("Owner phone pilot requires a unique reserved port")
 
 def select_port(uid, device, agent):
-    if request.headers.get("Origin") == PREVIEW_ORIGIN and uid != OWNER_UID:
-        return cors(request, web.json_response({"error": "Owner preview only"}, status=403))
     if uid not in ROUTES:
         return None
     agent = agent or ""
@@ -120,6 +118,8 @@ async def open_session(request):
     uid = await verify(request.app["auth"], token)
     if uid is None:
         return cors(request, web.json_response({"error": "Corporate access denied"}, status=403))
+    if request.headers.get("Origin") == PREVIEW_ORIGIN and uid != OWNER_UID:
+        return cors(request, web.json_response({"error": "Owner preview only"}, status=403))
     if uid not in ROUTES:
         return cors(request, web.json_response({"error": "Isolated browser not provisioned"}, status=503))
     # The optional device hint is presentation-only; membership was verified above.
