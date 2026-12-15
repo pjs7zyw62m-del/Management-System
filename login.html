@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="corp-device-layout.js?v=20261109-device1"></script>
 <meta name="theme-color" content="#000000">
-<meta name="blackcell-login-entry-build" content="20261215-nexus-reference2">
+<meta name="blackcell-login-entry-build" content="20261215-approval-reference1">
 <script>(()=>{try{const u=new URL(location.href);if(u.searchParams.get('entrance')==='glass'){if(u.searchParams.get('embedded')==='glass3'){document.documentElement.classList.add('bc-glass-embedded');window.addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('bc-glass-arrival'))),{once:true})}else document.documentElement.classList.add('bc-glass-arrival');document.documentElement.dataset.bcWelcomePending=u.searchParams.get('welcome')==='done'?'0':'1';u.searchParams.delete('entrance');u.searchParams.delete('welcome');u.searchParams.delete('embedded');history.replaceState(history.state,'',u.href)}}catch{}})();</script>
 <title>BLACKCELL CORPORATION | Sign In</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico">
 <style>
@@ -602,7 +602,7 @@ html.bc-glass-arrival body:after{content:"";position:fixed;left:0;right:0;top:0;
 .bc-welcome-sound[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){html.bc-glass-arrival #loginCard,html.bc-glass-arrival header,html.bc-glass-arrival footer,html.bc-glass-arrival body:before{animation:none!important}html.bc-glass-arrival body:after{display:none}}
 </style>
-<link rel="stylesheet" href="blackcell-approval-sequence.css?v=20261125-approved1">
+<link rel="stylesheet" href="blackcell-approval-sequence.css?v=20261215-approval-reference1">
 <style id="bc-compact-login-portals">
 /* Compact crimson sign-in. Only presentation; verified access-pass flow is unchanged. */
 .stage-window:not(.show-pass) #loginRoleTabs{display:none!important}
@@ -1030,14 +1030,14 @@ footer.bc-portal-footer,footer.bc-portal-footer .bc-footer-id{color:#a8a8b3}
 </div>
 <section id="launchScreen" class="launch-screen bc-approval" aria-hidden="true" aria-label="Corporate authorization">
 <div class="bc-approval-scan" aria-hidden="true"></div>
-<div class="bc-approval-top"><span>BLACKCELL CORPORATION</span><span>EXECUTIVE SYSTEMS</span></div>
+<div class="bc-approval-top"><span>BlackCell Corporation</span><span>Executive systems</span></div>
 <div class="bc-approval-center">
 <div class="bc-approval-emblem" aria-hidden="true">B</div>
-<div id="bcApprovalLabel" class="bc-approval-label">CORPORATE ACCESS GATEWAY</div>
-<div role="status" aria-live="polite" aria-atomic="true"><h2 id="bcApprovalTitle">IDENTITY VERIFIED</h2><p id="bcApprovalSub">Corporate identity authenticated</p></div>
-<div class="bc-approval-checks" aria-hidden="true"><div class="bc-approval-check"><b>○</b>IDENTITY</div><div class="bc-approval-check"><b>○</b>CLEARANCE</div><div class="bc-approval-check"><b>○</b>ACCESS</div></div>
+<div id="bcApprovalLabel" class="bc-approval-label">Corporate access gateway</div>
+<div role="status" aria-live="polite" aria-atomic="true"><h2 id="bcApprovalTitle">Verifying identity</h2><p id="bcApprovalSub">Confirming corporate identity</p></div>
+<div class="bc-approval-checks" aria-hidden="true"><div class="bc-approval-check"><b></b>Identity</div><div class="bc-approval-check"><b></b>Clearance</div><div class="bc-approval-check"><b></b>Access</div></div>
 <div class="bc-approval-track" aria-hidden="true"><div id="bcApprovalFill"></div></div>
-</div><div class="bc-approval-foot"><span>PRIVATE CORPORATE NETWORK</span><span>AUTHORIZED ACCESS</span></div>
+</div><div class="bc-approval-foot"><span>Private corporate network</span><span>Authorized access</span></div>
 </section>
 
 <script id="blackcell-viewport-fit">
@@ -1094,5 +1094,5 @@ window.addEventListener('pagehide',()=>{audio.pause();document.removeEventListen
 if(!muted)play();
 })();
 </script>
-<script src="blackcell-approval-sequence.js?v=20261125-mobile-audio-continuity4"></script>
+<script src="blackcell-approval-sequence.js?v=20261215-approval-reference1"></script>
 </body></html>
