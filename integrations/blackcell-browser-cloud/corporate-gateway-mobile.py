@@ -167,6 +167,17 @@ async def authorized(request):
         return None, None
     return sid, grant
 
+def owner_frame_policy(policy, is_owner):
+    """Extend only the known upstream frame-ancestors policy for the owner."""
+    if not is_owner:
+        return policy
+    parts = policy.split(";")
+    for index, part in enumerate(parts):
+        if part.split() == ["frame-ancestors", "'self'", ORIGIN]:
+            parts[index] = part.rstrip() + " " + PREVIEW_ORIGIN
+    return ";".join(parts)
+
+
 async def proxy(request):
     origin = request.headers.get("Origin")
     if origin and origin not in (*APP_ORIGINS, GATEWAY_ORIGIN):
@@ -223,9 +234,13 @@ async def proxy(request):
         response = web.StreamResponse(status=remote.status, headers={
             k: v for k, v in remote.headers.items() if k.lower() in (
                 "content-type", "content-encoding", "content-length", "content-range", "accept-ranges",
-                "last-modified", "etag", "content-security-policy", "x-content-type-options")})
+                "last-modified", "etag", "x-content-type-options")})
         response.headers["Cache-Control"] = "no-store"
-        response.headers.add("Content-Security-Policy", "frame-ancestors 'self' " + " ".join(APP_ORIGINS))
+        is_owner = grant.uid == OWNER_UID
+        for policy in remote.headers.getall("Content-Security-Policy", []):
+            response.headers.add("Content-Security-Policy", owner_frame_policy(policy, is_owner))
+        frame_origins = APP_ORIGINS if is_owner else (ORIGIN,)
+        response.headers.add("Content-Security-Policy", "frame-ancestors 'self' " + " ".join(frame_origins))
         await response.prepare(request)
         async for chunk in remote.content.iter_chunked(65536):
             await response.write(chunk)
