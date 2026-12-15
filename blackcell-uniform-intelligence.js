@@ -90,14 +90,8 @@ function receiveAutopilot(event){
  }
 }
 function startAutopilot(){
- if(!data.owner)return;
- $("bcAutopilot").hidden=false;
- const frame=$("bcUploadFrame");
- if(!frame.getAttribute("src")){
-  frame.addEventListener("load",()=>postAutopilotCommand("status"));
-  frame.src="blackcell-upload-queue.html?v=20261117-verified100-r1";
- }else postAutopilotCommand("status");
- updateAutopilot();
+ // The standalone queue and legacy Intelligence Center are retired.
+ if($("bcAutopilot"))$("bcAutopilot").hidden=true;
 }
 function classificationStage(item){
  if(!item||!["asset","stream_video"].includes(item.type)||!["photo","video"].includes(item.kind))return "not_applicable";
@@ -239,7 +233,7 @@ function switchTab(page,keepSelection=false){
  if(page==="atlas"){drawAtlas();drawPatterns()}
  if(page==="gunner")gunnerCommand?.open();
  if(page==="review")void ensurePublicationReview();
- if(page==="uploads"&&!$("bcUploadFrame").getAttribute("src")){$("bcUploadFrame").src="blackcell-upload-queue.html?v=20261117-ai-autosort-r3"}
+ if(page==="uploads"&&$("bcUploadFrame"))$("bcUploadFrame").removeAttribute("src");
 }
 async function loadCatalog(reset=false){
  if(data.loading)return;data.loading=true;$("bcRefreshAll").disabled=true;

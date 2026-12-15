@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,existsSync} from "node:fs";
 import {createWorldVideoPreviews,readWorldVideoPoster,saveWorldVideoPoster} from "../blackcell-world-video-catalog.js";
 const base=process.cwd();
 const edge=readFileSync(base+"/supabase/functions/blackcell-world-media/index.ts","utf8");
@@ -77,11 +77,10 @@ test("edge poster routes enforce verified membership and owner-only private writ
 });
 test("Tube render prioritizes saved covers and no longer transcodes World videos repeatedly",()=>{
  const tube=readFileSync(base+"/corporate-network-videos.js","utf8");
- const queue=readFileSync(base+"/blackcell-upload-queue.html","utf8");
+ assert.equal(existsSync(base+"/blackcell-upload-queue.html"),false,"Legacy standalone queue must stay retired");
  assert.match(tube,/if\(cover\)\{/);
  assert.match(tube,/mountWorldPoster\(a,thumbnail\)/);
- assert.match(queue,/await createWorldVideoPoster\(j\.file\)/);
- assert.match(queue,/await saveWorldVideoPoster\(db,j\.asset_id,jpeg\)/);
+
 });
 
 test("watch sidebar can fetch a saved private JPEG while full-video previews are paused",async()=>{
