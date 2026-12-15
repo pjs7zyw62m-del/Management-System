@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {buildBehavioralAffinity} from '../blackcell-adaptive-ranker.js';
 import {createWorldAlgorithm} from '../blackcell-world-algorithm.js';
 
@@ -103,10 +103,8 @@ test('Every Seven Worlds page loads the updated signed-in algorithm',()=>{
 });
 
 
-test('Retired Armed Forces page redirects to the shared Dominion without loading the legacy UI',()=>{
- const retired=readFileSync('mans-armed-forces.html','utf8');
- assert.match(retired,/location\.replace\(new URL\('uniform-world\.html'/);
- assert.doesNotMatch(retired,/src="mans-armed-forces\.js/);
+test('Retired Armed Forces page is absent and the installed app opens Dominion',()=>{
+ assert.equal(existsSync('mans-armed-forces.html'),false);
  const os=readFileSync('blackcell-os.html','utf8');
  assert.match(os,/data-app="forces"[^>]*data-url="uniform-world\.html\?/);
 });

@@ -9,7 +9,7 @@ on:
       - 'corporate-network-photos.js'
       - 'corporate-network.js'
       - 'corporate-network.html'
-      - 'mans-armed-forces.html'
+      - 'uniform-world.html'
       - 'tests/blackcell-private-drive.test.mjs'
       - '.github/workflows/blackcell-drive-performance-test.yml'
   workflow_dispatch:
