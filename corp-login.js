@@ -10,6 +10,7 @@ const gatewayStatus=document.getElementById('bcGatewayStatus');
 function gatewayState(state,label){
   if(!gatewayStatus)return;
   loginCard.dataset.gatewayState=state;
+  const phase=document.getElementById('bcGatewayPhase');if(phase)phase.textContent=({standby:'Ready',verifying:'Verifying…',verified:'Verified',rejected:'Access denied',unavailable:'Unavailable'})[state]||'Ready';
   gatewayStatus.textContent=state==='standby'&&selectedPortal==='admin'&&label==='Gateway standby'?'Administrator gateway ready':label;
 }
 const executivePass=document.getElementById('executivePass');
@@ -110,6 +111,15 @@ for(const [tab,portal] of [[adminLoginTab,'admin'],[employeeLoginTab,'employee']
 }
 portalLoginToggle?.addEventListener('click',()=>choosePortal(selectedPortal==='admin'?'employee':'admin'));
 choosePortal(selectedPortal,{quiet:true});
+// The QR view uses the same three-mode interface. Return through the existing
+// portal selector and let the QR module cancel its outstanding request.
+for(const [id,portal] of [['bcQrUserMode','employee'],['bcQrAdminMode','admin']]){
+  document.getElementById(id)?.addEventListener('click',()=>{
+    const cancel=document.getElementById('bcQrCancel');
+    if(!cancel||cancel.disabled||loginInProgress||approvalPending||stage.classList.contains('show-pass'))return;
+    cancel.click();choosePortal(portal);
+  });
+}
 
 function timed(promise, description, timeout=LOGIN_DEADLINE_MS){
   let timer;
