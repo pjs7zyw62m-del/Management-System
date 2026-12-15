@@ -81,7 +81,7 @@ function inferCategory(a){
  // Conflicting evidence must not be silently filed into the wrong service.
  return hits.length===1?hits[0]:'unsorted';
 }
-const worldPages=Object.freeze({military:'military-world.html',police:'law-enforcement-world.html',fire:'fire-rescue-world.html',security:'corrections-world.html',medical:'ems-world.html',professional:'aviation-world.html'});
+const worldPages=Object.freeze({});
 const worldId=Object.hasOwn(worldPages,document.body.dataset.mfWorld)?document.body.dataset.mfWorld:null;
 const worldScope=worldId&&worldId!=='uniform'?worldId:null;
 if(worldScope)filterCategory=worldScope;
@@ -561,7 +561,7 @@ function categoryEntry(id){
  return new URL(worldPages[id]||'blackcell-os.html',location.href);
 }
 /* Installation is an OS-host operation, never a file download to the user's device. */
-const worldInstallLabels={military:'Uniform Dominion · Military',police:'Law Enforcement World',fire:'Fire & Rescue World',security:'Corrections World',medical:'EMS World',professional:'Aviation World'};
+const worldInstallLabels={};
 let worldInstallState={},worldInstallPending=null,worldInstallTimeout=null;
 function paintWorldInstallButtons(){
  document.querySelectorAll('[data-mf-shortcut]').forEach(btn=>{

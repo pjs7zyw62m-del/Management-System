@@ -85,13 +85,7 @@ test('RLS protects new video interest records and no anonymous mutation is possi
  assert.match(sql,/revoke all on function .* from public,anon/i);
 });
 
-test('Every Seven Worlds page loads the updated signed-in algorithm',()=>{
- const pages=['military-world.html','law-enforcement-world.html',
-  'fire-rescue-world.html','ems-world.html','corrections-world.html',
-  'aviation-world.html'];
- for(const page of pages){
-  assert.match(readFileSync(page,'utf8'),/mans-armed-forces\.js\?v=20261117-sevenworlds-r1/,page);
- }
+test('Shared algorithm remains available without retired world pages',()=>{
  const src=readFileSync('mans-armed-forces.js','utf8');
  assert.match(src,/worldAlgorithm\.mount\(\)/);
  assert.match(src,/worldAlgorithm\.open\(a\)/);
@@ -111,4 +105,15 @@ test('Both retired shared pages and launch tiles are absent for all users',()=>{
  assert.match(os,/const retiredDominionAlias=id=>id==='forces'\|\|id==='worlduniform'/);
  assert.match(os,/if\(retiredDominionAlias\(id\)\|\|!supportedApp\(id\)\)return false/);
  assert.match(os,/function trainingAccess\(id\)\{return id==='globaluniform'&&!preview&&active&&owner&&!leaving\}/);
+});
+
+
+test('Six retired collection pages and shortcuts are absent for every account',()=>{
+ const pages=["military-world.html","law-enforcement-world.html","fire-rescue-world.html","corrections-world.html","ems-world.html","aviation-world.html"];
+ for(const page of pages)assert.equal(existsSync(page),false,page);
+ const html=readFileSync('blackcell-os.html','utf8'),os=readFileSync('blackcell-os.js','utf8');
+ assert.doesNotMatch(html,/data-(?:app|open)="world(?:military|police|fire|security|medical|professional)"/);
+ assert.match(os,/const worldApps=Object\.freeze\(\{\}\)/);
+ assert.match(os,/const worldLaunchPages=Object\.freeze\(\{\}\)/);
+ for(const id of ["worldmilitary","worldpolice","worldfire","worldsecurity","worldmedical","worldprofessional"])assert.ok(os.match(/const retiredAppIds=new Set\(\[([^\]]+)\]/)[1].includes('"'+id+'"'),id);
 });

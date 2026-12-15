@@ -306,7 +306,7 @@ function ensureReleaseTiles(){
   }
  }
 }
-function applyStore(data){storeAdmin=data.owner===true;storeLevel=data.level;storeRules=new Map((data.apps||[]).filter(a=>supportedApp(a.id)||a.id==='forces').map(a=>[a.id,a]));storeInstalled=new Set((data.apps||[]).filter(a=>supportedApp(a.id)&&a.allowed&&a.installed).map(a=>a.id));storeError='';ensureReleaseTiles();syncStore();syncParkedChatBubbles();void refreshPinPilot()}
+function applyStore(data){storeAdmin=data.owner===true;storeLevel=data.level;storeRules=new Map((data.apps||[]).filter(a=>supportedApp(a.id)).map(a=>[a.id,a]));storeInstalled=new Set((data.apps||[]).filter(a=>supportedApp(a.id)&&a.allowed&&a.installed).map(a=>a.id));storeError='';ensureReleaseTiles();syncStore();syncParkedChatBubbles();void refreshPinPilot()}
 function clearStore(error){pinGrantedUid=null;pinProbe++;storeRules.clear();storeInstalled.clear();storeAdmin=false;storeLevel=null;storeError=error;syncStore()}
 async function storeRequest(p_action,p_app=null,p_level=null,p_enabled=null){
  if(preview||!active||!storeProfile)return {ok:false,error:'Corporate access required.'};
@@ -337,11 +337,10 @@ async function storeRequest(p_action,p_app=null,p_level=null,p_enabled=null){
  const pending=task();catalogPending=pending;
  try{return await pending}finally{if(catalogPending===pending)catalogPending=null}
 }
-/* The six optional worlds are local BLACKCELL desktop installations, deliberately outside the App Store.
-   They inherit the server-authorized Man's Armed Forces permission; saving a tile never grants media access. */
-const worldApps=Object.freeze({military:'worldmilitary',police:'worldpolice',fire:'worldfire',security:'worldsecurity',medical:'worldmedical',professional:'worldprofessional'});
+/* Legacy world installs are retired. Empty maps keep saved preference handling compatible. */
+const worldApps=Object.freeze({});
 const worldAppIds=new Set(Object.values(worldApps));
-const worldLaunchPages=Object.freeze({worldmilitary:'military-world.html',worldpolice:'law-enforcement-world.html',worldfire:'fire-rescue-world.html',worldsecurity:'corrections-world.html',worldmedical:'ems-world.html',worldprofessional:'aviation-world.html'});
+const worldLaunchPages=Object.freeze({});
 function restoreWorldInstance(record){
  const page=worldLaunchPages[record.id];if(!page||!record.frame)return;
  try{const target=new URL(page,location.href),current=new URL(record.frame.contentWindow.location.href);const otherWorld=Object.values(worldLaunchPages).some(p=>new URL(p,location.href).pathname===current.pathname);const gateway=/\/(mans-armed-forces|uniform-world)\.html$/.test(current.pathname);const retired=/\/(usa-page|military-country|corporate-network)\.html$/.test(current.pathname);if(current.origin===target.origin&&(gateway||otherWorld||retired)&&current.pathname!==target.pathname){if(appBusy(record)){osNotice('Finish the active operation before returning to this world.');return}record.frameLoading?.begin();target.searchParams.set('v','20261115-world-cleanup');record.frame.contentWindow.location.replace(target.href)}}catch(_){}
@@ -415,7 +414,7 @@ const catalogApp=id=>retainedAppIds.has(id);
 const retiredDominionAlias=id=>id==='forces'||id==='worlduniform';
 const homeApp=id=>id==='store'||catalogApp(id);
 const supportedApp=id=>catalogApp(id)||internalAppIds.has(id);
-const retiredAppIds=new Set(["forces","worlduniform","usa","care","innovations","awards","omega","photos","shorts","uploadqueue","developerpreview","card","notes","reminders","contacts","music","cinema","wallet","journal","vault","terminal","voicememos","documents","spreadsheets","presentations","calculator","worldclock","imagediscovery","militarytraining","trainingground"]);
+const retiredAppIds=new Set(["forces","worlduniform","worldmilitary","worldpolice","worldfire","worldsecurity","worldmedical","worldprofessional","usa","care","innovations","awards","omega","photos","shorts","uploadqueue","developerpreview","card","notes","reminders","contacts","music","cinema","wallet","journal","vault","terminal","voicememos","documents","spreadsheets","presentations","calculator","worldclock","imagediscovery","militarytraining","trainingground"]);
 function authorizedApp(id){if(retiredDominionAlias(id)||!supportedApp(id))return false;if(id==='pin')return !preview&&active&&!leaving&&!!storeProfile&&pinGrantedUid===storeProfile;if(id==='settings')return preview||(active&&!leaving);if(trainingApp(id))return trainingAccess(id);if(id==='developerpreview')return !preview&&active&&owner&&!leaving;return id==='store'||(worldAppIds.has(id)?!!storeRules.get('forces')?.allowed:!!storeRules.get(id)?.allowed)}
 function installedApp(id){if(!supportedApp(id))return false;if(trainingApp(id)||id==='settings'||id==='pin')return authorizedApp(id);return id==='store'||authorizedApp(id)&&(worldAppIds.has(id)?worldInstalled.has(id):storeInstalled.has(id))}
 function worldStatus(){return Object.fromEntries(Object.entries(worldApps).map(([category,id])=>[category,installedApp(id)]))}
