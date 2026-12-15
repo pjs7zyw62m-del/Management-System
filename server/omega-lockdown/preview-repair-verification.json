@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-15",
+  "base_revision": "9b0ca7aa6ea66af1dfede2190961bf96ad480b75",
+  "preview": "https://preview.blackcellcorp.com",
+  "verification_source": "Operator-provided Hostinger terminal output and manual application tests",
+  "pin": {
+    "repair_script_commit": "57dd5b36118d5cbdbcdf3702bb43a343dd43f375",
+    "backup": "/opt/blackcell/backups/pin-repair-3dl2kp62",
+    "files": {
+      "blackcell-pin-boards/index.ts": "79ea500061a619b4abf6e2c7b3b6da4fdc81cdb282a4dc475aca76736f88a22d",
+      "blackcell-pin-media/index.ts": "6a6a1d7a70e87583e088831cb52c902f447d261071750f9477aa8399e2eebdbc"
+    },
+    "verification": "exact match to transformation of pre-repair backups"
+  },
+  "core_applications_operator_confirmed": [
+    "Administration",
+    "Media Oversight",
+    "Photos",
+    "Files",
+    "Browser",
+    "iMessage",
+    "Uniform Dominion",
+    "REDLINE",
+    "PIN"
+  ],
+  "worker": {
+    "version": 4,
+    "production_preflight": "pass",
+    "preview_preflight": "pass",
+    "authenticated_transfer": "not yet verified"
+  },
+  "pending": [
+    "PIN complete source reconciliation",
+    "review and merge PR 350",
+    "production migration rollback preparation",
+    "automatic deployment",
+    "OMEGA enforcement and independent recovery testing"
+  ],
+  "omega_armed": false
+}
