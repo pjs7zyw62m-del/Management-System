@@ -28,7 +28,7 @@ export function makeReturnDelta(stats,seen){
  return {available:true,catalog,verified};
 }
 export function nextHuntStep(stats,goal,verifiedMatches){
- if(!goal)return {stage:"goal",label:"CHOOSE AN OBJECTIVE",href:"blackcell-uniform-intelligence.html#gunner",description:"Create a saved, owner-controlled collection goal before beginning a discovery chain."};
+ if(!goal)return {stage:"goal",label:"OPEN BLACKCELL OS",href:"blackcell-os.html",description:"Use the authorized workspace to manage collection objectives. The standalone Intelligence Center has been retired."};
  const key={country:"countries",branch:"branches",world:"worlds",era:"eras"}[goal.dimension];
  const id={country:"code",branch:"branch",world:"world",era:"era"}[goal.dimension];
  if(!key||!id)return {stage:"goal",label:"CHOOSE AN OBJECTIVE",href:"#discovery",description:"The selected objective is not supported."};
@@ -36,9 +36,9 @@ export function nextHuntStep(stats,goal,verifiedMatches){
  const count=n(row?.count),target=n(goal.target_count);
  if(count<target)return {stage:"research",label:"RESEARCH YOUR NEXT SOURCE",href:"#scout",
   description:"This catalog contains "+count+" labeled records against a target of "+target+". Review source licensing before any import."};
- if(verifiedMatches===null)return {stage:"verify",label:"OPEN VERIFICATION",href:"blackcell-uniform-intelligence.html#learning",
-  description:"The reference-verification count is unavailable. Open the Intelligence Center to investigate."};
- if(n(verifiedMatches)<1)return {stage:"verify",label:"VERIFY ONE REFERENCE",href:"blackcell-uniform-intelligence.html#learning",
+ if(verifiedMatches===null)return {stage:"verify",label:"OPEN BLACKCELL OS",href:"blackcell-os.html",
+  description:"The reference-verification count is unavailable. Use the authorized Uniform Dominion workspace to investigate."};
+ if(n(verifiedMatches)<1)return {stage:"verify",label:"OPEN BLACKCELL OS",href:"blackcell-os.html",
   description:"Your catalog target is met. Verify an accurately sourced, matching uniform reference to complete this chain."};
  return {stage:"complete",label:"REVIEW COMPLETED CAMPAIGN",href:"#discovery",
   description:"Catalog coverage and matching verification conditions are met. You can choose another saved campaign."};
@@ -59,8 +59,8 @@ export function makeHuntBrief(stats,goals=[],selectedGoalId="",verifiedMatches=n
  else {heading="Operation milestone confirmed";summary=next.description}
  if(!pending&&missing>0&&next.stage==="goal")summary+=" "+missing+" country/branch metadata fields are still unresolved (overlap possible).";
  return {heading,summary,next,pending,goal,
-  changes:delta,priorityHref:pending>0?"blackcell-uniform-intelligence.html#review":next.href,
-  priorityLabel:pending>0?"OPEN APPROVAL QUEUE":next.label};
+  changes:delta,priorityHref:pending>0?"blackcell-os.html":next.href,
+  priorityLabel:pending>0?"OPEN BLACKCELL OS":next.label};
 }
 const WORLDS=Object.freeze([
  {id:"military",label:"Military",query:"military uniform archival photograph"},

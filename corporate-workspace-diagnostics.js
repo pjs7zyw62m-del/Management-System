@@ -67,7 +67,7 @@ export function setup(client,u){
  const pages=[
   ['FRONT END','Public entrance','index.html'],['FRONT END','Secure login','login.html'],
   ['WORKSPACE','BLACKCELL OS','blackcell-os.html'],['WORKSPACE','Administration','blackcell-administration-app.html'],['WORKSPACE','Administration web','dashboard.html'],
-  ['APPLICATIONS','REDLINE','private-photo-ledger.html'],['APPLICATIONS','iMessage','corporate-chat.html'],['APPLICATIONS','Network','corporate-network.html'],['APPLICATIONS','Uniform Intelligence','blackcell-uniform-intelligence.html'],
+  ['APPLICATIONS','REDLINE','private-photo-ledger.html'],['APPLICATIONS','iMessage','corporate-chat.html'],['APPLICATIONS','Network','corporate-network.html'],
   ['APPLICATIONS','Community','blackcell-community.html'],['APPLICATIONS','App Suite','blackcell-os-app-suite.html'],['APPLICATIONS','Utilities','blackcell-os-utilities.html'],['APPLICATIONS','Media Administration','corporate-media-admin.html'],
   ['BACK END','Systems','corporate-systems.html'],['BACK END','Security','corporate-security-checks.html'],['BACK END','Diagnostics','corporate-diagnostics.html'],['BACK END','Activity','corporate-activity-logs.html'],['BACK END','Backups','corporate-backups.html'],['BACK END','Finance','corporate-costs-revenue.html'],['BACK END','Content Intelligence','corporate-content-intelligence.html']
  ];
