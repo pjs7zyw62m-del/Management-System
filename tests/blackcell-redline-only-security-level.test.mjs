@@ -24,7 +24,9 @@ test('Level 0 is a real REDLINE-only clearance in the displayed Administration d
 });
 
 test('BLACKCELL OS loads the corrected Administration app and JS asset chain',()=>{
- assert.match(osPage,/blackcell-administration-app\.html\?osApp=administration&amp;rev=20261121-level-zero-os3/);
+ // Verify the protected Administration route and versioned asset chain without
+ // pinning a cache-busting revision that changes with unrelated UI releases.
+ assert.match(osPage,/data-app="administration"[^>]*data-url="blackcell-administration-app\.html\?osApp=administration&amp;rev=[0-9]{8}-[a-z0-9-]+"/);
  assert.match(appPage,/corp-guard\.js\?v=[0-9]{8}-[a-z0-9-]+/);
  assert.match(guard,/admin\.js\?v=[0-9]{8}-[a-z0-9-]+/);
  assert.match(dashboard,/corp-guard\.js\?v=[0-9]{8}-[a-z0-9-]+/);
