@@ -88,7 +88,9 @@
   const toast=make('button','bc-chat-toast');
   toast.type='button';toast.hidden=true;
   toast.setAttribute('aria-label','New private iMessage notification');
-  document.body.append(dock,orb,pane,toast);
+  // Retire only the duplicate legacy gray launcher. The native OS iMessage app,
+  // explicit conversation entry points, floating pane and unread toasts remain intact.
+  document.body.append(dock,pane,toast);
   const mediaBubbles=window.BlackcellMediaBubbleHost?.({mode:'dock',mainFrame:frame,mainPane:pane});
   let state='minimized',unread=0,peerWanted=null,currentUserId=null,contactsLoaded=false,chatSuspended=false,unreadMonitor=null,messageSound=null;
   const storageKey=id=>'blackcell-messages-ui-v3:'+id;
