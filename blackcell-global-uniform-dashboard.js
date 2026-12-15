@@ -1,7 +1,7 @@
 import {createWarRoom} from './blackcell-war-room.js?v=20261214-warroom24-no-collections';
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
-import {mountUniformInboxIntelligence,safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261214-evaluation-handoff1';
+import {mountUniformInboxIntelligence,safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261215-garments2';
 import {createVostekWorkspace,knowledgeBranchFlag} from './blackcell-vostek.js?v=20261214-visualv2reportlabfix1';
 import {mountUniformServerTrainingCenter} from './blackcell-uniform-server-training-center.js?v=20261214-unsortedreferences304';
 export function unsortedResetTargets(records,userId,root){
@@ -2223,11 +2223,35 @@ const vostekJournal=(()=>{
    return result
   }finally{clearTimeout(timer)}
  }
- return {async listArchiveJobs(){const r=await request('archive_job_list','scanner');if(!Array.isArray(r.jobs))throw Error('Invalid job list.');return r.jobs},async submitArchiveJob(id,items){const r=await request('archive_job_submit','scanner',{id,items});if(r.job?.id!==id)throw Error('Missing server job receipt.');return r.job},async list(scope){const r=await request('vostek_list',scope);if(!Array.isArray(r.records))throw Error('Invalid server records');return r.records},async save(scope,id,expectedRevision,payload){const r=await request('vostek_save',scope,{id,expectedRevision,payload});if(!r.record?.id||!Number.isSafeInteger(r.record.revision))throw Error('Missing server receipt');return r.record}}
+ return {async garment(action,photo,extra){
+  if(!['garment_read','garment_save'].includes(action))throw Error('Unsupported garment action.');
+  const {record}=await request(action,'scanner',{...extra,photo:photo.hash});
+  if(record?.photo!==photo.hash||!Array.isArray(record.regions))throw Error('Invalid review response.');
+  return record
+ },async listArchiveJobs(){const r=await request('archive_job_list','scanner');if(!Array.isArray(r.jobs))throw Error('Invalid job list.');return r.jobs},async submitArchiveJob(id,items){const r=await request('archive_job_submit','scanner',{id,items});if(r.job?.id!==id)throw Error('Missing server job receipt.');return r.job},async list(scope){const r=await request('vostek_list',scope);if(!Array.isArray(r.records))throw Error('Invalid server records');return r.records},async save(scope,id,expectedRevision,payload){const r=await request('vostek_save',scope,{id,expectedRevision,payload});if(!r.record?.id||!Number.isSafeInteger(r.record.revision))throw Error('Missing server receipt');return r.record}}
 })();
 const vostek=createVostekWorkspace({shadow:sh,alive:usable,userId,journal:vostekJournal,saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos:()=>connected&&catalogComplete?[...knowledgePhotos,...records].filter(r=>r.hash&&!r.adult&&r.type.startsWith('image/')).map(r=>({hash:r.hash,name:r.name,isolated:knowledgePhotos.includes(r),inbox:r.inbox})):[],isolateKnowledgePhoto,getIntakeCount:()=>connected&&catalogComplete?records.filter(r=>r.inbox).length:null,onVisibility:value=>{vostekVisible=value;if(!usable())return;const scroll=shellEl().scrollTop;thumbGeneration++;jobs=[];observer?.disconnect();cache.clear();if(value){warRoom.stop();$('directory').replaceChildren();$('dominionCountries').replaceChildren()}else{renderDirectory();shellEl().scrollTop=scroll}}});
 const trainingCenter=mountUniformServerTrainingCenter({shadow:sh,embeddedHost:vostek.host,userId,client,drive,getRecords:()=>records,canStart:()=>!userPreview()&&usable()&&!busy&&!loading,canTrain:()=>!userPreview()&&usable()&&!busy,archiveReady:()=>connected&&catalogComplete,alive:usable,setBusy:value=>{busy=value;onBusy?.(value)},countries:countryCodes.filter(c=>c!=='ZZ').map(c=>[c,name(c)]),categories:CATS,countryName:name,branches,styles:STYLE_GROUPS});
+function reviewAuthorized(photo){
+ return usable()&&!userPreview()&&connected&&catalogComplete&&!loading&&!photo.adult&&
+  records.some(r=>r.id===photo.id&&r.path===photo.path&&r.hash===photo.hash&&!r.adult)
+}
 const intelligence=mountUniformInboxIntelligence({
+ garmentReview:{
+  async readOriginal(photo){
+   if(!reviewAuthorized(photo)||photo.size>PRIVATE_FILE_LIMIT)throw Error('Original unavailable or above the private drive limit.');
+   const blob=checked(await drive.download(photo.path));
+   if(!reviewAuthorized(photo)||blob.size!==photo.size||await digest(blob)!==photo.hash||!reviewAuthorized(photo))
+    throw Error('Original changed. Refresh the private catalog.');
+   return blob.slice(0,blob.size,photo.type)
+  },
+  async request(action,photo,data){
+   if(!reviewAuthorized(photo))throw Error('Private photo access unavailable.');
+   const record=await vostekJournal.garment(action,photo,data);
+   if(!reviewAuthorized(photo))throw Error('Archive changed. Reopen this review.');
+   return record
+  }
+ },
  shadow:sh,embeddedHost:vostek.host,onExit:()=>vostek.close(),openTraining:()=>vostek.open('training'),openReferenceComparison:()=>vostek.open('compare'),openVisualEvaluation:()=>vostek.open('visualv2'),archiveJobs:{list:()=>vostekJournal.listArchiveJobs(),submit:(id,items)=>vostekJournal.submitArchiveJob(id,items)},drive,blockedReason:()=>busy?'Another archive operation is active. Finish it before starting.':loading?'Private catalog is loading. Reopen after refresh completes.':!connected?'Private storage is unavailable. Refresh the library and try again.':!catalogComplete?'Private catalog is incomplete or at its limit. Refresh the library before making changes.':'',getRecords:()=>records,canStart:()=>!userPreview()&&usable()&&!busy&&!loading&&connected&&catalogComplete,alive:usable,
  setBusy:value=>{busy=value;onBusy?.(value)},refresh:refreshCatalog,countries:countryCodes.filter(c=>c!=='ZZ').map(c=>[c,name(c)]),countryName:name,branches,styles:STYLE_GROUPS,
  moveApproved:async(r,s)=>{if(!usable()||!r.inbox||!countryCodes.includes(s.country)||s.country==='ZZ'||!CATS.includes(s.category)||s.conflict)throw Error('Classification requires manual review');const b=branches(s.country,s.category).includes(s.branch)?s.branch:'Unassigned';const st=(STYLE_GROUPS[s.category]||[]).includes(s.style)?s.style:'Unclassified';const dest=[userId,ROOT,storageCategory(s.category),'@country-'+s.country,'@branch-'+clean(b),'@agency-',...(st==='Unclassified'?[]:['@style-'+clean(st)]),...(r.adult?['@rating-18plus']:[]),r.path.split('/').at(-1)].join('/');checked(await drive.move(r.path,dest));selected.delete(r.id)},
