@@ -8,7 +8,7 @@ const links=source=>[...source.matchAll(/\bdata-url="([^"]+)"/g)].map(x=>x[1].re
  [...source.matchAll(/(?:\burl|["']url["'])\s*:\s*["']([^"']+)["']/g)].map(x=>x[1]));
 test("Every configured desktop and optional app launch page exists",()=>{
  const targets=[...new Set([...links(html),...links(os)])];
- assert.ok(targets.length>=19,"Expected core and optional beta app URLs");
+ assert.ok(targets.length>=17,"Expected core and optional beta app URLs");
  for(const target of targets){
   if(/^https?:\/\//.test(target))continue;
   const route=decodeURIComponent(target.split("?")[0].split("#")[0]).replace(/^\.\//,"");
@@ -47,4 +47,9 @@ test("Retired development suite is absent; retained apps have dedicated entries"
  assert.doesNotMatch(os,/blackcell-os-app-suite\.html/);
  for(const page of ["blackcell-calendar.html","blackcell-gunner.html","blackcell-creative-studio.html"])assert.ok(fs.existsSync(path.join(root,page)),page);
  assert.match(read("blackcell-retained-app-runtime.js"),/const renderers=\{calendar:renderCalendar,gunner:renderGunner,creativestudio:renderCreative\}/);
+});
+
+test("Retired Utilities suite and launch targets are absent",()=>{
+ assert.equal(fs.existsSync(path.join(root,"blackcell-os-utilities.html")),false);
+ assert.doesNotMatch(os,/blackcell-os-utilities\.html/);
 });
