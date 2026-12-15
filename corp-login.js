@@ -159,6 +159,7 @@ function applyClearance(member){
 }
 
 function showPass(){
+  maskNexusCodes();
   gatewayState('verifying','NEXUS access and security codes required');
   // The second credential form lives INSIDE the original login card.
   // No second window or executive pass is made visible.
@@ -221,6 +222,7 @@ function verifiedResume(){
 }
 
 function showLogin(){
+  maskNexusCodes();
   gatewayState('standby','Gateway standby');
   stage.classList.remove('show-pass','codes-approved');
   loginPanel.setAttribute('aria-hidden','false');
@@ -264,6 +266,7 @@ function approvalAndLaunch(){
   // verification and Corporate Session authorization both succeeded.
   if(approvalPending)return;
   approvalPending=true;
+  maskNexusCodes();
   gatewayState('verified','Session verified');
   access.value='';
   security.value='';
@@ -364,6 +367,25 @@ const codeRules=[
 for(const [fields,pill] of [[[emailInput,password],credentialPhase],[[access,security],codePhase]]){
   for(const field of fields)field.addEventListener('input',()=>clearFieldValidation(fields,pill));
 }
+// The two code visibility controls are independent and never alter code values.
+function setNexusVisibility(field,button,visible,label){
+  field.type=visible?'text':'password';
+  if(!button)return;
+  button.textContent=visible?'HIDE':'SHOW';
+  button.setAttribute('aria-pressed',String(visible));
+  button.setAttribute('aria-label',(visible?'Hide ':'Show ')+label);
+}
+function maskNexusCodes(){
+  setNexusVisibility(access,document.getElementById('bcShowAccessCode'),false,'access code');
+  setNexusVisibility(security,document.getElementById('bcShowSecurityCode'),false,'security code');
+}
+for(const [field,id,label] of [[access,'bcShowAccessCode','access code'],[security,'bcShowSecurityCode','security code']]){
+  const button=document.getElementById(id);
+  button?.addEventListener('click',()=>{
+    if(authButton.disabled||approvalPending)return;
+    setNexusVisibility(field,button,field.type==='password',label);
+  });
+}
 passwordToggle.addEventListener('click',()=>{
   const show=password.type==='password';
   password.type=show?'text':'password';
@@ -455,6 +477,7 @@ formCode.addEventListener('submit',async event=>{
   if(authButton.disabled)return;
   if(!validateFields(codeRules,codePhase,codeStatus))return;
   if(!client)return;
+  maskNexusCodes();
   authButton.disabled=true;
   gatewayState('verifying','Verifying NEXUS security codes');
   if(codePhase)codePhase.textContent='Verifying…';
