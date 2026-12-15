@@ -5,7 +5,7 @@ import {createClient} from "npm:@supabase/supabase-js@2.119.0";
 const ZONE="https://la.storage.bunnycdn.com/blackcell-media-vault/blackcell-os-private-v1/";
 const CHUNK=4194304,MAX_MEDIA=268435456,TABLE="bc_os_private_objects";
 const ORIGINS=new Set([
- "https://blackcellcorp.com","https://www.blackcellcorp.com",
+ "https://blackcellcorp.com","https://www.blackcellcorp.com","https://preview.blackcellcorp.com",
  "https://pjs7zyw62m-del.github.io"
 ]);
 const uuid=(v:unknown)=>typeof v==="string"&&
