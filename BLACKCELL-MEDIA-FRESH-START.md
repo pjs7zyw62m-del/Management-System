@@ -1,5 +1,7 @@
 # BLACKCELL — Photo & Video Fresh Start + Import Processor
 
+> **Archived December 15, 2026:** The standalone Media Import Processor page has been retired. The following describes historical functionality, not current operational instructions. No reset or media deletion was performed as part of retirement.
+
 **Status:** Database review gate active and review interface available from the Level 7 Administration dashboard. Media reset still requires explicit owner action. **Existing 33 photos have NOT been deleted.** External iCloud→Backblaze B2 is NOT connected or running.
 
 ## 1. Permanent fresh-start reset
