@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="corp-device-layout.js?v=20261109-device1"></script>
 <meta name="theme-color" content="#000000">
-<meta name="blackcell-login-entry-build" content="20261214-crimson-login1">
+<meta name="blackcell-login-entry-build" content="20261214-live-crest1">
 <script>(()=>{try{const u=new URL(location.href);if(u.searchParams.get('entrance')==='glass'){if(u.searchParams.get('embedded')==='glass3'){document.documentElement.classList.add('bc-glass-embedded');window.addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('bc-glass-arrival'))),{once:true})}else document.documentElement.classList.add('bc-glass-arrival');document.documentElement.dataset.bcWelcomePending=u.searchParams.get('welcome')==='done'?'0':'1';u.searchParams.delete('entrance');u.searchParams.delete('welcome');u.searchParams.delete('embedded');history.replaceState(history.state,'',u.href)}}catch{}})();</script>
 <title>BLACKCELL CORPORATION | Sign In</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico">
 <style>
@@ -552,7 +552,7 @@ footer{height:36px;line-height:36px;padding:0;align-self:stretch;margin:0;white-
 </style>
 <link rel="stylesheet" href="corp-login-roles.css?v=20261109-roles1">
 <script src="corp-config.js?v=20261209-private-recovery4" defer></script>
-<script type="module" src="corp-login.js?v=20261209-all-levels2"></script>
+<script type="module" src="corp-login.js?v=20261214-live-crest1"></script>
 <link rel="stylesheet" href="corp-adaptive-access.css?v=20261111-single-card2">
 <style>
 /* Neutral black surfaces; retain selected-tab and authorization state colors. */
@@ -665,6 +665,28 @@ body:has(.stage-window:not(.show-pass) #loginCard:not(.signed-in)) main{overflow
 @media(max-width:380px){#loginCard:not(.signed-in) .links{grid-template-columns:1fr 1fr;gap:10px}#loginCard:not(.signed-in) .links #portalLoginToggle{grid-row:2;grid-column:1/-1;justify-self:stretch}}
 @media(prefers-reduced-motion:reduce){.stage-window:not(.show-pass) #loginCard .brand-crest:before{animation:none}}
 </style>
+
+<style id="bc-live-auth-crest">
+#loginCard{--gateway-accent:#dc2638}
+#loginCard[data-gateway-state="verifying"]{--gateway-accent:#e6a043}
+#loginCard[data-gateway-state="verified"]{--gateway-accent:#25c875}
+#loginCard[data-gateway-state="rejected"]{--gateway-accent:#ff4556}
+#loginCard[data-gateway-state="unavailable"]{--gateway-accent:#e6a043}
+#stageWindow #loginCard .brand-crest{
+ position:relative;isolation:isolate;overflow:hidden;width:76px;height:76px;margin:0 auto 13px;
+ border:1px solid #ffffff4d;border-radius:16px;color:#fff;font-size:40px;font-weight:750;
+ background:repeating-linear-gradient(0deg,transparent 0 12px,#ffffff0b 12px 13px),radial-gradient(ellipse at 20% 0%,#858b93aa,transparent 60%),linear-gradient(150deg,#32383f,#101216 66%,#08090c);
+ box-shadow:0 0 0 4px #070709,0 0 0 5px var(--gateway-accent),0 0 32px color-mix(in srgb,var(--gateway-accent) 18%,transparent),inset 0 1px #ffffff4a;
+ transition:box-shadow .28s ease
+}
+#stageWindow #loginCard .brand-crest:before{content:"";position:absolute;inset:0 auto 0 -100%;width:50%;background:linear-gradient(90deg,transparent,#ffffff36,transparent);transform:skewX(-20deg);animation:bcLoginGlint 5s infinite;pointer-events:none}
+#stageWindow #loginCard .brand-crest:after{content:"";position:absolute;bottom:10px;width:27px;height:3px;background:var(--gateway-accent);border-radius:3px;box-shadow:0 0 8px var(--gateway-accent);transition:background .25s ease}
+#bcGatewayStatus{font-size:10px;line-height:1.4;text-align:center;color:var(--gateway-accent);margin:0 0 14px;min-height:14px;letter-spacing:.05em}
+#loginCard[data-gateway-state="verifying"] .brand-crest:after{animation:bcGatewayBreathe 1.3s ease-in-out infinite}
+#loginCard[data-gateway-state="rejected"] .brand-crest:after{animation:bcGatewayBreathe .55s ease-in-out 3}
+@keyframes bcGatewayBreathe{0%,100%{opacity:1}50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){#stageWindow #loginCard .brand-crest:before,#stageWindow #loginCard .brand-crest:after{animation:none!important;transition:none}}
+</style>
 </head>
 <body>
 <header>
@@ -674,8 +696,9 @@ body:has(.stage-window:not(.show-pass) #loginCard:not(.signed-in)) main{overflow
 <main>
 <div class="stage-window" id="stageWindow">
 <section class="login-panel" id="loginPanel" aria-label="Corporate sign in">
-<div class="login-card" id="loginCard">
-<div class="brand-crest">B</div>
+<div class="login-card" id="loginCard" data-gateway-state="standby">
+<div class="brand-crest" aria-hidden="true">B</div>
+<p id="bcGatewayStatus" role="status" aria-live="polite">Gateway standby</p>
 <div class="eyebrow">◈ CORPORATE ACCESS GATEWAY</div>
 <h1 id="loginHeading">USER NETWORK SIGN IN</h1>
 <div class="login-role-tabs" id="loginRoleTabs" role="tablist" aria-label="Choose your Blackcell access portal">
