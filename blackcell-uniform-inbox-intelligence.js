@@ -1,4 +1,4 @@
-import {openGarmentReview,isPhoto} from './blackcell-garment-review.js?v=20261215-garments1';
+import {openGarmentReview,isPhoto} from './blackcell-garment-review.js?v=20261215-garments2';
 import {descriptiveMetadata,suggestUniform} from './blackcell-uniform-inbox-recognition.js?v=1';
 
 // Read JPEG dimensions before handing untrusted compressed bytes to a browser decoder.

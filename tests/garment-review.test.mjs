@@ -29,3 +29,17 @@ test('restricted, unlinked and non-photo records cannot enter review',()=>{
  for(const change of [{adult:true},{hash:''},{type:'video/mp4'},{type:'image/svg+xml'}])
    assert.equal(isPhoto({...row,...change}),false);
 });
+
+import {verifySaved} from '../blackcell-garment-review.js';
+test('read-back must match exact revision, labels and geometry',()=>{
+ const row={id:'x',box:[10,10,1000,2000],textileOnly:true,verified:false,country:'',organization:'',
+   branch:'',uniformType:'',fabric:'cotton',color:'blue',pattern:'',characteristics:''};
+ const data={dimensions:[6000,4000],expectedRevision:1,regions:[row]};
+ const record={photo:'p',revision:2,dimensions:data.dimensions,regions:[{...row,
+    evaluation:{averageColor:'#010203',lumaDeviation:0,neighborDifference:0}}]};
+ assert.equal(verifySaved(record,data,'p'),record);
+ for(const patch of [{revision:3},{photo:'q'},{regions:[]},{dimensions:[4000,6000]}])
+   assert.throws(()=>verifySaved({...record,...patch},data,'p'));
+ for(const patch of [{id:'z'},{verified:true},{fabric:'wool'},{box:[20,10,1000,2000]}])
+   assert.throws(()=>verifySaved({...record,regions:[{...record.regions[0],...patch}]},data,'p'));
+});

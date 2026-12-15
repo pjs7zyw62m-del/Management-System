@@ -60,6 +60,18 @@ export function serialize(regions,dimensions,revision,sample){
   });
   return {dimensions,expectedRevision:revision,regions:rows,confirmVerified:rows.filter(r=>r.verified).map(r=>r.id)};
 }
+// Compare fields as well as the revision. Never treat an HTTP success alone as a save.
+export function verifySaved(record, data, photo) {
+  checkRecord(record,photo,data.dimensions);
+  const mismatch = record.revision!==data.expectedRevision+1 ||
+    record.regions.length!==data.regions.length || record.regions.some((r,i)=>{
+      const sent=data.regions[i];
+      return r.id!==sent.id || r.verified!==sent.verified || r.textileOnly!==sent.textileOnly ||
+        r.box.some((v,j)=>v!==sent.box[j]) || Object.keys(fields).some(k=>r[k]!==sent[k]);
+    });
+  if(mismatch)throw Error('Server revision does not match your edits. Reload to inspect it.');
+  return record;
+}
 export function isPhoto(r){
   return !!r&&!r.adult&&/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(r.type||'')&&/^[a-f0-9]{64}$/.test(r.hash||'');
 }
@@ -130,7 +142,7 @@ small,#hint,#status{color:#bcc7d6;overflow-wrap:anywhere}#hint{padding:9px 12px;
 <button id="remove">Remove region</button>
 </fieldset></aside>
 </main>
-<footer><div id="status" role="status"></div><button id="save">Save review</button></footer>
+<footer><button id="older" hidden>Previous revision</button><button id="latest" hidden>Latest</button><div id="status" role="status"></div><button id="save">Save review</button></footer>
 </dialog>`;
 
 export function openGarmentReview({host,photos,initial,countries,readOriginal,request,alive,onClose,storage='Private server'}){
@@ -143,7 +155,7 @@ export function openGarmentReview({host,photos,initial,countries,readOriginal,re
   if(!list.length)throw Error('No eligible photographs in the private catalog.');
   for(const photo of list)$('photos').add(new Option(photo.name,photo.id));
   let photo=initial&&list.find(p=>p.id===initial.id)||list[0];
-  let regions=[],revision=0,selection=-1,dirty=false,ready=false,busy=false,closed=false;
+  let historical=false,regions=[],revision=0,selection=-1,dirty=false,ready=false,busy=false,closed=false;
   let url='',zoom=1,mode='pan',drag=null,epoch=0,syncing=false,conflict=false,timer;
   const active=()=>regions[selection];
   const live=()=>!closed&&alive();
@@ -154,11 +166,16 @@ export function openGarmentReview({host,photos,initial,countries,readOriginal,re
   };
   const create=(type,text)=>{const n=document.createElement(type);n.textContent=text;return n};
   function lock(){
-    $('editor').disabled=busy||!ready;
+    $('editor').disabled=busy||!ready||historical;
+    $('older').hidden=revision<2||!ready;
+    $('older').disabled=busy||!!drag||dirty;
+    $('latest').hidden=!historical;
+    $('latest').disabled=busy;
+    $('save').hidden=historical;
     $('photos').disabled=$('reload').disabled=busy||!!drag;
     $('save').disabled=busy||!ready||!dirty||!!drag||conflict;
     for(const key of ['draw','pan','minus','plus','fit','native'])$(key).disabled=busy||!ready;
-    $('draw').disabled ||= regions.length>=64;
+    $('draw').disabled ||= historical||regions.length>=64;
   }
   function change(){
     dirty=true;lock();
@@ -188,7 +205,7 @@ export function openGarmentReview({host,photos,initial,countries,readOriginal,re
       const [x,y,w,h]=r.box;
       Object.assign(n.style,{left:x/100+'%',top:y/100+'%',width:w/100+'%',height:h/100+'%'});
       n.append(create('span',String(index+1)));
-      if(index===selection)for(const corner of ['nw','ne','sw','se']){
+      if(!historical&&index===selection)for(const corner of ['nw','ne','sw','se']){
         const handle=create('div','');handle.className='handle';handle.dataset.corner=corner;
         handle.style.left=corner.endsWith('w')?'0%':'100%';
         handle.style.top=corner.startsWith('n')?'0%':'100%';
@@ -289,6 +306,10 @@ export function openGarmentReview({host,photos,initial,countries,readOriginal,re
   stage.onpointerdown=e=>{
     if(!ready||busy||drag||e.button!==0||!e.isPrimary)return;
     const hit=e.target.closest('.rect');
+    if(historical){
+      if(hit){selection=Number(hit.dataset.index);paint()}
+      return;
+    }
     const kind=mode==='draw'?'draw':hit?e.target.dataset.corner||'move':null;
     if(!kind||kind==='draw'&&regions.length>=64)return;
     const [x,y]=point(e);
@@ -322,12 +343,13 @@ export function openGarmentReview({host,photos,initial,countries,readOriginal,re
   }
   stage.onpointerup=e=>finish(e,false);
   stage.onpointercancel=stage.onlostpointercapture=e=>finish(e,true);
-  function accept(record){
+  function accept(record,previous=false){
+    historical=previous;
     const id=active()?.id;
     revision=record.revision;regions=record.regions;
     selection=regions.length?Math.max(0,regions.findIndex(r=>r.id===id)):-1;
     dirty=false;conflict=false;paint();
-    message(storage+' · Revision '+revision+(record.savedAt?' · '+new Date(record.savedAt).toLocaleString():' · No regions saved'));
+    message((historical?'Read-only history · ':'')+storage+' · Revision '+revision+(record.savedAt?' · '+new Date(record.savedAt).toLocaleString():' · No regions saved'));
   }
   function clearImage(){
     image.removeAttribute('src');if(url)URL.revokeObjectURL(url);url='';
@@ -337,11 +359,13 @@ export function openGarmentReview({host,photos,initial,countries,readOriginal,re
   async function load(target){
     if(!live()||busy||drag||!discard()){$('photos').value=photo.id;return}
     const token=++epoch;busy=true;ready=false;dirty=false;conflict=false;
-    photo=target;$('photos').value=photo.id;
+    historical=false;photo=target;$('photos').value=photo.id;
     clearImage();regions=[];selection=-1;paint();setMode('pan');
     message('Reading authorized original and review…');
     try{
-      const [blob,record]=await Promise.all([readOriginal(photo),request('garment_read',photo,{})]);
+      const record=await request('garment_read',photo,{});
+      if(token!==epoch||!live())return;
+      const blob=await readOriginal(photo);
       if(token!==epoch||!live())return;
       url=URL.createObjectURL(blob);image.src=url;await image.decode();
       if(token!==epoch||!live())return;
@@ -356,9 +380,29 @@ export function openGarmentReview({host,photos,initial,countries,readOriginal,re
     }finally{if(token===epoch&&live()){busy=false;paint()}}
   }
   $('photos').onchange=()=>load(list.find(p=>p.id===$('photos').value));
-  $('reload').onclick=()=>load(photo);
+  // Refresh the review against the same digest without downloading the original again.
+  $('reload').onclick=()=>{
+    if(!ready)return load(photo);
+    if(discard())return browse(false,true);
+  };
+  async function browse(previous,reload=false){
+    if(!live()||!ready||busy||(dirty&&!reload)||drag)return;
+    const token=++epoch, wanted=revision-1;
+    busy=true;lock();
+    try{
+      const record=await request('garment_read',photo,previous?{revision:wanted}:{});
+      if(!live()||token!==epoch)return;
+      checkRecord(record,photo.hash,dimensions());
+      if(!previous&&record.revision<revision)throw Error('Missing current revision. Review storage may have changed.');
+      if(previous&&record.revision!==wanted)throw Error('Historical revision unavailable.');
+      setMode('pan');accept(record,previous);
+    }catch(e){if(live()&&token===epoch)message(e.message,true)}
+    finally{if(live()&&token===epoch){busy=false;paint()}}
+  }
+  $('older').onclick=()=>browse(true);
+  $('latest').onclick=()=>browse(false);
   $('save').onclick=async()=>{
-    if(!ready||!live()||!dirty||busy||drag||conflict)return;
+    if(historical||!ready||!live()||!dirty||busy||drag||conflict)return;
     const unchecked=regions.findIndex(r=>!r.textileOnly);
     if(unchecked!==-1){
       selection=unchecked;paint();ui.querySelector('aside').scrollTop=0;
@@ -372,10 +416,17 @@ export function openGarmentReview({host,photos,initial,countries,readOriginal,re
       const data=serialize(regions,dimensions(),revision,box=>measure(image,box));
       const record=await request('garment_save',photo,data);
       if(!live()||token!==epoch)return;
-      checkRecord(record,photo.hash,dimensions());
-      if(record.revision!==revision+1||record.regions.length!==regions.length||
-         record.regions.some((r,i)=>r.id!==regions[i].id))throw Error('Unexpected save receipt. Reload to check the server.');
-      accept(record);
+      verifySaved(record,data,photo.hash);
+      message('Checking the saved revision…');
+      const saved=await request('garment_read',photo,{revision:record.revision});
+      if(!live()||token!==epoch)return;
+      verifySaved(saved,data,photo.hash);
+      if(saved.savedAt!==record.savedAt||saved.regions.some((region,i)=>{
+        const ev=record.regions[i].evaluation;
+        return region.verifiedAt!==record.regions[i].verifiedAt||
+          ['method','averageColor','lumaDeviation','neighborDifference'].some(k=>region.evaluation[k]!==ev[k]);
+      }))throw Error('Saved measurements or verification timestamps changed. Reload to check.');
+      accept(saved);
     }catch(e){
       if(live()&&token===epoch){
         conflict=/revision conflict/i.test(e.message);
@@ -384,7 +435,7 @@ export function openGarmentReview({host,photos,initial,countries,readOriginal,re
     }finally{if(live()&&token===epoch){busy=false;paint()}}
   };
   async function sync(){
-    if(!live()||!ready||busy||syncing||drag||document.hidden||conflict)return;
+    if(historical||!live()||!ready||busy||syncing||drag||document.hidden||conflict)return;
     const token=epoch;
     syncing=true;
     try{

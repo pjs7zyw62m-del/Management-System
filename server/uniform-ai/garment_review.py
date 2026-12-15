@@ -71,6 +71,9 @@ def dispatch_review(store, owner, body):
     keys = {"action", "scope", "photo"}
     if action == "garment_save":
         keys.update(("expectedRevision", "dimensions", "regions", "confirmVerified"))
+    if action == "garment_read" and "revision" in body:
+        require(integer(body["revision"], 1, 2**53-1), "Invalid revision.")
+        keys.add("revision")
     require(set(body) == keys)
     photo = body["photo"]
     require(isinstance(photo, str) and re.fullmatch("[0-9a-f]{64}", photo))
@@ -95,6 +98,11 @@ def dispatch_review(store, owner, body):
             db.execute("""CREATE TABLE IF NOT EXISTS garment_reviews (
                 owner TEXT NOT NULL, photo TEXT NOT NULL, rev INTEGER NOT NULL,
                 document TEXT NOT NULL, PRIMARY KEY(owner,photo,rev))""")
+            if "revision" in body:
+                row = db.execute("""SELECT document FROM garment_reviews
+                    WHERE owner=? AND photo=? AND rev=?""", (owner, photo, body["revision"])).fetchone()
+                require(row is not None, "Revision unavailable.")
+                return {"record": json.loads(row[0])}
             if action == "garment_save":
                 db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT document FROM garment_reviews

@@ -88,3 +88,100 @@ class GarmentReviewTest(unittest.TestCase):
                 return 0
         with ThreadPoolExecutor(2) as pool:
             self.assertEqual(sorted(pool.map(write,[1,2])),[0,1])
+
+    def test_retrieve_edits_and_removed_regions_by_revision(self):
+        first = self.call()
+        self.payload["regions"][0]["fabric"] = "Cotton"
+        second = self.call(dict(self.payload, expectedRevision=1))
+        third = self.call(dict(self.payload, expectedRevision=2, regions=[], confirmVerified=[]))
+        self.store = Store(self.root)
+        for record in (first, second, third):
+            query = dict(self.query, revision=record["revision"])
+            self.assertEqual(self.call(query), record)
+            with self.assertRaisesRegex(ValueError, "unavailable"):
+                self.call(query, "another owner")
+        for rev in (True, "1", 0, -1, 4, None):
+            with self.assertRaises(ValueError):
+                self.call(dict(self.query, revision=rev))
+        self.assertEqual(self.call(self.query), third)
+        self.assertEqual(first["regions"][0]["fabric"], "Wool")
+        self.assertEqual(second["regions"][0]["fabric"], "Cotton")
+        self.assertEqual(third["regions"], [])
+
+    def test_http_owner_gate_and_history(self):
+        from http.client import HTTPConnection
+        import json
+        from threading import Thread
+        from service import Auth, Denied, HTTPServer, Handler, ORIGIN
+
+        class LocalAuth(Auth):
+            """Keep Auth.owner intact. Substitute only the remote identity provider."""
+            def __init__(self):
+                self.public = "fixture"
+                self.service = "fixture-service"
+
+            def call(self, path, key, token, body=None):
+                if path == "/auth/v1/user":
+                    if token == "expired":
+                        raise Denied("Expired fixture")
+                    self.user = token
+                    return {"id": str(uuid.UUID(int=2 if token == "other" else 1))}
+                if path.startswith("/rest/v1/corp_access_members?"):
+                    return [{"role":"member" if self.user == "member" else "owner",
+                             "active":self.user != "disabled",
+                             "clearance_level":6 if self.user == "low" else 7}]
+                if path == "/rest/v1/rpc/corp_code_status":
+                    return {"ok":True, "verified":self.user != "unverified"}
+                raise AssertionError("Unexpected auth call")
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.addCleanup(server.server_close)
+        server.auth, server.store = LocalAuth(), self.store
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        self.addCleanup(worker.join, 2)
+        self.addCleanup(server.shutdown)
+
+        def call(body, session="desktop", origin=ORIGIN):
+            conn = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            try:
+                headers={"Content-Type":"application/json", "Origin":origin}
+                if session:
+                    headers["Authorization"] = "Bearer "+session
+                conn.request("POST", "/uniform-ai/v1", json.dumps(body), headers)
+                response = conn.getresponse()
+                self.assertIn("no-store", response.getheader("Cache-Control"))
+                return response.status, json.loads(response.read())
+            finally:
+                conn.close()
+
+        for request in (self.query, self.payload):
+            for session in ("", "expired", "member", "disabled", "low", "unverified"):
+                self.assertEqual(call(request, session)[0], 403)
+            self.assertEqual(call(request, origin="https://example.invalid")[0], 403)
+        self.assertEqual(call(self.query)[1]["record"]["revision"], 0)
+        code, response = call(self.payload)
+        self.assertEqual(code, 200)
+        self.assertEqual(call(self.query, "tablet")[1], response)
+        self.assertEqual(call(self.payload, "tablet")[0], 400)
+        self.assertEqual(call(self.query, "other")[1]["record"]["revision"], 0)
+        history = dict(self.query, revision=1)
+        self.assertEqual(call(history, "other")[0], 400)
+        remove = dict(self.payload, expectedRevision=1, regions=[], confirmVerified=[])
+        self.assertEqual(call(remove, "mobile")[1]["record"]["revision"], 2)
+        self.assertEqual(call(history, "tablet")[1], response)
+        self.assertEqual(call(self.query)[1]["record"]["regions"], [])
+
+    def test_existing_studio_and_core_data_unchanged(self):
+        from test_engine import pixels, ref
+        for i in range(3):
+            self.store.add("one", ref(i+1, "US"), pixels("US", i))
+            self.store.add("one", ref(i+4, "GB"), pixels("GB", i))
+        self.store.train("one")
+        self.store.journal_save("one", "annotation", "studio", 0, {"example":"synthetic"})
+        self.store.journal_save("one", "annotation", "studio", 1, {"example":"revised"})
+        before = self.store.path.read_bytes()
+        self.call()
+        self.call(dict(self.payload, expectedRevision=1, regions=[], confirmVerified=[]))
+        self.call(dict(self.query, revision=1))
+        self.assertEqual(self.store.path.read_bytes(), before)
