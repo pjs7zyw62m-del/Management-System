@@ -8,7 +8,7 @@ const links=source=>[...source.matchAll(/\bdata-url="([^"]+)"/g)].map(x=>x[1].re
  [...source.matchAll(/(?:\burl|["']url["'])\s*:\s*["']([^"']+)["']/g)].map(x=>x[1]));
 test("Every configured desktop and optional app launch page exists",()=>{
  const targets=[...new Set([...links(html),...links(os)])];
- assert.ok(targets.length>=32,"Expected core and optional beta app URLs");
+ assert.ok(targets.length>=19,"Expected core and optional beta app URLs");
  for(const target of targets){
   if(/^https?:\/\//.test(target))continue;
   const route=decodeURIComponent(target.split("?")[0].split("#")[0]).replace(/^\.\//,"");
@@ -40,4 +40,11 @@ test("Only exact unreferenced duplicate test page was retired",()=>{
 test("Legacy shared Dominion is not an installable desktop app",()=>{
  assert.doesNotMatch(html,/data-(?:app|open)="(?:forces|worlduniform)"/);
  assert.equal(fs.existsSync(path.join(root,"uniform-world.html")),false);
+});
+
+test("Retired development suite is absent; retained apps have dedicated entries",()=>{
+ assert.equal(fs.existsSync(path.join(root,"blackcell-os-app-suite.html")),false);
+ assert.doesNotMatch(os,/blackcell-os-app-suite\.html/);
+ for(const page of ["blackcell-calendar.html","blackcell-gunner.html","blackcell-creative-studio.html"])assert.ok(fs.existsSync(path.join(root,page)),page);
+ assert.match(read("blackcell-retained-app-runtime.js"),/const renderers=\{calendar:renderCalendar,gunner:renderGunner,creativestudio:renderCreative\}/);
 });
