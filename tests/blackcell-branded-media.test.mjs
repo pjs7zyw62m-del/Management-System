@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 const text=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('BLACKCELL media has a same-domain static entrypoint',()=>{
  const page=text('media/index.html');
@@ -29,5 +29,6 @@ test('Viewer authenticates and supports private World Bunny and Supabase origina
 test('Versioned imports load the updated viewer and Photos link',()=>{
  assert.match(text('corporate-network.html'),/corporate-network\.js\?v=20261118-branded-media1/);
  assert.match(text('corporate-network.js'),/corporate-network-photos\.js\?v=20261118-branded-media1/);
- assert.match(text('corporate-photos-original.html'),/corporate-photos-original\.js\?v=20261118-branded-media1/);
+ assert.match(text('media/index.html'),/corporate-photos-original\.js\?v=20261118-branded-media1/);
+ assert.equal(existsSync(new URL('../corporate-photos-original.html',import.meta.url)),false);
 });
