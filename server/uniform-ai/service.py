@@ -67,6 +67,9 @@ def dispatch(store,owner,body):
     if not isinstance(body,dict):
         raise ValueError("Invalid request.")
     action=body.get("action")
+    if action in ("garment_read", "garment_save"):
+        from garment_review import dispatch_review
+        return dispatch_review(store, owner, body)
     if action=="status":
         try:
             model=store.model(owner)
