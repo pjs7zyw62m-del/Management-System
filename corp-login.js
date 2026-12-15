@@ -118,6 +118,7 @@ for(const [id,portal] of [['bcQrUserMode','employee'],['bcQrAdminMode','admin']]
     const cancel=document.getElementById('bcQrCancel');
     if(!cancel||cancel.disabled||loginInProgress||approvalPending||stage.classList.contains('show-pass'))return;
     cancel.click();choosePortal(portal);
+    (portal==='admin'?adminLoginTab:employeeLoginTab).focus();
   });
 }
 
