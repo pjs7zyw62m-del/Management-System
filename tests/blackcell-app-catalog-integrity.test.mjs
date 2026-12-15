@@ -20,10 +20,10 @@ test("No duplicate core desktop tile IDs",()=>{
  assert.equal(ids.length,new Set(ids).size);
  for(const id of ['administration','personalphotos','files','settings','store','photoledger','browser','chat'])assert.ok(ids.includes(id),id+' missing');
 });
-test("Retired Omega stays out of the app catalog while legacy entry redirects",()=>{
+test("Retired Omega collection pages and alias stay absent from the app catalog and site",()=>{
  assert.match(os,/retiredAppIds=new Set\(\[[^\]]*"omega"/);assert.doesNotMatch(html,/<button\b[^>]*data-app="omega"/);
- assert.match(read("blackcell-the-hunt.html"),/blackcell-omega\.html\?from=hunt/);
- assert.ok(fs.existsSync(path.join(root,"blackcell-omega.html")));
+ assert.equal(fs.existsSync(path.join(root,"blackcell-the-hunt.html")),false);
+ assert.equal(fs.existsSync(path.join(root,"blackcell-omega.html")),false);
 });
 test("App health audits are read-only, scoped and do not uninstall apps",()=>{
  assert.match(store,/Audit installed apps/);
