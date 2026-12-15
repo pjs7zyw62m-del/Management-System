@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="corp-device-layout.js?v=20261109-device1"></script>
 <meta name="theme-color" content="#000000">
-<meta name="blackcell-login-entry-build" content="20261215-nexus-polish1">
+<meta name="blackcell-login-entry-build" content="20261215-nexus-reference2">
 <script>(()=>{try{const u=new URL(location.href);if(u.searchParams.get('entrance')==='glass'){if(u.searchParams.get('embedded')==='glass3'){document.documentElement.classList.add('bc-glass-embedded');window.addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('bc-glass-arrival'))),{once:true})}else document.documentElement.classList.add('bc-glass-arrival');document.documentElement.dataset.bcWelcomePending=u.searchParams.get('welcome')==='done'?'0':'1';u.searchParams.delete('entrance');u.searchParams.delete('welcome');u.searchParams.delete('embedded');history.replaceState(history.state,'',u.href)}}catch{}})();</script>
 <title>BLACKCELL CORPORATION | Sign In</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico">
 <style>
@@ -902,6 +902,50 @@ footer.bc-portal-footer,footer.bc-portal-footer .bc-footer-id{color:#a8a8b3}
 #codeForm .bc-nexus-show[aria-pressed="true"]{border-color:#e6a04380;color:#f5b85b}
 @media(max-width:600px){#codeForm .bc-nexus-show{min-height:44px}}
 </style>
+<style id="bc-nexus-reference-layout">
+/* NEXUS second stage only: screenshot reference, real authorization unchanged. */
+.bc-nexus-tab-badge{display:none}
+#stageWindow.show-pass{width:min(650px,100%)!important;flex-basis:650px!important}
+#stageWindow.show-pass .login-panel{opacity:1!important;pointer-events:auto!important}
+#stageWindow.show-pass #loginCard{background:#24252c;border-radius:20px}
+#stageWindow.show-pass #loginCard>.bc-reference-hero{min-height:212px;padding:29px 18px 19px;background:radial-gradient(ellipse at center,#e6a04318,transparent 55%),#0b0c0e;border-bottom:1px solid #ffffff19}
+#stageWindow.show-pass #loginCard>.bc-reference-hero:after{content:"";position:absolute;left:16px;right:16px;bottom:16px;height:1px;background:#b91c1c66}
+#stageWindow.show-pass #loginCard .bc-reference-art{min-height:113px}
+#stageWindow.show-pass #loginCard .bc-reference-art .brand-crest{width:76px;height:76px;font-size:30px;border-radius:18px}
+#stageWindow.show-pass #loginCard>.bc-reference-controls{padding:20px 18px 22px}
+#stageWindow.show-pass #loginRoleTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:none;border:0;padding:0;margin:0 0 16px}
+#stageWindow.show-pass #loginRoleTabs #adminLoginTab,
+#stageWindow.show-pass #loginRoleTabs #accessPassTab:not([hidden]){position:relative;display:flex!important;align-items:flex-start;justify-content:center;min-height:58px;padding:10px 82px 10px 14px;border-radius:8px;text-align:left;gap:4px;letter-spacing:0;font-size:13px;opacity:1}
+#stageWindow.show-pass #loginRoleTabs button>span:first-child{text-transform:none;white-space:normal;font-size:13px;line-height:1.2}
+#stageWindow.show-pass #loginRoleTabs button small{font-size:11px;letter-spacing:0;text-transform:none;line-height:1.3}
+#stageWindow.show-pass #loginRoleTabs #accessPassTab:not([hidden]){background:#38282c;border-color:#a52b2b;color:#fff}
+#stageWindow.show-pass:not(.codes-approved) #loginRoleTabs #adminLoginTab{background:linear-gradient(135deg,#3c3324,#332d24)!important}
+#stageWindow.show-pass #loginRoleTabs .bc-nexus-tab-badge{display:block;position:absolute;right:12px;top:50%;transform:translateY(-50%);padding:4px 8px;border-radius:999px;border:1px solid currentColor;font-size:10px;line-height:1.2;white-space:nowrap}
+#stageWindow.show-pass #loginRoleTabs .bc-nexus-level-badge{color:#f87171;background:#b91c1c22}
+#stageWindow.show-pass #loginRoleTabs .bc-nexus-identity-badge{color:#f5b85b;background:#e6a04318}
+#stageWindow.show-pass.codes-approved #loginRoleTabs .bc-nexus-identity-badge,#stageWindow.show-pass.codes-approved #loginRoleTabs .bc-nexus-level-badge{color:#86efac;background:#22c55e18}
+#stageWindow.show-pass #loginRoleDescription{margin:0 0 17px;padding:13px 14px;min-height:0;display:flex;align-items:center;gap:9px;background:#2c2e37;border:1px solid #ffffff0a;border-radius:8px;text-align:left;font-size:12px;color:#c2c2cc}
+#stageWindow.show-pass #loginRoleDescription:before{content:"";width:12px;height:15px;background:#b8c0ce;flex:none;clip-path:polygon(50% 0,100% 20%,90% 70%,50% 100%,10% 70%,0 20%)}
+#stageWindow.show-pass #inlineAccessStep{padding:0;background:transparent;border:0}
+#stageWindow.show-pass #inlineAccessStep .eyebrow{font-size:12px;letter-spacing:0;color:#f87171}
+#stageWindow.show-pass #inlineAccessStep h2{font-size:14px;font-weight:650;margin:6px 0 7px}
+#stageWindow.show-pass #codeSupport{color:#b0b3bd;font-size:11px;margin:0 0 16px}
+#stageWindow.show-pass #codeForm{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:0}
+#codeForm .bc-nexus-field{min-width:0}
+#codeForm .bc-nexus-label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px}
+#stageWindow.show-pass #codeForm .bc-nexus-label label{margin:0;color:#c2c2cc;font-size:13px}
+#codeForm .bc-nexus-label .bc-nexus-show{min-width:44px;min-height:30px;padding:5px 8px;background:transparent;border:1px solid transparent;border-radius:5px;font-weight:500;font-size:11px;letter-spacing:0}
+#stageWindow.show-pass #codeForm .bc-nexus-field input{min-height:38px;width:100%;background:#34363f;border:1px solid #ffffff08;border-radius:7px;color:white;font-size:14px;padding:10px 11px}
+#codeForm .bc-nexus-field input::placeholder{color:#b6b8c2}
+#stageWindow.show-pass .bc-nexus-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:17px;flex-wrap:wrap}
+#stageWindow.show-pass .bc-nexus-footer #accountChange:not([hidden]){margin:0;padding:8px 0;color:#c2c2cc;text-align:left;font-size:12px}
+#stageWindow.show-pass .bc-nexus-footer .bc-code-actions{margin:0;gap:8px;justify-content:flex-end;flex:1}
+#stageWindow.show-pass .bc-nexus-footer #bcCodePhase:not([data-validation-error]){font-size:10px;color:#b6bac3;background:transparent;padding:4px 7px}
+#stageWindow.show-pass .bc-nexus-footer #authenticate{margin:0;min-height:38px;padding:10px 17px;border:0;border-radius:999px;background:#dc2626;color:white;font-size:13px;font-weight:650}
+#stageWindow.show-pass .bc-nexus-footer #authenticate:hover:not(:disabled){background:#b91c1c}
+#stageWindow.show-pass #codeForm[hidden]~.bc-nexus-footer .bc-code-actions{display:none}
+@media(max-width:600px){#stageWindow.show-pass #codeForm{grid-template-columns:1fr;gap:12px}#stageWindow.show-pass #loginRoleTabs #adminLoginTab,#stageWindow.show-pass #loginRoleTabs #accessPassTab:not([hidden]){padding:10px 8px;min-height:82px;justify-content:flex-start}#stageWindow.show-pass #loginRoleTabs .bc-nexus-tab-badge{position:static;transform:none;margin-top:3px}#stageWindow.show-pass #codeForm .bc-nexus-field input{font-size:16px!important;min-height:44px}#stageWindow.show-pass #loginCard>.bc-reference-controls{padding:16px 14px}#codeForm .bc-nexus-label .bc-nexus-show{min-height:34px}}
+</style>
 </head>
 <body>
 <header>
@@ -921,10 +965,10 @@ footer.bc-portal-footer,footer.bc-portal-footer .bc-footer-id{color:#a8a8b3}
 <div class="bc-reference-controls">
 <div class="bc-mode-label">Access Mode</div>
 <div class="login-role-tabs" id="loginRoleTabs" role="tablist" aria-label="Choose your Blackcell access portal">
-  <button type="button" id="adminLoginTab" role="tab" aria-selected="false" aria-controls="login" tabindex="-1"><span>Administrator</span><small>NETWORK ACCESS</small></button>
+  <button type="button" id="adminLoginTab" role="tab" aria-selected="false" aria-controls="login" tabindex="-1"><span>Administrator</span><small>NETWORK ACCESS</small><span class="bc-nexus-tab-badge bc-nexus-identity-badge" aria-hidden="true">✓ Verified</span></button>
   <button type="button" id="employeeLoginTab" role="tab" aria-selected="true" aria-controls="login" tabindex="0"><span>User Sign-In</span><small>NETWORK ACCESS</small></button>
   <button type="button" id="bcQrLaunch" class="bc-reference-qr-tab" role="tab" aria-selected="false" aria-haspopup="dialog" aria-controls="bcQrDialog"><span>QR Scanner</span></button>
-  <button type="button" id="accessPassTab" class="access-pass-tab" role="tab" aria-selected="false" aria-controls="inlineAccessStep" tabindex="-1" disabled hidden><span>ACCESS PASS</span><small>SECURITY VERIFICATION</small></button>
+  <button type="button" id="accessPassTab" class="access-pass-tab" role="tab" aria-selected="false" aria-controls="inlineAccessStep" tabindex="-1" disabled hidden><span>Access pass</span><small>SECURITY VERIFICATION</small><span class="bc-nexus-tab-badge bc-nexus-level-badge" aria-hidden="true">Level 7</span></button>
 </div>
 <p class="login-role-description" id="loginRoleDescription" aria-live="polite"></p>
 <form id="login" novalidate>
@@ -941,19 +985,17 @@ footer.bc-portal-footer,footer.bc-portal-footer .bc-footer-id{color:#a8a8b3}
 <h2>Security clearance verification</h2>
 <p class="support" id="codeSupport">Enter your existing NEXUS Access Code and Security Code.</p>
 <form id="codeForm" novalidate>
-<label for="accessCode">ACCESS CODE</label>
-<div class="bc-nexus-code-field"><input id="accessCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="256" aria-label="Access Code"><button type="button" class="bc-nexus-show" id="bcShowAccessCode" aria-controls="accessCode" aria-label="Show access code" aria-pressed="false">SHOW</button></div>
-<label for="securityCode">SECURITY CODE</label>
-<div class="bc-nexus-code-field"><input id="securityCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="256" aria-label="Security Code"><button type="button" class="bc-nexus-show" id="bcShowSecurityCode" aria-controls="securityCode" aria-label="Show security code" aria-pressed="false">SHOW</button></div>
-<div class="bc-code-actions"><span id="bcCodePhase" class="bc-reference-phase" role="status" aria-live="polite" aria-atomic="true">Ready</span><button id="authenticate" type="submit" class="primary">AUTHENTICATE ↗</button></div>
+<div class="bc-nexus-field"><div class="bc-nexus-label"><label for="accessCode">Access code</label><button type="button" class="bc-nexus-show" id="bcShowAccessCode" aria-controls="accessCode" aria-label="Show access code" aria-pressed="false">SHOW</button></div><input id="accessCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="256" aria-label="Access Code" placeholder="Enter access code"></div>
+<div class="bc-nexus-field"><div class="bc-nexus-label"><label for="securityCode">Security code</label><button type="button" class="bc-nexus-show" id="bcShowSecurityCode" aria-controls="securityCode" aria-label="Show security code" aria-pressed="false">SHOW</button></div><input id="securityCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="256" aria-label="Security Code" placeholder="Enter security code"></div>
 </form>
 <button id="continueVerified" type="button" class="primary" hidden>CONTINUE TO WORKSPACE ↗</button>
 <p id="codeStatus" class="message" role="status" aria-live="polite" hidden></p>
+<div class="bc-nexus-footer"><button type="button" id="accountChange" hidden>Sign in with another account</button><div class="bc-code-actions"><span id="bcCodePhase" class="bc-reference-phase" role="status" aria-live="polite" aria-atomic="true">Ready</span><button id="authenticate" type="submit" form="codeForm" class="primary">Authenticate</button></div></div>
 </section>
 
 <p id="status" class="message" hidden role="status" aria-live="polite"></p>
 <div class="links"><a href="index.html" target="_top">← Corporate Access</a><button id="portalLoginToggle" type="button" aria-pressed="false" aria-controls="login">Administrator Login</button><button id="reset" type="button">Forgot password?</button></div>
-<button type="button" id="accountChange" hidden>Sign in with another account</button>
+
 </div><!-- reference controls -->
 <dialog id="bcQrDialog" data-inline-gateway="true" class="bc-qr-dialog" aria-labelledby="bcQrTitle"><div class="bc-reference-hero bc-reference-qr-hero"><div class="bc-reference-top"><strong>BLACKCELL CORPORATION</strong><p id="bcQrOpticalStatus" role="status" aria-live="polite">Preparing secure QR request</p></div><h2 id="bcQrTitle" class="bc-reference-sr">SIGN IN WITH QR CODE</h2><div class="bc-qr-optical"><div id="bcQrImage" class="bc-qr-image"></div></div><div class="bc-reference-qr-caption">Optical Token Handshake</div></div><div class="bc-reference-controls"><div class="bc-mode-label">Access Mode</div><div class="bc-reference-modal-modes" role="group" aria-label="Access mode"><button type="button" id="bcQrUserMode">User Sign-In</button><button type="button" aria-current="true" disabled>QR Scanner</button><button type="button" id="bcQrAdminMode">Administrator</button></div><p id="bcQrStatus" class="bc-qr-copy" role="status" aria-live="polite">Preparing secure sign-in…</p><div class="bc-qr-label">PHONE APPROVAL NUMBER</div><div id="bcQrNumber" class="bc-qr-number">—</div><div id="bcQrCountdown" class="bc-qr-count"></div><button type="button" class="bc-qr-action" id="bcQrRenew" hidden>GENERATE NEW CODE</button><button class="bc-qr-action bc-qr-secondary" id="bcQrCancel" type="button" hidden>← RETURN TO CREDENTIAL SIGN IN</button><p class="bc-qr-copy bc-qr-security-note">SECURE CORPORATE AUTHENTICATION</p><div class="bc-qr-gateway-links"><a id="bcQrReturnGateway" href="index.html" target="_top">← Corporate Access</a></div></div></dialog>
 </div>
