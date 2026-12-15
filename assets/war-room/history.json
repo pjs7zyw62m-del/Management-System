@@ -1,6 +1,6 @@
 {
   "version": "26.1",
-  "checkedAt": "2026-12-14T04:40:06.128980+00:00",
+  "checkedAt": "2026-12-15T23:02:15.328977+00:00",
   "source": "https://ucdp.uu.se/downloads/organizedviolencecy/organizedviolencecy-261-csv.zip",
   "rows": [
     {
@@ -492,6 +492,265 @@
       "stateBased": 0,
       "nonState": 0,
       "oneSided": 0
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1989,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 28
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1990,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 147
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1991,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 32
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1992,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 67
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1993,
+      "stateBased": 0,
+      "nonState": 3109,
+      "oneSided": 228
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1994,
+      "stateBased": 3,
+      "nonState": 146,
+      "oneSided": 183
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1995,
+      "stateBased": 0,
+      "nonState": 465,
+      "oneSided": 61
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1996,
+      "stateBased": 1372,
+      "nonState": 171,
+      "oneSided": 32753
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1997,
+      "stateBased": 4599,
+      "nonState": 153,
+      "oneSided": 9145
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1998,
+      "stateBased": 3441,
+      "nonState": 326,
+      "oneSided": 3952
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 1999,
+      "stateBased": 3254,
+      "nonState": 1766,
+      "oneSided": 2869
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2000,
+      "stateBased": 1473,
+      "nonState": 1839,
+      "oneSided": 532
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2001,
+      "stateBased": 509,
+      "nonState": 608,
+      "oneSided": 373
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2002,
+      "stateBased": 114,
+      "nonState": 2981,
+      "oneSided": 4868
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2003,
+      "stateBased": 0,
+      "nonState": 956,
+      "oneSided": 3374
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2004,
+      "stateBased": 0,
+      "nonState": 47,
+      "oneSided": 735
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2005,
+      "stateBased": 34,
+      "nonState": 0,
+      "oneSided": 271
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2006,
+      "stateBased": 177,
+      "nonState": 8,
+      "oneSided": 206
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2007,
+      "stateBased": 633,
+      "nonState": 34,
+      "oneSided": 267
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2008,
+      "stateBased": 770,
+      "nonState": 87,
+      "oneSided": 886
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2009,
+      "stateBased": 1961,
+      "nonState": 10,
+      "oneSided": 3342
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2010,
+      "stateBased": 332,
+      "nonState": 0,
+      "oneSided": 841
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2011,
+      "stateBased": 330,
+      "nonState": 48,
+      "oneSided": 224
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2012,
+      "stateBased": 861,
+      "nonState": 233,
+      "oneSided": 768
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2013,
+      "stateBased": 1543,
+      "nonState": 115,
+      "oneSided": 539
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2014,
+      "stateBased": 1004,
+      "nonState": 150,
+      "oneSided": 469
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2015,
+      "stateBased": 256,
+      "nonState": 5,
+      "oneSided": 476
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2016,
+      "stateBased": 828,
+      "nonState": 692,
+      "oneSided": 668
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2017,
+      "stateBased": 3718,
+      "nonState": 763,
+      "oneSided": 1500
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2018,
+      "stateBased": 858,
+      "nonState": 1777,
+      "oneSided": 512
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2019,
+      "stateBased": 796,
+      "nonState": 741,
+      "oneSided": 992
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2020,
+      "stateBased": 1232,
+      "nonState": 721,
+      "oneSided": 2051
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2021,
+      "stateBased": 1080,
+      "nonState": 397,
+      "oneSided": 2265
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2022,
+      "stateBased": 1755,
+      "nonState": 776,
+      "oneSided": 3389
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2023,
+      "stateBased": 729,
+      "nonState": 886,
+      "oneSided": 2768
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2024,
+      "stateBased": 1166,
+      "nonState": 331,
+      "oneSided": 3949
+    },
+    {
+      "country": "DR Congo (Zaire)",
+      "year": 2025,
+      "stateBased": 4525,
+      "nonState": 803,
+      "oneSided": 3844
     },
     {
       "country": "Haiti",
@@ -1269,6 +1528,265 @@
       "stateBased": 2109,
       "nonState": 0,
       "oneSided": 208
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1989,
+      "stateBased": 0,
+      "nonState": 139,
+      "oneSided": 21
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1990,
+      "stateBased": 192,
+      "nonState": 201,
+      "oneSided": 0
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1991,
+      "stateBased": 220,
+      "nonState": 87,
+      "oneSided": 33
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1992,
+      "stateBased": 0,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1993,
+      "stateBased": 145,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1994,
+      "stateBased": 229,
+      "nonState": 244,
+      "oneSided": 12
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1995,
+      "stateBased": 1754,
+      "nonState": 0,
+      "oneSided": 156
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1996,
+      "stateBased": 2721,
+      "nonState": 0,
+      "oneSided": 43
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1997,
+      "stateBased": 11,
+      "nonState": 0,
+      "oneSided": 2
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1998,
+      "stateBased": 7,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 1999,
+      "stateBased": 5854,
+      "nonState": 0,
+      "oneSided": 343
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2000,
+      "stateBased": 2907,
+      "nonState": 0,
+      "oneSided": 1426
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2001,
+      "stateBased": 791,
+      "nonState": 0,
+      "oneSided": 201
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2002,
+      "stateBased": 1289,
+      "nonState": 0,
+      "oneSided": 219
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2003,
+      "stateBased": 480,
+      "nonState": 0,
+      "oneSided": 68
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2004,
+      "stateBased": 1151,
+      "nonState": 0,
+      "oneSided": 167
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2005,
+      "stateBased": 682,
+      "nonState": 0,
+      "oneSided": 6
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2006,
+      "stateBased": 259,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2007,
+      "stateBased": 176,
+      "nonState": 0,
+      "oneSided": 6
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2008,
+      "stateBased": 404,
+      "nonState": 0,
+      "oneSided": 6
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2009,
+      "stateBased": 697,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2010,
+      "stateBased": 418,
+      "nonState": 0,
+      "oneSided": 63
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2011,
+      "stateBased": 356,
+      "nonState": 0,
+      "oneSided": 40
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2012,
+      "stateBased": 516,
+      "nonState": 0,
+      "oneSided": 9
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2013,
+      "stateBased": 321,
+      "nonState": 0,
+      "oneSided": 44
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2014,
+      "stateBased": 174,
+      "nonState": 0,
+      "oneSided": 2
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2015,
+      "stateBased": 84,
+      "nonState": 0,
+      "oneSided": 2
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2016,
+      "stateBased": 77,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2017,
+      "stateBased": 53,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2018,
+      "stateBased": 32,
+      "nonState": 0,
+      "oneSided": 6
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2019,
+      "stateBased": 26,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2020,
+      "stateBased": 32,
+      "nonState": 0,
+      "oneSided": 1
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2021,
+      "stateBased": 2,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2022,
+      "stateBased": 67,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2023,
+      "stateBased": 204,
+      "nonState": 0,
+      "oneSided": 0
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2024,
+      "stateBased": 10444,
+      "nonState": 0,
+      "oneSided": 146
+    },
+    {
+      "country": "Russia (Soviet Union)",
+      "year": 2025,
+      "stateBased": 4431,
+      "nonState": 0,
+      "oneSided": 2
     },
     {
       "country": "Sudan",
