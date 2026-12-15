@@ -69,7 +69,7 @@ export function setup(client,u){
   ['WORKSPACE','BLACKCELL OS','blackcell-os.html'],['WORKSPACE','Administration','blackcell-administration-app.html'],['WORKSPACE','Administration web','dashboard.html'],
   ['APPLICATIONS','REDLINE','private-photo-ledger.html'],['APPLICATIONS','iMessage','corporate-chat.html'],['APPLICATIONS','Network','corporate-network.html'],
   ['APPLICATIONS','Community','blackcell-community.html'],['APPLICATIONS','Calendar','blackcell-calendar.html'],['APPLICATIONS','Gunner AI','blackcell-gunner.html'],['APPLICATIONS','Creative Studio','blackcell-creative-studio.html'],['APPLICATIONS','Media Oversight','blackcell-media-oversight.html'],
-  ['BACK END','Systems','corporate-systems.html'],['BACK END','Security','corporate-security-checks.html'],['BACK END','Diagnostics','corporate-diagnostics.html'],['BACK END','Activity','corporate-activity-logs.html'],['BACK END','Backups','corporate-backups.html'],['BACK END','Finance','corporate-costs-revenue.html'],['BACK END','Content Intelligence','corporate-content-intelligence.html']
+  ['BACK END','Systems','corporate-systems.html'],['BACK END','Security','corporate-security-checks.html'],['BACK END','Diagnostics','corporate-diagnostics.html'],['BACK END','Activity','corporate-activity-logs.html'],['BACK END','Backups','corporate-backups.html'],['BACK END','Finance','corporate-costs-revenue.html']
  ];
  const siteMetrics=E('div','metrics'),siteCounts={};
  for(const [key,label,description] of [
