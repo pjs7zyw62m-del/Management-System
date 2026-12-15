@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="corp-device-layout.js?v=20261109-device1"></script>
 <meta name="theme-color" content="#000000">
-<meta name="blackcell-login-entry-build" content="20261215-admin-crest1">
+<meta name="blackcell-login-entry-build" content="20261215-reference-gateway1">
 <script>(()=>{try{const u=new URL(location.href);if(u.searchParams.get('entrance')==='glass'){if(u.searchParams.get('embedded')==='glass3'){document.documentElement.classList.add('bc-glass-embedded');window.addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('bc-glass-arrival'))),{once:true})}else document.documentElement.classList.add('bc-glass-arrival');document.documentElement.dataset.bcWelcomePending=u.searchParams.get('welcome')==='done'?'0':'1';u.searchParams.delete('entrance');u.searchParams.delete('welcome');u.searchParams.delete('embedded');history.replaceState(history.state,'',u.href)}}catch{}})();</script>
 <title>BLACKCELL CORPORATION | Sign In</title><link rel="icon" type="image/png" sizes="96x96" href="/blackcell-favicon.png"><link rel="shortcut icon" href="/favicon.ico">
 <style>
@@ -552,7 +552,7 @@ footer{height:36px;line-height:36px;padding:0;align-self:stretch;margin:0;white-
 </style>
 <link rel="stylesheet" href="corp-login-roles.css?v=20261109-roles1">
 <script src="corp-config.js?v=20261209-private-recovery4" defer></script>
-<script type="module" src="corp-login.js?v=20261215-admin-crest1"></script>
+<script type="module" src="corp-login.js?v=20261215-reference-gateway1"></script>
 <link rel="stylesheet" href="corp-adaptive-access.css?v=20261111-single-card2">
 <style>
 /* Neutral black surfaces; retain selected-tab and authorization state colors. */
@@ -699,6 +699,71 @@ body:has(.stage-window:not(.show-pass) #loginCard:not(.signed-in)) main{overflow
 #loginCard[data-gateway-portal="admin"][data-gateway-state="rejected"] .bc-admin-marker{animation:bcGatewayBreathe .55s ease-in-out 3}
 @media(prefers-reduced-motion:reduce){#loginCard .bc-admin-marker{animation:none!important}}
 </style>
+
+<style id="bc-reference-gateway">
+/* Screenshot-matched access console. The original server authentication handlers remain in control. */
+html,body{background:#08090b}
+body main{overflow:auto!important;align-items:safe center!important;padding:18px 16px!important}
+#stageWindow,#stageWindow.show-pass,#stageWindow:not(.show-pass){width:min(660px,100%)!important;flex:0 1 660px!important;height:auto!important;min-height:0!important;zoom:1!important;transform:none!important}
+#stageWindow .login-panel,#stageWindow.show-pass .login-panel{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;width:100%!important;max-width:100%!important;transform:none!important}
+#stageWindow #loginCard,#stageWindow:not(.show-pass) #loginCard:not(.signed-in){width:100%!important;min-height:0!important;padding:0!important;border:1px solid #ffffff12;border-radius:22px;background:#26272e;box-shadow:0 22px 70px #0008;overflow:hidden;backdrop-filter:none}
+.bc-reference-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:218px;padding:34px 20px 14px;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--gateway-accent,#e53946) 9%,transparent),transparent 55%),#0b0c0e;border-bottom:1px solid #414249;overflow:hidden}
+.bc-reference-top{position:absolute;top:0;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px;border-bottom:1px solid #ffffff0a;font-size:11px;line-height:1.4;letter-spacing:.06em;color:#aebbc7}
+.bc-reference-top strong{font-weight:550}
+#bcGatewayStatus,#bcQrDialog #bcQrOpticalStatus{margin:0;min-height:0;text-align:right;font-size:11px;line-height:1.4;letter-spacing:0}
+.bc-reference-art{position:relative;width:100%;display:flex;align-items:center;justify-content:center;flex:1;min-height:145px}
+.bc-reference-art:before,.bc-reference-art:after{content:"";height:1px;background:linear-gradient(90deg,#ffffff0c,#ffffff15,transparent);flex:1}
+.bc-reference-art:after{transform:rotate(180deg)}
+#stageWindow #loginCard .bc-reference-art .brand-crest{width:88px;height:88px;margin:0 24px;font-size:43px;border-radius:19px}
+#bcGatewayBadge{margin:0;color:#adbdcc;font-size:11px;letter-spacing:0;text-transform:none;font-weight:450}
+.bc-reference-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+.bc-reference-controls{padding:20px 16px 18px;text-align:left}
+.bc-mode-label{font-size:13px;color:#b6bac3;margin-bottom:8px}
+#stageWindow:not(.show-pass) #loginRoleTabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;background:#353740;border:0;border-radius:999px;gap:4px;margin:0 0 16px}
+#stageWindow:not(.show-pass) #loginRoleTabs button{min-height:34px;padding:7px 6px;border:0;border-radius:999px;font-size:13px;font-weight:500;letter-spacing:0;color:#c4c6cf;background:transparent;box-shadow:none}
+#stageWindow:not(.show-pass) #loginRoleTabs #employeeLoginTab{order:0}
+#stageWindow:not(.show-pass) #loginRoleTabs #bcQrLaunch{order:1}
+#stageWindow:not(.show-pass) #loginRoleTabs #adminLoginTab{order:2}
+#stageWindow:not(.show-pass) #loginRoleTabs button[aria-selected="true"]{background:#aedcf7;color:#111827;box-shadow:0 2px 6px #0004}
+#stageWindow:not(.show-pass) #loginRoleTabs small{display:none}
+#stageWindow #loginRoleTabs [hidden],#stageWindow.show-pass #bcQrLaunch{display:none!important}
+#stageWindow:not(.show-pass) #loginRoleDescription:empty{display:none}
+.bc-reference-fields{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#login .bc-reference-fields label,#codeForm label{color:#bfc1ca;font-size:13px;font-weight:500;letter-spacing:0;margin:0 0 7px}
+#login .bc-reference-fields input,#codeForm input{min-height:40px;border:1px solid #ffffff0b;border-radius:7px;background:#34363f;color:#fff;padding:10px 12px;font-size:14px;box-shadow:none}
+#login .bc-reference-fields input:focus,#codeForm input:focus{border-color:#aedcf7;outline:1px solid #aedcf7}
+#login .bc-reference-fields .password{display:flex;gap:8px}
+#login .bc-reference-fields .password input{min-width:0;flex:1;padding-right:12px}
+#login .bc-reference-fields .show{position:static;flex:none;border:1px solid #ffffff13;border-radius:999px;min-height:40px;padding:0 14px;background:#24252b;color:#f2f4f8;font-size:12px;letter-spacing:0}
+.bc-reference-action{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
+.bc-reference-phase{font-size:11px;padding:3px 9px;color:#bcc1cd;border:1px solid #ffffff12;border-radius:999px}
+#loginCard[data-gateway-state="verifying"] .bc-reference-phase,#loginCard[data-gateway-state="unavailable"] .bc-reference-phase{color:#e6a043;border-color:#e6a04355}
+#loginCard[data-gateway-state="verified"] .bc-reference-phase{color:#25c875;border-color:#25c87555}
+#loginCard[data-gateway-state="rejected"] .bc-reference-phase{color:#ff7180;border-color:#ff718055}
+#login #submit,#codeForm #authenticate,#continueVerified{width:auto;min-width:118px;min-height:39px;margin:0;padding:10px 18px;border:0;border-radius:999px;background:#aedcf7;color:#111827;font-size:13px;letter-spacing:0;font-weight:600}
+#codeForm #authenticate,#continueVerified{display:block;margin:16px 0 0 auto}
+#continueVerified[hidden]{display:none!important}
+#loginCard:not(.signed-in) .links{display:flex;justify-content:space-between;margin-top:16px;padding-top:11px;border-top:1px solid #ffffff0b}
+#loginCard .links #portalLoginToggle{display:none!important}
+#loginCard .links a,#loginCard .links #reset{font-size:11px;color:#b8bdc9}
+#stageWindow.show-pass .login-role-tabs{margin-bottom:10px}
+#stageWindow.show-pass #codeForm{display:grid;grid-template-columns:1fr;gap:5px}
+#stageWindow.show-pass #codeForm[hidden]{display:none!important}
+#stageWindow.show-pass #codeForm label{margin-top:9px}
+#stageWindow.show-pass #accountChange{background:transparent;border:0;color:#b8bdc9;font-size:12px}
+#bcQrDialog{--gateway-accent:var(--optical);width:min(660px,calc(100vw - 32px));padding:0;border-radius:22px;background:#26272e;border:1px solid #ffffff12;overflow:auto}
+#bcQrDialog .bc-reference-qr-hero{min-height:242px;padding-top:39px}
+#bcQrDialog .bc-qr-optical{width:min(184px,100%);margin:0 auto 8px}
+.bc-reference-qr-caption{font-size:11px;color:#adbdcc}
+.bc-reference-modal-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#353740;border-radius:999px;margin-bottom:15px}
+.bc-reference-modal-modes button{border:0;border-radius:999px;background:transparent;color:#c4c6cf;font-size:13px;min-height:34px;padding:6px}
+.bc-reference-modal-modes button[aria-current="true"]{background:#aedcf7;color:#111827;opacity:1}
+#bcQrDialog .bc-reference-controls .bc-qr-copy{margin:10px 0;text-align:center}
+#bcQrDialog .bc-qr-label,#bcQrDialog .bc-qr-number,#bcQrDialog .bc-qr-count{text-align:center}
+#bcQrDialog #bcQrCancel,#bcQrDialog #bcQrRenew{border-radius:999px}
+@media(max-width:600px){#stageWindow #loginCard,#bcQrDialog{border-radius:16px}.bc-reference-hero{min-height:204px}.bc-reference-top{font-size:10px;left:12px;right:12px}#bcGatewayStatus,#bcQrDialog #bcQrOpticalStatus{font-size:10px;max-width:52%}.bc-reference-controls{padding:16px 12px}.bc-reference-fields{grid-template-columns:1fr;gap:12px}#stageWindow:not(.show-pass) #loginRoleTabs button,.bc-reference-modal-modes button{font-size:11px;min-height:40px}#login .bc-reference-fields input,#codeForm input{font-size:16px!important;min-height:44px}.bc-reference-action{margin-top:16px}}
+@media(prefers-reduced-motion:reduce){#stageWindow #loginCard .brand-crest:before,#stageWindow #loginCard .brand-crest:after{animation:none!important}}
+</style>
 </head>
 <body>
 <header>
@@ -709,23 +774,28 @@ body:has(.stage-window:not(.show-pass) #loginCard:not(.signed-in)) main{overflow
 <div class="stage-window" id="stageWindow">
 <section class="login-panel" id="loginPanel" aria-label="Corporate sign in">
 <div class="login-card" id="loginCard" data-gateway-state="standby" data-gateway-portal="employee">
-<div class="brand-crest" aria-hidden="true">B<span class="bc-admin-marker"></span></div>
-<p id="bcGatewayStatus" role="status" aria-live="polite">Gateway standby</p>
+<div class="bc-reference-hero">
+<div class="bc-reference-top"><strong>BLACKCELL CORPORATION</strong><p id="bcGatewayStatus" role="status" aria-live="polite">Gateway standby</p></div>
+<div class="bc-reference-art"><div class="brand-crest" aria-hidden="true">B<span class="bc-admin-marker"></span></div></div>
 <div class="eyebrow" id="bcGatewayBadge">◈ CORPORATE ACCESS GATEWAY</div>
-<h1 id="loginHeading">USER NETWORK SIGN IN</h1>
+<h1 id="loginHeading" class="bc-reference-sr">USER NETWORK SIGN IN</h1>
+</div>
+<div class="bc-reference-controls">
+<div class="bc-mode-label">Access Mode</div>
 <div class="login-role-tabs" id="loginRoleTabs" role="tablist" aria-label="Choose your Blackcell access portal">
-  <button type="button" id="adminLoginTab" role="tab" aria-selected="false" aria-controls="login" tabindex="-1"><span>ADMINISTRATION</span><small>NETWORK ACCESS</small></button>
-  <button type="button" id="employeeLoginTab" role="tab" aria-selected="true" aria-controls="login" tabindex="0"><span>USER NETWORK</span><small>NETWORK ACCESS</small></button>
+  <button type="button" id="adminLoginTab" role="tab" aria-selected="false" aria-controls="login" tabindex="-1"><span>Administrator</span><small>NETWORK ACCESS</small></button>
+  <button type="button" id="employeeLoginTab" role="tab" aria-selected="true" aria-controls="login" tabindex="0"><span>User Sign-In</span><small>NETWORK ACCESS</small></button>
+  <button type="button" id="bcQrLaunch" class="bc-reference-qr-tab" role="tab" aria-selected="false" aria-haspopup="dialog" aria-controls="bcQrDialog"><span>QR Scanner</span></button>
   <button type="button" id="accessPassTab" class="access-pass-tab" role="tab" aria-selected="false" aria-controls="inlineAccessStep" tabindex="-1" disabled hidden><span>ACCESS PASS</span><small>SECURITY VERIFICATION</small></button>
 </div>
 <p class="login-role-description" id="loginRoleDescription" aria-live="polite"></p>
 <form id="login">
-<label for="email">EMAIL ADDRESS</label>
+<div class="bc-reference-fields"><div><label for="email">Network ID · Email</label>
 <input id="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="name@example.com">
-<label for="password">PASSWORD</label>
+</div><div><label for="password">Passcode</label>
 <div class="password"><input id="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><button id="toggle" class="show" type="button">SHOW</button></div>
-<button id="submit" class="primary" type="submit">SIGN IN</button>
-<button id="bcQrLaunch" type="button" class="bc-qr-launch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v7h-7M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6z"/></svg>SIGN IN WITH QR CODE</button>
+</div></div><div class="bc-reference-action"><span id="bcGatewayPhase" class="bc-reference-phase" aria-hidden="true">Ready</span><button id="submit" class="primary" type="submit">Sign In</button></div>
+
 </form>
 <section id="inlineAccessStep" class="inline-access-step" aria-label="Level 7 access pass verification" hidden>
 
@@ -746,6 +816,7 @@ body:has(.stage-window:not(.show-pass) #loginCard:not(.signed-in)) main{overflow
 <p id="status" class="message" hidden role="status" aria-live="polite"></p>
 <div class="links"><a href="index.html" target="_top">← Corporate Access</a><button id="portalLoginToggle" type="button" aria-pressed="false" aria-controls="login">Administrator Login</button><button id="reset" type="button">Forgot password?</button></div>
 <button type="button" id="accountChange" hidden>Sign in with another account</button>
+</div><!-- reference controls -->
 </div>
 </section>
 <section class="pass-panel" id="passPanel" aria-hidden="true" hidden>
@@ -827,7 +898,7 @@ body:has(.stage-window:not(.show-pass) #loginCard:not(.signed-in)) main{overflow
   },9000);
 })();
 </script>
-<dialog id="bcQrDialog" class="bc-qr-dialog" aria-labelledby="bcQrTitle"><div class="bc-qr-brand">BLACKCELL</div><div class="bc-qr-corp">CORPORATION</div><div class="bc-qr-rule"></div><h2 id="bcQrTitle" class="bc-qr-title">SIGN IN WITH QR CODE</h2><p id="bcQrStatus" class="bc-qr-copy" role="status" aria-live="polite">Preparing secure sign-in…</p><div class="bc-qr-optical"><div id="bcQrImage" class="bc-qr-image"></div></div><p id="bcQrOpticalStatus" role="status" aria-live="polite">Preparing secure QR request</p><div class="bc-qr-label">PHONE APPROVAL NUMBER</div><div id="bcQrNumber" class="bc-qr-number">—</div><div id="bcQrCountdown" class="bc-qr-count"></div><button type="button" class="bc-qr-action" id="bcQrRenew" hidden>GENERATE NEW CODE</button><button class="bc-qr-action bc-qr-secondary" id="bcQrCancel" type="button">← RETURN TO CREDENTIAL SIGN IN</button><p class="bc-qr-copy">SECURE CORPORATE AUTHENTICATION</p></dialog>
+<dialog id="bcQrDialog" class="bc-qr-dialog" aria-labelledby="bcQrTitle"><div class="bc-reference-hero bc-reference-qr-hero"><div class="bc-reference-top"><strong>BLACKCELL CORPORATION</strong><p id="bcQrOpticalStatus" role="status" aria-live="polite">Preparing secure QR request</p></div><h2 id="bcQrTitle" class="bc-reference-sr">SIGN IN WITH QR CODE</h2><div class="bc-qr-optical"><div id="bcQrImage" class="bc-qr-image"></div></div><div class="bc-reference-qr-caption">Optical Token Handshake</div></div><div class="bc-reference-controls"><div class="bc-mode-label">Access Mode</div><div class="bc-reference-modal-modes" role="group" aria-label="Access mode"><button type="button" id="bcQrUserMode">User Sign-In</button><button type="button" aria-current="true" disabled>QR Scanner</button><button type="button" id="bcQrAdminMode">Administrator</button></div><p id="bcQrStatus" class="bc-qr-copy" role="status" aria-live="polite">Preparing secure sign-in…</p><div class="bc-qr-label">PHONE APPROVAL NUMBER</div><div id="bcQrNumber" class="bc-qr-number">—</div><div id="bcQrCountdown" class="bc-qr-count"></div><button type="button" class="bc-qr-action" id="bcQrRenew" hidden>GENERATE NEW CODE</button><button class="bc-qr-action bc-qr-secondary" id="bcQrCancel" type="button">← RETURN TO CREDENTIAL SIGN IN</button><p class="bc-qr-copy">SECURE CORPORATE AUTHENTICATION</p></div></dialog>
 <script>
 (()=>{const root=document.documentElement;if(root.classList.contains('bc-glass-embedded')){window.addEventListener('load',()=>setTimeout(()=>{root.classList.add('bc-glass-settled');root.classList.remove('bc-glass-arrival')},1000),{once:true});return;}if(!root.classList.contains('bc-glass-arrival'))return;
 setTimeout(()=>root.classList.remove('bc-glass-arrival'),950);
