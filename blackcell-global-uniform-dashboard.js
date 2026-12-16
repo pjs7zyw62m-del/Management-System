@@ -1,4 +1,4 @@
-import {mountDominionTacticalChat} from './blackcell-dominion-tactical-chat.js?v=20261216-tactical1';
+import {mountDominionTacticalChat} from './blackcell-dominion-tactical-chat.js?v=20261216-independent2';
 import {createDominionDossier} from './blackcell-dominion-dossier.js?v=20261216-native1';
 import {createWarRoom} from './blackcell-war-room.js?v=20261214-warroom24-no-collections';
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
@@ -2286,7 +2286,7 @@ installDominionMenu();upgradeNavIcons();
  topActions.append(internalActions);
  const headerSearch=el('div',undefined,'ud-header-search');topbar.insertBefore(headerSearch,topActions);headerSearch.append(searchBox,topActions.querySelector('.ud-menu-wrap'));headerSearch.before(topActions);
  const dossierButton=button('',openNativeDossier,'ud-dossier-trigger');dossierButton.setAttribute('aria-label','Open My Profile');dossierButton.title='My Profile';const dossierGlyph=document.createElementNS(svgNS,'svg');dossierGlyph.setAttribute('viewBox','0 0 24 24');dossierGlyph.setAttribute('fill','none');dossierGlyph.setAttribute('stroke','currentColor');dossierGlyph.setAttribute('stroke-width','1.65');dossierGlyph.setAttribute('aria-hidden','true');dossierGlyph.innerHTML='<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 18c1-5 11-5 12 0"/>';dossierButton.append(dossierGlyph);headerSearch.append(dossierButton);
- tacticalChat=mountDominionTacticalChat({root,shadow:sh,header:headerSearch,allowed:()=>usable()&&!userPreview()&&!vostekVisible,onResize:()=>{schedulePhotoLayout()}});
+ tacticalChat=mountDominionTacticalChat({root,shadow:sh,header:headerSearch,client,userId,allowed:()=>usable()&&!userPreview()&&!vostekVisible,onResize:()=>{schedulePhotoLayout()}});
  const appGlyph=headerSearch.querySelector('.ud-menu-trigger svg');if(appGlyph)appGlyph.innerHTML='<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>';
 
  const videoMenu=button('☰',()=>setVideoNavCollapsed(!videoNavCollapsed),'ud-video-menu-toggle');videoMenu.setAttribute('aria-controls','udVideoNavigation');videoMenu.setAttribute('aria-expanded','true');videoMenu.setAttribute('aria-label','Hide Video navigation');
