@@ -20,7 +20,7 @@ PERSONA=Path(__file__).with_name("persona.txt").read_text()
 # Phase 1: authenticated access boundary. Only implemented operations are granted.
 # This is a logical AI principal, not an independent login or a bearer credential.
 ACCESS_IDENTITY={"principal":"blackcell.gunner","name":"Gunner Thompson","role":"Executive Intelligence Assistant","reports_to":"Director","principal_type":"AI service (owner-delegated)"}
-ACCESS_POLICY_VERSION="gunner-access-v2.3c-browser"
+ACCESS_POLICY_VERSION="gunner-access-v2.3d-browser"
 ACCESS_RULES=(
     ("identity.read","available","Verified Director session"),
     ("capabilities.read","available","Server-reported capabilities"),
@@ -34,6 +34,11 @@ ACCESS_RULES=(
     ("internet.pdf","not_connected","Isolated public PDF extraction not enabled"),
     ("internet.image","not_connected","Public image retrieval not enabled"),
     ("internet.screenshot","not_connected","Dedicated public browser not enabled"),
+    ("internet.screenshot.full","not_connected","Bounded tall screenshot capture not enabled"),
+    ("internet.browser.scroll","not_connected","Bounded browser scrolling not enabled"),
+    ("internet.browser.links","not_connected","Public link discovery not enabled"),
+    ("internet.browser.follow","not_connected","Archived public link navigation not enabled"),
+    ("internet.browser.report","not_connected","Multi-page browser research not enabled"),
     ("research.image.read","available","Owner-scoped archived image previews"),
     ("research.library.read","available","Owner-scoped historical research records and source excerpts"),
     ("corporation.read","not_connected","No independent corporate resource connector"),
@@ -42,6 +47,7 @@ ACCESS_RULES=(
     ("research.schedule","not_connected","No autonomous research scheduler"),
     ("admin.write","denied","Administrative operations are excluded"),
 )
+ADVANCED_BROWSER_OPS=frozenset(("internet.screenshot.full","internet.browser.scroll","internet.browser.links","internet.browser.follow","internet.browser.report"))
 ACCESS_DISPATCH=frozenset(("identity.read","capabilities.read","access.audit.read","vostek.summary","research.library.read","research.image.read"))
 
 def access_rules():
@@ -50,6 +56,8 @@ def access_rules():
     if web_research.pdf_enabled():scopes["internet.pdf"]="Public HTTPS PDF text excerpts, up to 8 MiB and 12 pages; isolated parser"
     if web_research.image_enabled():scopes["internet.image"]="Explicit Wikimedia Commons image search; server-decoded public previews with source credit, no visual classification"
     if web_research.browser_enabled():scopes["internet.screenshot"]="One-shot sandboxed Chromium public HTTPS rendering and viewport screenshot; no logins, clicks, form submissions or private network"
+    if web_research.advanced_browser_enabled():
+        scopes.update({"internet.screenshot.full":"Bounded tall capture up to 2160 pixels; not unlimited full-page capture","internet.browser.scroll":"Scroll within the first 2160 pixels of a public page","internet.browser.links":"Discover up to 12 eligible same-site public links","internet.browser.follow":"Navigate an explicitly chosen link from the verified owner's saved link list","internet.browser.report":"Render and compare two or three explicitly requested public websites"})
     return tuple((k,"owner_delegated",scopes[k]) if k in scopes else (k,v,scope) for k,v,scope in ACCESS_RULES)
 
 def access_manifest():
@@ -83,7 +91,7 @@ class AccessGateway:
             db.execute("INSERT INTO gunner_access_events VALUES(?,?,?,?,?,?)",(owner,str(uuid.uuid4()),datetime.now(timezone.utc).isoformat(),operation,outcome,ACCESS_POLICY_VERSION))
     def invoke(self,owner,operation,fn):
         if not owner:raise ValueError("Verified owner required")
-        if operation not in ACCESS_DISPATCH and not (web_research.enabled() and operation in ("internet.search","internet.browse","internet.report")) and not (operation=="internet.pdf" and web_research.pdf_enabled()) and not (operation=="internet.image" and web_research.image_enabled()) and not (operation=="internet.screenshot" and web_research.browser_enabled()):
+        if operation not in ACCESS_DISPATCH and not (web_research.enabled() and operation in ("internet.search","internet.browse","internet.report")) and not (operation=="internet.pdf" and web_research.pdf_enabled()) and not (operation=="internet.image" and web_research.image_enabled()) and not (operation=="internet.screenshot" and web_research.browser_enabled()) and not (operation in ADVANCED_BROWSER_OPS and web_research.advanced_browser_enabled()):
             self.record(owner,"unavailable_operation","denied")
             raise ValueError("Capability unavailable")
         self.record(owner,operation,"requested")
@@ -551,6 +559,22 @@ class Jobs:
             job=str(uuid.uuid4())
             db.execute("INSERT INTO jobs(owner,id,created,state,question,snapshot,remember,mode) VALUES(?,?,?,?,?,?,?,?)",(owner,job,datetime.now(timezone.utc).isoformat(),"queued",question.strip(),json.dumps(evidence),int(remember is True),mode))
             return self.public(db.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone())
+    def browser_link(self,owner,selection):
+        if not owner or not isinstance(selection,dict):raise ValueError("Verified owner and link selection required")
+        index=selection.get("index");record=selection.get("record")
+        if type(index) is not int or not 1<=index<=12 or (record is not None and (not isinstance(record,str) or not re.fullmatch(r"[0-9a-f-]{36}",record))):raise ValueError("Invalid link selection")
+        with closing(self.connect()) as db:
+            sql="SELECT id,snapshot FROM jobs WHERE owner=? AND state='completed' AND json_valid(snapshot) AND json_extract(snapshot,'$.public_research.operation')='internet.browser.links'"
+            if record:row=db.execute(sql+" AND id=?",(owner,record)).fetchone()
+            else:row=db.execute(sql+" ORDER BY created DESC LIMIT 1",(owner,)).fetchone()
+            if not row:raise ValueError("No matching saved browser link list")
+            try:
+                source=json.loads(row["snapshot"])["public_research"]["sources"][0]
+                target=source["links"][index-1]["url"]
+                u,h=web_research.validate_url(target);_,source_host=web_research.validate_url(source["url"])
+                if h!=source_host or u.query or re.search(r"(?i)(?:^|[/._-])(?:login|logout|signin|signout|delete|remove|checkout|cart|subscribe|unsubscribe|register|account|admin|payment|purchase|action)(?:$|[/._-])",u.path):raise ValueError()
+            except (ValueError,TypeError,KeyError,IndexError):raise ValueError("Link is not available or permitted") from None
+            return target
     def research_library(self,owner,query="",record=None):
         if not owner:raise ValueError("Verified owner required")
         if not isinstance(query,str) or len(query)>200 or (record is not None and (not isinstance(record,str) or not re.fullmatch(r"[0-9a-f-]{36}",record))):raise ValueError("Invalid research library query")
@@ -609,23 +633,26 @@ class Jobs:
                 except ValueError:answer="Director, no matching research record is available to this account."
             elif web_command and web_command[0]=="internet.unsupported":
                 reason=web_command[1]
-                answer={"screenshot":"Director, a dedicated browser and screenshot connector is not installed yet. No screenshot was taken.","browser_target":"Director, provide one explicit public HTTPS website for the screenshot. No screenshot was taken.","sensitive":"Director, this request may contain sensitive information. No public request was sent.","invalid_url":"Director, the URL was rejected by the public HTTPS safety policy. No website was retrieved."}.get(reason,"Director, I could not safely interpret that external request. No live search or retrieval was performed. Try Read https://example.com or Search the web for a public topic.")
+                answer={"screenshot":"Director, a dedicated browser and screenshot connector is not installed yet. No screenshot was taken.","browser_target":"Director, provide one explicit public HTTPS website for this browser request. No browser action was taken.","browser_targets":"Director, provide two or three distinct public HTTPS websites to compare. No browser action was taken.","advanced_browser":"Director, advanced browser interaction is not enabled. No browser action was taken.","sensitive":"Director, this request may contain sensitive information. No public request was sent.","invalid_url":"Director, the URL was rejected by the public HTTPS safety policy. No website was retrieved."}.get(reason,"Director, I could not safely interpret that external request. No live search or retrieval was performed. Try Read https://example.com or Search the web for a public topic.")
             elif web_command:
                 operation,query=web_command
-                if not web_research.enabled() or (operation=="internet.pdf" and not web_research.pdf_enabled()) or (operation=="internet.image" and not web_research.image_enabled()) or (operation=="internet.screenshot" and not web_research.browser_enabled()):
+                if not web_research.enabled() or (operation=="internet.pdf" and not web_research.pdf_enabled()) or (operation=="internet.image" and not web_research.image_enabled()) or (operation=="internet.screenshot" and not web_research.browser_enabled()) or (operation in ADVANCED_BROWSER_OPS and not web_research.advanced_browser_enabled()):
                     answer="Director, the requested public research capability is not enabled on this server."
                 else:
                     try:
-                        progress("","Capturing public website in isolated browser…" if operation=="internet.screenshot" else "Finding and checking public images…" if operation=="internet.image" else "Retrieving public sources…")
+                        progress("","Operating isolated public browser…" if operation=="internet.screenshot" or operation in ADVANCED_BROWSER_OPS else "Finding and checking public images…" if operation=="internet.image" else "Retrieving public sources…")
+                        if operation=="internet.browser.follow":
+                            try:query=self.browser_link(job["owner"],query)
+                            except ValueError:raise web_research.ResearchError("No permitted link at that number in the saved browser link list") from None
                         result=self.access.invoke(job["owner"],operation,lambda:web_research.research(operation,query))
                         with closing(self.connect()) as db,db:
                             db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"public_research":result}),job["owner"],job["id"]))
                         answer=web_research.render(result)
-                        if operation in ("internet.report","internet.pdf") and result["sources"]:
+                        if operation in ("internet.report","internet.pdf","internet.browser.report") and result["sources"]:
                             progress(answer,"Comparing retrieved sources…")
                             try:
                                 guard()
-                                answer=(pdf_summary(result,chat) if operation=="internet.pdf" else research_summary(result,query,chat))+"\n\n"+answer
+                                answer=(pdf_summary(result,chat) if operation=="internet.pdf" else research_summary(result,", ".join(query) if isinstance(query,list) else query,chat))+"\n\n"+answer
                             except Exception:
                                 answer="Director, automated comparison was unavailable. Here are the retrieved excerpts.\n\n"+answer
                     except web_research.ResearchError as exc:
