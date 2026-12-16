@@ -21,20 +21,36 @@ def extract(raw):
     if not any(p["text"] for p in pages):raise ValueError("No extractable text; OCR is not enabled")
     return {"pages":pages,"page_count":count,"sha256":hashlib.sha256(raw).hexdigest(),"limit":"Text excerpts only: first up to 12 pages, 2,000 characters per page and 12,000 total. No OCR, forms, scripts, attachments or encrypted files."}
 
+def image_extract(raw):
+    import base64, warnings
+    from PIL import Image, ImageOps
+    Image.MAX_IMAGE_PIXELS=12000000
+    warnings.simplefilter("error",Image.DecompressionBombWarning)
+    with Image.open(io.BytesIO(raw),formats=["JPEG","PNG"]) as im:
+        if getattr(im,"n_frames",1)!=1:raise ValueError("Animated image unsupported")
+        im.load()
+        im=ImageOps.exif_transpose(im).convert("RGB")
+        im.thumbnail((960,960))
+        for quality in (82,65,45):
+            out=io.BytesIO();im.save(out,"JPEG",quality=quality)
+            if out.tell()<=180000:break
+        else:raise ValueError("Thumbnail exceeds size limit")
+        return {"ok":True,"sha256":hashlib.sha256(raw).hexdigest(),"preview":base64.b64encode(out.getvalue()).decode("ascii"),"width":im.width,"height":im.height}
+
 def worker():
     resource.setrlimit(resource.RLIMIT_CPU,(15,15))
     resource.setrlimit(resource.RLIMIT_AS,(384*1024*1024,384*1024*1024))
     resource.setrlimit(resource.RLIMIT_FSIZE,(0,0))
     raw=sys.stdin.buffer.read(MAX_PDF+1)
-    try:result=extract(raw)
+    try:result=image_extract(raw) if "--image" in sys.argv else extract(raw)
     except Exception:
         print(json.dumps({"ok":False,"error":"Unsupported PDF, encrypted document, no extractable text, or parser limit"}));return
     print(json.dumps({"ok":True,**result},ensure_ascii=False))
 
-def parse_isolated(raw):
+def parse_isolated(raw,image=False):
     if not 1<=len(raw)<=MAX_PDF:raise ValueError("PDF size limit exceeded")
-    p=subprocess.run([sys.executable,__file__,"--worker"],input=raw,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=25,check=True,env={"PATH":"/usr/local/bin:/usr/bin:/bin","PYTHONDONTWRITEBYTECODE":"1","PYTHONIOENCODING":"utf-8"})
-    if len(p.stdout)>131072:raise ValueError("Parser output limit")
+    p=subprocess.run([sys.executable,__file__,"--worker"]+(["--image"] if image else []),input=raw,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=25,check=True,env={"PATH":"/usr/local/bin:/usr/bin:/bin","PYTHONDONTWRITEBYTECODE":"1","PYTHONIOENCODING":"utf-8"})
+    if len(p.stdout)>(250000 if image else 131072):raise ValueError("Parser output limit")
     out=json.loads(p.stdout)
     if out.get("ok") is not True:raise ValueError("PDF text extraction unavailable")
     return out
@@ -57,13 +73,13 @@ class Handler(BaseHTTPRequestHandler):
         raw=json.dumps(data).encode()
         self.send_response(status);self.send_header("Content-Type","application/json");self.send_header("Content-Length",str(len(raw)));self.send_header("Cache-Control","no-store");self.end_headers();self.wfile.write(raw)
     def do_POST(self):
-        if self.path!="/extract" or self.headers.get("Transfer-Encoding") or self.headers.get("Content-Type")!="application/pdf":return self.send_json(400,{"ok":False})
+        if self.headers.get("Transfer-Encoding") or (self.path,self.headers.get("Content-Type")) not in (("/extract","application/pdf"),("/image","application/octet-stream")):return self.send_json(400,{"ok":False})
         try:
             n=int(self.headers.get("Content-Length","0"))
             if not 1<=n<=MAX_PDF:return self.send_json(413,{"ok":False})
             raw=self.rfile.read(n)
             if len(raw)!=n:raise ValueError("Incomplete request")
-            result=parse_isolated(raw)
+            result=parse_isolated(raw,image=self.path=="/image")
         except Exception:return self.send_json(422,{"ok":False,"error":"PDF text extraction unavailable"})
         self.send_json(200,result)
 
@@ -73,4 +89,9 @@ if __name__=="__main__":
         result=parse_isolated(fixture())
         assert result["page_count"]==1 and "Gunner PDF test" in result["pages"][0]["text"]
         print("PASS: isolated PDF extraction")
+        from PIL import Image
+        buf=io.BytesIO();Image.new("RGB",(20,20),"red").save(buf,"PNG")
+        image=parse_isolated(buf.getvalue(),True)
+        assert image["width"]==20 and image["preview"]
+        print("PASS: isolated raster image conversion")
     else:HTTPServer(("0.0.0.0",8790),Handler).serve_forever()
