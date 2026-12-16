@@ -147,7 +147,8 @@ Deno.serve(async req=>{
   if(view.error||!view.data)return fail("Race records are unavailable.",503);
   const summary=view.data;
   if(!Array.isArray(summary.entries)||typeof summary.today!=="string"||!Number.isFinite(Number(summary.meMinutes))||!Number.isFinite(Number(summary.friendMinutes)))return fail("Race records are unavailable.",503);
-  return send({ok:true,role:"racer",person,name:person==="me"?"Levonne":"Coryn",number:person==="me"?"01":"07",today:summary.today,closed:summary.closed===true||Date.now()>=deadline,drivers:[{name:"Levonne",number:"01",minutes:Number(summary.meMinutes)},{name:"Coryn",number:"07",minutes:Number(summary.friendMinutes)}],entries:summary.entries.filter((e:Record<string,unknown>)=>e.person===person).map((e:Record<string,unknown>)=>({date:e.date,minutes:e.minutes,breakMinutes:e.breakMinutes})),...(session?{session}:{})});
+  const racerPortraits=await Promise.all(["levonne","coryn"].map(asset=>raceLink(asset,link.data.token_hash))).then(([levonne,coryn])=>({levonne,coryn})).catch(()=>null);
+  return send({ok:true,role:"racer",person,name:person==="me"?"Levonne":"Coryn",number:person==="me"?"01":"07",portraits:racerPortraits,today:summary.today,closed:summary.closed===true||Date.now()>=deadline,drivers:[{name:"Levonne",number:"01",minutes:Number(summary.meMinutes)},{name:"Coryn",number:"07",minutes:Number(summary.friendMinutes)}],entries:summary.entries.filter((e:Record<string,unknown>)=>e.person===person).map((e:Record<string,unknown>)=>({date:e.date,minutes:e.minutes,breakMinutes:e.breakMinutes})),...(session?{session}:{})});
  }
  // Fan passes are separate, high-entropy credentials. They are never accepted by racer actions.
  if(b.action==="fan_view"){
