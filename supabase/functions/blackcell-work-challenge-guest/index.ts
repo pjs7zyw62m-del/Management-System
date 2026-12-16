@@ -112,7 +112,7 @@ Deno.serve(async req=>{
  const b=JSON.parse(raw);if(raw.length>4096&&b.action!=="replace_artwork")return fail("Request too large.",413);const url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,pub=Deno.env.get("SUPABASE_ANON_KEY")!;
  const opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}},db=createClient(url,key,opt);
  // Individual racer accounts use existing Supabase Auth; no signup or corporate membership is granted here.
- if(["racer_login","racer_view","racer_add"].includes(b.action)){
+ if(["racer_login","racer_view","racer_add","racer_edit","racer_delete"].includes(b.action)){
   const userClient=createClient(url,pub,opt);
   let session:string|undefined,userId:string|undefined;
   if(b.action==="racer_login"){
@@ -143,12 +143,20 @@ Deno.serve(async req=>{
    const saved=await db.rpc("blackcell_work_guest_access_v2",{p_hash:link.data.token_hash,p_action:"add",p_date:b.date,p_minutes:b.minutes,p_break:b.breakMinutes,p_id:b.id,p_person:person});
    if(saved.error)return fail("Unable to save the shift. Refresh your log before retrying.",400);
   }
+  if(b.action==="racer_edit"||b.action==="racer_delete"){
+   if(Date.now()>=deadline)return fail("Competition is closed.",409);
+   if(!uuid(b.id)|| (b.person!==undefined&&b.person!==person))return fail("Invalid entry correction.",400);
+   const edit=b.action==="racer_edit";
+   if(edit&&(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isInteger(b.minutes)||b.minutes<1||!Number.isInteger(b.breakMinutes)||b.breakMinutes<0||b.minutes+b.breakMinutes>1440))return fail("Enter valid work hours and date.");
+   const corrected=await db.rpc("blackcell_racer_correct_entry",{p_hash:link.data.token_hash,p_action:edit?"edit":"delete",p_id:b.id,p_person:person,p_date:edit?b.date:null,p_minutes:edit?b.minutes:null,p_break:edit?b.breakMinutes:0});
+   if(corrected.error)return fail("Unable to correct this entry. Only your editable shifts can be changed before the deadline. Refresh and retry.",400);
+  }
   const view=await db.rpc("blackcell_work_guest_access_v2",{p_hash:link.data.token_hash,p_action:"view",p_date:null,p_minutes:null,p_break:0,p_id:null,p_person:person});
   if(view.error||!view.data)return fail("Race records are unavailable.",503);
   const summary=view.data;
   if(!Array.isArray(summary.entries)||typeof summary.today!=="string"||!Number.isFinite(Number(summary.meMinutes))||!Number.isFinite(Number(summary.friendMinutes)))return fail("Race records are unavailable.",503);
   const racerPortraits=await Promise.all(["levonne","coryn"].map(asset=>raceLink(asset,link.data.token_hash))).then(([levonne,coryn])=>({levonne,coryn})).catch(()=>null);
-  return send({ok:true,role:"racer",person,name:person==="me"?"Levonne":"Coryn",number:person==="me"?"01":"07",portraits:racerPortraits,today:summary.today,closed:summary.closed===true||Date.now()>=deadline,drivers:[{name:"Levonne",number:"01",minutes:Number(summary.meMinutes)},{name:"Coryn",number:"07",minutes:Number(summary.friendMinutes)}],entries:summary.entries.filter((e:Record<string,unknown>)=>e.person===person).map((e:Record<string,unknown>)=>({date:e.date,minutes:e.minutes,breakMinutes:e.breakMinutes})),...(session?{session}:{})});
+  return send({ok:true,role:"racer",person,name:person==="me"?"Levonne":"Coryn",number:person==="me"?"01":"07",portraits:racerPortraits,today:summary.today,closed:summary.closed===true||Date.now()>=deadline,drivers:[{name:"Levonne",number:"01",minutes:Number(summary.meMinutes)},{name:"Coryn",number:"07",minutes:Number(summary.friendMinutes)}],entries:summary.entries.filter((e:Record<string,unknown>)=>e.person===person).map((e:Record<string,unknown>)=>({id:uuid(e.id)?e.id:null,editable:e.editable===true&&uuid(e.id),date:e.date,minutes:e.minutes,breakMinutes:e.breakMinutes})),...(session?{session}:{})});
  }
  // Fan passes are separate, high-entropy credentials. They are never accepted by racer actions.
  if(b.action==="fan_view"){
