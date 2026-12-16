@@ -4,7 +4,7 @@ import {createWarRoom} from './blackcell-war-room.js?v=20261214-warroom24-no-col
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {mountUniformInboxIntelligence,safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261214-evaluation-handoff1';
-import {createVostekWorkspace,createGunnerPrivateChat,knowledgeBranchFlag} from './blackcell-vostek.js?v=20261216-gunneradmin1';
+import {createVostekWorkspace,createGunnerPrivateChat,knowledgeBranchFlag} from './blackcell-vostek.js?v=20261216-gunnerchat3';
 import {mountUniformServerTrainingCenter} from './blackcell-uniform-server-training-center.js?v=20261214-unsortedreferences304';
 export function unsortedResetTargets(records,userId,root){
  const prefix=userId+'/'+root+'/@inbox/';
