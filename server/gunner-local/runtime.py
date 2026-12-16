@@ -152,9 +152,12 @@ def serve():
     sys.path.insert(0,"/app/uniform-ai")
     from service import Auth,Denied
     from mem0 import Memory
+    print("Gunner startup: checking private authorization configuration",flush=True)
     auth=Auth()
     if auth.base!="http://supabase-envoy:8000":raise RuntimeError("Expected private auth gateway")
+    print("Gunner startup: initializing local memory",flush=True)
     memory=Memory.from_config(mem_config())
+    print("Gunner startup: opening durable job history",flush=True)
     jobs=Jobs("/data/gunner.sqlite3")
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -203,5 +206,7 @@ def serve():
             except (ValueError,KeyError,TypeError):self.send(400,{"ok":False,"error":"Invalid request, pending job, or unavailable statistics"})
             except Exception:self.send(503,{"ok":False,"error":"Local pilot unavailable; no cloud fallback"})
     Thread(target=jobs.work,args=(memory,),daemon=True).start()
-    HTTPServer(("0.0.0.0",8789),Handler).serve_forever()
+    server=HTTPServer(("0.0.0.0",8789),Handler)
+    print("Gunner gateway listening on port 8789",flush=True)
+    server.serve_forever()
 if __name__=="__main__":serve()
