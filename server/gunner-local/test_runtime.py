@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from runtime import Jobs, snapshot, mem_config, KEYS, VOSTEK, OLLAMA, extract_and_remember
+from runtime import Jobs, snapshot, mem_config, KEYS, VOSTEK, OLLAMA, extract_and_remember, briefing, normalize_evidence
 class FakeMemory:
     def __init__(self): self.added=[]
     def search(self,query,filters,top_k):
@@ -43,6 +43,28 @@ class Tests(unittest.TestCase):
             self.assertEqual(c[k]["provider"],"ollama")
             self.assertEqual(c[k]["config"]["ollama_base_url"],OLLAMA)
         self.assertTrue(c["vector_store"]["config"]["path"].startswith("/data/"))
+    def test_zero_completion_briefing_cannot_confuse_targets_with_work(self):
+        import json
+        evidence={"days":[{"day_utc":"2026-12-16","completed_target":dict(zip(KEYS,[[0,5],[0,3],[0,1],[0,1]]))}],"learned_classes":1}
+        def chat(url,body,timeout):
+            data=json.loads(body["messages"][1]["content"])["current_verified_evidence"]
+            self.assertEqual(data["days"][0]["metrics"]["comparisons"],{"completed":0,"target":5,"remaining":5})
+            self.assertEqual(data["learned_classes_total"],1)
+            return {"message":{"content":json.dumps({"priority":"class_diversity","proposed_next_day_targets":dict(zip(KEYS,[5,3,1,1])),"fabricated_claim":"five comparisons completed"})}}
+        result=briefing(evidence,"Assess VOSTEK today",[],chat,lambda:None)
+        self.assertIn("Crop comparisons: 0 completed, 5 target, 5 remaining.",result)
+        self.assertIn("Learned uniform classes, total: 1.",result)
+        self.assertIn("Owner approval required",result)
+        self.assertNotIn("five comparisons completed",result)
+        self.assertIn("Verified reference diversity",result)
+    def test_completed_targets_are_not_eligible_priorities(self):
+        import json
+        evidence={"days":[{"day_utc":"2026-12-16","completed_target":{k:[5,3] for k in KEYS}}],"learned_classes":3}
+        self.assertEqual(normalize_evidence(evidence)["days"][0]["metrics"]["comparisons"]["remaining"],0)
+        def chat(*args,**kwargs):
+            return {"message":{"content":json.dumps({"priority":"comparisons","proposed_next_day_targets":{k:1 for k in KEYS}})}}
+        with self.assertRaises(ValueError):
+            briefing(evidence,"Assess VOSTEK",[],chat,lambda:None)
     def test_extraction_rejects_fabricated_fact(self):
         memory=FakeMemory()
         def chat(*args,**kwargs):
