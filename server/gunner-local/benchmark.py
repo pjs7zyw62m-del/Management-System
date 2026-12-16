@@ -1,7 +1,7 @@
 """Real, synthetic-only pilot acceptance test; no production memory touched."""
 import tempfile,time
 from pathlib import Path
-from runtime import post,OLLAMA,MODEL,CONTEXT,mem_config,memory_guard,extract_and_remember
+from runtime import post,OLLAMA,MODEL,CONTEXT,mem_config,memory_guard,extract_and_remember,briefing,KEYS
 from mem0 import Memory
 
 def main():
@@ -25,6 +25,13 @@ def main():
         print("Local model response and quota arithmetic: PASS",flush=True)
         print("Inference wall seconds:",round(time.monotonic()-begun,1),flush=True)
         print("Generated tokens:",reply.get("eval_count"),flush=True)
+        memory_guard()
+        evidence={"days":[{"day_utc":"2026-12-16","completed_target":dict(zip(KEYS,[[0,5],[0,3],[0,1],[0,1]]))}],"learned_classes":1}
+        result=briefing(evidence,"Assess VOSTEK today and recommend the next priority.",[])
+        assert "Crop comparisons: 0 completed, 5 target, 5 remaining." in result
+        assert "Learned uniform classes, total: 1." in result
+        assert "Owner approval required" in result
+        print("Structured executive decision and zero-completion regression: PASS",flush=True)
         memory_guard()
         count=extract_and_remember(m,"synthetic-b","For synthetic tests only, I prefer concise bullet point daily briefings.")
         assert count>0,"No durable preference extracted"
