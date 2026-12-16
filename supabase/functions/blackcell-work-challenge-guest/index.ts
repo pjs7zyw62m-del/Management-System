@@ -111,6 +111,24 @@ Deno.serve(async req=>{
  const raw=await req.text();if(raw.length>402000)return fail("Request too large.",413);
  const b=JSON.parse(raw);if(raw.length>4096&&b.action!=="replace_artwork")return fail("Request too large.",413);const url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,pub=Deno.env.get("SUPABASE_ANON_KEY")!;
  const opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}},db=createClient(url,key,opt);
+ // Fan passes are separate, high-entropy credentials. They are never accepted by racer actions.
+ if(b.action==="fan_view"){
+  if(typeof b.fanCode!=="string"||!/^fan_[a-f0-9]{64}$/.test(b.fanCode))return fail("Invalid fan access code.",403);
+  const allowed=(Deno.env.get("BLACKCELL_RACING_FAN_TOKEN_HASHES")||"").split(",").map(x=>x.trim()).filter(x=>/^[a-f0-9]{64}$/.test(x));
+  if(!allowed.length)return fail("Fan access has not been activated.",503);
+  const digest=await hash(b.fanCode);
+  let matched=0;
+  for(const candidate of allowed){let diff=0;for(let i=0;i<64;i++)diff|=candidate.charCodeAt(i)^digest.charCodeAt(i);matched|=Number(diff===0);}
+  if(!matched)return fail("Invalid fan access code.",403);
+  const link=await db.from("blackcell_work_guest_links").select("token_hash").eq("user_id",raceOwner).maybeSingle();
+  if(link.error||!link.data?.token_hash)return fail("Live standings are unavailable.",503);
+  const view=await db.rpc("blackcell_work_guest_access_v2",{p_hash:link.data.token_hash,p_action:"view",p_date:null,p_minutes:null,p_break:0,p_id:null,p_person:"friend"});
+  if(view.error||!view.data)return fail("Live standings are unavailable.",503);
+  const summary=view.data;
+  const me=Number(summary.meMinutes),friend=Number(summary.friendMinutes);
+  if(!Number.isFinite(me)||!Number.isFinite(friend)||me<0||friend<0)return fail("Live standings are unavailable.",503);
+  return send({ok:true,role:"fan",serverNow:new Date().toISOString(),closed:summary.closed===true||Date.now()>=deadline,deadline:new Date(deadline).toISOString(),drivers:[{name:"Levonne",number:"01",minutes:me},{name:"Coryn",number:"07",minutes:friend}]});
+ }
  if(["create_link","revoke_link","link_status","replace_artwork","intro_upload","portrait_upload"].includes(b.action)){
  const jwt=req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];if(!jwt)return fail("Sign in required.",401);
  const userClient=createClient(url,pub,opt),{data,error}=await userClient.auth.getUser(jwt);
