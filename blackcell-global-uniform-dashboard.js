@@ -1213,17 +1213,23 @@ function renderDominionTube(d,q){
  if(pages>1){const nav=el('div',undefined,'media-pages'),prev=button('Previous',()=>{page--;renderDirectory()}),next=button('Next',()=>{page++;renderDirectory()});prev.disabled=page===0;next.disabled=page>=pages-1;nav.append(prev,el('small',(page+1)+' / '+pages),next);d.append(nav)}pump()
 }
 function renderUniformStyles(d,q){
- const intro=el('div',undefined,'org-intro');intro.append(el('h2','Uniforms'),el('p','Explore uniform styles across every nation and service.'));d.append(intro);
+ const wrap=el('section',undefined,'ud-uniform-catalog'),intro=el('header',undefined,'ud-uniform-catalog-head'),heading=el('div'),metrics=el('div',undefined,'ud-uniform-metrics');
+ heading.append(el('div','BLACKCELL / UNIFORM ARCHIVE','ud-uniform-kicker'),el('h2','Uniforms'),el('p','Explore uniform styles across nations and services.'));intro.append(heading,metrics);wrap.append(intro);
  const eligible=records.filter(r=>!r.inbox&&r.style!=='Unclassified');
- const filters=el('div',undefined,'uniform-style-filters');const select=el('select');select.setAttribute('aria-label','Filter uniform styles by service');options(select,[['All','All services'],...CATS.map(k=>[k,k])]);select.value=CATS.includes(cat)?cat:'All';select.onchange=()=>{cat=select.value;renderDirectory()};filters.append(select,button('All media ›',()=>{mode='all';cat='All';$('search').value='';render()},'world-link'));intro.append(filters);
+ const filters=el('div',undefined,'uniform-style-filters'),select=el('select');select.setAttribute('aria-label','Filter uniform styles by service');options(select,[['All','All services'],...CATS.map(k=>[k,k])]);select.value=CATS.includes(cat)?cat:'All';select.onchange=()=>{cat=select.value;renderDirectory()};
+ filters.append(select,button('All media ›',()=>{mode='all';cat='All';$('search').value='';render()},'world-link'));wrap.append(filters);
  const styles=(cat==='All'?STYLES.filter(s=>s!=='Unclassified'):STYLE_GROUPS[cat]||[]).filter(s=>!q||[s,STYLE_DESCRIPTIONS[s],...CATS.filter(k=>STYLE_GROUPS[k]?.includes(s))].join(' ').toLowerCase().includes(q));
+ const scoped=eligible.filter(r=>styles.includes(r.style)&&(cat==='All'||r.category===cat));for(const [n,label] of [[styles.length,'Styles'],[scoped.length,'Media']]){const metric=el('div');metric.append(el('strong',String(n)),el('small',label));metrics.append(metric)}
  const grid=el('div',undefined,'uniform-style-grid');
+ const symbols={'Formal':'formal','BDU':'uniform','Service':'formal','Ceremonial':'formal','Tactical':'shield','Physical Training':'activity','Patrol':'shield','Station Wear':'uniform','Turnout Gear':'shield','Rescue':'medical','Duty':'uniform','Flight Medic':'medical','Captain':'flight','First Officer':'flight','Flight Suit':'flight','Ground Crew':'uniform','Transport':'transport','Protective Services':'shield'};
+ const paths={formal:'<path d="m8 3-5 4 2 6 3-2v10h8V11l3 2 2-6-5-4-4 3-4-3Z"/><path d="m10 5 2 3 2-3m-2 3v9"/>',uniform:'<path d="m8 3-5 4 2 6 3-2v10h8V11l3 2 2-6-5-4-4 3-4-3Z"/><path d="M9 10h2v3H9zm4 0h2v3h-2z"/>',shield:'<path d="m12 3 8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',activity:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',medical:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/>',flight:'<path d="m12 3 2 8 7 4v2l-7-2v4l2 2H8l2-2v-4l-7 2v-2l7-4 2-8Z"/>',transport:'<rect x="3" y="5" width="18" height="12" rx="3"/><path d="M3 11h18M7 17v3m10-3v3M7 14h1m8 0h1"/>'};
  for(const s of styles){
- const rs=eligible.filter(r=>r.style===s&&(cat==='All'||r.category===cat)),tile=button('',()=>{uniformStyle=s;mode='uniformStyle';country='ZZ';$('search').value='';render()},'uniform-style-tile'),cover=rs.find(r=>r.type.startsWith('image/'));
- if(cover){const image=el('div',undefined,'uniform-style-art');tile.append(image);const job={r:cover,thumb:image,gen:thumbGeneration};if(cache.has(cover.id)){jobs.push(job)}else jobs.push(job)}
- const words=el('div',undefined,'uniform-style-copy');words.append(el('strong',s),el('small',STYLE_DESCRIPTIONS[s]||s),el('small',rs.length?rs.length+' media items':'Explore style'));tile.append(words,el('span','›','org-arrow'));grid.append(tile)
+ const rs=scoped.filter(r=>r.style===s),tile=button('',()=>{uniformStyle=s;mode='uniformStyle';country='ZZ';$('search').value='';render()},'uniform-style-tile'),cover=rs.find(r=>r.type.startsWith('image/')&&!r.adult);
+ const art=el('div',undefined,'ud-uniform-symbol'),svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.5');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');svg.innerHTML=paths[symbols[s]||'uniform'];art.append(svg);tile.append(art);
+ if(cover){const image=el('div',undefined,'uniform-style-art');tile.classList.add('ud-uniform-has-cover');tile.append(image);jobs.push({r:cover,thumb:image,gen:thumbGeneration})}
+ const words=el('div',undefined,'uniform-style-copy');words.append(el('strong',s),el('small',STYLE_DESCRIPTIONS[s]||s),el('small',rs.length+' '+(rs.length===1?'media item':'media items'),'ud-uniform-count'));tile.append(words,el('span','›','org-arrow'));grid.append(tile)
  }
- d.append(grid);if(!styles.length)d.append(el('div','No matching uniform styles.','empty'));pump()
+ wrap.append(grid);if(!styles.length)wrap.append(el('div','No matching uniform styles.','empty'));d.append(wrap);pump()
 }
 let orgScope='archive',orgService='All';
 function renderOrganizations(d,q){
@@ -2363,6 +2369,33 @@ installDominionMenu();upgradeNavIcons();
  .shell[data-view=videos][data-experience=owner][data-video-wide=false]:not(.ud-is-watching) #worldMobileNav{display:block!important;margin:6px 12px;width:calc(100% - 24px)}
  /* DOMINION-VIDEO-NAV-CLEANUP-20261216: use existing archive selector only when the main rail is unavailable. */
  .shell[data-view=videos][data-experience=user]:not(.ud-is-watching) #worldMobileNav{display:block!important;margin:6px 12px;width:calc(100% - 24px)}
+ /* DOMINION-UNIFORM-CATALOG-20261216: consistent archive layout and readable tiles. */
+ .ud-uniform-catalog{width:100%;max-width:1600px;margin:0 auto;padding:clamp(12px,1.7cqw,26px);box-sizing:border-box}
+ .ud-uniform-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(110deg,#3b1820,#16191f 55%,#101317);border:1px solid #454952;border-left:3px solid #e43748;border-radius:9px;padding:clamp(14px,2cqw,24px);margin:0 0 12px}
+ .ud-uniform-kicker{color:#ff8490;font:600 10px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.12em;margin-bottom:5px}
+ .ud-uniform-catalog-head h2{font-size:clamp(23px,2.6cqw,34px);margin:0;color:#f0f2f5;letter-spacing:-.025em}
+ .ud-uniform-catalog-head p{margin:5px 0 0;color:#c0c6cf;font-size:12px;line-height:1.5}
+ .ud-uniform-metrics{display:flex;gap:8px;flex:none}
+ .ud-uniform-metrics>div{min-width:68px;padding:10px 12px;border:1px solid #ffffff22;background:#0a0d12a0;border-radius:6px;display:grid;gap:3px}
+ .ud-uniform-metrics strong{font-size:20px;font-variant-numeric:tabular-nums}.ud-uniform-metrics small{font-size:10px;color:#b0b6c0}
+ .ud-uniform-catalog .uniform-style-filters{margin:0 0 15px;min-height:48px;padding:6px 10px;background:#11151b;border:1px solid #363c44;border-radius:7px}
+ .ud-uniform-catalog .uniform-style-filters select{min-width:0;max-width:65%;padding:8px 12px;border:1px solid #444a53;border-radius:6px;background:#171c23}
+ .ud-uniform-catalog .uniform-style-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
+ .ud-uniform-catalog .uniform-style-tile{min-height:178px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;align-items:end;gap:12px;padding:14px;text-align:left;border-radius:9px;border:1px solid #363e47;background:linear-gradient(145deg,#222a32,#11151b 72%);box-shadow:0 5px 14px #0003}
+ .ud-uniform-catalog .uniform-style-tile:hover{border-color:#d44856;background:linear-gradient(145deg,#34272e,#11151b 72%)}
+ .ud-uniform-symbol{align-self:start;justify-self:start;grid-column:1/-1;display:grid;place-items:center;width:42px;height:42px;border:1px solid #66707b;border-radius:8px;background:#0c1017;color:#d7dfe8;z-index:1}
+ .ud-uniform-symbol svg{width:25px;height:25px}
+ .ud-uniform-catalog .uniform-style-copy{gap:5px;min-width:0}.ud-uniform-catalog .uniform-style-copy strong{font-size:18px;white-space:normal;line-height:1.15}.ud-uniform-catalog .uniform-style-copy small{font-size:11px;line-height:1.4;color:#bbc3cc}.ud-uniform-catalog .ud-uniform-count{color:#a1abb7}
+ .ud-uniform-catalog .uniform-style-art{inset:0 0 0 35%;z-index:-1;background:#10151a;opacity:.68}
+ .ud-uniform-catalog .uniform-style-art img{object-fit:contain;object-position:right center}
+ .ud-uniform-catalog .uniform-style-art:after{background:linear-gradient(90deg,#161c24 0%,transparent 80%),linear-gradient(0deg,#10151b 0%,transparent 80%)}
+ .ud-uniform-catalog .org-arrow{align-self:end;color:#ff8792}
+ .shell:is([data-view=uniforms],[data-view=uniformStyle])>.main{min-width:0}
+ .shell:is([data-view=uniforms],[data-view=uniformStyle])[data-experience=owner][data-video-wide=true][data-sidebar-collapsed=false]:not(.ud-is-watching){display:grid!important;grid-template-columns:190px minmax(0,1fr)!important}
+ .shell:is([data-view=uniforms],[data-view=uniformStyle])[data-experience=owner][data-video-wide=true][data-sidebar-collapsed=false]:not(.ud-is-watching)>.sidebar{display:block!important;grid-column:1;grid-row:1;min-width:0}
+ .shell:is([data-view=uniforms],[data-view=uniformStyle])[data-experience=owner][data-video-wide=true][data-sidebar-collapsed=false]:not(.ud-is-watching)>.main{grid-column:2;grid-row:1}
+ .shell[data-view=uniformStyle] #directory{padding:clamp(10px,1.5cqw,22px)}
+ @container(max-width:560px){.ud-uniform-catalog{padding:10px}.ud-uniform-catalog .uniform-style-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ud-uniform-catalog .uniform-style-tile{min-height:150px;padding:10px;gap:8px}.ud-uniform-catalog .uniform-style-copy strong{font-size:15px}.ud-uniform-symbol{width:35px;height:35px}}
  `;sh.append(sidebarToggleStyle);setSidebarCollapsed(sidebarCollapsed,false);
 
 const experienceBar=el('div',undefined,'ud-profile-views'),comparePanel=el('div',undefined,'ud-view-compare');
