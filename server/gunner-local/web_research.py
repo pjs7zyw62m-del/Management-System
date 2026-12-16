@@ -26,12 +26,38 @@ def enabled():return os.getenv("GUNNER_WEB_ENABLED")=="1"
 def pdf_enabled():return enabled() and os.getenv("GUNNER_PDF_ENABLED")=="1"
 def image_enabled():return enabled() and os.getenv("GUNNER_IMAGE_ENABLED")=="1"
 def browser_enabled():return enabled() and os.getenv("GUNNER_BROWSER_ENABLED")=="1"
+def advanced_browser_enabled():return browser_enabled() and os.getenv("GUNNER_BROWSER_ADVANCED")=="1"
 def provider():return "Brave Search" if os.getenv("GUNNER_BRAVE_SEARCH_KEY") else "English Wikipedia search"
 REPORT=re.compile(r"^\s*(?:please\s+)?(?:research(?: online)?|investigate online|prepare (?:a |an )?(?:research |cited )?report (?:on|about)|compare (?:public )?sources (?:on|about))\s*[: ]\s*(.+)$",re.I)
 PDF=re.compile(r"^\s*(?:please\s+)?(?:read|analyze|summarize|open)\s+(?:this\s+)?(?:public\s+)?pdf\s*[: ]\s*(https://\S+)\s*$",re.I)
 IMAGE=re.compile(r"^\s*(?:please\s+)?(?:(?:show(?: me)?|find(?: me)?|display|retrieve|search(?: the (?:web|internet))? for|look up)\s+(?:(?:a|an|some|one|the)\s+)?(?:(?:real|actual|public|original|reference)\s+)?(?:photo(?:graph)?s?|images?|pictures?)\s+(?:of|showing|for|depicting)\s+|image search(?: for)?\s+)(.+)$",re.I)
 def command(question):
     question=re.sub(r"^\s*gunner[,:]\s*","",question,flags=re.I)
+    follow=re.fullmatch(r"\s*(?:please\s+)?(?:follow|open|visit)\s+(?:browser\s+)?link\s+([1-9]|1[0-2])(?:\s+from\s+([0-9a-f-]{36}))?\s*[.!]?\s*",question,re.I)
+    if follow:return ("internet.browser.follow",{"index":int(follow.group(1)),"record":follow.group(2)}) if advanced_browser_enabled() else ("internet.unsupported","advanced_browser")
+    multi=re.fullmatch(r"\s*(?:please\s+)?(?:browser research|compare webpages|compare websites)\s+(.+)",question,re.I)
+    if multi:
+        if not advanced_browser_enabled():return "internet.unsupported","advanced_browser"
+        targets=re.findall(TARGET,multi.group(1),flags=re.I)
+        if SECRET.search(question) or not 2<=len(targets)<=3:return "internet.unsupported","browser_targets"
+        urls=[t.rstrip(".,;!?") for t in targets]
+        urls=[t if t.startswith("https://") else "https://"+t for t in urls]
+        try:
+            for t in urls:validate_url(t)
+        except (ValueError,TypeError):return "internet.unsupported","invalid_url"
+        if len(set(urls))!=len(urls):return "internet.unsupported","browser_targets"
+        return "internet.browser.report",urls
+    links=re.search(r"\b(?:list|show(?: me)?|discover)\s+(?:the\s+|public\s+|navigation\s+)*(?:links|hyperlinks)\b",question,re.I)
+    scroll=re.search(r"\bscroll\s+(?:down|to (?:the )?bottom)\b",question,re.I)
+    if links or scroll:
+        if not advanced_browser_enabled():return "internet.unsupported","advanced_browser"
+        targets=re.findall(TARGET,question,flags=re.I)
+        if SECRET.search(question) or len(targets)!=1:return "internet.unsupported","browser_target"
+        target=targets[0].rstrip(".,;!?")
+        if not target.startswith("https://"):target="https://"+target
+        try:validate_url(target)
+        except (ValueError,TypeError):return "internet.unsupported","invalid_url"
+        return ("internet.browser.links" if links else "internet.browser.scroll"),target
     if CAPTURE.search(question) and research_intent(question):
         if not browser_enabled():return "internet.unsupported","screenshot"
         if SECRET.search(question):return "internet.unsupported","sensitive"
@@ -42,6 +68,7 @@ def command(question):
         if not target.startswith("https://"):target="https://"+target
         try:validate_url(target)
         except (ValueError,TypeError):return "internet.unsupported","invalid_url"
+        if re.search(r"\b(?:full[- ](?:page|length)|entire (?:page|website)|whole page)\b",question,re.I):return ("internet.screenshot.full",target) if advanced_browser_enabled() else ("internet.unsupported","advanced_browser")
         return "internet.screenshot",target
     m=re.fullmatch(r"\s*(?:please\s+)?(?:render|open in (?:your|the) browser|visit in (?:your|the) browser)\s+"+TARGET+r"\s*",question,re.I)
     if m:
@@ -288,26 +315,42 @@ def image_search(query,fetch=get_public,parser=normalize_image):
         except (ValueError,TypeError,KeyError,IndexError,OSError,http.client.HTTPException):continue
     return {"provider":"Wikimedia Commons image search","sources":sources,"limit":"Image bytes retrieved and decoded by the server. Captions and licenses are provider metadata; visual identity, uniform classification and authenticity are not independently verified. Display is a resized JPEG preview; source page contains original and licensing details."}
 
-def capture_website(url):
+def capture_website(url,mode="viewport"):
     import base64,hashlib
     from urllib.request import Request,build_opener,ProxyHandler,HTTPRedirectHandler
     if not browser_enabled():raise ResearchError("Dedicated browser not enabled")
+    if mode not in ("viewport","full","bottom","links") or (mode!="viewport" and not advanced_browser_enabled()):raise ResearchError("Browser mode unavailable")
     validate_url(url)
     class NoRedirect(HTTPRedirectHandler):
         def redirect_request(self,*args,**kwargs):return None
     try:
-        req=Request("http://browser-reader:8791/capture",data=json.dumps({"url":url}).encode(),headers={"Content-Type":"application/json"})
+        req=Request("http://browser-reader:8791/capture",data=json.dumps({"url":url,"mode":mode}).encode(),headers={"Content-Type":"application/json"})
         with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=85) as response:data=response.read(260001)
         if len(data)>260000:raise ValueError()
         result=json.loads(data)
         if result.get("ok") is not True:raise ValueError()
         final=result["url"];validate_url(final)
         image=result["image"];jpeg=base64.b64decode(image["preview"],validate=True)
-        if len(jpeg)>180000 or not jpeg.startswith(b"\xff\xd8\xff") or not jpeg.endswith(b"\xff\xd9") or hashlib.sha256(jpeg).hexdigest()!=image["sha256"] or image["width"]!=960 or image["height"]!=720:raise ValueError()
+        if len(jpeg)>180000 or not jpeg.startswith(b"\xff\xd8\xff") or not jpeg.endswith(b"\xff\xd9") or hashlib.sha256(jpeg).hexdigest()!=image["sha256"] or image["width"]!=960 or type(image["height"]) is not int or not (720<=image["height"]<=2160 if mode=="full" else image["height"]==720):raise ValueError()
         title=clean(result.get("title",""),180) or "Public webpage"
         excerpt=clean(result.get("excerpt",""),1800) or "No readable body text extracted."
         if type(result.get("blocked")) is not int or not 0<=result["blocked"]<=10000:raise ValueError()
-        return {"provider":"Isolated Chromium browser","sources":[{"title":title,"url":final,"requested_url":url,"excerpt":excerpt,"artist":"BLACKCELL Gunner browser capture","license":"Source rights apply","kind":"Website screenshot","image":image}],"limit":"Actual 960×720 rendered viewport, captured in a fresh read-only browser session. Public HTTPS resources only; no logins, form submissions, downloads or persistent cookies. Some assets may be blocked; screenshot may differ from an unrestricted browser. Blocked requests: "+str(result["blocked"])+"."}
+        if result.get("mode","viewport")!=mode:raise ValueError()
+        links=[]
+        for row in result.get("links",[])[:12] if mode=="links" else []:
+            try:
+                u,h=validate_url(row["url"]);_,fh=validate_url(final)
+                if h!=fh or u.query or re.search(r"(?i)(?:^|[/._-])(?:login|logout|signin|signout|delete|remove|checkout|cart|subscribe|unsubscribe|register|account|admin|payment|purchase|action)(?:$|[/._-])",u.path):continue
+                label=clean(row["label"],120)
+                if label and not any(x["url"]==row["url"] for x in links):links.append({"url":row["url"],"label":label})
+            except (ValueError,TypeError,KeyError):continue
+        source={"title":title,"url":final,"requested_url":url,"excerpt":excerpt,"artist":"BLACKCELL Gunner browser capture","license":"Source rights apply","kind":"Website screenshot","image":image}
+        if mode=="links":source["links"]=links
+        details="Actual 960×"+str(image["height"])+" rendered viewport"
+        if mode=="full":details+=" (bounded tall viewport, not an unlimited full-page capture)"
+        if mode=="bottom":details+=" after bounded scroll; offset "+str(result.get("scroll_y",0))+" px"
+        if result.get("truncated") is True:details+="; page exceeds 2,160 px capture budget"
+        return {"provider":"Isolated Chromium browser","sources":[source],"limit":details+", captured in a fresh read-only browser session. Public HTTPS resources only; no logins, form submissions, downloads or persistent cookies. Some assets may be blocked; screenshot may differ from an unrestricted browser. Blocked requests: "+str(result["blocked"])+"."}
     except Exception:raise ResearchError("Browser capture failed or was blocked; no screenshot was taken") from None
 
 def collect_report(query,search_fn=search,browse_fn=browse):
@@ -325,6 +368,16 @@ def collect_report(query,search_fn=search,browse_fn=browse):
                 seen.add(row["url"]);sources.append({**row,"kind":"search snippet only"})
     return {"provider":discovery["provider"],"sources":sources,"failed_reads":failures,"limit":"Bounded comparison of public excerpts; snippets are not independently verified. Wikipedia articles are not independent publishers. No automatic fact verification."}
 
+def browser_report(urls):
+    if not advanced_browser_enabled() or not isinstance(urls,list) or not 2<=len(urls)<=3:raise ResearchError("Provide two or three explicit public HTTPS websites")
+    for url in urls:validate_url(url)
+    sources=[];failed=0
+    for url in urls:
+        try:sources.extend(capture_website(url)["sources"])
+        except (ResearchError,ValueError):failed+=1
+    if not sources:raise ResearchError("No public websites rendered")
+    return {"provider":"Isolated Chromium multi-page research","sources":sources,"failed_reads":failed,"limit":"Compared rendered excerpts from "+str(len(sources))+" of "+str(len(urls))+" explicitly requested public websites. Each capture is a fresh read-only viewport. No independent fact verification; failed captures: "+str(failed)+"."}
+
 def research(operation,query):
     if not enabled():raise ValueError("Web research not enabled")
     if operation=="internet.search":result=search(query)
@@ -333,6 +386,13 @@ def research(operation,query):
     elif operation=="internet.pdf":result=read_pdf(query)
     elif operation=="internet.image":result=image_search(query)
     elif operation=="internet.screenshot":result=capture_website(query)
+    elif operation=="internet.screenshot.full":result=capture_website(query,"full")
+    elif operation=="internet.browser.scroll":result=capture_website(query,"bottom")
+    elif operation=="internet.browser.links":result=capture_website(query,"links")
+    elif operation=="internet.browser.follow":
+        if not advanced_browser_enabled():raise ResearchError("Advanced browser unavailable")
+        result=capture_website(query)
+    elif operation=="internet.browser.report":result=browser_report(query)
     else:raise ValueError("Unknown web operation")
     result["captured_at"]=datetime.now(timezone.utc).isoformat()
     result["operation"]=operation
@@ -344,4 +404,9 @@ def render(result):
     for n,s in enumerate(result["sources"],1):
         lines.extend(["",f"[{n}] {s['title']}"+(" — "+s["kind"] if s.get("kind") else ""),s["url"],s["excerpt"]])
         if s.get("license"):lines.append("Credit: "+s["artist"]+" · License: "+s["license"])
+        if "links" in s:
+            lines.append("Public same-site links:")
+            for index,link in enumerate(s["links"],1):lines.append(str(index)+". "+link["label"]+" — "+link["url"])
+            if s["links"]:lines.append("Say Follow browser link N to navigate from the latest saved link list.")
+            else:lines.append("No eligible public navigation links found.")
     return "\n".join(lines)
