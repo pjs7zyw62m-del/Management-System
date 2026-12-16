@@ -90,7 +90,14 @@ def backup():
     try:
         run("docker","exec",container,"python","-c",
             "import sqlite3,sys; a=sqlite3.connect('file:/data/gunner.sqlite3?mode=ro',uri=True); b=sqlite3.connect(sys.argv[1]); a.backup(b); b.close(); a.close()",remote,timeout=180)
-        run("docker","cp",container+":"+remote,str(path),timeout=180)
+        # docker cp may not see a container's tmpfs mounts. Stream binary
+        # bytes via the running container instead, without a TTY or decoding.
+        with path.open("xb") as out:
+            subprocess.run(["docker","exec",container,"python","-c",
+                "import shutil,sys; f=open(sys.argv[1],'rb'); shutil.copyfileobj(f,sys.stdout.buffer); f.close()",remote],
+                stdout=out,check=True,timeout=180)
+            out.flush()
+            os.fsync(out.fileno())
         path.chmod(0o600)
         counts=verify_database(path)
         receipt={"created_at":now(),"scope":"SQLite jobs, research, learning and audit tables only; not model weights, vector store or full volume",
