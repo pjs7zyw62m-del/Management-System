@@ -7,7 +7,10 @@ import re
 HELPERS=r'''
 RECALL_STOP=frozenset("the and that this with from about what which when where have does your you are was were how can could would should tell please gunner remember recall previous earlier conversation conversations discussion discussions discuss know our for not into".split())
 def recall_terms(text):
-    return list(dict.fromkeys(w for w in re.findall(r"[a-z0-9]{3,}",text.lower()) if w not in RECALL_STOP))[:12]
+    return list(dict.fromkeys(w for w in re.findall(r"[a-z0-9]{3,}",text.lower()) if w not in RECALL_STOP))
+
+def query_terms(text):
+    return recall_terms(text)[:12]
 
 def matching_rows(db,table,owner,terms):
     if not owner or not terms:return []
@@ -24,7 +27,7 @@ def matching_rows(db,table,owner,terms):
     return list(db.execute(sql+" AND ("+clauses+") ORDER BY "+order+" DESC,id DESC LIMIT 150",(owner,*terms)))
 
 def ranked_learning(db,owner,question):
-    terms=set(recall_terms(question))
+    terms=set(query_terms(question))
     rows=matching_rows(db,"learning_records",owner,list(sorted(terms)))
     def score(r):
         hits=terms.intersection(recall_terms(r["text"]))
@@ -42,7 +45,7 @@ def memory_request(question):
     return None
 
 def archive_recall(jobs,owner,query):
-    terms=recall_terms(query)
+    terms=query_terms(query)
     with closing(jobs.learning.db()) as db:
         knowledge=ranked_learning(db,owner,query)
     with closing(jobs.connect()) as db:
@@ -78,7 +81,7 @@ def patch(source):
         return [r["kind"]+": "+r["text"][:300] for r in rows]
 '''+source[end:]
     replace('            if deterministic_health or deterministic_correction:memories=[]','            recall=memory_request(job["question"]) if job["mode"]=="chat" else None\n            if deterministic_health or deterministic_correction or recall is not None:memories=[]')
-    replace('            if job["mode"]=="chat" and not web_command and library is None and infrastructure_question(job["question"]):','''            if recall is not None and not web_command and library is None:
+    replace('            if job["mode"]=="chat" and not web_command and library is None and infrastructure_question(job["question"]):','''            if recall is not None:
                 if recall[0]=="save":
                     try:
                         record=self.learning.add(job["owner"],recall[1],recall[2],"explicit-owner-chat:"+job["id"],"approved")
