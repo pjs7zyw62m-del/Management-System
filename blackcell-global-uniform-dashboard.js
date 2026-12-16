@@ -4,7 +4,7 @@ import {createWarRoom} from './blackcell-war-room.js?v=20261214-warroom24-no-col
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {mountUniformInboxIntelligence,safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261214-evaluation-handoff1';
-import {createVostekWorkspace,knowledgeBranchFlag} from './blackcell-vostek.js?v=20261216-dailyreport1';
+import {createVostekWorkspace,knowledgeBranchFlag} from './blackcell-vostek.js?v=20261216-gunnerbrief1';
 import {mountUniformServerTrainingCenter} from './blackcell-uniform-server-training-center.js?v=20261214-unsortedreferences304';
 export function unsortedResetTargets(records,userId,root){
  const prefix=userId+'/'+root+'/@inbox/';
@@ -2263,7 +2263,23 @@ const vostekJournal=(()=>{
    return result
   }finally{clearTimeout(timer)}
  }
- return {async dailyReports(){const r=await request('daily_report_list','operations');if(!r.today||!Array.isArray(r.history))throw Error('Invalid daily report response');return r},async listArchiveJobs(){const r=await request('archive_job_list','scanner');if(!Array.isArray(r.jobs))throw Error('Invalid job list.');return r.jobs},async submitArchiveJob(id,items){const r=await request('archive_job_submit','scanner',{id,items});if(r.job?.id!==id)throw Error('Missing server job receipt.');return r.job},async list(scope){const r=await request('vostek_list',scope);if(!Array.isArray(r.records))throw Error('Invalid server records');return r.records},async save(scope,id,expectedRevision,payload){const r=await request('vostek_save',scope,{id,expectedRevision,payload});if(!r.record?.id||!Number.isSafeInteger(r.record.revision))throw Error('Missing server receipt');return r.record}}
+ async function gunner(body){
+  if(userPreview()||!usable())throw Error('Verified owner session required.');
+  const {data,error}=await client.functions.invoke('blackcell-military-gunner',{body});
+  if(error){let detail=error.message||'Original Gunner unavailable';try{const payload=await error.context?.json?.();if(payload?.error)detail=payload.error}catch(_){}throw Error(detail)}
+  if(data?.ok!==true||data.provider!=='Dolphin 3.0 / RunPod')throw Error(data?.error||'Original Gunner did not return a verified provider response');
+  return data
+ }
+ async function gunnerHistory(){
+  if(userPreview()||!usable())throw Error('Verified owner session required.');
+  const {data,error}=await client.from('corp_social_gunner_messages').select('id,content,bridge_job_id,created_at').eq('user_id',userId).eq('role','user').like('content','[VOSTEK EXECUTIVE BRIEFING]%').not('bridge_job_id','is',null).order('id',{ascending:false}).limit(30);
+  if(error)throw Error('Private briefing history unavailable: '+error.message);
+  if(!data?.length)return [];
+  const {data:answers,error:err}=await client.from('corp_social_gunner_messages').select('content,bridge_job_id').eq('user_id',userId).eq('role','assistant').in('bridge_job_id',data.map(x=>x.bridge_job_id));
+  if(err)throw Error('Private briefing replies unavailable: '+err.message);
+  return data.map(x=>({...x,answer:answers?.find(a=>a.bridge_job_id===x.bridge_job_id)?.content||null}))
+ }
+ return {gunner,gunnerHistory,async dailyReports(){const r=await request('daily_report_list','operations');if(!r.today||!Array.isArray(r.history))throw Error('Invalid daily report response');return r},async listArchiveJobs(){const r=await request('archive_job_list','scanner');if(!Array.isArray(r.jobs))throw Error('Invalid job list.');return r.jobs},async submitArchiveJob(id,items){const r=await request('archive_job_submit','scanner',{id,items});if(r.job?.id!==id)throw Error('Missing server job receipt.');return r.job},async list(scope){const r=await request('vostek_list',scope);if(!Array.isArray(r.records))throw Error('Invalid server records');return r.records},async save(scope,id,expectedRevision,payload){const r=await request('vostek_save',scope,{id,expectedRevision,payload});if(!r.record?.id||!Number.isSafeInteger(r.record.revision))throw Error('Missing server receipt');return r.record}}
 })();
 const vostek=createVostekWorkspace({shadow:sh,alive:usable,userId,journal:vostekJournal,saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos:()=>connected&&catalogComplete?[...knowledgePhotos,...records].filter(r=>r.hash&&!r.adult&&r.type.startsWith('image/')).map(r=>({hash:r.hash,name:r.name,isolated:knowledgePhotos.includes(r),inbox:r.inbox})):[],isolateKnowledgePhoto,getIntakeCount:()=>connected&&catalogComplete?records.filter(r=>r.inbox).length:null,onVisibility:value=>{vostekVisible=value;if(!usable())return;const scroll=shellEl().scrollTop;tacticalChat?.sync();thumbGeneration++;jobs=[];observer?.disconnect();cache.clear();if(value){warRoom.stop();$('directory').replaceChildren();$('dominionCountries').replaceChildren()}else{renderDirectory();shellEl().scrollTop=scroll}}});
 const trainingCenter=mountUniformServerTrainingCenter({shadow:sh,embeddedHost:vostek.host,userId,client,drive,getRecords:()=>records,canStart:()=>!userPreview()&&usable()&&!busy&&!loading,canTrain:()=>!userPreview()&&usable()&&!busy,archiveReady:()=>connected&&catalogComplete,alive:usable,setBusy:value=>{busy=value;onBusy?.(value)},countries:countryCodes.filter(c=>c!=='ZZ').map(c=>[c,name(c)]),categories:CATS,countryName:name,branches,styles:STYLE_GROUPS});
