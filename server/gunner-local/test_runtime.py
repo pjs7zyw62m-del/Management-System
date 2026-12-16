@@ -558,4 +558,44 @@ class NaturalResearchRoutingTests(unittest.TestCase):
             j.run_one(FakeMemory(),lambda *a,**k:{"message":{"content":claim},"done_reason":"stop"},lambda:None)
             self.assertIn("cannot confirm",j.get("a",job["id"])["answer"])
 
+
+class BrowserCaptureTests(unittest.TestCase):
+    def test_explicit_capture_and_permissions(self):
+        from unittest.mock import patch
+        from web_research import command
+        from runtime import access_manifest
+        with patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_BROWSER_ENABLED":"1"}):
+            self.assertEqual(command("Gunner, visit Google.com, take a screenshot, display it in our conversation and archive it in your research library."),("internet.screenshot","https://Google.com"))
+            self.assertEqual(command("Take a screenshot of https://www.google.com"),("internet.screenshot","https://www.google.com"))
+            self.assertEqual(command("Render https://example.com/"),("internet.screenshot","https://example.com/"))
+            self.assertEqual(command("Take a screenshot of blackcellcorp.com"),("internet.unsupported","invalid_url"))
+            self.assertEqual(command("Take a screenshot of google.com and example.com"),("internet.unsupported","browser_target"))
+            self.assertEqual(command("Take a screenshot of this page"),("internet.unsupported","browser_target"))
+            states={x["key"]:x["state"] for x in access_manifest()["capabilities"]}
+            self.assertEqual(states["internet.screenshot"],"owner_delegated")
+        with patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_BROWSER_ENABLED":"0"}):
+            self.assertEqual(command("Take a screenshot of google.com"),("internet.unsupported","screenshot"))
+    def test_capture_archive_is_owner_scoped_without_model(self):
+        from unittest.mock import patch
+        result={"provider":"Isolated Chromium browser","operation":"internet.screenshot","captured_at":"2026-12-16T00:00:00Z","sources":[{"title":"Google","url":"https://www.google.com","excerpt":"Google","artist":"BLACKCELL Gunner browser capture","license":"Source rights apply","kind":"Website screenshot","image":{"preview":"YWJj","width":960,"height":720,"sha256":"fixture"}}],"limit":"Test capture"}
+        with tempfile.TemporaryDirectory() as root,patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_BROWSER_ENABLED":"1"}),patch("web_research.research",return_value=result) as retrieve:
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Take a screenshot of google.com",{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:self.fail("Model invoked"),lambda:None)
+            retrieve.assert_called_once_with("internet.screenshot","https://google.com")
+            self.assertEqual(j.get("a",job["id"])["images"][0]["kind"],"Website screenshot")
+            with self.assertRaises(ValueError):j.image_preview("b",job["id"],0)
+            self.assertEqual(j.image_preview("a",job["id"],0)["preview"],"YWJj")
+            archive=j.start("a","Open research "+job["id"],{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:self.fail("Model invoked"),lambda:None)
+            self.assertEqual(j.get("a",archive["id"])["images"][0]["kind"],"Website screenshot")
+    def test_browser_failure_does_not_fabricate_capture(self):
+        from unittest.mock import patch
+        from web_research import ResearchError
+        with tempfile.TemporaryDirectory() as root,patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_BROWSER_ENABLED":"1"}),patch("web_research.research",side_effect=ResearchError("Browser capture failed or was blocked; no screenshot was taken")):
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Take a screenshot of google.com",{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:self.fail("Model invoked"),lambda:None)
+            row=j.get("a",job["id"])
+            self.assertIn("no screenshot was taken",row["answer"])
+            self.assertEqual(row["images"],[])
+
 if __name__=="__main__": unittest.main()
