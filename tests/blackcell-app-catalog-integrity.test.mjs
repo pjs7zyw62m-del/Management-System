@@ -122,3 +122,28 @@ test("Dedicated Race Control shares existing competition records without exposin
  assert.doesNotMatch(guest,/href="\/race\/control\/"/);
  assert.equal(read("work-challenge.html"),guest,"Legacy invitation path stays identical");
 });
+
+
+test("Uniform Dominion uses the same authorized corporate profile and private references",()=>{
+ const dash=read("blackcell-global-uniform-dashboard.js"),network=read("corporate-network.js"),theme=read("corporate-network.html"),sql=read("ops/dominion-profile-references.sql");
+ assert.match(dash,/DOMINION-INTEGRATED-PROFILE-20261216/);
+ assert.ok(dash.includes("sidebar.insertBefore(profileNav,$('nav'))"));
+ assert.ok(dash.includes("corporate-network.html?view=profile&theme=uniform-dominion"));
+ assert.ok(dash.includes("href.searchParams.set('embed','1')"));
+ assert.ok(dash.includes("e.origin!==location.origin"));
+ assert.ok(dash.includes("e.source!==profileFrame.contentWindow"));
+ assert.ok(dash.includes("if(!usable()||userPreview())return"));
+ assert.ok(dash.includes("r.path.startsWith(userId+'/'+ROOT+'/')"));
+ assert.ok(dash.includes("saveProfileReference(r,'viewed')"));
+ assert.ok(network.includes("const auth=await corporateAuthorize(client)"));
+ assert.ok(network.includes("if(!verified)throw Error("));
+ assert.ok(network.includes("BLACKCELL_DOMINION_PROFILE_CHANGED"));
+ assert.match(theme,/DOMINION-PROFILE-EMBED-20261216/);
+ assert.match(sql,/enable row level security/i);
+ assert.match(sql,/revoke all on table public\.corp_dominion_profile_refs from public, anon, authenticated/i);
+ assert.match(sql,/for all to authenticated/i);
+ assert.match(sql,/with check \(/i);
+ assert.equal((sql.match(/\(select auth\.uid\(\)\) = user_id/g)||[]).length,2);
+ assert.doesNotMatch(sql,/grant[^;]+to anon/i);
+ assert.doesNotMatch(sql,/security definer/i);
+});
