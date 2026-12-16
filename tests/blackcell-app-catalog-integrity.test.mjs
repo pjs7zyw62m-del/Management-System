@@ -186,3 +186,17 @@ test("Tactical Messaging is native, isolated from iMessage, and uses verified Do
  assert.match(sql,/security definer set search_path=''/i);
  assert.doesNotMatch(sql,/grant[^;]+to anon/i);
 });
+
+
+test("Tactical Messaging reference design uses actual members and functional empty states",()=>{
+ const dock=read("blackcell-dominion-tactical-chat.js");
+ assert.match(dock,/ud-comms-radar/);
+ assert.match(dock,/NO OTHER PARTICIPANTS YET/);
+ assert.match(dock,/COPY INVITATION/);
+ assert.match(dock,/navigator\.clipboard\.writeText/);
+ assert.match(dock,/Search rooms & channels/);
+ assert.match(dock,/ud-comms-thread-identity/);
+ assert.match(dock,/ud-comms-message-content/);
+ assert.match(dock,/ud-comms-idle-compose/);
+ assert.doesNotMatch(dock,/corporate-chat\.html|corp_chat_messages|@vostok_reaper|@kestrel_09/);
+});
