@@ -116,6 +116,7 @@ const SECTIONS=[
  ['annotation','Annotation Studio','KNOWLEDGE & DATA','▧','training','reference','Prepare and approve uniform crops using the existing private training service.'],
  ['coverage','Global Coverage','KNOWLEDGE & DATA','◎','training','coverage','Inspect actual server reference coverage by country and service.'],
  ['datasets','Dataset Manager','KNOWLEDGE & DATA','▦',null,null,'Four source-disjoint partitions and a locked Golden Benchmark.'],
+ ['daily','Daily Intelligence Report','INTELLIGENCE','▤',null,null,'Server-generated daily quota, operational assessment and archived reports.'],
  ['scanner','Intelligence Scanner','INTELLIGENCE','⌗','scanner','all','Review the private archive intake queue and approve classification suggestions.'],
  ['review','Review Center','INTELLIGENCE','✓','scanner','review','Review uncertain intake classifications; archive moves require approval.'],
  ['compare','Reference Comparison','INTELLIGENCE','◇','training','compare','Compare a reviewed garment crop with the existing V1 server classifier.'],
@@ -427,9 +428,17 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>250000)throw Error('Report too large');const value=await f.text();if(current()&&!busy)input.value=value}catch(e){if(current())status.textContent=String(e?.message||e)}};
   actions.append(refresh,save);hero.append(label,file,input,actions,status);page.append(hero,E('h3','SERVER-BACKED REPORT HISTORY','vostek-section-title'),history);void load()
  }
+ function dailyReportPage(){
+  const hero=E('div',null,'vostek-hero');hero.append(E('div','VOSTEK / DAILY OPERATIONS','vostek-kicker'),E('h2','Daily Intelligence Report'),E('p','Owner-only server reports. Daily quotas adapt to recent recorded activity; days use UTC.'));const controls=E('div',null,'vostek-actions'),select=E('select'),refresh=E('button','Refresh server report','vostek-action'),status=E('p','Connecting to private VOSTEK…'),out=E('section');select.setAttribute('aria-label','Report date');refresh.type='button';controls.append(select,refresh);hero.append(controls);page.append(hero,status,out);
+  let reports=[];const current=()=>alive()&&active==='daily'&&out.isConnected;
+  function draw(){if(!current())return;const report=reports.find(x=>x.day===select.value);if(!report)return;out.replaceChildren();const title=E('h3',report.day+' UTC · '+(report.state==='final'?'ARCHIVED':'TODAY / LIVE'),'vostek-section-title');out.append(title);const grid=E('div',null,'vostek-grid');for(const m of report.metrics){const b=E('div',null,'vostek-card'),progress=E('progress');progress.max=Math.max(1,m.target);progress.value=Math.min(m.target,m.completed);progress.setAttribute('aria-label',m.label);progress.style.width='100%';b.append(E('strong',m.label),E('h2',String(m.completed)+' / '+m.target),progress,E('small',m.completed>=m.target?'Target reached':'Target outstanding'));grid.append(b)}out.append(grid);for(const [label,lines] of [['Automated assessment',[report.assessment,report.assessmentMethod]],['Recommendations',report.recommendations],['Daily quote',[report.dailyQuote]],['Measurement limitations',report.limitations]]){const section=E('section',null,'vostek-hero');section.append(E('h3',label,'vostek-section-title'));for(const line of lines)section.append(E('p',line));out.append(section)}}
+  async function load(){refresh.disabled=true;status.textContent='Connecting to private VOSTEK…';try{if(!journal?.dailyReports)throw Error('Daily report server connection unavailable');const data=await journal.dailyReports();if(!current())return;const previous=select.value;reports=[data.today,...data.history];select.replaceChildren();for(const r of reports){const o=E('option',r.day+(r.state==='live'?' · Today':' · Archived'));o.value=r.day;select.append(o)}if(reports.some(x=>x.day===previous))select.value=previous;status.textContent='Private server connected · tracking since '+data.today.trackingStarted+' UTC';draw()}catch(e){if(current()){status.textContent='Daily report unavailable: '+String(e?.message||e).slice(0,200);out.replaceChildren();select.replaceChildren()}}finally{refresh.disabled=false}}
+  select.onchange=draw;refresh.onclick=()=>void load();void load();
+ }
  function renderPage(s){
   clearKnowledgePreviews();page.replaceChildren();page.hidden=false;
   const stage=VOSTEK_STAGES.find(x=>x.id===s[0]);if(stage){stagePage(stage);return}
+  if(s[0]==='daily'){dailyReportPage();return}
   if(s[0]==='knowledge'){knowledgePage();return}
   if(s[0]==='visualv2'){
    try{visualV2Page()}catch(e){page.replaceChildren(E('h2','Visual V2 Evaluation Lab'),E('p','Unable to open report lab: '+String(e?.message||e).slice(0,180)),action('Back to Command Center','overview',true))}
@@ -437,7 +446,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   }
   const hero=E('div',null,'vostek-hero');hero.append(E('div',s[0]==='overview'?'VOSTEK / UNIFIED COMMAND CENTER':s[2]+' / DEVELOPMENT','vostek-kicker'),E('h2',s[0]==='overview'?'Knowledge. Evidence. Intelligence.':s[1]),E('p',s[6]));
   const actions=E('div',null,'vostek-actions');
-  if(s[0]==='overview'){hero.append(E('p','Explore 15 stages and 90 capability panels. Stages 01–05 retain their existing V1 tools and staged functions; stages 06–13 are proposed archival research and infrastructure work; stages 14–15 cover archival garment classification integrity and release approval. No new service, live feed or measured accuracy is claimed. Start with the military knowledge foundation.'));actions.append(action('Start military knowledge foundation','knowledge',true),action('Open Intelligence Scanner','scanner'))}
+  if(s[0]==='overview'){hero.append(E('p','Explore 15 stages and 90 capability panels. Stages 01–05 retain their existing V1 tools and staged functions; stages 06–13 are proposed archival research and infrastructure work; stages 14–15 cover archival garment classification integrity and release approval. No new service, live feed or measured accuracy is claimed. Start with the military knowledge foundation.'));actions.append(action('Start military knowledge foundation','knowledge',true),action('Open Intelligence Scanner','scanner'),action('Daily Intelligence Report','daily'))}
   else{hero.append(E('p','This section is reserved for the V3 integration. No live service, metrics or operations are available here yet.'));actions.append(action('Back to Command Center','overview',true),action('Open existing reference library','library'))}
   hero.append(actions);page.append(hero);if(s[0]==='overview')page.append(pipeline());
   if(s[0]==='overview'){
