@@ -1,7 +1,7 @@
 """Real, synthetic-only pilot acceptance test; no production memory touched."""
 import tempfile,time
 from pathlib import Path
-from runtime import post,OLLAMA,MODEL,CONTEXT,mem_config,memory_guard
+from runtime import post,OLLAMA,MODEL,CONTEXT,mem_config,memory_guard,extract_and_remember
 from mem0 import Memory
 
 def main():
@@ -26,7 +26,8 @@ def main():
         print("Inference wall seconds:",round(time.monotonic()-begun,1),flush=True)
         print("Generated tokens:",reply.get("eval_count"),flush=True)
         memory_guard()
-        m.add([{"role":"user","content":"For synthetic tests only, I prefer concise bullet point daily briefings."}],user_id="synthetic-b")
+        count=extract_and_remember(m,"synthetic-b","For synthetic tests only, I prefer concise bullet point daily briefings.")
+        assert count>0,"No durable preference extracted"
         result=m.search("daily briefing format preference",filters={"user_id":"synthetic-b"},top_k=3)
         assert any(x.get("user_id")=="synthetic-b" and ("bullet" in x.get("memory","").lower() or "concise" in x.get("memory","").lower()) for x in result["results"]),"Automatic memory extraction not verified"
         print("Local embedding, memory extraction and owner isolation: PASS",flush=True)
