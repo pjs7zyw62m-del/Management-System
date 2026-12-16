@@ -41,4 +41,21 @@ class InfrastructureTests(unittest.TestCase):
                 data=c.status()
                 self.assertEqual(data["services"]["gunner"]["state"],"not_found")
                 self.assertEqual(json.loads((root/"status.json").read_text()),data)
+    def test_core_and_optional_faults_are_separate(self):
+        from types import SimpleNamespace
+        services={name:{"state":"running","health":"not_configured","restart_policy":"unless-stopped"} for name in c.SERVICES}
+        checks={"owner_gateway":"anonymous_blocked","database":"ready","language_model":"installed","embedding_model":"installed"}
+        mem={"MemAvailable_kib":8*1024*1024}
+        disk=SimpleNamespace(total=100*1024**3,free=50*1024**3)
+        self.assertEqual(c.findings(services,checks,mem,disk),[])
+        services["browser-reader"]["state"]="exited"
+        checks["database"]="unavailable"
+        self.assertEqual(c.findings(services,checks,mem,disk),["optional_service_unavailable:browser-reader","readiness_failed:database"])
+    def test_missing_services_do_not_probe(self):
+        services={name:{"state":"not_found"} for name in c.SERVICES}
+        with patch.object(c,"run") as call,patch.object(c,"gateway_ready") as gateway:
+            self.assertEqual(c.readiness(services)["database"],"not_running")
+            self.assertEqual(c.resource_stats(services),{})
+            call.assert_not_called()
+            gateway.assert_not_called()
 if __name__=="__main__":unittest.main()
