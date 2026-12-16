@@ -141,7 +141,7 @@ def calculate(question):
         if re.fullmatch(r"[0-9.()+*/ \t-]+",expr) and re.search(r"\d",expr) and (intent or re.search(r"[+*/-]",expr)):
             return verified(expr,arithmetic(expr))
         if (intent and math_like) or re.match(r"^(?:solve\s+|(?:what is|what's)\s+)?(?:[0-9.]+\s*[+*/=-]|[a-z]\s*=)",q):raise CalculationError("This format is not supported. Try arithmetic, a percentage, a linear equation (2x + 3 = 7), mean, median, square root or supported unit conversion.")
-        if re.match(r"^(?:solve|calculate|compute|evaluate)\s+.*\d",question.strip(),re.I):
+        if re.match(r"^(?:calculate|recalculate|compute)\b",question.strip(),re.I) or re.match(r"^(?:solve|evaluate)\s+.*\d",question.strip(),re.I):
             raise CalculationError("This mathematical request is outside the verified calculator's supported syntax.")
         return None
     except (CalculationError,ZeroDivisionError,OverflowError) as exc:
