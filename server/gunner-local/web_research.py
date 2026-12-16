@@ -17,15 +17,19 @@ BROWSE=re.compile(r"^\s*(?:please\s+)?(?:browse|read|open|visit|fetch)\s+(?:this
 
 def enabled():return os.getenv("GUNNER_WEB_ENABLED")=="1"
 def pdf_enabled():return enabled() and os.getenv("GUNNER_PDF_ENABLED")=="1"
+def image_enabled():return enabled() and os.getenv("GUNNER_IMAGE_ENABLED")=="1"
 def provider():return "Brave Search" if os.getenv("GUNNER_BRAVE_SEARCH_KEY") else "English Wikipedia search"
 REPORT=re.compile(r"^\s*(?:please\s+)?(?:research(?: online)?|investigate online|prepare (?:a |an )?(?:research |cited )?report (?:on|about)|compare (?:public )?sources (?:on|about))\s*[: ]\s*(.+)$",re.I)
 PDF=re.compile(r"^\s*(?:please\s+)?(?:read|analyze|summarize|open)\s+(?:this\s+)?(?:public\s+)?pdf\s*[: ]\s*(https://\S+)\s*$",re.I)
+IMAGE=re.compile(r"^\s*(?:please\s+)?(?:(?:show(?: me)?|find(?: me)?|display|retrieve|search(?: the (?:web|internet))? for|look up)\s+(?:(?:a|an|some|one|the)\s+)?(?:(?:real|actual|public|original|reference)\s+)?(?:photo(?:graph)?s?|images?|pictures?)\s+(?:of|showing|for|depicting)\s+|image search(?: for)?\s+)(.+)$",re.I)
 def command(question):
     question=re.sub(r"^\s*gunner[,:]\s*","",question,flags=re.I)
-    for pattern,operation in ((PDF,"internet.pdf"),(BROWSE,"internet.browse"),(SEARCH,"internet.search"),(REPORT,"internet.report")):
+    for pattern,operation in ((IMAGE,"internet.image"),(PDF,"internet.pdf"),(BROWSE,"internet.browse"),(SEARCH,"internet.search"),(REPORT,"internet.report")):
         m=pattern.fullmatch(question)
         if m:
             query=m.group(1).strip()
+            if operation=="internet.image":
+                query=re.split(r"[.!?]\s+(?:please\s+)?(?:include|provide|cite|show|give|with)\b|,\s*(?:including|with)\s+(?:the\s+)?(?:original\s+)?source",query,maxsplit=1,flags=re.I)[0].strip(" .!?")
             if operation=="internet.report":
                 query=re.sub(r",?\s+(?:and\s+)?(?:compare (?:your|the) sources|prepare (?:a |an )?(?:comprehensive |detailed )?report|include (?:citations|references|sources)|with (?:citations|references))(?=[,.\s]|$).*","",query,flags=re.I).strip(" ,.")
             return operation,query
@@ -72,18 +76,19 @@ def redirect_target(url,location,headers=None):
     validate_url(target)
     return target
 
-def get_public(url,headers=None,*,metadata=False,pdf=False):
+def get_public(url,headers=None,*,metadata=False,pdf=False,image=False):
     """Validate and pin DNS at each hop. Never forward credentials on redirects."""
     deadline=time.monotonic()+35
     current=url
     for hop in range(MAX_REDIRECTS+1):
         if time.monotonic()>=deadline:raise ResearchError("Retrieval time budget exceeded")
         u,host=validate_url(current)
+        if image and host!="upload.wikimedia.org":raise ResearchError("Only Wikimedia image assets are supported")
         address=resolve_public(host)
         c=PinnedHTTPS(host,address)
         c.timeout=max(1,min(12,deadline-time.monotonic()))
         try:
-            request_headers={"User-Agent":"BLACKCELL-Gunner-Research/2.1 (https://blackcellcorp.com)","Accept":"application/pdf" if pdf else "text/html,text/plain,application/json","Accept-Encoding":"gzip, identity","Connection":"close"}
+            request_headers={"User-Agent":"BLACKCELL-Gunner-Research/2.1 (https://blackcellcorp.com)","Accept":"image/jpeg,image/png" if image else "application/pdf" if pdf else "text/html,text/plain,application/json","Accept-Encoding":"gzip, identity","Connection":"close"}
             if headers:
                 if host!="api.search.brave.com" or set(headers)!={"X-Subscription-Token"}:raise ResearchError("Unexpected outbound credentials")
                 request_headers.update(headers)
@@ -99,8 +104,9 @@ def get_public(url,headers=None,*,metadata=False,pdf=False):
             kind=r.headers.get_content_type()
             if pdf and kind!="application/pdf":raise ResearchError("Expected a public PDF document")
             if not pdf and kind=="application/pdf":raise ResearchError("Use Read PDF followed by the public HTTPS link")
-            if not pdf and kind not in ("text/html","text/plain","application/json","application/xhtml+xml"):raise ResearchError("Unsupported content type")
-            limit=MAX_PDF_BYTES if pdf else MAX_BYTES
+            if image and kind not in ("image/jpeg","image/png"):raise ResearchError("Unsupported raster image")
+            if not pdf and not image and kind not in ("text/html","text/plain","application/json","application/xhtml+xml"):raise ResearchError("Unsupported content type")
+            limit=MAX_PDF_BYTES if (pdf or image) else MAX_BYTES
             out=bytearray();wire=0
             decoder=zlib.decompressobj(16+zlib.MAX_WBITS) if encoding=="gzip" else None
             while len(out)<=limit and wire<=limit:
@@ -111,7 +117,7 @@ def get_public(url,headers=None,*,metadata=False,pdf=False):
                 out.extend(decoder.decompress(block,limit+1-len(out)) if decoder else block)
                 if decoder and decoder.unconsumed_tail:break
             truncated=len(out)>limit or wire>limit or bool(decoder and not decoder.eof)
-            result=(kind,bytes(out[:limit]) if pdf else bytes(out[:limit]).decode("utf-8","replace"),truncated)
+            result=(kind,bytes(out[:limit]) if (pdf or image) else bytes(out[:limit]).decode("utf-8","replace"),truncated)
             return (*result,current) if metadata else result
         except ResearchError:raise
         except (OSError,http.client.HTTPException,zlib.error):raise ResearchError("Connection, TLS, or response decoding failed") from None
@@ -201,6 +207,53 @@ def read_pdf(url,fetch=get_public,parser=parse_pdf):
     excerpt="\n\n".join("[Page "+str(p["page"])+"] "+p["text"] for p in pages if p["text"])
     return {"provider":"Isolated public PDF reader","sources":[{"title":"Public PDF","url":final_url,"requested_url":url,"excerpt":excerpt,"kind":"PDF text excerpts","sha256":result["sha256"],"page_count":result["page_count"],"pages":pages}],"limit":"Text excerpts only: first up to 12 pages, 2,000 characters per page, 12,000 characters total. No OCR, encrypted PDFs, scripts or full document coverage."}
 
+def normalize_image(raw):
+    import base64, hashlib
+    from urllib.request import Request,build_opener,ProxyHandler,HTTPRedirectHandler
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self,*args,**kwargs):return None
+    if not isinstance(raw,bytes) or not 1<=len(raw)<=MAX_PDF_BYTES:raise ResearchError("Invalid image size")
+    try:
+        req=Request("http://pdf-reader:8790/image",data=raw,headers={"Content-Type":"application/octet-stream"})
+        with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=40) as response:data=response.read(250001)
+        if len(data)>250000:raise ValueError()
+        result=json.loads(data)
+        jpeg=base64.b64decode(result["preview"],validate=True)
+        if result.get("ok") is not True or result.get("sha256")!=hashlib.sha256(raw).hexdigest() or not jpeg.startswith(b"\xff\xd8\xff") or not jpeg.endswith(b"\xff\xd9") or len(jpeg)>180000:raise ValueError()
+        if any(type(result.get(k)) is not int or not 1<=result[k]<=960 for k in ("width","height")):raise ValueError()
+        return {k:result[k] for k in ("preview","width","height","sha256")}
+    except Exception:raise ResearchError("Image decoding unavailable or invalid image") from None
+
+def image_search(query,fetch=get_public,parser=normalize_image):
+    if not image_enabled():raise ResearchError("Public image search is not enabled")
+    if not 1<=len(query)<=200 or SECRET.search(query) or re.search(r"https?://|[\r\n]",query,re.I):raise ResearchError("Only non-sensitive public image search terms are supported")
+    # Search terms only. Provider metadata and actual decoded pixels, never model-created URLs.
+    query=re.sub(r"\bUnited States Marine\b","U.S. Marine",query,flags=re.I)
+    endpoint="https://commons.wikimedia.org/w/api.php?"+urlencode({"action":"query","generator":"search","gsrsearch":query,"gsrnamespace":6,"gsrlimit":8,"prop":"imageinfo","iiprop":"url|mime|extmetadata|size","iiurlwidth":960,"iiextmetadatafilter":"LicenseShortName|Artist|ImageDescription|Credit","format":"json","formatversion":2})
+    kind,body,truncated=fetch(endpoint)
+    if kind!="application/json" or truncated:raise ResearchError("Image search response unavailable")
+    rows=json.loads(body).get("query",{}).get("pages",[])
+    sources=[];attempts=0
+    for row in sorted(rows,key=lambda x:x.get("index",999)):
+        if attempts>=4 or sources:break
+        try:
+            info=row["imageinfo"][0]
+            if info.get("mime") not in ("image/jpeg","image/png"):continue
+            meta=info.get("extmetadata",{})
+            def field(name,limit):return clean(meta.get(name,{}).get("value",""),limit)
+            license=field("LicenseShortName",80)
+            if not re.fullmatch(r"(?:Public domain|PD|CC0(?: 1\.0)?|CC BY(?:-SA)? [1-4]\.[05])",license,re.I):continue
+            title=clean(row["title"].removeprefix("File:"),180)
+            source=info["descriptionurl"];asset=info.get("thumburl") or info["url"]
+            if validate_url(source)[1]!="commons.wikimedia.org" or validate_url(asset)[1]!="upload.wikimedia.org":continue
+            attempts+=1
+            kind,raw,truncated,final=fetch(asset,metadata=True,image=True)
+            if truncated or kind not in ("image/jpeg","image/png") or validate_url(final)[1]!="upload.wikimedia.org":continue
+            decoded=parser(raw)
+            sources.append({"title":title,"url":source,"image_url":final,"excerpt":field("ImageDescription",700) or title,"artist":field("Artist",240) or field("Credit",240) or "See source attribution","license":license,"kind":"Decoded public image","image":decoded})
+        except (ValueError,TypeError,KeyError,IndexError,OSError,http.client.HTTPException):continue
+    return {"provider":"Wikimedia Commons image search","sources":sources,"limit":"Image bytes retrieved and decoded by the server. Captions and licenses are provider metadata; visual identity, uniform classification and authenticity are not independently verified. Display is a resized JPEG preview; source page contains original and licensing details."}
+
 def collect_report(query,search_fn=search,browse_fn=browse):
     discovery=search_fn(query)
     sources=[];failures=0;seen=set()
@@ -222,6 +275,7 @@ def research(operation,query):
     elif operation=="internet.browse":result=browse(query)
     elif operation=="internet.report":result=collect_report(query)
     elif operation=="internet.pdf":result=read_pdf(query)
+    elif operation=="internet.image":result=image_search(query)
     else:raise ValueError("Unknown web operation")
     result["captured_at"]=datetime.now(timezone.utc).isoformat()
     result["operation"]=operation
@@ -232,4 +286,5 @@ def render(result):
     if not result["sources"]:lines.append("No matching public sources returned.")
     for n,s in enumerate(result["sources"],1):
         lines.extend(["",f"[{n}] {s['title']}"+(" — "+s["kind"] if s.get("kind") else ""),s["url"],s["excerpt"]])
+        if s.get("license"):lines.append("Credit: "+s["artist"]+" · License: "+s["license"])
     return "\n".join(lines)
