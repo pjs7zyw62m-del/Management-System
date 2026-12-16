@@ -15,6 +15,74 @@ OLLAMA="http://ollama:11434"
 VOSTEK="https://api.blackcellcorp.com/uniform-ai/v1"
 KEYS=("comparisons","reference_reviews","validations","inventory_jobs")
 PERSONA=Path(__file__).with_name("persona.txt").read_text()
+
+# Phase 1: authenticated access boundary. Only implemented operations are granted.
+# This is a logical AI principal, not an independent login or a bearer credential.
+ACCESS_IDENTITY={"principal":"blackcell.gunner","name":"Gunner Thompson","role":"Executive Intelligence Assistant","reports_to":"Director","principal_type":"AI service (owner-delegated)"}
+ACCESS_POLICY_VERSION="gunner-access-v1"
+ACCESS_RULES=(
+    ("identity.read","available","Verified Director session"),
+    ("capabilities.read","available","Server-reported capabilities"),
+    ("access.audit.read","available","Owner-scoped gateway audit"),
+    ("vostek.summary","owner_delegated","Read-only measured statistics in Executive Briefing"),
+    ("chat.history","available","Existing owner-scoped local conversations"),
+    ("learning.review","available","Existing owner-reviewed learning records"),
+    ("internet.search","not_connected","No search connector"),
+    ("internet.browse","not_connected","No browser connector"),
+    ("corporation.read","not_connected","No independent corporate resource connector"),
+    ("dominion.media.read","not_connected","No archive media connector"),
+    ("collection.write","not_connected","No personal collection connector"),
+    ("research.schedule","not_connected","No autonomous research scheduler"),
+    ("admin.write","denied","Administrative operations are excluded"),
+)
+ACCESS_DISPATCH=frozenset(("identity.read","capabilities.read","access.audit.read","vostek.summary"))
+
+def access_manifest():
+    return {"version":ACCESS_POLICY_VERSION,"identity":dict(ACCESS_IDENTITY),"authentication":"verified Level 7 Director request; no separate service credential issued","capabilities":[{"key":k,"state":v,"scope":scope} for k,v,scope in ACCESS_RULES]}
+
+def capability_answer(question):
+    q=re.sub(r"[^a-z0-9 ]+"," ",question.lower())
+    q=" ".join(q.split())
+    if q in {"who am i","do you know who i am","who is the director","who do you report to"}:
+        return "Director, this conversation is authenticated as the verified BLACKCELL owner. You are my Director; I report directly to you."
+    if q in {"who are you","what is your role","what is your job"}:
+        return "I am Gunner Thompson, BLACKCELL Corporation's Executive Intelligence Assistant. I report to you, Director."
+    if q in {"do you have access to the internet","can you access the internet","can you browse the internet","do you have internet access","are you connected to the internet","can you search the web","can you browse the web","do you have access to the web"}:
+        return "Director, my Internet search and browsing connectors are not connected. I cannot browse the Internet or perform a live web search. I can work with information you provide and the existing authorized VOSTEK briefing data."
+    if q in {"do you have access to the corporation s website","can you access the corporation s website","do you have access to blackcell","can you access blackcell","do you have access to uniform dominion","can you access uniform dominion","do you have access to blackcellcorp com","can you access blackcellcorp com"}:
+        return "Director, I have no independent corporate website or Uniform Dominion media connector yet. I can retrieve limited, read-only VOSTEK operational statistics through an authenticated Executive Briefing request."
+    if q in {"what are your capabilities","what can you access","what permissions do you have","list your permissions","what can you do"}:
+        return "Director, my server-reported capabilities are:\n"+"\n".join(k+": "+v+" — "+scope for k,v,scope in ACCESS_RULES)
+    return None
+
+class AccessGateway:
+    def __init__(self,path):
+        self.path=path
+        with closing(sqlite3.connect(path,timeout=10)) as db,db:
+            db.execute("CREATE TABLE IF NOT EXISTS gunner_access_events(owner TEXT NOT NULL,id TEXT PRIMARY KEY,created TEXT NOT NULL,operation TEXT NOT NULL,outcome TEXT NOT NULL,policy TEXT NOT NULL)")
+            db.execute("CREATE INDEX IF NOT EXISTS gunner_access_owner_created ON gunner_access_events(owner,created)")
+    def record(self,owner,operation,outcome):
+        if not owner:raise ValueError("Verified owner required")
+        with closing(sqlite3.connect(self.path,timeout=10)) as db,db:
+            db.execute("INSERT INTO gunner_access_events VALUES(?,?,?,?,?,?)",(owner,str(uuid.uuid4()),datetime.now(timezone.utc).isoformat(),operation,outcome,ACCESS_POLICY_VERSION))
+    def invoke(self,owner,operation,fn):
+        if not owner:raise ValueError("Verified owner required")
+        if operation not in ACCESS_DISPATCH:
+            self.record(owner,"unavailable_operation","denied")
+            raise ValueError("Capability unavailable")
+        self.record(owner,operation,"requested")
+        try:result=fn()
+        except Exception:
+            self.record(owner,operation,"failed")
+            raise
+        self.record(owner,operation,"completed")
+        return result
+    def history(self,owner):
+        if not owner:raise ValueError("Verified owner required")
+        with closing(sqlite3.connect(self.path,timeout=10)) as db:
+            db.row_factory=sqlite3.Row
+            return [dict(r) for r in db.execute("SELECT id,created,operation,outcome,policy FROM gunner_access_events WHERE owner=? ORDER BY created DESC LIMIT 100",(owner,))]
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 
@@ -196,6 +264,7 @@ class Jobs:
     def __init__(self,path):
         self.path=path
         self.learning=Learning(path)
+        self.access=AccessGateway(path)
         self.memory_lock=RLock()
         with closing(self.connect()) as db,db:
             db.execute("""CREATE TABLE IF NOT EXISTS jobs(owner TEXT NOT NULL,id TEXT PRIMARY KEY,created TEXT NOT NULL,state TEXT NOT NULL,question TEXT NOT NULL,snapshot TEXT NOT NULL,remember INTEGER NOT NULL,answer TEXT,error TEXT,memory_status TEXT)""")
@@ -237,10 +306,13 @@ class Jobs:
             guard()
             memories=self.learning.context(job["owner"],job["question"])
             evidence=json.loads(job["snapshot"])
-            if job["mode"]=="briefing" or (job["mode"]=="legacy" and evidence.get("days") and BRIEFING_CUE.search(job["question"])):
+            factual=capability_answer(job["question"]) if job["mode"]=="chat" else None
+            if factual is not None:
+                answer=self.access.invoke(job["owner"],"capabilities.read",lambda:factual)
+            elif job["mode"]=="briefing" or (job["mode"]=="legacy" and evidence.get("days") and BRIEFING_CUE.search(job["question"])):
                 answer=briefing(evidence,job["question"],memories,chat,guard)
             else:
-                prompt=[{"role":"system","content":PERSONA+"\nThis is ordinary conversation. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":memories,"prior_questions":[x["question"][:500] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
+                prompt=[{"role":"system","content":PERSONA+"\nThe caller is the verified Director and owner. The following server capability registry is authoritative; never infer access or claim a tool is connected when its state is not_connected or denied. You cannot invoke tools yourself. "+json.dumps(access_manifest(),separators=(",",":"))+"\nThis is ordinary conversation. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":memories,"prior_questions":[x["question"][:500] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
                 guard()
                 reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":384,"num_thread":3,"temperature":0.4},"keep_alive":"30s"},timeout=300)
                 answer=reply.get("message",{}).get("content")
@@ -315,6 +387,9 @@ def serve():
                 action=body.get("action")
                 if action=="list":data={"jobs":jobs.list(owner)}
                 elif action=="status":data={"job":jobs.get(owner,body.get("id"))}
+                elif action=="identity":data={"identity":jobs.access.invoke(owner,"identity.read",lambda:dict(ACCESS_IDENTITY))}
+                elif action=="capabilities":data={"access":jobs.access.invoke(owner,"capabilities.read",access_manifest)}
+                elif action=="access_audit":data={"events":jobs.access.invoke(owner,"access.audit.read",lambda:jobs.access.history(owner))}
                 elif action=="learning_list":data=jobs.learning.list(owner)
                 elif action=="learning_add":
                     data={"record_id":jobs.learning.add(owner,body.get("kind"),body.get("text"))}
@@ -334,7 +409,7 @@ def serve():
                     mode=body.get("mode")
                     if mode is None:mode="briefing" if BRIEFING_CUE.search(question) else "chat"
                     if mode not in ("chat","briefing"):raise ValueError("Unknown mode")
-                    evidence=snapshot(header[7:]) if mode=="briefing" else {}
+                    evidence=jobs.access.invoke(owner,"vostek.summary",lambda:snapshot(header[7:])) if mode=="briefing" else {}
                     data={"job":jobs.start(owner,question,evidence,body.get("remember") is True,mode)}
                 else:raise ValueError("Unknown action")
                 self.send(200,{"ok":True,"provider":"Ollama / Mem0 local pilot",**data})
