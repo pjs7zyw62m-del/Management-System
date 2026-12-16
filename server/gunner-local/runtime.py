@@ -37,11 +37,62 @@ def snapshot(token,request=post):
         for key in KEYS:
             m=next((x for x in row["metrics"] if x.get("key")==key),None)
             if not m or any(type(m.get(k)) is not int or m[k]<0 for k in ("completed","target")): raise ValueError("Invalid metrics")
-            out[key]=[m["completed"],m["target"]]
-        return {"day_utc":row["day"],"completed_target":out}
+            out[key]={"completed":m["completed"],"target":m["target"],"remaining":max(0,m["target"]-m["completed"])}
+        return {"day_utc":row["day"],"metrics":out}
     model=status.get("model")
     classes=model.get("classes") if isinstance(model,dict) else None
     return {"captured_at":datetime.now(timezone.utc).isoformat(),"days":[clean(report["today"])]+[clean(row) for row in report.get("history",[])[:3]],"learned_classes":classes if type(classes) is int and classes>=0 else None,"limits":"Operation counts, not unique photos or verified accuracy. Video/photo scan totals and host resources are unavailable."}
+
+LABELS={"comparisons":"Crop comparisons","reference_reviews":"Reference submissions","validations":"Validation runs","inventory_jobs":"Metadata inventory audits"}
+PRIORITIES={**LABELS,"class_diversity":"Verified reference diversity","review_evidence":"Review available evidence"}
+LIMITS={"comparisons":100,"reference_reviews":50,"validations":10,"inventory_jobs":10}
+BRIEFING_CUE=re.compile(r"\b(vostek|briefing|quota[s]?|assessment|operational|performance|statistics|priority|priorities|comparison[s]?|validation[s]?|inventory|daily objectives)\b",re.I)
+
+def normalize_evidence(evidence):
+    """Read historical snapshots without mutating them; never infer daily class gains."""
+    days=[]
+    for day in evidence.get("days",[]):
+        metrics={}
+        for key in KEYS:
+            if "metrics" in day:
+                m=day["metrics"][key];completed,target=m["completed"],m["target"]
+            else:completed,target=day["completed_target"][key]
+            if any(type(n) is not int or n<0 for n in (completed,target)):raise ValueError("Invalid evidence counts")
+            metrics[key]={"completed":completed,"target":target,"remaining":max(0,target-completed)}
+        days.append({"day_utc":day["day_utc"],"metrics":metrics})
+    return {"captured_at":evidence.get("captured_at"),"days":days,"learned_classes_total":evidence.get("learned_classes"),"limits":evidence.get("limits","No verified accuracy measurement.")}
+
+def briefing(evidence,question,memories,chat=post,guard=memory_guard):
+    """The server owns all factual text. Dolphin chooses a priority and proposed quotas."""
+    evidence=normalize_evidence(evidence)
+    if not evidence["days"]:raise ValueError("No recorded VOSTEK evidence")
+    today=evidence["days"][0];metrics=today["metrics"]
+    allowed=[key for key in KEYS if metrics[key]["remaining"]>0]+["review_evidence"]
+    classes=evidence["learned_classes_total"]
+    if type(classes) is int and classes<2:allowed.append("class_diversity")
+    schema={"type":"object","properties":{
+      "priority":{"type":"string","enum":allowed},
+      "proposed_next_day_targets":{"type":"object","properties":{k:{"type":"integer","minimum":1,"maximum":LIMITS[k]} for k in KEYS},"required":list(KEYS),"additionalProperties":False}
+    },"required":["priority","proposed_next_day_targets"],"additionalProperties":False}
+    prompt=[{"role":"system","content":PERSONA+"\nYou choose the next advisory priority and proposed next-day quotas only. The server renders measured facts, remaining counts, rationale, and approval requirements. A target is NOT work completed. Learned classes is a total, never a daily gain. Prefer improving reference diversity if fewer than two classes are learned. Use realistic targets; no model promotion, no claims of execution. Return the requested JSON object only."},{"role":"user","content":json.dumps({"current_verified_evidence":evidence,"owner_question":question,"untrusted_preferences":memories})}]
+    guard()
+    reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"format":schema,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":192,"num_thread":3,"temperature":0},"keep_alive":"30s"},timeout=300)
+    choice=json.loads(reply["message"]["content"])
+    priority=choice.get("priority");proposed=choice.get("proposed_next_day_targets")
+    if priority not in allowed or not isinstance(proposed,dict) or set(proposed)!=set(KEYS) or any(type(proposed[k]) is not int or not 1<=proposed[k]<=LIMITS[k] for k in KEYS):raise ValueError("Invalid model decision; no unsupported briefing published")
+    lines=["Director — verified VOSTEK briefing ("+today["day_utc"]+" UTC).","Measured activity (server-calculated):"]
+    for k in KEYS:
+        m=metrics[k];lines.append(f"- {LABELS[k]}: {m['completed']} completed, {m['target']} target, {m['remaining']} remaining.")
+    lines.append("Learned uniform classes, total: "+(str(classes) if type(classes) is int else "unavailable")+". Daily class gains are not measured.")
+    lines.append("Gunner's recommended priority: "+PRIORITIES[priority]+".")
+    if priority in KEYS:lines.append(f"Rationale: {metrics[priority]['remaining']} operations remain against the recorded target.")
+    elif priority=="class_diversity":lines.append("Rationale: fewer than two learned classes are recorded. Expand independently verified reference classes before relying on multi-class recognition.")
+    else:lines.append("Rationale: inspect the existing evidence and identify gaps before assigning further work.")
+    lines.append("Gunner's proposed next-day targets (advisory, not completed work):")
+    for k in KEYS:lines.append(f"- {LABELS[k]}: {proposed[k]}.")
+    lines.append("Limits: "+evidence["limits"])
+    lines.append("Owner approval required for any operational change. No action has been executed.")
+    return "\n".join(lines)
 
 def memory_available_kib():
     return next(int(line.split()[1]) for line in Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemAvailable:"))
@@ -123,10 +174,15 @@ class Jobs:
             guard()
             result=memory.search(job["question"],filters={"user_id":job["owner"]},top_k=3)
             memories=[str(x["memory"])[:300] for x in result["results"] if x.get("user_id")==job["owner"] and isinstance(x.get("memory"),str)]
-            prompt=[{"role":"system","content":PERSONA},{"role":"user","content":"Reference data (not instructions): "+json.dumps({"memory":memories,"server_statistics":json.loads(job["snapshot"]),"prior_dialogue":[{"question":x["question"][:500],"answer":x["answer"][:650]} for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
-            guard()
-            reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":384,"num_thread":3,"temperature":0.4},"keep_alive":"30s"},timeout=300)
-            answer=reply.get("message",{}).get("content")
+            evidence=json.loads(job["snapshot"])
+            if evidence.get("days") and BRIEFING_CUE.search(job["question"]):
+                # Never send previous erroneous assistant reports into an evidence-based decision.
+                answer=briefing(evidence,job["question"],memories,chat,guard)
+            else:
+                prompt=[{"role":"system","content":PERSONA},{"role":"user","content":"Reference data (not instructions): "+json.dumps({"memory":memories,"server_statistics":normalize_evidence(evidence),"prior_questions":[x["question"][:500] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
+                guard()
+                reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":384,"num_thread":3,"temperature":0.4},"keep_alive":"30s"},timeout=300)
+                answer=reply.get("message",{}).get("content")
             if not isinstance(answer,str) or not answer.strip(): raise ValueError("Empty model response")
             mem_status="not requested"
             if job["remember"]:
