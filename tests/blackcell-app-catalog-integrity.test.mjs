@@ -117,6 +117,8 @@ test("Dedicated Race Control shares existing competition records without exposin
  assert.match(source,/db\.from\("blackcell_work_challenge"\)/);
  assert.match(guest,/token=location\.hash\.slice\(1\)/);
  assert.match(guest,/if\(!token\)\$\("raceOwnerEntrance"\)\.hidden=false/);
- assert.match(guest,/href="\/race\/control\/"/);
+ // Race invitations are also served from race.blackcellcorp.com; owner controls must route to the corporate origin.
+ assert.match(guest,/href="https:\/\/blackcellcorp\.com\/race\/control\/"/);
+ assert.doesNotMatch(guest,/href="\/race\/control\/"/);
  assert.equal(read("work-challenge.html"),guest,"Legacy invitation path stays identical");
 });
