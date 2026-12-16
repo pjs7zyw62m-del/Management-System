@@ -163,19 +163,26 @@ test("Native Dominion dossier uses a separate authenticated route and fresh priv
 });
 
 
-test("Dominion Tactical Messaging reuses authorized corporate chat and responsive docking",()=>{
- const dash=read("blackcell-global-uniform-dashboard.js"),dock=read("blackcell-dominion-tactical-chat.js"),chat=read("corporate-chat.js"),html=read("corporate-chat.html");
- assert.match(dash,/mountDominionTacticalChat/);
+test("Tactical Messaging is native, isolated from iMessage, and uses verified Dominion-only storage",()=>{
+ const dash=read("blackcell-global-uniform-dashboard.js"),dock=read("blackcell-dominion-tactical-chat.js"),chat=read("corporate-chat.js"),sql=read("ops/dominion-tactical-messaging.sql");
+ assert.ok(dash.includes("mountDominionTacticalChat({root,shadow:sh,header:headerSearch,client,userId"));
  assert.match(dash,/tacticalChat\?\.dispose\(\)/);
- assert.ok(dock.includes("corporate-chat.html?embed=1&dominionComms=1"));
+ assert.doesNotMatch(dock,/iframe|corporate-chat\.html|corp_chat_messages|corp_chat_peers/);
+ assert.match(dock,/corp_dominion_comms_members/);
+ assert.match(dock,/corp_dominion_comms_messages/);
+ assert.match(dock,/corp_dominion_comms_blocks/);
+ assert.match(dock,/corp_employee_code_status/);
+ assert.match(dock,/corp_code_status/);
  assert.ok(dock.includes("w>=1150"));
- assert.ok(dock.includes("BLACKCELL_OS_BEFORE_CLOSE"));
  assert.ok(dock.includes("if(!allowed())hide(true)"));
- assert.doesNotMatch(dock,/\.from\(|\.rpc\(/);
- assert.match(chat,/const tacticalComms=/);
- assert.match(chat,/corp_chat_peers/);
+ assert.ok(dock.includes("archive-team"));
  assert.match(chat,/corp_chat_messages/);
- assert.match(chat,/corp_employee_code_status/);
- assert.match(chat,/corp_code_status/);
- assert.match(html,/id="bc-dominion-tactical-theme"/);
+ assert.doesNotMatch(chat,/tacticalComms|corp_dominion_comms_messages/);
+ for(const name of ["members","messages","blocks"])assert.ok(sql.includes("alter table public.corp_dominion_comms_"+name+" enable row level security"));
+ assert.match(sql,/sender_id=\(select auth\.uid\(\)\)/);
+ assert.match(sql,/recipient_id=\(select auth\.uid\(\)\)/);
+ assert.match(sql,/grant insert\(sender_id,recipient_id,channel,body\),update\(read_at\)/);
+ assert.match(sql,/dominion_comms_private\.can_direct\(recipient_id\)/);
+ assert.match(sql,/security definer set search_path=''/i);
+ assert.doesNotMatch(sql,/grant[^;]+to anon/i);
 });
