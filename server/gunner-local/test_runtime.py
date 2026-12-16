@@ -183,4 +183,52 @@ class GatewayTests(unittest.TestCase):
         def probe(_):raise ConnectionResetError()
         with self.assertRaisesRegex(RuntimeError,"not ready"):
             self.installer.wait_for_gateway("http://127.0.0.1:8789/gunner-local/v1","synthetic",attempts=2,probe=probe,check=lambda:None,pause=lambda _:None)
+class WebResearchTests(unittest.TestCase):
+    def test_private_and_credential_urls_blocked(self):
+        from web_research import validate_url
+        for url in ("http://example.com","https://127.0.0.1","https://169.254.169.254","https://[::1]","https://api.blackcellcorp.com","https://user:pass@example.com","https://example.com:8443","https://example.com/?token=secret","https://service.internal"):
+            with self.subTest(url=url),self.assertRaises(ValueError):validate_url(url)
+        self.assertEqual(validate_url("https://example.com/page")[1],"example.com")
+    def test_mixed_dns_answers_fail_closed(self):
+        from web_research import resolve_public
+        def dns(*a,**kw):return [(2,1,6,"",("93.184.216.34",443)),(2,1,6,"",("10.1.2.3",443))]
+        with self.assertRaises(ValueError):resolve_public("example.com",dns)
+    def test_search_provider_without_key_and_browse_text(self):
+        import json
+        from unittest.mock import patch
+        from web_research import search,browse
+        with patch.dict("os.environ",{"GUNNER_BRAVE_SEARCH_KEY":""}):
+            def fetch(url):
+                self.assertTrue(url.startswith("https://en.wikipedia.org/w/api.php?"))
+                return "application/json",json.dumps({"query":{"search":[{"title":"Test page","snippet":"An <b>example</b>."}]}}),False
+            result=search("public topic",fetch)
+            self.assertIn("not general web search",result["provider"])
+            self.assertEqual(result["sources"][0]["url"],"https://en.wikipedia.org/wiki/Test_page")
+        result=browse("https://example.com",lambda u:("text/html","<title>Example</title><script>hidden</script><p>Public example text.</p>",False))
+        self.assertIn("Public example text",result["sources"][0]["excerpt"])
+        self.assertNotIn("hidden",result["sources"][0]["excerpt"])
+    def test_enabled_owner_research_is_archived_and_audited(self):
+        from unittest.mock import patch
+        from runtime import capability_answer
+        result={"provider":"Test provider","captured_at":"2026-12-16T00:00:00Z","operation":"internet.search","sources":[{"title":"Example","url":"https://example.com","excerpt":"Public information"}],"limit":"Snippet only"}
+        with tempfile.TemporaryDirectory() as root,patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1"}),patch("web_research.research",return_value=result) as research:
+            j=Jobs(Path(root)/"jobs.db")
+            job=j.start("a","Search the web for public topic",{},True)
+            self.assertTrue(j.run_one(FakeMemory(),lambda *a,**k:self.fail("Model must not control outbound calls"),lambda:None))
+            research.assert_called_once_with("internet.search","public topic")
+            row=j.get("a",job["id"])
+            self.assertIn("https://example.com",row["answer"])
+            self.assertIn("public_research",row["snapshot"])
+            self.assertEqual(row["memory_status"],"not requested")
+            self.assertEqual(j.list("b"),[])
+            self.assertTrue(any(e["operation"]=="internet.search" and e["outcome"]=="completed" for e in j.access.history("a")))
+            self.assertIn("enabled",capability_answer("Do you have access to the Internet?"))
+    def test_failed_research_never_fabricates_sources(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as root,patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1"}),patch("web_research.research",side_effect=ValueError("blocked")):
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Read https://example.com",{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:self.fail("No invented fallback"),lambda:None)
+            self.assertIn("No live sources were retrieved",j.get("a",job["id"])["answer"])
+            self.assertTrue(any(e["outcome"]=="failed" for e in j.access.history("a")))
+
 if __name__=="__main__": unittest.main()
