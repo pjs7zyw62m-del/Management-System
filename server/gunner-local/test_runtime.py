@@ -369,4 +369,50 @@ class GenerationRecoveryTests(unittest.TestCase):
         self.assertEqual(len(meta["calls"]),4)
         self.assertEqual(meta["stop_reason"],"invalid_json")
 
+class LiveResponseTests(unittest.TestCase):
+    def test_model_stream_exposes_answer_not_thinking(self):
+        import io,json
+        from runtime import stream_chat
+        frames=[{"message":{"thinking":"private reasoning","content":"Hello"},"done":False},{"message":{"content":" Director"},"done":True,"done_reason":"stop"}]
+        class Opener:
+            def open(self,req,timeout):
+                assert json.loads(req.data)["stream"] is True
+                return io.BytesIO(b"".join((json.dumps(x)+"\n").encode() for x in frames))
+        updates=[];result=stream_chat({"stream":False},updates.append,Opener())
+        self.assertEqual(result["message"]["content"],"Hello Director")
+        self.assertEqual(updates,["Hello","Hello Director"])
+        self.assertNotIn("private reasoning",str(updates))
+    def test_stream_does_not_accept_missing_final_event(self):
+        import io
+        from runtime import stream_chat
+        class Opener:
+            def open(self,req,timeout):return io.BytesIO(b'{"message":{"content":"Partial"},"done":false}\n')
+        with self.assertRaises(ValueError):stream_chat({},lambda text:None,Opener())
+    def test_live_draft_visible_only_to_owner_and_finalized(self):
+        with tempfile.TemporaryDirectory() as root:
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Explain a concept",{},False)
+            def stream(body,on_text):
+                on_text("First words")
+                row=j.get("a",job["id"])
+                self.assertEqual(row["state"],"running");self.assertEqual(row["partial_answer"],"First words")
+                self.assertEqual(j.list("b"),[])
+                on_text("First words and more.")
+                return {"message":{"content":"First words and more."},"done_reason":"stop"}
+            self.assertTrue(j.run_one(FakeMemory(),lambda *a,**k:self.fail("Nonstreaming call"),lambda:None,stream))
+            row=j.get("a",job["id"])
+            self.assertEqual(row["answer"],"First words and more.");self.assertEqual(row["partial_answer"],"")
+    def test_roadmap_progress_is_published_only_after_validation(self):
+        import json
+        from runtime import generate_roadmap
+        updates=[]
+        def chat(url,body,timeout):
+            a,b=json.loads(body["messages"][1]["content"])["range"]
+            return {"message":{"content":json.dumps({"items":[GenerationCompletionTests.item(i) for i in range(a,b+1)]})},"done_reason":"stop"}
+        answer,meta=generate_roadmap("List 15 capabilities",15,chat,lambda:None,lambda text,stage:updates.append((text,stage)))
+        self.assertEqual(len(updates),5)
+        self.assertIn("3/15 proposals generated",updates[0][0])
+        self.assertNotIn("Capability 4",updates[0][0])
+        self.assertIn("15/15 proposals generated",updates[-1][0])
+        self.assertTrue(meta["complete"])
+
 if __name__=="__main__": unittest.main()
