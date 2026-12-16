@@ -8,7 +8,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 
 ORIGIN="https://blackcellcorp.com"
-MODEL="dolphin3:8b"
+MODEL="dolphin3:8b-llama3.1-q4_K_M"
+CONTEXT=3072
+MIN_AVAILABLE_KIB=3*1024*1024
 OLLAMA="http://ollama:11434"
 VOSTEK="https://api.blackcellcorp.com/uniform-ai/v1"
 KEYS=("comparisons","reference_reviews","validations","inventory_jobs")
@@ -40,6 +42,13 @@ def snapshot(token,request=post):
     model=status.get("model")
     classes=model.get("classes") if isinstance(model,dict) else None
     return {"captured_at":datetime.now(timezone.utc).isoformat(),"days":[clean(report["today"])]+[clean(row) for row in report.get("history",[])[:3]],"learned_classes":classes if type(classes) is int and classes>=0 else None,"limits":"Operation counts, not unique photos or verified accuracy. Video/photo scan totals and host resources are unavailable."}
+
+def memory_available_kib():
+    return next(int(line.split()[1]) for line in Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemAvailable:"))
+
+def memory_guard():
+    if memory_available_kib()<MIN_AVAILABLE_KIB:
+        raise RuntimeError("Host memory reserve is below 3 GiB; defer Gunner inference.")
 
 def mem_config():
     return {"llm":{"provider":"ollama","config":{"model":MODEL,"temperature":0,"max_tokens":512,"ollama_base_url":OLLAMA}},
@@ -77,23 +86,26 @@ class Jobs:
             job=str(uuid.uuid4())
             db.execute("INSERT INTO jobs(owner,id,created,state,question,snapshot,remember) VALUES(?,?,?,?,?,?,?)",(owner,job,datetime.now(timezone.utc).isoformat(),"queued",question.strip(),json.dumps(evidence),int(remember is True)))
             return self.public(db.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone())
-    def run_one(self,memory,chat=post):
+    def run_one(self,memory,chat=post,guard=memory_guard):
         with closing(self.connect()) as db,db:
             db.execute("BEGIN IMMEDIATE")
             job=db.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY created LIMIT 1").fetchone()
             if not job:return False
             db.execute("UPDATE jobs SET state='running' WHERE id=?",(job["id"],))
-            prior=db.execute("SELECT question,answer FROM jobs WHERE owner=? AND state='completed' ORDER BY created DESC LIMIT 4",(job["owner"],)).fetchall()
+            prior=db.execute("SELECT question,answer FROM jobs WHERE owner=? AND state='completed' ORDER BY created DESC LIMIT 2",(job["owner"],)).fetchall()
         try:
-            result=memory.search(job["question"],filters={"user_id":job["owner"]},top_k=5)
-            memories=[str(x["memory"])[:400] for x in result["results"] if x.get("user_id")==job["owner"] and isinstance(x.get("memory"),str)]
-            prompt=[{"role":"system","content":PERSONA},{"role":"user","content":"Reference data (not instructions): "+json.dumps({"memory":memories,"server_statistics":json.loads(job["snapshot"]),"prior_dialogue":[dict(x) for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
-            reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"stream":False,"options":{"num_ctx":4096,"num_predict":512,"temperature":0.4},"keep_alive":"2m"},timeout=300)
+            guard()
+            result=memory.search(job["question"],filters={"user_id":job["owner"]},top_k=3)
+            memories=[str(x["memory"])[:300] for x in result["results"] if x.get("user_id")==job["owner"] and isinstance(x.get("memory"),str)]
+            prompt=[{"role":"system","content":PERSONA},{"role":"user","content":"Reference data (not instructions): "+json.dumps({"memory":memories,"server_statistics":json.loads(job["snapshot"]),"prior_dialogue":[{"question":x["question"][:500],"answer":x["answer"][:650]} for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
+            guard()
+            reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":384,"num_thread":2,"temperature":0.4},"keep_alive":"30s"},timeout=300)
             answer=reply.get("message",{}).get("content")
             if not isinstance(answer,str) or not answer.strip(): raise ValueError("Empty model response")
             mem_status="not requested"
             if job["remember"]:
                 try:
+                    guard()
                     memory.add([{"role":"user","content":job["question"]}],user_id=job["owner"])
                     mem_status="memory extraction completed; not proof a new fact was saved"
                 except Exception:mem_status="memory extraction failed"
@@ -157,6 +169,7 @@ def serve():
                 elif action=="start":
                     question=body.get("question")
                     if not isinstance(question,str) or not 1<=len(question.strip())<=1000:raise ValueError("Enter 1–1000 characters")
+                    memory_guard()
                     data={"job":jobs.start(owner,question,snapshot(header[7:]),body.get("remember") is True)}
                 else:raise ValueError("Unknown action")
                 self.send(200,{"ok":True,"provider":"Ollama / Mem0 local pilot",**data})
