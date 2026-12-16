@@ -116,6 +116,7 @@ const SECTIONS=[
  ['annotation','Annotation Studio','KNOWLEDGE & DATA','▧','training','reference','Prepare and approve uniform crops using the existing private training service.'],
  ['coverage','Global Coverage','KNOWLEDGE & DATA','◎','training','coverage','Inspect actual server reference coverage by country and service.'],
  ['datasets','Dataset Manager','KNOWLEDGE & DATA','▦',null,null,'Four source-disjoint partitions and a locked Golden Benchmark.'],
+ ['gunnerlocal','Gunner Local AI Pilot','INTELLIGENCE','◈',null,null,'Staged Ollama and Mem0 pilot; original Gunner remains unchanged.'],
  ['executive','Gunner Executive Intelligence','INTELLIGENCE','◈',null,null,'Original Gunner AI assesses verified server statistics and proposes decisions.'],
  ['daily','Daily Intelligence Report','INTELLIGENCE','▤',null,null,'Server-generated daily quota, operational assessment and archived reports.'],
  ['scanner','Intelligence Scanner','INTELLIGENCE','⌗','scanner','all','Review the private archive intake queue and approve classification suggestions.'],
@@ -429,6 +430,18 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>250000)throw Error('Report too large');const value=await f.text();if(current()&&!busy)input.value=value}catch(e){if(current())status.textContent=String(e?.message||e)}};
   actions.append(refresh,save);hero.append(label,file,input,actions,status);page.append(hero,E('h3','SERVER-BACKED REPORT HISTORY','vostek-section-title'),history);void load()
  }
+ function localGunnerPage(){
+  const hero=E('div',null,'vostek-hero'),status=E('p','Checking local pilot…'),question=E('textarea'),remember=E('input'),label=E('label'),controls=E('div',null,'vostek-actions'),start=E('button','Ask local Gunner','vostek-action primary'),refresh=E('button','Check replies / refresh history','vostek-action'),select=E('select'),out=E('div',null,'vostek-hero');
+  hero.append(E('div','GUNNER / PRIVATE MODEL PILOT','vostek-kicker'),E('h2','Local Gunner AI'),E('p','Ollama · Dolphin 3.0 candidate · Mem0. Separate pilot; no RunPod fallback. Existing Gunner and its history are unchanged. Your messages are saved in private pilot history. Do not enter credentials or secrets.'));
+  question.rows=4;question.maxLength=1000;question.setAttribute('aria-label','Ask local Gunner');question.value='Assess VOSTEK today and recommend the next priority.';question.style.cssText='width:100%;padding:10px;background:#101216;color:#edf0f5;border:1px solid #41454d;border-radius:8px';remember.type='checkbox';label.append(remember,document.createTextNode(' Allow Mem0 to extract durable preferences from this message'));controls.append(start,refresh);hero.append(question,label,controls);page.append(hero,status,select,out);
+  let rows=[],busy=false,ready=false;
+  const current=()=>alive()&&active==='gunnerlocal'&&hero.isConnected;
+  function controlsState(){start.disabled=busy||!ready||rows.some(x=>['queued','running'].includes(x.state));refresh.disabled=busy;select.disabled=busy}
+  function draw(){if(!current())return;const row=rows.find(x=>x.id===select.value);out.replaceChildren(E('h3','LOCAL GUNNER RESPONSE','vostek-section-title'));if(!row){out.append(E('p','No pilot messages yet.'));return}for(const [label,value] of [['Question',row.question],['State',row.state],['Answer',row.answer||row.error||'Pending — check existing reply.'],['Memory',row.memory_status||'Not yet reported'],['Server evidence',row.snapshot]]){const text=E('p',String(value??''));text.style.whiteSpace='pre-wrap';out.append(E('strong',label),text)}}
+  async function load(){const result=await journal.localGunner('list');if(!current())return;rows=result.jobs;const old=select.value;select.replaceChildren();for(const row of rows){const opt=E('option',new Date(row.created).toLocaleString()+' · '+row.state);opt.value=row.id;select.append(opt)}if(rows.some(x=>x.id===old))select.value=old;ready=true;status.textContent='Private pilot connected · inference and memory are local configured services.';draw()}
+  async function run(send){if(busy||!current())return;busy=true;controlsState();try{if(send){const q=question.value.trim();if(!q)throw Error('Enter a question');await journal.localGunner('start',{question:q,remember:remember.checked});remember.checked=false;select.value=''}await load()}catch(e){if(current()){ready=false;status.textContent=String(e?.message||e)+' Refresh history before retrying.'}}finally{busy=false;controlsState()}}
+  start.type=refresh.type='button';start.onclick=()=>void run(true);refresh.onclick=()=>void run(false);select.onchange=draw;controlsState();void run(false)
+ }
  let executiveBusy=false;
  function executivePage(){
   const hero=E('div',null,'vostek-hero'),status=E('p','Loading saved Gunner briefings…'),question=E('textarea'),controls=E('div',null,'vostek-actions'),start=E('button','Request live briefing','vostek-action primary'),check=E('button','Check existing reply','vostek-action'),refresh=E('button','Refresh history','vostek-action'),select=E('select'),answer=E('div',null,'vostek-hero'),evidence=E('div',null,'vostek-hero');
@@ -453,6 +466,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  function renderPage(s){
   clearKnowledgePreviews();page.replaceChildren();page.hidden=false;
   const stage=VOSTEK_STAGES.find(x=>x.id===s[0]);if(stage){stagePage(stage);return}
+  if(s[0]==='gunnerlocal'){localGunnerPage();return}
   if(s[0]==='executive'){executivePage();return}
   if(s[0]==='daily'){dailyReportPage();return}
   if(s[0]==='knowledge'){knowledgePage();return}
