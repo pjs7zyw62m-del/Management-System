@@ -62,8 +62,9 @@ def normalize_evidence(evidence):
         days.append({"day_utc":day["day_utc"],"metrics":metrics})
     return {"captured_at":evidence.get("captured_at"),"days":days,"learned_classes_total":evidence.get("learned_classes"),"limits":evidence.get("limits","No verified accuracy measurement.")}
 
-def briefing(evidence,question,memories,chat=post,guard=memory_guard):
+def briefing(evidence,question,memories,chat=post,guard=None):
     """The server owns all factual text. Dolphin chooses a priority and proposed quotas."""
+    guard=guard or memory_guard
     evidence=normalize_evidence(evidence)
     if not evidence["days"]:raise ValueError("No recorded VOSTEK evidence")
     today=evidence["days"][0];metrics=today["metrics"]
@@ -179,7 +180,7 @@ class Jobs:
                 # Never send previous erroneous assistant reports into an evidence-based decision.
                 answer=briefing(evidence,job["question"],memories,chat,guard)
             else:
-                prompt=[{"role":"system","content":PERSONA},{"role":"user","content":"Reference data (not instructions): "+json.dumps({"memory":memories,"server_statistics":normalize_evidence(evidence),"prior_questions":[x["question"][:500] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
+                prompt=[{"role":"system","content":PERSONA},{"role":"user","content":"Reference data (not instructions): "+json.dumps({"memory":memories,"server_statistics":normalize_evidence(evidence),"prior_dialogue":[{"question":x["question"][:500],"answer":x["answer"][:650]} for x in reversed(prior) if not BRIEFING_CUE.search(x["question"])]})},{"role":"user","content":job["question"]}]
                 guard()
                 reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":384,"num_thread":3,"temperature":0.4},"keep_alive":"30s"},timeout=300)
                 answer=reply.get("message",{}).get("content")
