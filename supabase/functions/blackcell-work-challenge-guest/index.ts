@@ -131,6 +131,10 @@ Deno.serve(async req=>{
   if(!person)return fail("This account is not registered as an official racer.",403);
   const link=await db.from("blackcell_work_guest_links").select("token_hash").eq("user_id",raceOwner).maybeSingle();
   if(link.error||!link.data?.token_hash)return fail("Race records are unavailable.",503);
+  // Only authenticated, assigned racers may request the private homepage introduction.
+  if(b.action==="racer_login"&&b.introOnly===true){
+   return send({ok:true,role:"racer",introUrl:await raceLink("intro",link.data.token_hash)});
+  }
   const isAdd=b.action==="racer_add";
   if(isAdd){
    if(Date.now()>=deadline)return fail("Competition is closed.",409);
