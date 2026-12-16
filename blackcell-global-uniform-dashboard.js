@@ -2310,7 +2310,7 @@ installDominionMenu();upgradeNavIcons();
  `;sh.append(videoReferenceStyle);
 
  // Owner navigation can be hidden without changing the active route or media.
- const sidebar=sh.querySelector('.shell>.sidebar'),sidebarPreference='bc.uniform-dominion.sidebar-collapsed.v1.'+userId;
+ const sidebar=sh.querySelector('.shell>.sidebar'),sidebarPreference='bc.uniform-dominion.sidebar-collapsed.v2.'+userId;
  sidebar.id='udMainSidebar';
  let sidebarCollapsed=false;try{sidebarCollapsed=localStorage.getItem(sidebarPreference)==='true'}catch{}
  const sidebarToggle=button('',()=>setSidebarCollapsed(!sidebarCollapsed),'ud-sidebar-toggle');
@@ -2339,6 +2339,22 @@ installDominionMenu();upgradeNavIcons();
  .shell[data-view=videos][data-experience=owner] .ud-video-nav-divider{height:26px;border-top:0;border-left:1px solid #383b42;margin:0 4px;flex:none}
  .shell[data-view=videos][data-experience=owner] .ud-video-nav-label{white-space:nowrap;flex:none}
  .shell[data-view=videos][data-experience=owner][data-video-nav-collapsed=true] .ud-video-nav{display:none!important}
+ }
+ /* DOMINION-VIDEO-LAYOUT-20261216-2: top-align shelves; open archive rail by default. */
+ .shell[data-view=videos]:not(.ud-is-watching) .ud-video-channel{align-content:start;grid-auto-rows:max-content;row-gap:0;min-height:0}
+ .shell[data-view=videos]:not(.ud-is-watching) .ud-video-content{padding-top:0;min-width:0;align-self:start}
+ .shell[data-view=videos]:not(.ud-is-watching) .ud-tube-topics{margin:0;padding-block:12px;overflow-x:auto}
+ .shell[data-view=videos]:not(.ud-is-watching) .ud-tube-sectionhead{margin:8px 0 12px}
+ .shell[data-view=videos]:not(.ud-is-watching) .ud-shorts-track{align-items:start;justify-content:flex-start;gap:14px}
+ .shell[data-view=videos]:not(.ud-is-watching) .ud-shorts-track>.ud-short-card{flex:0 0 clamp(150px,15cqw,220px);width:clamp(150px,15cqw,220px);min-width:0;max-width:100%}
+ @container(min-width:851px){
+ .shell[data-view=videos][data-experience=owner]:not(.ud-is-watching){display:grid!important;align-content:start;grid-template-rows:minmax(0,1fr)}
+ .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=false]:not(.ud-is-watching){grid-template-columns:190px minmax(0,1fr)!important}
+ .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=false]:not(.ud-is-watching)>.sidebar{display:block!important;grid-column:1;grid-row:1;min-width:0}
+ .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=false]:not(.ud-is-watching)>.main{grid-column:2;grid-row:1;min-width:0}
+ .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching){grid-template-columns:minmax(0,1fr)!important}
+ .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching)>.main{grid-column:1;grid-row:1}
+ .shell[data-view=videos][data-experience=owner]:not(.ud-is-watching) .ud-video-channel{grid-template-rows:auto auto;align-content:start}
  }
  `;sh.append(sidebarToggleStyle);setSidebarCollapsed(sidebarCollapsed,false);
 
