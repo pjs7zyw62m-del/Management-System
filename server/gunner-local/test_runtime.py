@@ -415,4 +415,59 @@ class LiveResponseTests(unittest.TestCase):
         self.assertIn("15/15 proposals generated",updates[-1][0])
         self.assertTrue(meta["complete"])
 
+class ResearchLibraryTests(unittest.TestCase):
+    def test_pdf_route_and_limits(self):
+        from unittest.mock import patch
+        from web_research import command,read_pdf,ResearchError
+        self.assertEqual(command("Gunner, Read PDF https://example.com/test.pdf"),("internet.pdf","https://example.com/test.pdf"))
+        with patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_PDF_ENABLED":"1"}):
+            calls=[]
+            def fetch(url,**kwargs):
+                self.assertEqual(kwargs,{"metadata":True,"pdf":True})
+                calls.append(url);return "application/pdf",b"%PDF-test",False,url
+            def parser(raw):
+                self.assertEqual(raw,b"%PDF-test")
+                return {"pages":[{"page":1,"text":"Sample text"}],"sha256":"test","page_count":1}
+            result=read_pdf("https://example.com/test.pdf",fetch,parser)
+            self.assertIn("[Page 1] Sample text",result["sources"][0]["excerpt"])
+            self.assertEqual(result["sources"][0]["page_count"],1)
+            with self.assertRaises(ValueError):read_pdf("https://api.blackcellcorp.com/file.pdf",fetch,parser)
+            self.assertEqual(len(calls),1)
+            with self.assertRaises(ResearchError):read_pdf("https://example.com/test.pdf",lambda *a,**k:("application/pdf",b"x",True,a[0]),parser)
+    def test_archived_research_is_owner_scoped_and_persistent(self):
+        import json
+        from unittest.mock import patch
+        from runtime import library_command
+        result={"provider":"Example","operation":"internet.search","captured_at":"2026-12-16T00:00:00Z","sources":[{"title":"History","url":"https://example.com","excerpt":"Marine history"}],"limit":"Snippets"}
+        with tempfile.TemporaryDirectory() as root,patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1"}),patch("web_research.research",return_value=result):
+            path=Path(root)/"jobs.db";j=Jobs(path);job=j.start("a","Search the web for Marine history",{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:self.fail("Model invoked"),lambda:None)
+            again=Jobs(path)
+            self.assertEqual(again.research_library("a","marine")["records"][0]["id"],job["id"])
+            self.assertEqual(again.research_library("b","marine")["records"],[])
+            self.assertEqual(again.research_library("a",record=job["id"])["record"]["research"],result)
+            with self.assertRaises(ValueError):again.research_library("b",record=job["id"])
+            self.assertEqual(library_command("Show my research library"),("",None))
+            self.assertEqual(library_command("Search my research for Marine history"),("Marine history",None))
+            request=again.start("a","Open research "+job["id"],{},False)
+            again.run_one(FakeMemory(),lambda *a,**k:self.fail("Model invoked"),lambda:None)
+            self.assertIn("not a fresh web retrieval",again.get("a",request["id"])["answer"])
+    def test_pdf_summary_rejects_nonexistent_page_citations(self):
+        import json
+        from runtime import pdf_summary
+        result={"sources":[{"pages":[{"page":1,"text":"Sample"}]}]}
+        def model(*a,**k):return {"message":{"content":json.dumps({"findings":[{"text":"A finding","pages":[1]}]})}}
+        self.assertIn("[Page 1]",pdf_summary(result,model))
+        def invalid(*a,**k):return {"message":{"content":json.dumps({"findings":[{"text":"Unsupported","pages":[3]}]})}}
+        with self.assertRaises(ValueError):pdf_summary(result,invalid)
+    def test_pdf_permission_is_disabled_until_configured(self):
+        from unittest.mock import patch
+        from runtime import access_manifest
+        with patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_PDF_ENABLED":"0"}):
+            states={x["key"]:x["state"] for x in access_manifest()["capabilities"]}
+            self.assertEqual(states["internet.pdf"],"not_connected")
+        with patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_PDF_ENABLED":"1"}):
+            states={x["key"]:x["state"] for x in access_manifest()["capabilities"]}
+            self.assertEqual(states["internet.pdf"],"owner_delegated")
+
 if __name__=="__main__": unittest.main()
