@@ -1073,7 +1073,7 @@ function renderDominionProfile(d){
  const networkBtn=button('Corporate profile',()=>show('network')),archiveBtn=button('My private archive',()=>show('archive'));
  function show(tab){network.hidden=tab!=='network';archive.hidden=tab!=='archive';networkBtn.setAttribute('aria-pressed',String(tab==='network'));archiveBtn.setAttribute('aria-pressed',String(tab==='archive'));if(tab==='archive'){try{for(const v of profileFrame?.contentDocument?.querySelectorAll('video,audio')||[])v.pause()}catch{}updateDominionProfileCounts();void loadDominionProfileRefs()}}
  networkBtn.setAttribute('aria-pressed','true');archiveBtn.setAttribute('aria-pressed','false');tabs.append(networkBtn,archiveBtn);wrap.append(tabs);
- profileFrame=el('iframe');profileFrame.title='My authorized BLACKCELL corporate profile';profileFrame.referrerPolicy='no-referrer';profileFrame.allow='fullscreen';profileFrame.setAttribute('allowfullscreen','');href.searchParams.set('embed','1');profileFrame.src=href.href;network.append(profileFrame);
+ profileFrame=el('iframe');profileFrame.title='My authorized BLACKCELL corporate profile';profileFrame.referrerPolicy='no-referrer';profileFrame.allow='fullscreen';profileFrame.setAttribute('allowfullscreen','');href.searchParams.set('embed','1');href.searchParams.set('dominionLayout','20261216-4');profileFrame.src=href.href;network.append(profileFrame);
  profileCounts=el('div',undefined,'ud-profile-archive-counts');archive.append(el('h3','My archive contributions'),el('p','Counts reflect your current private archive. Social profile posts and media remain separately permissioned.'),profileCounts);
  const choices=el('div',undefined,'ud-profile-route-tabs');for(const [k,label] of [['saved','Saved media'],['featured','Featured media'],['album','Personal albums'],['viewed','Viewing history']]){const b=button(label,()=>{profileRefKind=k;for(const c of choices.children)c.setAttribute('aria-pressed',String(c===b));void loadDominionProfileRefs()});b.setAttribute('aria-pressed',String(profileRefKind===k));choices.append(b)}
  profileRefStatus=el('p','','ud-profile-ref-status');profileRefStatus.setAttribute('role','status');profileRefsPane=el('div',undefined,'ud-profile-ref-list');archive.append(choices,profileRefStatus,profileRefsPane,el('small','Private references only. Removing a reference never deletes its original. No archive media is automatically shared.','ud-profile-ref-empty'));
@@ -2536,6 +2536,24 @@ installDominionMenu();upgradeNavIcons();
  .shell[data-view=profile][data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching)>.sidebar,.shell[data-view=profile][data-experience=owner][data-video-wide=false]:not(.ud-is-watching)>.sidebar{display:none!important}
  .shell[data-view=profile][data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching)>.main,.shell[data-view=profile][data-experience=owner][data-video-wide=false]:not(.ud-is-watching)>.main{grid-column:1/-1;grid-row:1;width:100%;min-width:0}
  @container(max-width:520px){.shell[data-view=profile] .ud-profile-archive-counts{grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}.shell[data-view=profile] .ud-profile-ref-row{flex-wrap:wrap}}
+ /* DOMINION-PROFILE-SINGLE-SCROLL-20261216: keep navigation visible; scroll only active content. */
+ .shell[data-view=profile][data-experience=owner]:not(.ud-is-watching){height:100%;min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden!important;align-content:stretch}
+ .shell[data-view=profile][data-experience=owner]:not(.ud-is-watching)>.main{display:flex!important;flex-direction:column;min-height:0;height:100%;overflow:hidden;padding:0!important}
+ .shell[data-view=profile]>.main>.topbar,.shell[data-view=profile]>.main>#worldMobileNav{flex:0 0 auto}
+ .shell[data-view=profile]>.main>.topbar{position:relative;z-index:50}
+ .shell[data-view=profile]>.main>.hero,.shell[data-view=profile]>.main>.notice{display:none!important}
+ .shell[data-view=profile]>.main>.workspace,.shell[data-view=profile] .workspace>.panel:last-child,.shell[data-view=profile] #directory,.shell[data-view=profile] .ud-integrated-profile,.shell[data-view=profile] .ud-profile-route-body{display:flex!important;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;overflow:hidden}
+ .shell[data-view=profile] .ud-integrated-profile{padding:12px clamp(12px,1.5cqw,24px) 0}
+ .shell[data-view=profile] .ud-integrated-profile-head{flex:none;padding:10px 14px;background:#15181d;border:0;border-left:2px solid #e33b50;border-radius:5px;box-shadow:none}
+ .shell[data-view=profile] .ud-integrated-profile-head h2{font-size:22px;margin:2px 0}
+ .shell[data-view=profile] .ud-integrated-profile-head small{display:none}
+ .shell[data-view=profile] .ud-integrated-profile-head p{font-size:11px}
+ .shell[data-view=profile] .ud-integrated-profile>.ud-profile-route-tabs{flex:none;margin:8px 0 10px}
+ .shell[data-view=profile] .ud-profile-route-body>.ud-profile-network,.shell[data-view=profile] .ud-profile-route-body>.ud-profile-archive{flex:1 1 0;min-height:0;min-width:0}
+ .shell[data-view=profile] .ud-profile-network{display:flex;flex-direction:column;overflow:hidden}
+ .shell[data-view=profile] .ud-profile-network iframe{display:block;flex:1 1 0;width:100%;height:100%;min-height:0;max-height:none;border:0;background:#0b0d10;border-radius:0}
+ .shell[data-view=profile] .ud-profile-route-body>.ud-profile-archive{overflow:auto;overscroll-behavior:contain}
+ .shell[data-view=profile] .ud-profile-route-body>[hidden]{display:none!important}
  /* DOMINION-INTEGRATED-PROFILE-20261216: single identity and private archive. */
  .ud-profile-nav{display:flex;align-items:center;gap:9px;text-align:left;margin:14px 8px 10px;padding:9px 7px;min-width:0;width:calc(100% - 16px);border:1px solid #424952;border-radius:8px;background:linear-gradient(145deg,#252b33,#11151b);color:#e9edf3}
  .ud-profile-nav[aria-current=page],.ud-profile-nav:hover{border-color:#d83c50;background:#301a24}
