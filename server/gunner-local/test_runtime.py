@@ -264,11 +264,63 @@ class AdvancedResearchTests(unittest.TestCase):
         with self.assertRaises(ValueError):research_summary(result,"topic",fake)
     def test_long_response_budget_and_explicit_truncation(self):
         with tempfile.TemporaryDirectory() as root:
-            j=Jobs(Path(root)/"jobs.db");job=j.start("a","List fifteen capabilities",{},False)
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Write a detailed explanation",{},False)
             def chat(url,body,timeout):
                 self.assertGreater(body["options"]["num_predict"],384)
                 return {"message":{"content":"Partial answer"},"done_reason":"length"}
             self.assertTrue(j.run_one(FakeMemory(),chat,lambda:None))
             self.assertIn("local output limit",j.get("a",job["id"])["answer"])
+
+class GenerationCompletionTests(unittest.TestCase):
+    @staticmethod
+    def item(n):
+        return {"title":"Capability "+str(n),"purpose":"A proposed purpose","benefits":"A benefit","requirements":"Approved integration","limitations":"Bounded","security":"Owner consent","priority":"High"}
+    def test_fifteen_capabilities_are_generated_in_five_batches(self):
+        import json
+        from runtime import roadmap_count,generate_roadmap
+        question="Gunner, identify 15 specific capabilities for your development roadmap."
+        self.assertEqual(roadmap_count(question),15)
+        seen=[]
+        def chat(url,body,timeout):
+            req=json.loads(body["messages"][1]["content"]);a,b=req["range"];seen.append((a,b))
+            self.assertEqual(len(req["previous_titles"]),a-1)
+            return {"message":{"content":json.dumps({"items":[self.item(i) for i in range(a,b+1)]})},"done_reason":"stop"}
+        answer,meta=generate_roadmap(question,15,chat,lambda:None)
+        self.assertEqual(seen,[(1,3),(4,6),(7,9),(10,12),(13,15)])
+        self.assertIn("15. **Capability 15**",answer)
+        self.assertEqual(meta["generated"],15)
+        self.assertTrue(meta["complete"])
+    def test_incomplete_batch_is_never_reported_as_complete(self):
+        import json
+        from runtime import generate_roadmap
+        def chat(url,body,timeout):
+            a,b=json.loads(body["messages"][1]["content"])["range"]
+            if a>3:return {"message":{"content":"{"},"done_reason":"length"}
+            return {"message":{"content":json.dumps({"items":[self.item(i) for i in range(a,b+1)]})}}
+        answer,meta=generate_roadmap("List 15 capabilities",15,chat,lambda:None)
+        self.assertIn("3 of 15 proposals",answer)
+        self.assertFalse(meta["complete"])
+    def test_cut_off_reply_continues_from_complete_paragraph(self):
+        from runtime import generate_chat
+        replies=iter([{"message":{"content":"A complete section.\n\n**Fact-"},"done_reason":"stop","eval_count":850},{"message":{"content":"**Fact-checking** is a proposed capability."},"done_reason":"stop"}])
+        calls=[]
+        def chat(url,body,timeout):
+            calls.append(body);return next(replies)
+        answer,meta=generate_chat([{"role":"system","content":"Gunner"},{"role":"user","content":"Write a report"}],"Write a report",chat,lambda:None)
+        self.assertEqual(len(calls),2)
+        self.assertEqual(answer,"A complete section.\n\n**Fact-checking** is a proposed capability.")
+        self.assertTrue(meta["complete"])
+        self.assertEqual(meta["calls"][0]["eval_count"],850)
+    def test_roadmap_persists_generation_metadata_and_owner_scope(self):
+        import json
+        with tempfile.TemporaryDirectory() as root:
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","List 15 recommended capabilities",{},False)
+            def chat(url,body,timeout):
+                a,b=json.loads(body["messages"][1]["content"])["range"]
+                return {"message":{"content":json.dumps({"items":[self.item(i) for i in range(a,b+1)]})},"done_reason":"stop"}
+            self.assertTrue(j.run_one(FakeMemory(),chat,lambda:None))
+            row=j.get("a",job["id"]);self.assertIn("15. **Capability 15**",row["answer"])
+            self.assertTrue(json.loads(row["snapshot"])["generation"]["complete"])
+            with self.assertRaises(ValueError):j.get("b",job["id"])
 
 if __name__=="__main__": unittest.main()
