@@ -6,6 +6,7 @@ from pathlib import Path
 from threading import Thread, RLock
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
+import web_research
 
 ORIGIN="https://blackcellcorp.com"
 MODEL="dolphin3:8b-llama3.1-q4_K_M"
@@ -19,7 +20,7 @@ PERSONA=Path(__file__).with_name("persona.txt").read_text()
 # Phase 1: authenticated access boundary. Only implemented operations are granted.
 # This is a logical AI principal, not an independent login or a bearer credential.
 ACCESS_IDENTITY={"principal":"blackcell.gunner","name":"Gunner Thompson","role":"Executive Intelligence Assistant","reports_to":"Director","principal_type":"AI service (owner-delegated)"}
-ACCESS_POLICY_VERSION="gunner-access-v1"
+ACCESS_POLICY_VERSION="gunner-access-v2"
 ACCESS_RULES=(
     ("identity.read","available","Verified Director session"),
     ("capabilities.read","available","Server-reported capabilities"),
@@ -37,22 +38,27 @@ ACCESS_RULES=(
 )
 ACCESS_DISPATCH=frozenset(("identity.read","capabilities.read","access.audit.read","vostek.summary"))
 
+def access_rules():
+    if not web_research.enabled():return ACCESS_RULES
+    return tuple((k,"owner_delegated",("Explicit public search requests via "+web_research.provider()+"; results are snippets") if k=="internet.search" else "Explicit public HTTPS text reading; no logins or scripts") if k in ("internet.search","internet.browse") else (k,v,scope) for k,v,scope in ACCESS_RULES)
+
 def access_manifest():
-    return {"version":ACCESS_POLICY_VERSION,"identity":dict(ACCESS_IDENTITY),"authentication":"verified Level 7 Director request; no separate service credential issued","capabilities":[{"key":k,"state":v,"scope":scope} for k,v,scope in ACCESS_RULES]}
+    return {"version":ACCESS_POLICY_VERSION,"identity":dict(ACCESS_IDENTITY),"authentication":"verified Level 7 Director request; no separate service credential issued","capabilities":[{"key":k,"state":v,"scope":scope} for k,v,scope in access_rules()]}
 
 def capability_answer(question):
     q=re.sub(r"[^a-z0-9 ]+"," ",question.lower())
     q=" ".join(q.split())
     if q in {"who am i","do you know who i am","who is the director","who do you report to"}:
         return "Director, this conversation is authenticated as the verified BLACKCELL owner. You are my Director; I report directly to you."
-    if q in {"who are you","what is your role","what is your job"}:
+    if q in {"who are you","what is your role","what is your job","what is your corporate identity"}:
         return "I am Gunner Thompson, BLACKCELL Corporation's Executive Intelligence Assistant. I report to you, Director."
     if q in {"do you have access to the internet","can you access the internet","can you browse the internet","do you have internet access","are you connected to the internet","can you search the web","can you browse the web","do you have access to the web"}:
+        if web_research.enabled():return "Director, public Internet research is enabled for explicit requests. Search provider: "+web_research.provider()+". I can read public HTTPS text pages, but cannot sign in, execute scripts or browse private BLACKCELL resources. Try Search the web for a public topic, or Read https://example.com. Network availability is confirmed only by a successful live request."
         return "Director, my Internet search and browsing connectors are not connected. I cannot browse the Internet or perform a live web search. I can work with information you provide and the existing authorized VOSTEK briefing data."
     if q in {"do you have access to the corporation s website","can you access the corporation s website","do you have access to blackcell","can you access blackcell","do you have access to uniform dominion","can you access uniform dominion","do you have access to blackcellcorp com","can you access blackcellcorp com"}:
         return "Director, I have no independent corporate website or Uniform Dominion media connector yet. I can retrieve limited, read-only VOSTEK operational statistics through an authenticated Executive Briefing request."
     if q in {"what are your capabilities","what can you access","what permissions do you have","list your permissions","what can you do"}:
-        return "Director, my server-reported capabilities are:\n"+"\n".join(k+": "+v+" — "+scope for k,v,scope in ACCESS_RULES)
+        return "Director, my server-reported capabilities are:\n"+"\n".join(k+": "+v+" — "+scope for k,v,scope in access_rules())
     return None
 
 class AccessGateway:
@@ -67,7 +73,7 @@ class AccessGateway:
             db.execute("INSERT INTO gunner_access_events VALUES(?,?,?,?,?,?)",(owner,str(uuid.uuid4()),datetime.now(timezone.utc).isoformat(),operation,outcome,ACCESS_POLICY_VERSION))
     def invoke(self,owner,operation,fn):
         if not owner:raise ValueError("Verified owner required")
-        if operation not in ACCESS_DISPATCH:
+        if operation not in ACCESS_DISPATCH and not (web_research.enabled() and operation in ("internet.search","internet.browse")):
             self.record(owner,"unavailable_operation","denied")
             raise ValueError("Capability unavailable")
         self.record(owner,operation,"requested")
@@ -307,12 +313,25 @@ class Jobs:
             memories=self.learning.context(job["owner"],job["question"])
             evidence=json.loads(job["snapshot"])
             factual=capability_answer(job["question"]) if job["mode"]=="chat" else None
+            web_command=web_research.command(job["question"]) if job["mode"]=="chat" else None
             if factual is not None:
                 answer=self.access.invoke(job["owner"],"capabilities.read",lambda:factual)
+            elif web_command:
+                operation,query=web_command
+                if not web_research.enabled():
+                    answer="Director, public Internet research is not enabled on this server."
+                else:
+                    try:
+                        result=self.access.invoke(job["owner"],operation,lambda:web_research.research(operation,query))
+                        with closing(self.connect()) as db,db:
+                            db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"public_research":result}),job["owner"],job["id"]))
+                        answer=web_research.render(result)
+                    except Exception:
+                        answer="Director, the live research request failed or was blocked. No live sources were retrieved. Use a public HTTPS page without credentials, or try the search again."
             elif job["mode"]=="briefing" or (job["mode"]=="legacy" and evidence.get("days") and BRIEFING_CUE.search(job["question"])):
                 answer=briefing(evidence,job["question"],memories,chat,guard)
             else:
-                prompt=[{"role":"system","content":PERSONA+"\nThe caller is the verified Director and owner. The following server capability registry is authoritative; never infer access or claim a tool is connected when its state is not_connected or denied. You cannot invoke tools yourself. "+json.dumps(access_manifest(),separators=(",",":"))+"\nThis is ordinary conversation. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":memories,"prior_questions":[x["question"][:500] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
+                prompt=[{"role":"system","content":PERSONA+"\nThe caller is the verified Director and owner. The following server capability registry is authoritative; never infer access or claim a tool is connected when its state is not_connected or denied. You cannot invoke tools yourself. Explicit web commands are routed by the server; ordinary conversation has no live web evidence. Never claim to have searched or read a site unless the server returns research evidence. "+json.dumps(access_manifest(),separators=(",",":"))+"\nThis is ordinary conversation. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":memories,"prior_questions":[x["question"][:500] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
                 guard()
                 reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":384,"num_thread":3,"temperature":0.4},"keep_alive":"30s"},timeout=300)
                 answer=reply.get("message",{}).get("content")
@@ -320,7 +339,7 @@ class Jobs:
                     answer="Director, I cannot verify operational counts in ordinary conversation. Open Executive Briefing for the server-calculated figures. Please ask your personal or learning question separately."
             if not isinstance(answer,str) or not answer.strip(): raise ValueError("Empty model response")
             mem_status="not requested"
-            if job["remember"]:
+            if job["remember"] and not web_command:
                 try:
                     guard()
                     facts=extract_facts(job["question"],chat,guard) if can_extract(job["question"]) else []
