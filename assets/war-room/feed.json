@@ -1,17 +1,27 @@
 {
-  "updatedAt": "2026-12-16T07:24:11.662269+00:00",
+  "updatedAt": "2026-12-16T14:21:05.816876+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
   "sources": [
+    "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/europe/feed/rss.xml",
-    "https://news.un.org/feed/subscribe/en/news/region/middle-east/feed/rss.xml",
-    "https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml",
-    "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml"
+    "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml",
+    "https://news.un.org/feed/subscribe/en/news/region/americas/feed/rss.xml"
   ],
   "reports": [
     {
       "title": "Occupied Ukraine: Russia used schools to erode children’s identity, UN inquiry finds",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169007",
       "published": "2026-12-15T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: ‘Libya must not become an arena for external conflict’",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169006",
+      "published": "2026-12-15T12:00:00+00:00"
+    },
+    {
+      "title": "World News in Brief: Ukraine war ‘waged against civilians’, DR Congo fighting disrupts health care, Afghanistan winter hardship",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169001",
+      "published": "2026-12-14T12:00:00+00:00"
     },
     {
       "title": "Security Council LIVE: Ukraine under fire",
@@ -24,14 +34,34 @@
       "published": "2026-12-14T12:00:00+00:00"
     },
     {
+      "title": "Treating malnutrition, one child at a time in central Haiti",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168986",
+      "published": "2026-12-13T12:00:00+00:00"
+    },
+    {
       "title": "Bringing war-torn Gaza’s historic Firas Market back to life",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168987",
       "published": "2026-12-12T12:00:00+00:00"
     },
     {
+      "title": "World News in Brief: Violence escalates in Haiti, three-digit global health spending inequality, human rights experts under attack",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168993",
+      "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
       "title": "DR Congo: Ebola cases top 13,000 as fighting hampers response",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168991",
       "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: WHO delivers trauma kits amid spike in casualties",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168984",
+      "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
+      "title": "World News in Brief: Deadly floods in Gaza, human rights under attack, famine risk in Yemen",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168981",
+      "published": "2026-12-10T12:00:00+00:00"
     },
     {
       "title": "South Sudan: Record 8.7 million face severe hunger as famine risk looms in five counties",
@@ -49,39 +79,9 @@
       "published": "2026-12-09T12:00:00+00:00"
     },
     {
-      "title": "Humanitarian truce needed in DRC to contain Ebola, WHO warns",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168970",
-      "published": "2026-12-09T12:00:00+00:00"
-    },
-    {
-      "title": "Security Council LIVE: Continued fighting in DR Congo impacts Ebola response",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168966",
-      "published": "2026-12-09T12:00:00+00:00"
-    },
-    {
       "title": "Drone strikes force children underground as Ukraine enters ‘deadliest winter’",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168957",
       "published": "2026-12-08T12:00:00+00:00"
-    },
-    {
-      "title": "Somalia: Children’s lives on the line as humanitarian funding plummets, UN warns",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168963",
-      "published": "2026-12-08T12:00:00+00:00"
-    },
-    {
-      "title": "Ebola patients treated under gunfire as violence threatens DR Congo response",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168959",
-      "published": "2026-12-08T12:00:00+00:00"
-    },
-    {
-      "title": "Lebanon: Two years after conflict, return is not recovery for displaced families",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168946",
-      "published": "2026-12-07T12:00:00+00:00"
-    },
-    {
-      "title": "DR Congo: UN Commission calls for urgent action to protect civilians amid renewed violence",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168945",
-      "published": "2026-12-07T12:00:00+00:00"
     },
     {
       "title": "Live: Myanmar crisis in the spotlight",
@@ -89,43 +89,13 @@
       "published": "2026-12-07T12:00:00+00:00"
     },
     {
-      "title": "Deadly fighting derails Ebola response in DR Congo",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168941",
-      "published": "2026-12-06T12:00:00+00:00"
-    },
-    {
-      "title": "Gaza: Suspected meningitis cases quadruple",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168934",
-      "published": "2026-12-04T12:00:00+00:00"
-    },
-    {
-      "title": "Born amid the floods of Gaza: UN calls for removal of aid barriers",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168930",
-      "published": "2026-12-04T12:00:00+00:00"
-    },
-    {
-      "title": "Gaza floods claim child’s life as UN raises alarm over killing of Palestinian grandfather in West Bank",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168928",
-      "published": "2026-12-03T12:00:00+00:00"
-    },
-    {
-      "title": "UN condemns drone strike on humanitarian guesthouse in Sudan",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168923",
-      "published": "2026-12-03T12:00:00+00:00"
-    },
-    {
-      "title": "Security Council LIVE: Yemen’s renewed war drives record hunger and mass displacement",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168917",
-      "published": "2026-12-02T12:00:00+00:00"
-    },
-    {
       "title": "Myanmar: UNICEF urges greater protection for children as violence ramps up",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168915",
       "published": "2026-12-02T12:00:00+00:00"
     },
     {
-      "title": "Lebanon: UN's Türk urges accountability for Israel ‘crimes against humanity’",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168906",
+      "title": "Record 1.5 million displaced in Haiti, UN migration agency reports",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168907",
       "published": "2026-12-01T12:00:00+00:00"
     },
     {
@@ -134,68 +104,18 @@
       "published": "2026-11-30T12:00:00+00:00"
     },
     {
-      "title": "Yemen: WFP scales up emergency aid as conflict fuels hunger and displacement",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168898",
-      "published": "2026-11-30T12:00:00+00:00"
-    },
-    {
-      "title": "UN relief chief ‘outraged’ by killing of two MSF workers in Gaza clinic strike",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168896",
-      "published": "2026-11-29T12:00:00+00:00"
-    },
-    {
-      "title": "DR Congo: Peacekeepers step up civilian protection amid fighting in Ituri",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168883",
-      "published": "2026-11-26T12:00:00+00:00"
-    },
-    {
-      "title": "Türk warns of widening risk of atrocity crimes against Palestinians",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168879",
-      "published": "2026-11-25T12:00:00+00:00"
-    },
-    {
-      "title": "Gaza’s widows raise their families alone: ‘We do our duties twice over, but where are our rights?’",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168875",
-      "published": "2026-11-25T12:00:00+00:00"
-    },
-    {
-      "title": "Yemen war: Emergency aid chief calls for access to war-hit communities",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168872",
-      "published": "2026-11-25T12:00:00+00:00"
-    },
-    {
-      "title": "DR Congo: Concern for trapped Ebola workers as violence against women and girls deepens",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168865",
-      "published": "2026-11-24T12:00:00+00:00"
-    },
-    {
       "title": "Security Council LIVE: Winter attacks on Ukraine's power grid and Black Sea shipping threaten lives and global food supplies",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168859",
       "published": "2026-11-23T12:00:00+00:00"
     },
     {
-      "title": "Gaza war has undone 77 years of human development, UN warns",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168862",
-      "published": "2026-11-23T12:00:00+00:00"
-    },
-    {
-      "title": "Heavy fighting in Ituri traps DR Congo Ebola responders: WHO",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168858",
-      "published": "2026-11-23T12:00:00+00:00"
-    },
-    {
-      "title": "‘We escaped with only our lives’: Fighting to give birth in war-torn Yemen",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168851",
+      "title": "Homes abandoned, harvests failing: Haiti’s farmers rebuild amid violence, hunger and El Niño",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168834",
       "published": "2026-11-21T12:00:00+00:00"
     },
     {
       "title": "Shattered playgrounds and freezing classrooms: Inside Ukraine’s deadliest year for children",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168847",
-      "published": "2026-11-20T12:00:00+00:00"
-    },
-    {
-      "title": "West Bank: Record settler attacks mar olive harvest as UN urges Israel to protect farmers",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168849",
       "published": "2026-11-20T12:00:00+00:00"
     },
     {
@@ -209,13 +129,8 @@
       "published": "2026-11-19T12:00:00+00:00"
     },
     {
-      "title": "Dozens more children killed in Yemen amid escalating hostilities",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168830",
-      "published": "2026-11-18T12:00:00+00:00"
-    },
-    {
-      "title": "Winter rains deepen Gaza crisis amid restricted access and aid cuts",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168821",
+      "title": "Haiti: ‘Atrocious abuses’ continue as UN warns anti-gang operations must priortise civilian protection",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168823",
       "published": "2026-11-17T12:00:00+00:00"
     },
     {
@@ -229,34 +144,9 @@
       "published": "2026-11-15T12:00:00+00:00"
     },
     {
-      "title": "‘Lives are at stake’: Humanitarians call for swift entry of winter supplies in Gaza",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168799",
-      "published": "2026-11-13T12:00:00+00:00"
-    },
-    {
-      "title": "DR Congo Ebola outbreak: Unrest fuelled by armed groups holds back response",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168797",
-      "published": "2026-11-13T12:00:00+00:00"
-    },
-    {
-      "title": "Six killed in Israeli airstrike on Gaza’s Nasser Hospital",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168796",
+      "title": "Haiti: More than 1,000 killed between July and September, UN report reveals",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168789",
       "published": "2026-11-12T12:00:00+00:00"
-    },
-    {
-      "title": "Aid is the ‘only hope’ for millions in Sudan, WFP chief warns, as funding cuts deepen hunger crisis",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168793",
-      "published": "2026-11-12T12:00:00+00:00"
-    },
-    {
-      "title": "Nearly 64,000 flee Nigeria for Niger where a humanitarian crisis is deepening",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168779",
-      "published": "2026-11-10T12:00:00+00:00"
-    },
-    {
-      "title": "Security Council LIVE: South Sudan’s first elections loom amid rising violence",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168774",
-      "published": "2026-11-10T12:00:00+00:00"
     },
     {
       "title": "Security Council LIVE: Strikes on Ukraine’s power grid, as peace talks loom",
@@ -289,6 +179,11 @@
       "published": "2026-10-26T12:00:00+00:00"
     },
     {
+      "title": "Haiti: Elections on hold as gangs adapt to security crackdown, Security Council hears",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168626",
+      "published": "2026-10-19T12:00:00+00:00"
+    },
+    {
       "title": "Ukraine: Civilian casualty rates among ‘deadliest’ in years, as energy attacks intensify",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168614",
       "published": "2026-10-16T12:00:00+00:00"
@@ -297,6 +192,16 @@
       "title": "Ukraine: Critical health supplies destroyed in ongoing Russian attacks",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168603",
       "published": "2026-10-15T12:00:00+00:00"
+    },
+    {
+      "title": "Haiti sanctions renewed: Starving the gangs of bullets",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168598",
+      "published": "2026-10-14T12:00:00+00:00"
+    },
+    {
+      "title": "Colombia: UN independent experts call for Ecopetrol to provide reparations to victims of armed conflict",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168597",
+      "published": "2026-10-14T12:00:00+00:00"
     },
     {
       "title": "Security Council LIVE: Cycle of escalating attacks on civilians in Ukraine ‘must end now’",
@@ -339,6 +244,16 @@
       "published": "2026-10-02T12:00:00+00:00"
     },
     {
+      "title": "Haiti at ‘watershed moment’, Prime Minister tells UN, urging full backing for security force",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168453",
+      "published": "2026-09-25T12:00:00+00:00"
+    },
+    {
+      "title": "Haitians can’t wait to return home and vote in elections says Prime Minister",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168429",
+      "published": "2026-09-24T12:00:00+00:00"
+    },
+    {
       "title": "Zelenskyy urges stronger pressure on Russia, warns war’s impact is spreading beyond Ukraine",
       "url": "https://news.un.org/feed/view/en/story/2026/09/1168416",
       "published": "2026-09-23T12:00:00+00:00"
@@ -347,6 +262,11 @@
       "title": "Security Council LIVE: World leaders debate ongoing war in Ukraine",
       "url": "https://news.un.org/feed/view/en/story/2026/09/1168410",
       "published": "2026-09-23T12:00:00+00:00"
+    },
+    {
+      "title": "Haiti: Child malnutrition crisis worsens amid escalating violence",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168366",
+      "published": "2026-09-18T12:00:00+00:00"
     }
   ]
 }
