@@ -42,7 +42,8 @@ PY
 cat > "$RELEASE/Dockerfile" <<EOF
 FROM $OLD
 USER root
-RUN python -m pip install --no-cache-dir --only-binary=:all: --no-deps opencv-python-headless==4.11.0.86
+RUN python -m pip install --no-cache-dir --only-binary=:all: --no-deps opencv-python-headless==4.11.0.86 Pillow==12.1.1
+RUN python -c 'import cv2, numpy; from PIL import Image; print("Visual dependencies verified", cv2.__version__, numpy.__version__, Image.__version__)'
 COPY --chown=10001:10001 --chmod=0644 runtime.py uniform_auto_detect.py test_uniform_auto.py person-yolox.onnx /app/
 USER 10001:10001
 EOF
