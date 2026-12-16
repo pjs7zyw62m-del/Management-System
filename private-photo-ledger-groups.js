@@ -170,7 +170,7 @@ export function mountGroupRooms(db,{isOwner,section}){
   let signature='',reading=false;
   const read=async()=>{if(reading||token!==epoch||!dialog.open||!visible()||document.hidden)return;reading=true;
    try{const result=await call('read',{p_room:id});if(token!==epoch||!dialog.open)return;dialog.querySelector('h2').textContent=result.title;
-    const next=JSON.stringify(result.messages);if(next!==signature){const bottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<80||!signature;signature=next;feed.replaceChildren();for(const m of result.messages){const b=make('article','rg-message'+(m.mine?' mine':''));b.append(make('strong','',m.sender_name),make('p','',m.body),make('time','',new Date(m.created_at).toLocaleString()));feed.append(b)}if(bottom)feed.scrollTop=feed.scrollHeight}
+    const next=JSON.stringify(result.messages);if(next!==signature){const bottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<80||!signature;signature=next;feed.replaceChildren();for(const m of result.messages){const b=make('article','rg-message'+(m.mine?' mine':''));b.append(make('strong','',m.sender_name),globalThis.BLACKCELL_LINKS.render(make('p','',m.body)),make('time','',new Date(m.created_at).toLocaleString()));feed.append(b)}if(bottom)feed.scrollTop=feed.scrollHeight}
     feedback.textContent='';send.disabled=posting;
    }catch(e){feed.replaceChildren();signature='';send.disabled=true;feedback.textContent='Group unavailable: '+errorText(e)}finally{reading=false}
   };

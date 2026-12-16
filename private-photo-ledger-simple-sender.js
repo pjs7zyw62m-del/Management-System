@@ -641,7 +641,7 @@ function renderPhotoHistory(snap){
    make('small','redline-history-review',decision+' · '+dateText(p.created_at)));
   if(p.decision_status==='accepted')info.append(approvedPriceControl(p,snap));
   if(rejected)info.append(make('strong','rd-rejected-heading',p.removal_status||p.removed?'REJECTED · PHOTO REMOVED':'REJECTED · DO NOT RESUBMIT'));
-  if(p.caption)info.append(make('p','redline-history-caption',p.caption));
+  if(p.caption)info.append(globalThis.BLACKCELL_LINKS.render(make('p','redline-history-caption',p.caption)));
   if(p.resubmissionCount)info.append(make('small','',p.resubmissionCount+' previous resend(s)'));
   const original=all.find(x=>x.id===(p.resubmission_origin_id||p.id))||p;
   const button=make('button','redline-photo-history-resend','⟲ RESUBMIT PHOTO');
@@ -1087,7 +1087,7 @@ function renderChat({scrollToLatest=false}={}){
      make('div','redline-chat-rated-stars',starsText(photo.stars)),
      make('small','','PHOTO '+String(photo.id||'').slice(0,8).toUpperCase()+' · '+dateText(e.at))
     );
-    if(photo.caption)content.append(make('p','redline-chat-rated-caption',photo.caption));
+    if(photo.caption)content.append(globalThis.BLACKCELL_LINKS.render(make('p','redline-chat-rated-caption',photo.caption)));
     rating.append(content);return rating;
    }
    if(e.kind==='timer')return makeTimerCard(e);
@@ -1096,7 +1096,7 @@ function renderChat({scrollToLatest=false}={}){
     if(photoNotice)return photoNotice;
    }
    const bubble=make('article','redline-chat-bubble '+(own?'is-mine':'is-theirs'));
-   bubble.append(make('p','',e.body),make('time','',dateText(e.at)));
+   bubble.append(globalThis.BLACKCELL_LINKS.render(make('p','',e.body)),make('time','',dateText(e.at)));
    if(receipt){
     const read=receipt==='read';
     const label=make('small','redline-chat-read-receipt',read?'✓✓ Read':'✓ Sent');

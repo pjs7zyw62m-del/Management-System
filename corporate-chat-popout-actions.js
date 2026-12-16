@@ -73,8 +73,8 @@ export function mountPopoutActions({canAct,composer,resizeComposer,sendReaction,
  function showTranslation(bubble,message){
   const result=translated.get(message.id);if(!result||result.source!==String(message.body||''))return;
   const existing=bubble.querySelector('.bc-pop-translation');if(existing)return;
-  const original=make('span','bc-pop-original',String(message.body||''));
-  const resultText=make('span','bc-pop-translation',result.output);
+  const original=globalThis.BLACKCELL_LINKS.render(make('span','bc-pop-original',String(message.body||'')));
+  const resultText=globalThis.BLACKCELL_LINKS.render(make('span','bc-pop-translation',result.output));
   const label=make('span','bc-pop-translated-label','Translated from '+result.language);
   const badges=bubble.querySelector('.bc-attached-reactions');
   bubble.replaceChildren(original,resultText,label);if(badges)bubble.append(badges);bubble.classList.add('bc-pop-is-translated');
@@ -82,13 +82,13 @@ export function mountPopoutActions({canAct,composer,resizeComposer,sendReaction,
  function attach(bubble,message,own){
   bubble.classList.add('bc-pop-text-bubble');bubble.dataset.messageId=String(message.id);
   showTranslation(bubble,message);
-  bubble.addEventListener('contextmenu',e=>{clearTimeout(pressTimer);open(e,bubble,message,own)});
+  bubble.addEventListener('contextmenu',e=>{if(e.target.closest('.bc-auto-link'))return;clearTimeout(pressTimer);open(e,bubble,message,own)});
   bubble.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))open(e,bubble,message,own)});
   let start=null;
-  bubble.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!e.isPrimary)return;start={x:e.clientX,y:e.clientY};clearTimeout(pressTimer);pressTimer=setTimeout(()=>{suppressUntil=Date.now()+1200;open(null,bubble,message,own)},500)});
+  bubble.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest('.bc-auto-link'))return;start={x:e.clientX,y:e.clientY};clearTimeout(pressTimer);pressTimer=setTimeout(()=>{suppressUntil=Date.now()+1200;open(null,bubble,message,own)},500)});
   bubble.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10){clearTimeout(pressTimer);start=null}});
   for(const event of ['pointerup','pointercancel','pointerleave'])bubble.addEventListener(event,()=>{clearTimeout(pressTimer);start=null});
-  bubble.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.stopImmediatePropagation();e.preventDefault()}},true);
+  bubble.addEventListener('click',e=>{if(!e.target.closest('.bc-auto-link')&&Date.now()<suppressUntil){e.stopImmediatePropagation();e.preventDefault()}},true);
  }
  shade.addEventListener('click',()=>close(true));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!surface.hidden){e.preventDefault();close(true)}});
  window.addEventListener('resize',()=>{if(!surface.hidden)place()});

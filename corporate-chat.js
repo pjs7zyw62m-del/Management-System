@@ -1,10 +1,10 @@
 import {mountCallHistory} from './blackcell-call-history.js?v=2';
-import {mountChatGroups} from './blackcell-chat-groups.js?v=2';
+import {mountChatGroups} from './blackcell-chat-groups.js?v=2&osLinks=20261215-1';
 import {createChatScroll} from './blackcell-chat-scroll.js?v=1';
 import {mountBlackcellConnect} from './blackcell-connect.js?v=turn1-history1';
 import {createFloatingMessageSound} from './blackcell-floating-message-sound.js?v=2';
 import {mountChatVoice,VOICE_BODY} from './blackcell-chat-voice.js?v=1';
-import {mountPopoutActions} from './corporate-chat-popout-actions.js?v=20261128-attached-reactions2';
+import {mountPopoutActions} from './corporate-chat-popout-actions.js?v=20261128-attached-reactions2&osLinks=20261215-1';
 import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261112-access2';
 import {setupCorporateMedia} from './corporate-chat-media.js?v=20261128-camera1';
 import {setupCorporateChatLive} from './corporate-chat-live.js?v=20261128-unread1';
@@ -332,7 +332,7 @@ async function runFinder(){
   if(mode==='starred')request=request.in('id',ids.slice(0,100));else request=request.ilike('body','%'+query.replace(/[\\%_*]/g,ch=>'\\'+ch)+'%');
   const {data,error}=await request;if(!current())return;if(error)throw error;
   const rows=data||[];finderStatus.textContent=rows.length?rows.length+' result'+(rows.length===1?'':'s')+(rows.length===50?' · showing up to 50':''):'No matching messages.';
-  for(const m of rows){const row=document.createElement('article');row.className='bc-finder-result';const top=document.createElement('div');top.className='bc-finder-result-head';top.append(text('strong','',m.sender_id===owner?'You':peer.display_name||'Contact'),text('time','',new Date(m.created_at).toLocaleString()),makeStarControl(m.id));row.append(top,text('p','',m.body||''));finderResults.append(row)}
+  for(const m of rows){const row=document.createElement('article');row.className='bc-finder-result';const top=document.createElement('div');top.className='bc-finder-result-head';top.append(text('strong','',m.sender_id===owner?'You':peer.display_name||'Contact'),text('time','',new Date(m.created_at).toLocaleString()),makeStarControl(m.id));row.append(top,globalThis.BLACKCELL_LINKS.render(text('p','',m.body||'')));finderResults.append(row)}
  }catch(_){if(current())finderStatus.textContent='Messages could not be loaded. Try again.'}
 }
 $('bcFindMessages').addEventListener('click',()=>openFinder('search'));$('bcStarredMessages').addEventListener('click',()=>openFinder('starred'));
@@ -932,7 +932,7 @@ async function loadMessages(){
      item.classList.toggle('show-time',opening);
      if(item.classList.contains('bc-glass-message'))bubble.setAttribute('aria-expanded',String(opening));
     };
-    bubble.addEventListener('click',reveal);
+    bubble.addEventListener('click',e=>{if(!e.target.closest('.bc-auto-link'))reveal()});
     bubble.addEventListener('keydown',e=>{if(e.target===bubble&&(e.key==='Enter'||e.key===' ')){e.preventDefault();reveal()}});
    }
    item.append(bubble);
@@ -949,10 +949,11 @@ async function loadMessages(){
       badges.append(badge);
      }
      item.classList.add('bc-has-attached-reactions');
-     if(!bubble.querySelector('.bc-pop-original')){const body=text('span','bc-message-body',bubble.textContent);bubble.replaceChildren(body)}
+     if(!bubble.querySelector('.bc-pop-original')){const body=globalThis.BLACKCELL_LINKS.render(text('span','bc-message-body',bubble.textContent));bubble.replaceChildren(body)}
      bubble.dataset.reactionCount=String(reactions.length);
      bubble.append(badges);
     }
+    if(!reactions.length&&!bubble.querySelector('.bc-pop-original'))globalThis.BLACKCELL_LINKS.render(bubble);
     bubble.setAttribute('aria-expanded','false');
     bubble.title='Sent '+when.toLocaleString()+' · Select for message actions';
     const controls=document.createElement('div');controls.className='bc-glass-message-actions';controls.setAttribute('role','group');controls.setAttribute('aria-label','Message actions');

@@ -51,7 +51,7 @@ export function mountChatGroups({client,context,onOpen=()=>{},onClose=()=>{}}){
   const msgs=d.messages||[],sig=JSON.stringify(msgs);
   if(signature!==sig){const pinned=!signature||body.scrollHeight-body.scrollTop-body.clientHeight<80;const oldTop=body.scrollTop;signature=sig;body.replaceChildren();
    if(!msgs.length)body.append(make('p','bc-group-help','Start the group conversation.'));
-   for(const m of msgs){const own=m.sender_id===context().self,row=make('div','bc-group-message'+(own?' mine':''));if(!own)row.append(make('small','bc-group-sender',m.sender_name));row.append(make('div','bc-group-bubble',m.body));const time=new Date(m.created_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});row.append(make('small','bc-group-time',time+(own?' · '+((m.readers||[]).length?'Read by '+m.readers.join(', '):'Sent'):'')));body.append(row)}
+   for(const m of msgs){const own=m.sender_id===context().self,row=make('div','bc-group-message'+(own?' mine':''));if(!own)row.append(make('small','bc-group-sender',m.sender_name));row.append(globalThis.BLACKCELL_LINKS.render(make('div','bc-group-bubble',m.body)));const time=new Date(m.created_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});row.append(make('small','bc-group-time',time+(own?' · '+((m.readers||[]).length?'Read by '+m.readers.join(', '):'Sent'):'')));body.append(row)}
    if(pinned)body.scrollTop=body.scrollHeight;else body.scrollTop=oldTop;
   }
   const bounds=body.getBoundingClientRect();

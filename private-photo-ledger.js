@@ -1,4 +1,4 @@
-import {mountGroupRooms} from './private-photo-ledger-groups.js?v=20261128-live-group8-upload';
+import {mountGroupRooms} from './private-photo-ledger-groups.js?v=20261128-live-group8-upload&osLinks=20261215-1';
 import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261112-access2';
 import {isBunnyPath,uploadBunnyPhoto,transferBunnyLibraryPhoto,readBunnyPhoto,cleanupUnpostedBunny,deleteRedlinePhotoFile} from './private-photo-ledger-bunny.js?v=20261127-server-transfer1';
 
@@ -997,7 +997,7 @@ function renderEntry(e){
    '★'.repeat(stars)+'☆'.repeat(5-stars)+
    (stars===5?' · TOP PICK':stars?' · '+stars+'/5 STARS':' · 0/5 · NOT RATED')));
  }
- if(e.caption?.trim())body.append(node('p','caption',e.caption.trim()));
+ if(e.caption?.trim())body.append(globalThis.BLACKCELL_LINKS.render(node('p','caption',e.caption.trim())));
  const ctrl=node('div','entry-controls');
  if(status==='rejected'){
   body.append(node('div','entry-amount','REJECTED'));
