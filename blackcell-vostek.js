@@ -142,6 +142,7 @@ const GUNNER_CHAT_CSS=` /* Uniform Dominion // private Gunner communications. Sc
  .gunner-chat-bubble{padding:12px 15px;background:var(--gc-panel);border:1px solid var(--gc-edge-strong);border-left:2px solid #555b64;color:var(--gc-text);border-radius:4px;overflow-wrap:anywhere;min-width:0;max-width:100%;box-sizing:border-box}
  .gunner-chat-turn.owner .gunner-chat-bubble{background:#211215;border:1px solid #683039;border-right:2px solid var(--gc-red);border-radius:4px}
  .gunner-chat-bubble p{color:inherit!important;margin:0!important;font-size:14px}.gunner-chat-meta{font:10px/1.4 var(--gc-mono);color:var(--gc-muted);overflow-wrap:anywhere}
+ .gunner-chat-image-card{display:grid;gap:8px;margin-top:14px;padding:10px;background:#090b0d;border:1px solid #343940;border-radius:6px;max-width:560px;width:100%;box-sizing:border-box}.gunner-chat-image-frame{display:block;width:100%;padding:0!important;border:0!important;background:#090b0d!important;cursor:zoom-in}.gunner-chat-image-frame img{display:block;width:100%;height:auto;max-height:440px;object-fit:contain;border-radius:4px}.gunner-chat-image-card small{color:var(--gc-muted);font-size:11px;line-height:1.5}.gunner-chat-image-card a{color:#f1a5ad;text-decoration:underline;font-size:12px}.gunner-chat-image-viewer{position:fixed!important;inset:0!important;margin:auto!important;width:min(96vw,1100px)!important;height:auto!important;max-height:95dvh!important;background:#090b0d!important;color:#eee!important;border:1px solid #555!important;padding:12px!important;box-sizing:border-box;overflow:auto}.gunner-chat-image-viewer::backdrop{background:#000d}.gunner-chat-image-viewer img{display:block;width:100%;max-height:78dvh;object-fit:contain}.gunner-chat-image-viewer button{display:block;margin:0 0 10px auto}
  .gunner-chat-live .gunner-chat-bubble{border-left-color:var(--gc-bright)}.gunner-chat-live-caret{display:inline-block;color:var(--gc-bright);animation:gunnerLiveBlink 1s steps(2,start) infinite}@keyframes gunnerLiveBlink{to{opacity:0}}@media(prefers-reduced-motion:reduce){.gunner-chat-live-caret{animation:none}}
  .gunner-chat-empty{margin:auto;text-align:center;max-width:400px;padding:12px;color:var(--gc-muted)}.gunner-chat-empty strong{font:700 15px var(--gc-display);text-transform:uppercase;letter-spacing:.09em;color:var(--gc-text)}.gunner-chat-empty p{margin-top:8px!important}
  .gunner-chat-compose{flex:none;padding:12px 14px max(12px,env(safe-area-inset-bottom));background:var(--gc-panel);border-top:1px solid var(--gc-edge-strong)}
@@ -183,9 +184,23 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
     if(thinking){const dots=E('span',null,'gunner-chat-dots');dots.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)dots.append(E('i'));body.append(dots,document.createTextNode(text))}else body.append(textBlock(text));
     turn.append(body,E('span',meta,'gunner-chat-meta'));return turn;
    }
+   const imageCache=new Map();
+   function sourceLink(url){try{const u=new URL(url);if(u.protocol!=='https:'||u.hostname!=='commons.wikimedia.org'||u.port||u.username||u.password)return null;return u.href}catch(_){return null}}
+   function imageCard(item){
+    const card=E('figure',null,'gunner-chat-image-card'),frame=E('button',null,'gunner-chat-image-frame'),notice=E('small','Loading server-checked photograph…'),caption=E('figcaption');
+    frame.type='button';frame.disabled=true;frame.setAttribute('aria-label','Enlarge image');card.append(frame,notice,caption);caption.append(E('strong',String(item.title||'Public photograph')),E('small','Credit: '+String(item.artist||'See source')+' · '+String(item.license||'See source')));
+    const url=sourceLink(item.url);if(url){const a=E('a','View original source and license');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';caption.append(a)}
+    if(!/^[a-f0-9-]{36}$/.test(item.record)||!Number.isInteger(item.index)||item.index<0||item.index>2){notice.textContent='Invalid archived image reference.';return card}
+    const key=item.record+':'+item.index;
+    if(!imageCache.has(key)){const request=journal.localGunner('image_preview',{id:item.record,index:item.index}).then(data=>{if(data.mime!=='image/jpeg'||typeof data.preview!=='string'||data.preview.length>240000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data.preview))throw Error('Invalid image preview');return 'data:image/jpeg;base64,'+data.preview});imageCache.set(key,request);request.catch(()=>imageCache.delete(key));if(imageCache.size>30)imageCache.delete(imageCache.keys().next().value)}
+    imageCache.get(key).then(src=>{if(!current()||!card.isConnected)return;const img=E('img');img.alt=String(item.title||'Public photograph');img.width=Number(item.width)||960;img.height=Number(item.height)||640;img.decoding='async';img.onload=()=>{notice.textContent='Server-retrieved preview · classification not independently verified';frame.disabled=false};img.onerror=()=>{notice.textContent='Image could not be displayed. Use the original source.';frame.disabled=true};img.src=src;frame.append(img);
+     frame.onclick=()=>{if(!current())return;const viewer=E('dialog',null,'gunner-chat-image-viewer'),close=button('Close image',()=>viewer.close()),full=E('img');full.alt=img.alt;full.src=src;viewer.append(close,full,E('small',img.alt));viewer.addEventListener('close',()=>viewer.remove(),{once:true});shell.append(viewer);try{viewer.showModal()}catch(_){viewer.remove()}}
+    }).catch(()=>{if(card.isConnected)notice.textContent='Archived image unavailable. Refresh to try again.'});
+    return card
+   }
    function draw(){
     const personal=records.filter(r=>r.mode==='chat'||((r.mode==='legacy'||!r.mode)&&!/(?:verified VOSTEK briefing|Measured activity \(server-calculated\)|Gunner.s recommended priority:)/i.test(String(r.answer||'')))).slice().reverse();
-    const next=JSON.stringify(personal.map(r=>[r.id,r.state,r.answer,r.error,r.memory_status,r.partial_answer,r.progress]));
+    const next=JSON.stringify(personal.map(r=>[r.id,r.state,r.answer,r.error,r.memory_status,r.partial_answer,r.progress,r.images]));
     if(next===signature&&!forceBottom)return;
     const follow=forceBottom||log.scrollHeight-log.scrollTop-log.clientHeight<100,oldTop=log.scrollTop;signature=next;forceBottom=false;log.replaceChildren();
     if(!personal.length){const empty=E('div',null,'gunner-chat-empty');empty.append(E('strong','Start a conversation'),E('p','Ask Gunner about his interests, your ideas, or anything you would like to discuss.'));log.append(empty)}
@@ -193,7 +208,7 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
      const time=new Date(row.created).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
      log.append(bubble('You',row.question,time));
      if(['queued','running'].includes(row.state)){const stage=row.state==='queued'?'Queued…':row.progress||'Thinking…';const partial=typeof row.partial_answer==='string'?row.partial_answer:'';const live=bubble('Gunner',partial||stage,stage,!partial);if(partial){live.classList.add('gunner-chat-live');live.querySelector('.gunner-chat-bubble')?.append(E('span','▍','gunner-chat-live-caret'))}log.append(live)}
-     else{const meta=time+(row.mode==='legacy'||!row.mode?' · Earlier archived response':'')+(row.state==='failed'?' · Failed':'')+(row.memory_status&&row.memory_status!=='not requested'?' · '+row.memory_status:'');log.append(bubble('Gunner',row.answer||row.error||'No response saved.',meta))}
+     else{const meta=time+(row.mode==='legacy'||!row.mode?' · Earlier archived response':'')+(row.state==='failed'?' · Failed':'')+(row.memory_status&&row.memory_status!=='not requested'?' · '+row.memory_status:'');const reply=bubble('Gunner',row.answer||row.error||'No response saved.',meta);if(row.state==='completed'&&Array.isArray(row.images))for(const item of row.images.slice(0,3))reply.querySelector('.gunner-chat-bubble')?.append(imageCard(item));log.append(reply)}
     }
     if(follow)log.scrollTop=log.scrollHeight;else log.scrollTop=oldTop;
    }
