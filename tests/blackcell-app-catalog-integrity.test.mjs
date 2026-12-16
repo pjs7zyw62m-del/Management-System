@@ -143,3 +143,21 @@ test("Retired social routes cannot reopen Profile or Pulse; media and authorized
  assert.doesNotMatch(sql,/grant[^;]+to anon/i);
  assert.doesNotMatch(sql,/security definer/i);
 });
+
+
+test("Native Dominion dossier uses a separate authenticated route and fresh private storage",()=>{
+ const dash=read("blackcell-global-uniform-dashboard.js"),dossier=read("blackcell-dominion-dossier.js"),sql=read("ops/dominion-dossier-v2.sql");
+ assert.match(dash,/DOMINION-NATIVE-DOSSIER-20261216/);
+ assert.ok(dash.includes("mode='dossier'"));
+ assert.ok(dash.includes("Open My Profile"));
+ assert.ok(dash.includes("if(mode==='dossier'){renderNativeDossier(d);return}"));
+ assert.doesNotMatch(dossier,/corporate-network\.html|corp_social_profiles|createElement\(['"]iframe/);
+ assert.match(dossier,/corp_dominion_dossiers_v2/);
+ assert.match(dossier,/corp_dominion_dossier_refs_v2/);
+ assert.ok(dossier.includes("a.data?.user?.id!==userId"));
+ assert.ok(dossier.includes("eq('user_id',userId)"));
+ assert.match(sql,/alter table public\.corp_dominion_dossiers_v2 enable row level security/i);
+ assert.match(sql,/alter table public\.corp_dominion_dossier_refs_v2 enable row level security/i);
+ assert.equal((sql.match(/\(select auth\.uid\(\)\)=user_id/g)||[]).length,4);
+ assert.doesNotMatch(sql,/grant[^;]+to anon|security definer/i);
+});
