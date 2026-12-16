@@ -95,6 +95,31 @@ async function raceRead(req:Request,headers:Record<string,string>){
  });
 }
 
+// Public spectator data is an explicit allowlist, never the raw competition payload.
+type PublicRaceDriver={name:string;number:string;minutes:number;entryCount:number|null;averageMinutes:number|null;longestMinutes:number|null};
+type PublicRaceSnapshot={ok:true;role:"spectator";serverNow:string;deadline:string;closed:boolean;drivers:PublicRaceDriver[]};
+let publicRaceCache:{expires:number;data:PublicRaceSnapshot}|null=null;
+let publicRacePending:Promise<PublicRaceSnapshot>|null=null;
+async function publicRaceSnapshot(db:ReturnType<typeof createClient>):Promise<PublicRaceSnapshot>{
+ if(publicRaceCache&&publicRaceCache.expires>Date.now())return publicRaceCache.data;
+ if(publicRacePending)return publicRacePending;
+ const task=(async()=>{
+  const link=await db.from("blackcell_work_guest_links").select("token_hash").eq("user_id",raceOwner).maybeSingle();
+  if(link.error||!link.data?.token_hash)throw Error("Public standings unavailable");
+  const view=await db.rpc("blackcell_work_guest_access_v2",{p_hash:link.data.token_hash,p_action:"view",p_date:null,p_minutes:null,p_break:0,p_id:null,p_person:"friend"});
+  if(view.error||!view.data)throw Error("Public standings unavailable");
+  const summary=view.data;
+  const safeNumber=(value:unknown):number|null=>{if(value===null||value===undefined||value==="")return null;const n=Number(value);return Number.isFinite(n)&&n>=0?n:null};
+  const driver=(name:string,number:string,minutes:unknown,person:string):PublicRaceDriver=>{
+   const total=safeNumber(minutes);if(total===null)throw Error("Public totals unavailable");
+   const stats=summary.profiles?.[person]||{};
+   return {name,number,minutes:total,entryCount:safeNumber(stats.entryCount),averageMinutes:safeNumber(stats.averageMinutes),longestMinutes:safeNumber(stats.longestMinutes)};
+  };
+  const data:PublicRaceSnapshot={ok:true,role:"spectator",serverNow:new Date().toISOString(),deadline:new Date(deadline).toISOString(),closed:summary.closed===true||Date.now()>=deadline,drivers:[driver("Levonne","01",summary.meMinutes,"me"),driver("Coryn","07",summary.friendMinutes,"friend")]};
+  publicRaceCache={expires:Date.now()+20000,data};return data;
+ })();publicRacePending=task;try{return await task}finally{if(publicRacePending===task)publicRacePending=null}
+}
+
 Deno.serve(async req=>{
  const origin=req.headers.get("origin")||"";
  const headers={"Access-Control-Allow-Origin":origins.has(origin)?origin:"https://blackcellcorp.com","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"authorization,apikey,content-type,range","Cache-Control":"no-store, private","Vary":"Origin","Content-Type":"application/json","X-Content-Type-Options":"nosniff"};
@@ -111,6 +136,11 @@ Deno.serve(async req=>{
  const raw=await req.text();if(raw.length>402000)return fail("Request too large.",413);
  const b=JSON.parse(raw);if(raw.length>4096&&b.action!=="replace_artwork")return fail("Request too large.",413);const url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,pub=Deno.env.get("SUPABASE_ANON_KEY")!;
  const opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}},db=createClient(url,key,opt);
+ // No account or fan pass is required for the limited public spectator snapshot.
+ if(b.action==="public_race_view"){
+  if(Object.keys(b).some(k=>k!=="action"))return fail("Invalid spectator request.",400);
+  try{return send(await publicRaceSnapshot(db))}catch{return fail("Live standings are temporarily unavailable.",503)}
+ }
  // Individual racer accounts use existing Supabase Auth; no signup or corporate membership is granted here.
  if(["racer_login","racer_view","racer_add","racer_edit","racer_delete"].includes(b.action)){
   const userClient=createClient(url,pub,opt);
