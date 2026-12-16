@@ -67,6 +67,8 @@ def dispatch(store,owner,body):
     if not isinstance(body,dict):
         raise ValueError("Invalid request.")
     action=body.get("action")
+    if action=="daily_report_list":
+        return store.daily_reports.list(owner)
     if action=="status":
         try:
             model=store.model(owner)
@@ -85,9 +87,13 @@ def dispatch(store,owner,body):
     if action=="list":
         return {"references":store.rows(owner)}
     if action=="add":
-        return {"reference":store.add(owner,body.get("reference"),decode_crop(body.get("crop")))}
+        result=store.add(owner,body.get("reference"),decode_crop(body.get("crop")))
+        store.daily_reports.event(owner,"reference_reviews")
+        return {"reference":result}
     if action=="add_group":
-        return {"reference":store.add_group(owner,body.get("reference"),decode_crop(body.get("crop")))}
+        result=store.add_group(owner,body.get("reference"),decode_crop(body.get("crop")))
+        store.daily_reports.event(owner,"reference_reviews")
+        return {"reference":result}
     if action=="remove":
         h=body.get("hash")
         if not isinstance(h,str) or len(h)!=64:
@@ -99,9 +105,13 @@ def dispatch(store,owner,body):
     if action=="compare":
         if body.get("uniformOnly") is not True or body.get("nonExplicit") is not True:
             raise ValueError("Confirm non-explicit uniform-only crop.")
-        return {"prediction":predict(store.model(owner),features(decode_crop(body.get("crop"))))}
+        result=predict(store.model(owner),features(decode_crop(body.get("crop"))))
+        store.daily_reports.event(owner,"comparisons")
+        return {"prediction":result}
     if action=="validate":
-        return {"report":validate(store.model(owner),store.rows(owner,True))}
+        result=validate(store.model(owner),store.rows(owner,True))
+        store.daily_reports.event(owner,"validations")
+        return {"report":result}
     raise ValueError("Unknown action.")
 
 class Handler(BaseHTTPRequestHandler):
@@ -168,4 +178,5 @@ if __name__=="__main__":
     server.store=store
     store.archive_jobs.recover()
     Thread(target=store.archive_jobs.work,daemon=True,name='archive-inventory').start()
+    Thread(target=store.daily_reports.work,daemon=True,name='daily-reports').start()
     server.serve_forever()
