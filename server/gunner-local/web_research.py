@@ -25,13 +25,31 @@ def research_intent(question):
 def enabled():return os.getenv("GUNNER_WEB_ENABLED")=="1"
 def pdf_enabled():return enabled() and os.getenv("GUNNER_PDF_ENABLED")=="1"
 def image_enabled():return enabled() and os.getenv("GUNNER_IMAGE_ENABLED")=="1"
+def browser_enabled():return enabled() and os.getenv("GUNNER_BROWSER_ENABLED")=="1"
 def provider():return "Brave Search" if os.getenv("GUNNER_BRAVE_SEARCH_KEY") else "English Wikipedia search"
 REPORT=re.compile(r"^\s*(?:please\s+)?(?:research(?: online)?|investigate online|prepare (?:a |an )?(?:research |cited )?report (?:on|about)|compare (?:public )?sources (?:on|about))\s*[: ]\s*(.+)$",re.I)
 PDF=re.compile(r"^\s*(?:please\s+)?(?:read|analyze|summarize|open)\s+(?:this\s+)?(?:public\s+)?pdf\s*[: ]\s*(https://\S+)\s*$",re.I)
 IMAGE=re.compile(r"^\s*(?:please\s+)?(?:(?:show(?: me)?|find(?: me)?|display|retrieve|search(?: the (?:web|internet))? for|look up)\s+(?:(?:a|an|some|one|the)\s+)?(?:(?:real|actual|public|original|reference)\s+)?(?:photo(?:graph)?s?|images?|pictures?)\s+(?:of|showing|for|depicting)\s+|image search(?: for)?\s+)(.+)$",re.I)
 def command(question):
     question=re.sub(r"^\s*gunner[,:]\s*","",question,flags=re.I)
-    if CAPTURE.search(question) and research_intent(question):return "internet.unsupported","screenshot"
+    if CAPTURE.search(question) and research_intent(question):
+        if not browser_enabled():return "internet.unsupported","screenshot"
+        if SECRET.search(question):return "internet.unsupported","sensitive"
+        # Exactly one explicit target. Never let a model select a destination.
+        targets=re.findall(TARGET,question,flags=re.I)
+        if len(targets)!=1:return "internet.unsupported","browser_target"
+        target=targets[0].rstrip(".,;!?")
+        if not target.startswith("https://"):target="https://"+target
+        try:validate_url(target)
+        except (ValueError,TypeError):return "internet.unsupported","invalid_url"
+        return "internet.screenshot",target
+    m=re.fullmatch(r"\s*(?:please\s+)?(?:render|open in (?:your|the) browser|visit in (?:your|the) browser)\s+"+TARGET+r"\s*",question,re.I)
+    if m:
+        target=m.group(1).rstrip(".,;!?")
+        if not target.startswith("https://"):target="https://"+target
+        try:validate_url(target)
+        except (ValueError,TypeError):return "internet.unsupported","invalid_url"
+        return ("internet.screenshot",target) if browser_enabled() else ("internet.unsupported","screenshot")
     for pattern,operation in ((IMAGE,"internet.image"),(PDF,"internet.pdf"),(BROWSE,"internet.browse"),(SEARCH,"internet.search"),(REPORT,"internet.report")):
         m=pattern.fullmatch(question)
         if m:
@@ -270,6 +288,28 @@ def image_search(query,fetch=get_public,parser=normalize_image):
         except (ValueError,TypeError,KeyError,IndexError,OSError,http.client.HTTPException):continue
     return {"provider":"Wikimedia Commons image search","sources":sources,"limit":"Image bytes retrieved and decoded by the server. Captions and licenses are provider metadata; visual identity, uniform classification and authenticity are not independently verified. Display is a resized JPEG preview; source page contains original and licensing details."}
 
+def capture_website(url):
+    import base64,hashlib
+    from urllib.request import Request,build_opener,ProxyHandler,HTTPRedirectHandler
+    if not browser_enabled():raise ResearchError("Dedicated browser not enabled")
+    validate_url(url)
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self,*args,**kwargs):return None
+    try:
+        req=Request("http://browser-reader:8791/capture",data=json.dumps({"url":url}).encode(),headers={"Content-Type":"application/json"})
+        with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=85) as response:data=response.read(260001)
+        if len(data)>260000:raise ValueError()
+        result=json.loads(data)
+        if result.get("ok") is not True:raise ValueError()
+        final=result["url"];validate_url(final)
+        image=result["image"];jpeg=base64.b64decode(image["preview"],validate=True)
+        if len(jpeg)>180000 or not jpeg.startswith(b"\xff\xd8\xff") or not jpeg.endswith(b"\xff\xd9") or hashlib.sha256(jpeg).hexdigest()!=image["sha256"] or image["width"]!=960 or image["height"]!=720:raise ValueError()
+        title=clean(result.get("title",""),180) or "Public webpage"
+        excerpt=clean(result.get("excerpt",""),1800) or "No readable body text extracted."
+        if type(result.get("blocked")) is not int or not 0<=result["blocked"]<=10000:raise ValueError()
+        return {"provider":"Isolated Chromium browser","sources":[{"title":title,"url":final,"requested_url":url,"excerpt":excerpt,"artist":"BLACKCELL Gunner browser capture","license":"Source rights apply","kind":"Website screenshot","image":image}],"limit":"Actual 960×720 rendered viewport, captured in a fresh read-only browser session. Public HTTPS resources only; no logins, form submissions, downloads or persistent cookies. Some assets may be blocked; screenshot may differ from an unrestricted browser. Blocked requests: "+str(result["blocked"])+"."}
+    except Exception:raise ResearchError("Browser capture failed or was blocked; no screenshot was taken") from None
+
 def collect_report(query,search_fn=search,browse_fn=browse):
     discovery=search_fn(query)
     sources=[];failures=0;seen=set()
@@ -292,6 +332,7 @@ def research(operation,query):
     elif operation=="internet.report":result=collect_report(query)
     elif operation=="internet.pdf":result=read_pdf(query)
     elif operation=="internet.image":result=image_search(query)
+    elif operation=="internet.screenshot":result=capture_website(query)
     else:raise ValueError("Unknown web operation")
     result["captured_at"]=datetime.now(timezone.utc).isoformat()
     result["operation"]=operation
