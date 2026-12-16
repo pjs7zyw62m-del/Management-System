@@ -40,7 +40,8 @@ services:
       - no-new-privileges:true
     restart: unless-stopped
 networks:
-  inference: {}
+  inference:
+    internal: true
   auth:
     external: true
     name: ${GUNNER_AUTH_NETWORK:?Set existing private Supabase gateway network}
