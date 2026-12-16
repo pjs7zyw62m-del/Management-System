@@ -18,7 +18,7 @@ def main():
         assert not m.search("preferred report cover",filters={"user_id":"synthetic-b"},top_k=3)["results"],"Memory scope failure"
         memory_guard()
         begun=time.monotonic()
-        reply=post(OLLAMA+"/api/chat",{"model":MODEL,"messages":[{"role":"system","content":"You are Gunner. Give a concise, evidence-based recommendation."},{"role":"user","content":"Synthetic test: 2 of 5 comparisons completed. What is the remaining quota?"}],"stream":False,"options":{"num_ctx":CONTEXT,"num_thread":2,"num_predict":96,"temperature":0},"keep_alive":0},timeout=300)
+        reply=post(OLLAMA+"/api/chat",{"model":MODEL,"messages":[{"role":"system","content":"You are Gunner. Give a concise, evidence-based recommendation."},{"role":"user","content":"Synthetic test: 2 of 5 comparisons completed. What is the remaining quota?"}],"stream":False,"options":{"num_ctx":CONTEXT,"num_thread":3,"num_predict":96,"temperature":0},"keep_alive":0},timeout=300)
         answer=reply.get("message",{}).get("content","")
         assert answer.strip(),"No local model response"
         assert "3" in answer or "three" in answer.lower(),"Synthetic quota reasoning failed"
