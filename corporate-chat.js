@@ -13,13 +13,11 @@ import {createChatTubeCards,parseTubeReference} from './blackcell-chat-tube-card
 import {createChatPulseCards,parsePulseShare} from './blackcell-chat-pulse-cards.js?v=1';
 const client=corporateClient(),$=id=>document.getElementById(id);
 const embedParams=new URLSearchParams(location.search);
-const tacticalComms=embedParams.get('dominionComms')==='1'&&embedParams.get('embed')==='1'&&window.parent!==window;
-if(tacticalComms)document.documentElement.classList.add('bc-dominion-comms');
 const popoutId=embedParams.get('popout')==='1'?embedParams.get('peer'):null;
 const popout=typeof popoutId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(popoutId);
 if(embedParams.get('popout')==='1')document.documentElement.classList.add('bc-chat-popout');
 const mediaPanelMode=['share','library'].includes(embedParams.get('mediaPanel'))?embedParams.get('mediaPanel'):null;
-const osChat=!tacticalComms&&!mediaPanelMode&&(embedParams.get('osApp')==='chat'||(()=>{try{return window.parent!==window&&window.parent.location.origin===location.origin&&/\/blackcell-os(?:-preview)?\.html$/.test(window.parent.location.pathname)}catch(_){return false}})());
+const osChat=!mediaPanelMode&&(embedParams.get('osApp')==='chat'||(()=>{try{return window.parent!==window&&window.parent.location.origin===location.origin&&/\/blackcell-os(?:-preview)?\.html$/.test(window.parent.location.pathname)}catch(_){return false}})());
 if(embedParams.get('embed')==='1')document.documentElement.classList.add('bc-embedded');
 if(osChat)document.documentElement.classList.add('bc-os-chat');
 if(/Android/i.test(navigator.userAgent||''))document.documentElement.classList.add('bc-chat-android');
@@ -46,7 +44,7 @@ const popButton=$('popoutChat');
 if(popout){document.querySelector('.chat').classList.add('bc-thread-active');$('backToInbox').hidden=true;popButton.hidden=true;$('messages').replaceChildren(text('p','empty','Opening your authorized conversation…'));}
 if(popout&&embedParams.get('phoneBubble')==='1')document.documentElement.classList.add('bc-phone-chat-bubble');
 function openChatPopout(){
- if(!ready||!peer||popout||mediaPanelMode||tacticalComms)return;
+ if(!ready||!peer||popout||mediaPanelMode)return;
  let parentOS=false;try{parentOS=window.parent!==window&&window.parent.location.origin===location.origin&&/\/blackcell-os(?:-preview)?\.html$/.test(window.parent.location.pathname)}catch(_){}
  if(parentOS){window.parent.postMessage({type:'blackcell-chat-popout',peerId:peer.user_id,name:peer.display_name||'Employee'},location.origin);return;}
  const url=new URL(location.pathname,location.origin);url.searchParams.set('popout','1');url.searchParams.set('peer',peer.user_id);url.searchParams.set('v','20261115-contact-axis1');window.open(url.href,'_blank','noopener,noreferrer,width=440,height=720');
@@ -360,7 +358,7 @@ function syncInboxControls(){
  inboxMarkRead.hidden=!inboxEditing;
  inboxMarkRead.disabled=!ready||!inboxSelection.size||inboxMarking;
  inboxFilterButton.disabled=inboxEditing||inboxComposing;
- $('inboxHeading').textContent=inboxComposing?'New Message':inboxFilter==='all'?(tacticalComms?'Recent chats':'iMessage'):inboxFilter==='unread'?'Unread Messages':inboxFilter==='known'?'Known Senders':inboxFilter==='pinned'?'Pinned Conversations':'Unknown Senders';
+ $('inboxHeading').textContent=inboxComposing?'New Message':inboxFilter==='all'?'iMessage':inboxFilter==='unread'?'Unread Messages':inboxFilter==='known'?'Known Senders':inboxFilter==='pinned'?'Pinned Conversations':'Unknown Senders';
 }
 function exitInboxMode(){inboxEditing=false;inboxComposing=false;inboxSelection.clear();syncInboxControls()}
 inboxFilterButton.addEventListener('click',()=>{if(!inboxMenu.hidden){closeInboxFilter();return}inboxMenu.hidden=false;inboxFilterButton.setAttribute('aria-expanded','true');inboxMenu.querySelector('[aria-pressed=true]')?.focus()});
@@ -438,7 +436,6 @@ smallWindow.addEventListener('change',()=>{
  applySidebarPreference();renderPeers();
 });
 const composerText=$('messageInput');
-if(tacticalComms){composerText.placeholder='Type a private message…';$('inboxHeading').textContent='Recent chats';$('sendButton').title='Send message';$('sendButton').setAttribute('aria-label','Send message');}
 const androidChatCaretGuard=installAndroidChatCaretGuard(composerText);
 // REDLINE intentionally leaves its Android textarea height alone during typing.
 // Reflowing the iMessage textarea on every keystroke can move the caret during
@@ -688,7 +685,7 @@ async function boot(){
   // Realtime startup failure must never erase / delay stored conversations.
   if(!popout){renderPeers();void refreshInboxSummaries();}
   try{
-   client.channel('blackcell-chat-'+self+(tacticalComms?'-dominion':''))
+   client.channel('blackcell-chat-'+self)
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'corp_chat_messages'},payload=>{
      const m=payload.new;
      if(m&&(m.sender_id===self||m.recipient_id===self)){
@@ -882,7 +879,7 @@ function choose(userId){
  $('imessagePortrait').textContent=String(peer.display_name||'B').trim().slice(0,1).toUpperCase();
  $('peerProfileLink').hidden=true;
  if(popout&&popoutActions){$('popoutInfo').hidden=false;$('popoutCamera').hidden=false;$('popoutVoice').hidden=false;}
- if(popButton){popButton.hidden=popout||!!mediaPanelMode||tacticalComms;popButton.disabled=false;}
+ if(popButton){popButton.hidden=popout||!!mediaPanelMode;popButton.disabled=false;}
  syncBlockControls();void refreshCurrentBlock();void loadMessages();if(!popout)renderPeers();
 }
 async function loadMessages(){
