@@ -38,7 +38,6 @@ def patch(source):
             elif calculation is not None:
                 answer,receipt=calculation''')
     replace('and recall is None and calculation is None:', 'and recall is None and calculation is None and not archived_scan_query:')
-    replace('and infrastructure_question(question)', 'and infrastructure_question(question)') if False else None
     # Skip model-memory preflight for this deterministic archive-only request.
     old='or memory_request(question) is not None or '
     if source.count(old)!=1:raise ValueError("Unexpected memory guard")
