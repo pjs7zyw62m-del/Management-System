@@ -1,5 +1,5 @@
 import {mountDominionTacticalChat} from './blackcell-dominion-tactical-chat.js?v=20261216-sixstate3';
-import {createDominionDossier} from './blackcell-dominion-dossier.js?v=20261216-native1';
+import {createDominionDossier} from './blackcell-dominion-dossier.js?v=20261216-command2';
 import {createWarRoom} from './blackcell-war-room.js?v=20261214-warroom24-no-collections';
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
