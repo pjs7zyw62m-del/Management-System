@@ -287,6 +287,84 @@ def research_summary(result,query,chat=post):
     lines.append("Limitations: "+limits+" "+result["limit"])
     return "\n".join(lines)
 
+# Long-form generation is bounded by calls, not a single oversized context window.
+GENERATION_VERSION="gunner-generation-v3"
+MAX_ANSWER_CHARS=32000
+def roadmap_count(question):
+    if not re.search(r"\b(?:capabilit(?:y|ies)|development roadmap)\b",question,re.I):return None
+    if not re.search(r"\b(?:list|identify|recommend|propose|outline|revisit|provide|roadmap)\b",question,re.I):return None
+    m=re.search(r"\b(1[0-9]|20|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s+(?:(?:specific|recommended|proposed|new|additional|distinct)\s+){0,4}capabilities\b",question,re.I)
+    if not m:return None
+    words="ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split()
+    v=m.group(1).lower()
+    return int(v) if v.isdigit() else 10+words.index(v)
+
+def response_meta(reply):
+    return {"done_reason":str(reply.get("done_reason","unknown"))[:40],"prompt_eval_count":reply.get("prompt_eval_count") if type(reply.get("prompt_eval_count")) is int else None,"eval_count":reply.get("eval_count") if type(reply.get("eval_count")) is int else None}
+
+def generate_roadmap(question,count,chat,guard):
+    keys=("title","purpose","benefits","requirements","limitations","security","priority")
+    limits={"title":90,"purpose":130,"benefits":130,"requirements":160,"limitations":130,"security":130,"priority":6}
+    props={k:{"type":"string","minLength":1,"maxLength":limits[k]} for k in keys}
+    props["priority"]={"type":"string","enum":["High","Medium","Low"]}
+    rows=[];meta=[];seen=set()
+    for start in range(1,count+1,3):
+        n=min(3,count-start+1)
+        schema={"type":"object","properties":{"items":{"type":"array","minItems":n,"maxItems":n,"items":{"type":"object","properties":props,"required":list(keys),"additionalProperties":False}}},"required":["items"],"additionalProperties":False}
+        prompt=[{"role":"system","content":"You are Gunner Thompson, executive intelligence assistant to the Director. Propose future capabilities, not existing powers. Be specific, concise, realistic and privacy-conscious. No tools or administrative authority. Each field is one short phrase or sentence. Output only complete JSON matching the schema. Avoid repeating earlier titles."},{"role":"user","content":json.dumps({"request":question,"range":[start,start+n-1],"total":count,"previous_titles":[r["title"] for r in rows],"current_capability_states":{k:v for k,v,_ in access_rules()}})}]
+        try:
+            guard()
+            reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"format":schema,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":1050,"num_thread":3,"temperature":0.2},"keep_alive":"30s"},timeout=300)
+            meta.append(response_meta(reply))
+            if reply.get("done_reason")=="length":raise ValueError("Batch reached token limit")
+            batch=json.loads(reply["message"]["content"])["items"]
+            if not isinstance(batch,list) or len(batch)!=n:raise ValueError("Incomplete batch")
+            validated=[];new_titles=set()
+            for row in batch:
+                if not isinstance(row,dict) or set(row)!=set(keys) or any(not isinstance(row[k],str) or not 1<=len(row[k].strip())<=limits[k] for k in keys) or row["priority"] not in ("High","Medium","Low"):raise ValueError("Invalid roadmap item")
+                clean={k:" ".join(row[k].split()) for k in keys}
+                title=clean["title"].casefold()
+                if title in seen or title in new_titles:raise ValueError("Repeated roadmap item")
+                new_titles.add(title);validated.append(clean)
+            seen.update(new_titles);rows.extend(validated)
+        except Exception:
+            break
+    lines=["Director — Gunner Development Roadmap ("+str(len(rows))+"/"+str(count)+" proposals generated)","These are recommendations for your review, not claims of installed capabilities."]
+    for i,row in enumerate(rows,1):
+        lines.extend(["",f"{i}. **{row['title']}** — {row['priority']} priority",f"Purpose: {row['purpose']}",f"Benefits: {row['benefits']}",f"Requirements: {row['requirements']}",f"Limitations: {row['limitations']}",f"Security: {row['security']}"])
+    complete=len(rows)==count
+    if not complete:lines.append("\n[Incomplete: the local model did not finish the next validated batch. "+str(len(rows))+" of "+str(count)+" proposals are available; no missing items were invented.]")
+    return "\n".join(lines),{"version":GENERATION_VERSION,"type":"roadmap","requested":count,"generated":len(rows),"complete":complete,"calls":meta}
+
+def incomplete_reply(reply,answer):
+    return reply.get("done_reason")=="length" or (isinstance(answer,str) and (answer.count("**")%2==1 or bool(re.search(r"\w-$",answer.rstrip()))))
+
+def generate_chat(prompt,question,chat,guard):
+    opts={"num_ctx":CONTEXT,"num_predict":1100,"num_thread":3,"temperature":0.4}
+    def request(messages):
+        guard()
+        return chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":messages,"stream":False,"options":opts,"keep_alive":"30s"},timeout=300)
+    reply=request(prompt);meta=[response_meta(reply)]
+    answer=reply.get("message",{}).get("content")
+    complete=not incomplete_reply(reply,answer)
+    if isinstance(answer,str) and answer.strip() and not complete:
+        # Re-generate the unfinished final paragraph rather than joining broken words.
+        boundary=answer.rfind("\n\n")
+        if boundary<0:
+            matches=list(re.finditer(r"(?<=[.!?])\s+",answer))
+            boundary=matches[-1].start() if matches else -1
+        if boundary>0:
+            prefix=answer[:boundary].rstrip()
+            try:
+                second=request([{"role":"system","content":prompt[0]["content"][:2600]+"\nContinue after the supplied completed text; do not repeat it. Finish the remaining requested information. Do not claim new tools or actions."},{"role":"user","content":json.dumps({"original_request":question,"completed_text_tail":prefix[-1400:],"unfinished_text_to_replace":answer[boundary:][-600:]})}])
+                meta.append(response_meta(second));tail=second.get("message",{}).get("content")
+                if isinstance(tail,str) and tail.strip():
+                    answer=prefix+"\n\n"+tail.strip()
+                    complete=not incomplete_reply(second,tail)
+            except Exception:pass
+        if not complete:answer+="\n\n[Response reached the local output limit or stopped incomplete. Ask for the remaining sections.]"
+    return answer,{"version":GENERATION_VERSION,"type":"chat","complete":complete,"calls":meta}
+
 class Jobs:
     def __init__(self,path):
         self.path=path
@@ -359,12 +437,16 @@ class Jobs:
                         answer="Director, the live research request failed or was blocked. No live sources were retrieved. Use a public HTTPS page without credentials, or try the search again."
             elif job["mode"]=="briefing" or (job["mode"]=="legacy" and evidence.get("days") and BRIEFING_CUE.search(job["question"])):
                 answer=briefing(evidence,job["question"],memories,chat,guard)
+            elif job["mode"]=="chat" and roadmap_count(job["question"]):
+                answer,generation=generate_roadmap(job["question"],roadmap_count(job["question"]),chat,guard)
+                with closing(self.connect()) as db,db:
+                    db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"generation":generation}),job["owner"],job["id"]))
             else:
                 prompt=[{"role":"system","content":PERSONA+"\nThe caller is the verified Director and owner. The following server capability registry is authoritative; never infer access or claim a tool is connected when its state is not_connected or denied. You cannot invoke tools yourself. Explicit web commands are routed by the server; ordinary conversation has no live web evidence. Never claim to have searched or read a site unless the server returns research evidence. "+json.dumps(access_manifest(),separators=(",",":"))+"\nThis is ordinary conversation. For long numbered lists, use concise entries and finish the requested count if possible. If more detail is needed, suggest a follow-up. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":[str(x)[:200] for x in memories[:3]],"prior_questions":[x["question"][:250] for x in reversed(prior)],"prior_answers":[(x["answer"] or "")[:250] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
-                guard()
-                reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":1100,"num_thread":3,"temperature":0.4},"keep_alive":"30s"},timeout=300)
-                answer=reply.get("message",{}).get("content")
-                if isinstance(answer,str) and reply.get("done_reason")=="length":answer+="\n\n[Response reached the local output limit. Ask for the remaining sections or a shorter complete list.]"
+                answer,generation=generate_chat(prompt,job["question"],chat,guard)
+                if job["mode"]=="chat":
+                    with closing(self.connect()) as db,db:
+                        db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"generation":generation}),job["owner"],job["id"]))
                 if isinstance(answer,str) and re.search(r"\b\d+\s*(?:completed|comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?)\b|\b(?:comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?|daily quotas?)\s*[:=]\s*\d+",answer,re.I):
                     answer="Director, I cannot verify operational counts in ordinary conversation. Open Executive Briefing for the server-calculated figures. Please ask your personal or learning question separately."
             if not isinstance(answer,str) or not answer.strip(): raise ValueError("Empty model response")
@@ -377,7 +459,7 @@ class Jobs:
                     mem_status=f"{len(facts)} candidate(s) awaiting owner review" if facts else "No durable facts selected"
                 except Exception:mem_status="memory extraction failed"
             with closing(self.connect()) as db,db:
-                db.execute("UPDATE jobs SET state='completed',answer=?,memory_status=? WHERE id=?",(answer[:18000],mem_status,job["id"]))
+                db.execute("UPDATE jobs SET state='completed',answer=?,memory_status=? WHERE id=?",(answer if len(answer)<=MAX_ANSWER_CHARS else answer[:MAX_ANSWER_CHARS-100]+"\n\n[Server storage limit reached; response incomplete.]",mem_status,job["id"]))
         except Exception:
             with closing(self.connect()) as db,db:
                 db.execute("UPDATE jobs SET state='failed',error='Local model or memory unavailable. No cloud fallback.' WHERE id=?",(job["id"],))
