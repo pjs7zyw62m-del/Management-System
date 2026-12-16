@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from runtime import Jobs, snapshot, mem_config, KEYS, VOSTEK, OLLAMA, extract_and_remember, briefing, normalize_evidence
+from runtime import Jobs, snapshot, mem_config, KEYS, VOSTEK, OLLAMA, extract_and_remember, briefing, normalize_evidence, can_extract, legacy_memories
 class FakeMemory:
     def __init__(self): self.added=[]
     def search(self,query,filters,top_k):
@@ -15,6 +15,8 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):jobs.get("b",a["id"])
             with self.assertRaises(ValueError):jobs.start("a","Duplicate",{},False)
             memory=FakeMemory()
+            jobs.learning.add("a","preference","owner preference")
+            jobs.learning.add("b","preference","other private fact")
             def chat(url,body,timeout):
                 self.assertEqual(url,OLLAMA+"/api/chat")
                 if "format" in body:
@@ -24,8 +26,9 @@ class Tests(unittest.TestCase):
                 return {"message":{"content":"Understood, Director."}}
             self.assertTrue(jobs.run_one(memory,chat,guard=lambda:None))
             self.assertEqual(Jobs(path).get("a",a["id"])["answer"],"Understood, Director.")
-            self.assertEqual(memory.added[0][1],"a")
-            self.assertIn("1 extracted",Jobs(path).get("a",a["id"])["memory_status"])
+            self.assertEqual(memory.added,[])
+            self.assertIn("1 candidate(s)",Jobs(path).get("a",a["id"])["memory_status"])
+            self.assertEqual(jobs.learning.list("a")["counts"],{"approved":1,"pending":1})
             self.assertEqual(Jobs(path).list("b"),[])
     def test_snapshot_only_approved_aggregates(self):
         def read(url,body,token,timeout):
@@ -65,6 +68,40 @@ class Tests(unittest.TestCase):
             return {"message":{"content":json.dumps({"priority":"comparisons","proposed_next_day_targets":{k:1 for k in KEYS}})}}
         with self.assertRaises(ValueError):
             briefing(evidence,"Assess VOSTEK",[],chat,lambda:None)
+    def test_questions_and_plans_are_not_memories(self):
+        for text in ("how can i advance you in your learning","yes tell me what you need i am also going to add AI Development Journal","I will add a new center","I prefer short replies?"):
+            self.assertFalse(can_extract(text))
+        self.assertTrue(can_extract("I prefer short replies."))
+    def test_review_persistence_and_owner_scope(self):
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"jobs.db";j=Jobs(path)
+            record=j.learning.add("a","correction","Quotas are targets, not completed work.","test","pending")
+            self.assertEqual(j.learning.context("a","quotas"),[])
+            with self.assertRaises(ValueError):j.learning.review("b",record,"approve")
+            j.learning.review("a",record,"approve")
+            self.assertIn("Quotas are targets",Jobs(path).learning.context("a","quotas")[0])
+            self.assertEqual(j.learning.context("b","quotas"),[])
+            j.learning.review("a",record,"archive")
+            self.assertEqual(j.learning.context("a","quotas"),[])
+            self.assertEqual(len(j.learning.list("a")["events"]),3)
+    def test_ordinary_chat_excludes_live_counts_and_blocks_inversion(self):
+        with tempfile.TemporaryDirectory() as root:
+            j=Jobs(Path(root)/"jobs.db")
+            job=j.start("a","Tell me about learning",{"days":[{"completed_target":{"comparisons":[0,5]}}]},False,"chat")
+            def chat(url,body,timeout):
+                self.assertNotIn("completed_target",str(body))
+                self.assertNotIn("server_statistics",str(body))
+                return {"message":{"content":"5 completed comparisons"}}
+            self.assertTrue(j.run_one(FakeMemory(),chat,lambda:None))
+            self.assertIn("cannot verify",j.get("a",job["id"])["answer"])
+    def test_legacy_memory_list_filters_owner(self):
+        class Legacy:
+            def get_all(self,filters,top_k):
+                self.filters=filters
+                return {"results":[{"id":"a","user_id":"a","memory":"old question"},{"id":"b","user_id":"b","memory":"other"}]}
+        m=Legacy()
+        self.assertEqual(legacy_memories(m,"a"),[{"id":"a","text":"old question"}])
+        self.assertEqual(m.filters,{"user_id":"a"})
     def test_extraction_rejects_fabricated_fact(self):
         memory=FakeMemory()
         def chat(*args,**kwargs):
