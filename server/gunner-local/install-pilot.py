@@ -35,7 +35,14 @@ def main():
     if shutil.disk_usage("/opt/blackcell").free<30*1024**3:raise RuntimeError("Require 30 GiB free disk")
     if os.cpu_count()<4:raise RuntimeError("Require at least 4 logical CPUs")
     if not Path("/opt/blackcell/secrets/uniform-ai.env").is_file():raise RuntimeError("Existing private auth configuration not found")
-    if out("docker","ps","-aq","--filter","label=com.docker.compose.project="+PROJECT):raise RuntimeError("Pilot already has containers; inspect existing installation first")
+    existing=out("docker","ps","-aq","--filter","label=com.docker.compose.project="+PROJECT).splitlines()
+    resume=bool(existing)
+    if resume:
+        if out("docker","ps","-q","--filter","label=com.docker.compose.project="+PROJECT):raise RuntimeError("Pilot already running; inspect before retrying")
+        for cid in existing:
+            item=inspect(cid)
+            if item["Config"]["Labels"].get("com.docker.compose.service")!="ollama":raise RuntimeError("Unexpected existing pilot container; inspect before retrying")
+        print("Resuming stopped pilot; existing model and memory volumes retained",flush=True)
     if out("docker","ps","-aq","--filter","name=^/blackcell-gunner-model-download$"):raise RuntimeError("Existing provisioning container; inspect before continuing")
     ai=inspect("blackcell-uniform-ai")
     if not ai["State"]["Running"]:raise RuntimeError("Existing VOSTEK service not running")
@@ -58,18 +65,29 @@ def main():
         container=subprocess.check_output(compose+["ps","-aq","ollama"],env=ENV,text=True).strip()
         mounts=[x for x in inspect(container)["Mounts"] if x["Destination"]=="/root/.ollama" and x["Type"]=="volume"]
         if len(mounts)!=1 or mounts[0]["Name"]!=PROJECT+"_models":raise RuntimeError("Unexpected pilot model volume")
-        run("docker","run","-d","--name",provision,"--memory","8g","--memory-swap","8g","--cpus","3","-e","OLLAMA_NO_CLOUD=1","-v",mounts[0]["Name"]+":/root/.ollama",digest,stdout=subprocess.DEVNULL)
-        for _ in range(60):
-            if subprocess.run(["docker","exec",provision,"ollama","list"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:break
-            time.sleep(1)
-        else:raise RuntimeError("Ollama provisioning service did not start")
-        guarded(["docker","exec",provision,"ollama","pull",MODEL])
-        guarded(["docker","exec",provision,"ollama","pull","nomic-embed-text:v1.5"])
-        models=out("docker","exec",provision,"ollama","list")
-        print(models,flush=True)
-        if not any(line.split()[0]==MODEL and "d5ab9ae8e1f2" in line for line in models.splitlines() if line.split()):raise RuntimeError("Dolphin model digest differs from reviewed model; no activation")
-        run("docker","rm","-f",provision,stdout=subprocess.DEVNULL)
+        if not resume:
+            run("docker","run","-d","--name",provision,"--memory","8g","--memory-swap","8g","--cpus","3","-e","OLLAMA_NO_CLOUD=1","-v",mounts[0]["Name"]+":/root/.ollama",digest,stdout=subprocess.DEVNULL)
+            for _ in range(60):
+                if subprocess.run(["docker","exec",provision,"ollama","list"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:break
+                time.sleep(1)
+            else:raise RuntimeError("Ollama provisioning service did not start")
+            guarded(["docker","exec",provision,"ollama","pull",MODEL])
+            guarded(["docker","exec",provision,"ollama","pull","nomic-embed-text:v1.5"])
+            models=out("docker","exec",provision,"ollama","list")
+            print(models,flush=True)
+            if not any(line.split()[0]==MODEL and "d5ab9ae8e1f2" in line for line in models.splitlines() if line.split()):raise RuntimeError("Dolphin model digest differs from reviewed model; no activation")
+            run("docker","rm","-f",provision,stdout=subprocess.DEVNULL)
         run(*compose,"up","-d","--no-build","ollama",env=ENV)
+        container=subprocess.check_output(compose+["ps","-q","ollama"],env=ENV,text=True).strip()
+        # Recheck both cached model identities, including on resumed installation.
+        for _ in range(60):
+            try:
+                models=out("docker","exec",container,"ollama","list")
+                break
+            except subprocess.CalledProcessError:time.sleep(1)
+        else:raise RuntimeError("Ollama not ready")
+        for tag,identity in ((MODEL,"d5ab9ae8e1f2"),("nomic-embed-text:v1.5","0a109f422b47")):
+            if not any(line.split()[0]==tag and identity in line for line in models.splitlines() if line.split()):raise RuntimeError("Missing or unexpected cached model: "+tag)
         guarded(compose+["run","--rm","--no-deps","gunner","python","-m","unittest","-v","test_runtime.py"],timeout=300)
         guarded(compose+["run","--rm","--no-deps","gunner","python","benchmark.py"],timeout=1200)
         run(*compose,"up","-d","--no-build","gunner",env=ENV)
