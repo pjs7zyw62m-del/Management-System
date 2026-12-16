@@ -77,3 +77,22 @@ test("Calendar links are safe, clickable and preserve saved note text",async()=>
  assert.match(source,/calendarLinkedText\("Location: "\+selected\.location\)/);
  assert.match(source,/calendarEditorLinks\(where\.input,detail\.input\)/);
 });
+
+test("Shared OS link renderer keeps text intact and rejects unsafe URLs",async()=>{
+ const {runInNewContext}=await import("node:vm");
+ const context={URL};runInNewContext(read("blackcell-links.js"),context);
+ const api=context.BLACKCELL_LINKS;
+ const input="Meet https://example.com/a_(b)?a=1&b=2. <img src=x onerror=alert(1)> www.example.org";
+ assert.equal(api.parts(input).map(p=>p.text).join(""),input);
+ assert.equal(api.parts(input).filter(p=>p.href).length,2);
+ const html=api.html(input);
+ assert.match(html,/target="_blank" rel="noopener noreferrer"/);
+ assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img/);
+ assert.match(html,/a=1&amp;b=2/);
+ for(const value of ["javascript:alert(1)","data:text/html,x","https://user:pass@example.com","javascript:https://example.org"])assert.equal(api.parts(value).filter(p=>p.href).length,0);
+ const doc={createTextNode:text=>({textContent:text}),createElement:tag=>({tag,addEventListener(){}})};
+ const el={ownerDocument:doc,childElementCount:0,textContent:input,replaceChildren(...children){this.children=children}};
+ assert.equal(api.render(el),el);
+ assert.equal(el.children.filter(p=>p.tag==="a").length,2);
+ assert.equal(el.children.map(p=>p.textContent).join(""),input);
+});

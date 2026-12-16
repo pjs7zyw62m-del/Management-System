@@ -1,0 +1,2 @@
+/* Link contrast follows the surrounding message or event theme. */
+.bc-auto-link{color:inherit!important;text-decoration:underline!important;text-underline-offset:.18em;overflow-wrap:anywhere;word-break:break-word;cursor:pointer;touch-action:manipulation}.bc-auto-link:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:2px}.bc-cal-link.bc-auto-link{color:#9acaff!important}.bc-cal-editor-links{overflow-wrap:anywhere}.bc-cal-editor-links .bc-auto-link{display:block;margin:5px 0}

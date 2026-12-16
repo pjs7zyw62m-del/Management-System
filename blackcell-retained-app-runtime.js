@@ -15,7 +15,7 @@ function select(text,options,initial){const l=node("label","field"),n=node("sele
 function grid(host,...fields){const g=node("div","fields");g.append(...fields.map(f=>f.label));host.append(g);return g}
 function header(host,title,desc){host.append(node("h2","",title));if(desc)host.append(node("p","hint",desc))}
 function listbox(){return node("div","records")}
-function card(title,details){return add(node("article","record"),node("strong","",title),node("p","hint",details))}
+function card(title,details){return add(node("article","record"),node("strong","",title),calendarLinkedText(details))}
 function blank(host,s="Nothing added yet."){host.append(node("p","hint",s))}
 function fileName(s,ext){return (String(s||"blackcell").replace(/[^a-z0-9 _-]/gi,"_").trim().slice(0,70)||"blackcell")+ext}
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
@@ -27,6 +27,7 @@ function localDate(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).
 function searchInput(onChange){const f=field("Search","search");f.input.oninput=()=>onChange(f.input.value.toLowerCase());return f.label}
 // BEGIN CALENDAR LINK RENDERING
 function calendarLinkParts(value){
+ if(globalThis.BLACKCELL_LINKS)return globalThis.BLACKCELL_LINKS.parts(value);
  const text=String(value??""),parts=[];let cursor=0;
  const pattern=/(^|[\s([{<"'“‘])((?:https?:\/\/|www\.)[^\s<>"'\\\x60\u0000-\u001f\u007f]+)/gi;
  for(const match of text.matchAll(pattern)){
@@ -47,7 +48,7 @@ function calendarLinkParts(value){
  return parts;
 }
 function calendarLinkAnchor(part){
- const a=node("a","bc-cal-link",part.text);a.href=part.href;a.target="_blank";a.rel="noopener noreferrer";return a;
+ const a=node("a","bc-cal-link bc-auto-link",part.text);a.href=part.href;a.target="_blank";a.rel="noopener noreferrer";return a;
 }
 function calendarLinkedText(value){
  const p=node("p","hint bc-cal-linked-text");
@@ -261,12 +262,12 @@ const p=panel(),f=field("Open image","file","",{accept:"image/*"}),brightness=fi
 function draw(){if(!img)return;const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));canvas.width=rotation%180?h:w;canvas.height=rotation%180?w:h;const ctx=canvas.getContext("2d");ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(rotation*Math.PI/180);ctx.filter="brightness("+brightness.input.value+"%) contrast("+contrast.input.value+"%) grayscale("+(gray.input.checked?100:0)+"%)";ctx.drawImage(img,-w/2,-h/2,w,h)}
 f.input.onchange=()=>{const file=f.input.files[0];if(!file)return;if(file.size>25*1024*1024){note("Maximum image size 25 MB");return}const n=++seq,u=URL.createObjectURL(file),image=new Image();image.onload=()=>{URL.revokeObjectURL(u);if(n!==seq)return;img=image;rotation=0;draw()};image.onerror=()=>{URL.revokeObjectURL(u);note("Image could not be decoded")};image.src=u};for(const d of [brightness,contrast,gray])d.input.oninput=draw;
 const prompt=field("AI production brief","textarea","",{rows:5}),format=select("Target",["Still image","Image-to-video","Video"]);
-p.append(f.label,canvas);grid(p,brightness,contrast,gray);p.append(add(row(),btn("Rotate",()=>{rotation=(rotation+90)%360;draw()}),btn("Export PNG",()=>{if(!img)throw Error("Open an image first");canvas.toBlob(b=>{if(b)saveBlob(b,"blackcell-image.png")},"image/png")},"primary")),node("h3","","AI production brief"),prompt.label,format.label,btn("Export brief",()=>exportJson({prompt:required(prompt.input.value),target:format.input.value},"creative-brief")));root.append(p)
+p.append(f.label,canvas);grid(p,brightness,contrast,gray);p.append(add(row(),btn("Rotate",()=>{rotation=(rotation+90)%360;draw()}),btn("Export PNG",()=>{if(!img)throw Error("Open an image first");canvas.toBlob(b=>{if(b)saveBlob(b,"blackcell-image.png")},"image/png")},"primary")),node("h3","","AI production brief"),prompt.label,calendarEditorLinks(prompt.input),format.label,btn("Export brief",()=>exportJson({prompt:required(prompt.input.value),target:format.input.value},"creative-brief")));root.append(p)
 }
 function renderGunner(){
 const s=state(app,{messages:[]}),p=panel(),list=listbox(),input=field("Message to Gunner","textarea","",{rows:5}),context=field("Page context / notes","textarea","",{rows:3});header(p,"Gunner AI · conversation workspace","Prepare conversation context and export a chat request. The existing AI service is not connected in this standalone build; no simulated AI replies, no API keys, and no automatic actions.");
 function draw(){list.replaceChildren();for(const m of s.messages){list.append(card("You · "+new Date(m.at).toLocaleTimeString(),m.text))}if(!s.messages.length)blank(list,"No drafted messages.")}
-p.append(context.label,input.label,add(row(),btn("Add message to draft",()=>{s.messages.push({role:"user",text:required(input.input.value,"Enter a message"),at:Date.now()});input.input.value="";draw()},"primary"),btn("Export conversation request",()=>exportJson({context:context.input.value,messages:s.messages},"gunner-request"))),list);root.append(p);draw()
+p.append(context.label,input.label,calendarEditorLinks(context.input,input.input),add(row(),btn("Add message to draft",()=>{s.messages.push({role:"user",text:required(input.input.value,"Enter a message"),at:Date.now()});input.input.value="";draw()},"primary"),btn("Export conversation request",()=>exportJson({context:context.input.value,messages:s.messages},"gunner-request"))),list);root.append(p);draw()
 }
 const renderers={calendar:renderCalendar,gunner:renderGunner,creativestudio:renderCreative};
 const fixed=document.body.dataset.bcApp;
