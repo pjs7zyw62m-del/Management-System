@@ -19,6 +19,26 @@ async function gunnerRequest(token,payload){
  let body;try{body=JSON.parse(text)}catch(_){body={error:"Original Dolphin service returned invalid response"}}
  return {status:res.status,body};
 }
+// Only allowlisted numeric aggregates cross into the existing Dolphin provider.
+async function vostekBrief(token){
+ const endpoint="https://api.blackcellcorp.com/uniform-ai/v1";
+ async function read(action){
+  const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action}),redirect:"error",signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw Error("VOSTEK unavailable");
+  const data=await res.json();if(data?.ok!==true)throw Error("VOSTEK unavailable");return data;
+ }
+ const reports=await read("daily_report_list"),status=await read("status");
+ const keys=["comparisons","reference_reviews","validations","inventory_jobs"];
+ const integer=x=>Number.isSafeInteger(x)&&x>=0;
+ function line(report){
+  if(report?.version!=="daily-report-v1"||!/^\d{4}-\d{2}-\d{2}$/.test(report.day)||!Array.isArray(report.metrics))throw Error("Invalid VOSTEK report");
+  const values=keys.map(key=>{const m=report.metrics.find(x=>x.key===key);if(!m||!integer(m.completed)||!integer(m.target))throw Error("Invalid VOSTEK metric");return m.completed+"/"+m.target});
+  return report.day+" UTC: "+values.join(", ");
+ }
+ const rows=[line(reports.today),...(Array.isArray(reports.history)?reports.history.slice(0,3).map(line):[])];
+ const model=status.model===null?"not trained":integer(status.model?.classes)?status.model.classes+" learned classes":"unavailable";
+ return "VOSTEK private server snapshot "+new Date().toISOString()+". Completed/target in order: crop comparisons, reference submissions, validation runs, metadata inventory audits. "+rows.join("; ")+". Model: "+model+". Counts are operations, not unique photos, confirmed identifications or accuracy. Photo/video scan totals, host resources and accuracy are not measured here. No media or personal details included.";
+}
 Deno.serve(async req=>{
  const origin=req.headers.get("origin")||"";
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{
@@ -39,7 +59,7 @@ Deno.serve(async req=>{
  const {data:{user},error:authError}=await client.auth.getUser(token);
  if(authError||!user)return respond({error:"Sign in to your corporate account"},401,origin);
  const {data:member,error:memberError}=await client.from("corp_access_members")
-  .select("role,active").eq("user_id",user.id).eq("active",true).maybeSingle();
+  .select("role,active,clearance_level").eq("user_id",user.id).eq("active",true).maybeSingle();
  if(memberError||member?.role!=="owner")
   return respond({error:"The original Gunner Dolphin is accessible to the verified Blackcell owner only"},403,origin);
  const {data:verification,error:verificationError}=await client.rpc("corp_code_status");
@@ -47,7 +67,7 @@ Deno.serve(async req=>{
   return respond({error:"Verify your Blackcell access pass before chatting with Gunner"},403,origin);
  let input;try{input=await req.json()}catch(_){return respond({error:"Invalid JSON"},400,origin)}
  const action=String(input?.action||"");
- if(!["chat","start","status"].includes(action))return respond({error:"Unsupported chat action"},400,origin);
+ if(!["chat","start","status","vostek_briefing"].includes(action))return respond({error:"Unsupported chat action"},400,origin);
  const bridgeJobId=cut(input?.bridge_job_id,42);
  if(action==="status"){
   if(!UUID.test(bridgeJobId))return respond({error:"Invalid Dolphin chat job reference"},422,origin);
@@ -74,6 +94,9 @@ Deno.serve(async req=>{
   return respond({ok:true,status:"completed",answer,provider:"Dolphin 3.0 / RunPod",
    bridge_job_id:bridgeJobId,...(historyWarning?{notice:historyWarning}:{})},200,origin);
  }
+ const executive=action==="vostek_briefing";
+ if(executive&&member?.clearance_level!==7)return respond({error:"Level 7 owner required"},403,origin);
+ if(executive&&input.photo_id)return respond({error:"Executive briefing accepts no media"},422,origin);
  const message=String(input.message||"").trim();
  if(!message||message.length>1600)return respond({error:"Enter a message under 1601 characters"},422,origin);
  const photoId=cut(input.photo_id,45);
@@ -95,7 +118,12 @@ Deno.serve(async req=>{
   .select("role,content").eq("user_id",user.id).not("bridge_job_id","is",null).order("id",{ascending:false}).limit(12);
  if(historyError)return respond({error:"Private Gunner history could not be read"},403,origin);
  let collectionBrief="";
- if(input?.collection_mode===true){
+ let executiveBrief="";
+ if(executive){
+  if(message.length>500)return respond({error:"Briefing question must be under 501 characters"},422,origin);
+  try{executiveBrief=await vostekBrief(token)}catch(_){return respond({error:"Live VOSTEK statistics unavailable. No Dolphin job was started."},503,origin)}
+ }
+ if(!executive&&input?.collection_mode===true){
   // Obtain aggregates independently from BLACKCELL server-side data. Never trust
   // model-provided or browser-provided counts, and never transmit media pixels.
   const {data:collection,error:collectionError}=await client.rpc("blackcell_gunner_collection_stats");
@@ -144,7 +172,7 @@ Deno.serve(async req=>{
  // service. No new model, paid embedding call, or live media access.
  let journalBrief="";
  const journalCue=/\b(1999|journal|diary|memory|remember|recall|history|first met|we met|meet|meeting|veterans|marines?|corps|sheriff|corrections|uniforms?|ledger|quota|missed|catch.?up|collection)\b/i;
- if(journalCue.test(message)){
+ if(!executive&&journalCue.test(message)){
   const isMeeting=/\b(meet|met|meeting|first time|first contact)\b/i.test(message);
   const isMissed=/\b(miss(?:ed|ing)?|catch.?up|quota|target)\b/i.test(message);
   const numbered=message.match(/\b(?:journal\s*)?(?:page|entry)\s*(\d{1,2})\b/i);
@@ -183,12 +211,13 @@ Deno.serve(async req=>{
   ...(journalBrief?[journalBrief.slice(0,collectionBrief?Math.min(520,Math.max(0,space-620)):space)]:[])
  ]:[];
  const context=contextParts.join("\n");
- const richMessage=context?
-  context.slice(0,space)+messageTail:message;
+ const richMessage=executive?(
+  executiveBrief+"\nIn Gunner's established voice give a concise executive assessment, evidence-based decision, proposed numeric quotas for tomorrow with rationale, risks/unknowns, and a daily quote. Do not claim execution or unmeasured facts. Decisions are recommendations only; owner approval is required.\nOwner question: "+message
+ ).slice(0,1540):context?context.slice(0,space)+messageTail:message;
  const payload={action:"start",message:richMessage,photo_context:photoContext,
   page_title:cut(input.page_title||"Military Library",100),
   countries:Array.isArray(input.countries)?input.countries.filter(c=>typeof c==="string"&&/^[A-Z]{2}$/.test(c)).slice(0,12):[],
-  history:(recent||[]).reverse().map(r=>({role:r.role,content:cut(r.content,1100)}))};
+  history:executive?[]:(recent||[]).reverse().map(r=>({role:r.role,content:cut(r.content,1100)}))};
  let bridge;
  try{bridge=await gunnerRequest(token,payload)}
  catch(e){console.error("Original Dolphin RunPod bridge error",e?.name);
@@ -198,7 +227,7 @@ Deno.serve(async req=>{
   return respond({error:"Original Dolphin service did not return a valid pending job"},502,origin);
  const id=bridge.body.bridge_job_id;
  const {error:saveError}=await client.from("corp_social_gunner_messages").insert({
-  user_id:user.id,role:"user",content:message,bridge_job_id:id,photo_id:photoId||null
+  user_id:user.id,role:"user",content:executive?("[VOSTEK EXECUTIVE BRIEFING] "+executiveBrief+"\nOwner question: "+message).slice(0,1600):message,bridge_job_id:id,photo_id:photoId||null
  });
  if(saveError)console.error("Gunner history pending write issue",saveError.code);
  return respond({ok:true,status:"pending",bridge_job_id:id,
