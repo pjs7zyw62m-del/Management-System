@@ -127,6 +127,18 @@ def status():
               "issues":issues,"state":"attention_required" if issues else "checks_passed",
               "disk":{"total":disk.total,"free":disk.free},
               "latest_database_backup":json.loads(receipts[-1].read_text()) if receipts else None}
+    if services["gunner"]["state"]=="running":
+        # Publish only the existing bounded, non-secret health snapshot. No Docker
+        # socket, host mount, shell command or privileged API is given to Gunner.
+        try:
+            subprocess.run(["docker","exec","-i",PROJECT+"-gunner-1","python","-c",
+                "import json,os,sys,tempfile; raw=sys.stdin.buffer.read(65537); assert len(raw)<=65536; json.loads(raw); fd,p=tempfile.mkstemp(dir='/data',prefix='.infra-'); f=os.fdopen(fd,'wb'); f.write(raw); f.flush(); os.fsync(f.fileno()); f.close(); os.replace(p,'/data/infrastructure-status.json')"],
+                input=json.dumps(result).encode(),check=True,timeout=15,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            result["dashboard_snapshot"]="published"
+        except (subprocess.SubprocessError,OSError):
+            result["dashboard_snapshot"]="publish_failed"
+            result["issues"].append("dashboard_snapshot_publish_failed")
+            result["state"]="attention_required"
     atomic_json(ROOT/"status.json",result)
     return result
 def digest(path):
