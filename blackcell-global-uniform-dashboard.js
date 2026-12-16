@@ -795,7 +795,7 @@ const compactDesktopSidebarStyle=document.createElement('style');compactDesktopS
 #dominionWelcome .ud2-actions{gap:8px}
 `;sh.append(compactDesktopSidebarStyle);
 const sidebarViewport=sh.querySelector('.shell');
-const syncSidebarHeight=()=>{const h=sidebarViewport.clientHeight;if(h>0)sidebarViewport.style.setProperty('--ud-sidebar-height',h+'px')};
+const syncSidebarHeight=()=>{const h=sidebarViewport.clientHeight,w=sidebarViewport.clientWidth;if(h>0)sidebarViewport.style.setProperty('--ud-sidebar-height',h+'px');if(w>0)sidebarViewport.dataset.videoWide=String(w>850)};
 const sidebarViewportObserver=typeof ResizeObserver==='function'?new ResizeObserver(syncSidebarHeight):null;sidebarViewportObserver?.observe(sidebarViewport);syncSidebarHeight();
 
 
@@ -2347,15 +2347,20 @@ installDominionMenu();upgradeNavIcons();
  .shell[data-view=videos]:not(.ud-is-watching) .ud-tube-sectionhead{margin:8px 0 12px}
  .shell[data-view=videos]:not(.ud-is-watching) .ud-shorts-track{align-items:start;justify-content:flex-start;gap:14px}
  .shell[data-view=videos]:not(.ud-is-watching) .ud-shorts-track>.ud-short-card{flex:0 0 clamp(150px,15cqw,220px);width:clamp(150px,15cqw,220px);min-width:0;max-width:100%}
- @container(min-width:851px){
- .shell[data-view=videos][data-experience=owner]:not(.ud-is-watching){display:grid!important;align-content:start;grid-template-rows:minmax(0,1fr)}
- .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=false]:not(.ud-is-watching){grid-template-columns:190px minmax(0,1fr)!important}
- .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=false]:not(.ud-is-watching)>.sidebar{display:block!important;grid-column:1;grid-row:1;min-width:0}
- .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=false]:not(.ud-is-watching)>.main{grid-column:2;grid-row:1;min-width:0}
- .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching){grid-template-columns:minmax(0,1fr)!important}
- .shell[data-view=videos][data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching)>.main{grid-column:1;grid-row:1}
- .shell[data-view=videos][data-experience=owner]:not(.ud-is-watching) .ud-video-channel{grid-template-rows:auto auto;align-content:start}
- }
+ /* Measure the shell directly: a container query cannot style its own container. */
+ .shell[data-view=videos][data-experience=owner][data-video-wide=true]:not(.ud-is-watching){display:grid!important;align-content:start;grid-template-rows:auto}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=true][data-sidebar-collapsed=false]:not(.ud-is-watching){grid-template-columns:190px minmax(0,1fr)!important}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=true][data-sidebar-collapsed=false]:not(.ud-is-watching)>.sidebar{display:block!important;grid-column:1;grid-row:1;min-width:0;position:sticky;top:0;align-self:start;height:var(--ud-sidebar-height,100vh);max-height:var(--ud-sidebar-height,100vh);overflow-y:auto;overflow-x:hidden}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=true][data-sidebar-collapsed=false]:not(.ud-is-watching)>.main{grid-column:2;grid-row:1;min-width:0}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=true][data-sidebar-collapsed=true]:not(.ud-is-watching){grid-template-columns:minmax(0,1fr)!important}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=true][data-sidebar-collapsed=true]:not(.ud-is-watching)>.sidebar{display:none!important}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=true][data-sidebar-collapsed=true]:not(.ud-is-watching)>.main{grid-column:1;grid-row:1}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=true]:not(.ud-is-watching) .topbar .ud-sidebar-toggle{display:inline-grid!important;place-items:center}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=true]:not(.ud-is-watching) .ud-video-channel{grid-template-rows:auto auto;align-content:start}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=false]:not(.ud-is-watching){grid-template-columns:minmax(0,1fr)!important;display:grid!important}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=false]:not(.ud-is-watching)>.sidebar{display:none!important}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=false]:not(.ud-is-watching)>.main{grid-column:1/-1}
+ .shell[data-view=videos][data-experience=owner][data-video-wide=false]:not(.ud-is-watching) #worldMobileNav{display:block!important;margin:6px 12px;width:calc(100% - 24px)}
  `;sh.append(sidebarToggleStyle);setSidebarCollapsed(sidebarCollapsed,false);
 
 const experienceBar=el('div',undefined,'ud-profile-views'),comparePanel=el('div',undefined,'ud-view-compare');
