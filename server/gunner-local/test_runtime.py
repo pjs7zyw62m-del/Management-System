@@ -323,4 +323,50 @@ class GenerationCompletionTests(unittest.TestCase):
             self.assertTrue(json.loads(row["snapshot"])["generation"]["complete"])
             with self.assertRaises(ValueError):j.get("b",job["id"])
 
+class GenerationRecoveryTests(unittest.TestCase):
+    def test_final_batch_recovery_preserves_first_twelve(self):
+        import json
+        from runtime import generate_roadmap
+        calls=[]
+        def chat(url,body,timeout):
+            req=json.loads(body["messages"][1]["content"]);a,b=req["range"];calls.append((a,b))
+            self.assertEqual(len(req["previous_titles"]),a-1)
+            if a==13 and b==15:return {"message":{"content":"{"},"done_reason":"length"}
+            return {"message":{"content":json.dumps({"items":[GenerationCompletionTests.item(i) for i in range(a,b+1)]})},"done_reason":"stop"}
+        answer,meta=generate_roadmap("List 15 capabilities",15,chat,lambda:None)
+        self.assertEqual(calls,[(1,3),(4,6),(7,9),(10,12),(13,15),(13,15),(13,13),(14,14),(15,15)])
+        self.assertIn("15/15 proposals generated",answer)
+        self.assertEqual(answer.count("**Capability 12**"),1)
+        self.assertTrue(meta["complete"])
+        self.assertEqual(meta["calls"][4]["outcome"],"token_limit")
+        self.assertEqual(meta["calls"][8]["outcome"],"validated")
+    def test_duplicate_batch_retries_without_committing_duplicates(self):
+        import json
+        from runtime import generate_roadmap
+        calls=[]
+        def chat(url,body,timeout):
+            req=json.loads(body["messages"][1]["content"]);a,b=req["range"];calls.append((a,b))
+            ids=[1,4,5] if a==4 and not req["recovery"] else range(a,b+1)
+            return {"message":{"content":json.dumps({"items":[GenerationCompletionTests.item(i) for i in ids]})},"done_reason":"stop"}
+        answer,meta=generate_roadmap("List 6 capabilities",6,chat,lambda:None)
+        self.assertTrue(meta["complete"])
+        self.assertEqual(calls,[(1,3),(4,6),(4,6)])
+        self.assertEqual(meta["calls"][1]["outcome"],"duplicate_title")
+        self.assertEqual(answer.count("**Capability 1**"),1)
+    def test_resource_guard_prevents_retries(self):
+        from runtime import generate_roadmap
+        def guard():raise RuntimeError("Memory pressure")
+        answer,meta=generate_roadmap("List 15 capabilities",15,lambda *a,**k:self.fail("Model called despite guard"),guard)
+        self.assertFalse(meta["complete"])
+        self.assertEqual(meta["stop_reason"],"resource_guard")
+        self.assertEqual(meta["calls"],[])
+    def test_permanent_failure_is_bounded_and_classified(self):
+        from runtime import generate_roadmap
+        def chat(*a,**k):return {"message":{"content":"invalid"},"done_reason":"stop"}
+        answer,meta=generate_roadmap("List 15 capabilities",15,chat,lambda:None)
+        self.assertFalse(meta["complete"])
+        self.assertEqual(meta["generated"],0)
+        self.assertEqual(len(meta["calls"]),4)
+        self.assertEqual(meta["stop_reason"],"invalid_json")
+
 if __name__=="__main__": unittest.main()
