@@ -211,12 +211,11 @@ Deno.serve(async req=>{
   ...(journalBrief?[journalBrief.slice(0,collectionBrief?Math.min(520,Math.max(0,space-620)):space)]:[])
  ]:[];
  const context=contextParts.join("\n");
- const richMessage=executive?(
-  executiveBrief+"\nIn Gunner's established voice give a concise executive assessment, evidence-based decision, proposed numeric quotas for tomorrow with rationale, risks/unknowns, and a daily quote. Do not claim execution or unmeasured facts. Decisions are recommendations only; owner approval is required.\nOwner question: "+message
- ).slice(0,1540):context?context.slice(0,space)+messageTail:message;
+ const executiveInstruction="In Gunner's established voice give a concise executive assessment, evidence-based decision, proposed numeric quotas for tomorrow with rationale, risks/unknowns, and a daily quote. Do not claim execution or unmeasured facts. Decisions are recommendations only; owner approval is required.";
+ const richMessage=executive?executiveBrief.slice(0,Math.max(0,1540-executiveInstruction.length-messageTail.length-2))+"\n"+executiveInstruction+messageTail:context?context.slice(0,space)+messageTail:message;
  const payload={action:"start",message:richMessage,photo_context:photoContext,
-  page_title:cut(input.page_title||"Military Library",100),
-  countries:Array.isArray(input.countries)?input.countries.filter(c=>typeof c==="string"&&/^[A-Z]{2}$/.test(c)).slice(0,12):[],
+  page_title:executive?"VOSTEK Executive Intelligence":cut(input.page_title||"Military Library",100),
+  countries:!executive&&Array.isArray(input.countries)?input.countries.filter(c=>typeof c==="string"&&/^[A-Z]{2}$/.test(c)).slice(0,12):[],
   history:executive?[]:(recent||[]).reverse().map(r=>({role:r.role,content:cut(r.content,1100)}))};
  let bridge;
  try{bridge=await gunnerRequest(token,payload)}
