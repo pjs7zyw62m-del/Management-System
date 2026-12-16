@@ -181,6 +181,10 @@ test('Desktop navigation can be hidden and reopened without changing the route',
 
 
 test('Video Channel retains the desktop archive rail and separate video navigation',()=>{
+ assert.match(dash,/dataset\.videoWide=String\(w>850\)/);
+ assert.match(dash,/sidebar-collapsed\.v2\./);
+ assert.match(dash,/\[data-video-wide=true\]\[data-sidebar-collapsed=false\]:not\(\.ud-is-watching\)>\.sidebar\{display:block!important/);
+ assert.match(dash,/DOMINION-VIDEO-LAYOUT-20261216-2/);
  assert.match(dash,/heading\.before\(videoMenu,videoLogo\)/);
  assert.match(dash,/setVideoNavCollapsed\(!videoNavCollapsed\)/);
  assert.match(dash,/Recommended for you/);
