@@ -180,12 +180,15 @@ test('Desktop navigation can be hidden and reopened without changing the route',
 });
 
 
-test('Video Channel uses a standalone BLACKCELL Video header and navigation',()=>{
+test('Video Channel retains the desktop archive rail and separate video navigation',()=>{
  assert.match(dash,/heading\.before\(videoMenu,videoLogo\)/);
  assert.match(dash,/setVideoNavCollapsed\(!videoNavCollapsed\)/);
  assert.match(dash,/Recommended for you/);
  assert.match(dash,/function renderVideoLatest/);
- assert.match(dash,/data-view=videos.*>\.sidebar\{display:none!important\}/);
+ assert.match(dash,/DOMINION-VIDEO-RAIL-20261216/);
+ assert.match(dash,/\[data-view=videos\]\[data-experience=owner\]:not\(\.ud-is-watching\):not\(\[data-sidebar-collapsed=true\]\)>\.sidebar\{display:block!important/);
+ assert.match(dash,/\[data-view=videos\]\[data-experience=user\]:not\(\.ud-is-watching\)>\.sidebar\{display:none!important/);
+ assert.match(dash,/\[data-experience=owner\] \.ud-video-nav\{position:static;height:auto;min-height:0;display:flex;flex-direction:row/);
  assert.match(dash,/if\(!userPreview\(\)&&videoManage\)d\.append\(sortToolbar\(matches\)\)/);
  assert.match(dash,/openPrivateStream\(r,current\)/);
 });
