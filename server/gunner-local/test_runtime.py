@@ -65,4 +65,27 @@ class Tests(unittest.TestCase):
             def fail(*args,**kwargs):raise RuntimeError()
             self.assertTrue(jobs.run_one(FakeMemory(),fail,guard=lambda:None))
             self.assertEqual(jobs.get("a",job["id"])["state"],"failed")
+class GatewayTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("installer",Path(__file__).with_name("install-pilot.py"))
+        cls.installer=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.installer)
+    def test_connection_reset_retries_then_denial(self):
+        from urllib.error import HTTPError
+        calls=[]
+        def probe(req):
+            calls.append(req.full_url)
+            if len(calls)==1:raise ConnectionResetError(104,"Connection reset")
+            raise HTTPError(req.full_url,403,"Forbidden",None,None)
+        self.installer.wait_for_gateway("http://127.0.0.1:8789/gunner-local/v1","synthetic",attempts=3,probe=probe,check=lambda:None,pause=lambda _:None)
+        self.assertEqual(len(calls),2)
+    def test_anonymous_acceptance_still_fails(self):
+        with self.assertRaisesRegex(RuntimeError,"Unexpected anonymous"):
+            self.installer.wait_for_gateway("http://127.0.0.1:8789/gunner-local/v1","synthetic",probe=lambda _:200,check=lambda:None,pause=lambda _:None)
+    def test_unready_gateway_still_fails(self):
+        def probe(_):raise ConnectionResetError()
+        with self.assertRaisesRegex(RuntimeError,"not ready"):
+            self.installer.wait_for_gateway("http://127.0.0.1:8789/gunner-local/v1","synthetic",attempts=2,probe=probe,check=lambda:None,pause=lambda _:None)
 if __name__=="__main__": unittest.main()
