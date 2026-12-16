@@ -13,7 +13,14 @@ class ResearchError(ValueError):
     """Public-safe retrieval diagnostic; never include credentials or response bodies."""
 SECRET=re.compile(r"(?i)\b(?:bearer\s+|password\s*[:=]|api[_ -]?key\s*[:=]|(?:access|refresh)[_ -]?token\s*[:=]|private[_ -]?key|credential\s*[:=])")
 SEARCH=re.compile(r"^\s*(?:please\s+)?(?:search (?:the )?(?:internet|web)(?: for)?|web search(?: for)?|look up online|research online)\s*[: ]\s*(.+)$",re.I)
-BROWSE=re.compile(r"^\s*(?:please\s+)?(?:browse|read|open|visit|fetch)\s+(?:this (?:website|page)\s*[: ]\s*)?(https://\S+)\s*$",re.I)
+# Recognize an explicitly requested public target, with ordinary reporting suffixes.
+TARGET=r"(https://[^\s<>\"']+|(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,63}(?:/[^\s<>\"']*)?)"
+BROWSE=re.compile(r"^\s*(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:browse|read|open|visit|fetch|go to|access|check)\s+(?:this (?:website|page)\s*[: ]\s*)?"+TARGET+r"(?:\s*[,;.!]?\s+(?:(?:and|then)\s+)?(?:please\s+)?(?:report|tell me|describe|summarize|show me|explain|give me|let me know)\b[^\r\n]*)?\s*$",re.I)
+CAPTURE=re.compile(r"\b(?:screen\s*shot|screen capture|capture (?:the|a|this) (?:page|website|screen)|take (?:a|the) picture of (?:the|this) (?:page|website))\b",re.I)
+def research_intent(question):
+    q=re.sub(r"^\s*gunner[,:]\s*","",question,flags=re.I).strip()
+    # Do not silently fall back to the model for unsupported explicit external tasks.
+    return bool(re.match(r"(?i)^(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:read|visit|open|browse|go to|fetch|access|check|search|look up|research|find|show me|display|retrieve|take|capture)\b",q) and (re.search(r"(?i)https?://|(?:\b[a-z0-9-]+\.)+(?:com|org|net|gov|mil|edu|io|co|uk)\b|\b(?:internet|online|web(?:site|page)?|public (?:photo|image)|(?:photo(?:graph)?|image|picture)s? of)\b",q) or CAPTURE.search(q)))
 
 def enabled():return os.getenv("GUNNER_WEB_ENABLED")=="1"
 def pdf_enabled():return enabled() and os.getenv("GUNNER_PDF_ENABLED")=="1"
@@ -24,15 +31,24 @@ PDF=re.compile(r"^\s*(?:please\s+)?(?:read|analyze|summarize|open)\s+(?:this\s+)
 IMAGE=re.compile(r"^\s*(?:please\s+)?(?:(?:show(?: me)?|find(?: me)?|display|retrieve|search(?: the (?:web|internet))? for|look up)\s+(?:(?:a|an|some|one|the)\s+)?(?:(?:real|actual|public|original|reference)\s+)?(?:photo(?:graph)?s?|images?|pictures?)\s+(?:of|showing|for|depicting)\s+|image search(?: for)?\s+)(.+)$",re.I)
 def command(question):
     question=re.sub(r"^\s*gunner[,:]\s*","",question,flags=re.I)
+    if CAPTURE.search(question) and research_intent(question):return "internet.unsupported","screenshot"
     for pattern,operation in ((IMAGE,"internet.image"),(PDF,"internet.pdf"),(BROWSE,"internet.browse"),(SEARCH,"internet.search"),(REPORT,"internet.report")):
         m=pattern.fullmatch(question)
         if m:
             query=m.group(1).strip()
+            if operation=="internet.browse":
+                # Strip sentence punctuation on a bare host; do not infer a different host.
+                query=query.rstrip(".,;!?") if "/" not in query.removeprefix("https://") else query
+                if not query.startswith("https://"):query="https://"+query
+                if SECRET.search(question):return "internet.unsupported","sensitive"
+                try:validate_url(query)
+                except (ValueError,TypeError):return "internet.unsupported","invalid_url"
             if operation=="internet.image":
                 query=re.split(r"[.!?]\s+(?:please\s+)?(?:include|provide|cite|show|give|with)\b|,\s*(?:including|with)\s+(?:the\s+)?(?:original\s+)?source",query,maxsplit=1,flags=re.I)[0].strip(" .!?")
             if operation=="internet.report":
                 query=re.sub(r",?\s+(?:and\s+)?(?:compare (?:your|the) sources|prepare (?:a |an )?(?:comprehensive |detailed )?report|include (?:citations|references|sources)|with (?:citations|references))(?=[,.\s]|$).*","",query,flags=re.I).strip(" ,.")
             return operation,query
+    if research_intent(question):return "internet.unsupported","unrecognized"
     return None
 
 def validate_url(url):
