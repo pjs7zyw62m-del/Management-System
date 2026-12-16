@@ -20,7 +20,7 @@ PERSONA=Path(__file__).with_name("persona.txt").read_text()
 # Phase 1: authenticated access boundary. Only implemented operations are granted.
 # This is a logical AI principal, not an independent login or a bearer credential.
 ACCESS_IDENTITY={"principal":"blackcell.gunner","name":"Gunner Thompson","role":"Executive Intelligence Assistant","reports_to":"Director","principal_type":"AI service (owner-delegated)"}
-ACCESS_POLICY_VERSION="gunner-access-v2.3a"
+ACCESS_POLICY_VERSION="gunner-access-v2.3b-visual"
 ACCESS_RULES=(
     ("identity.read","available","Verified Director session"),
     ("capabilities.read","available","Server-reported capabilities"),
@@ -32,6 +32,8 @@ ACCESS_RULES=(
     ("internet.browse","not_connected","No browser connector"),
     ("internet.report","not_connected","No research report connector"),
     ("internet.pdf","not_connected","Isolated public PDF extraction not enabled"),
+    ("internet.image","not_connected","Public image retrieval not enabled"),
+    ("research.image.read","available","Owner-scoped archived image previews"),
     ("research.library.read","available","Owner-scoped historical research records and source excerpts"),
     ("corporation.read","not_connected","No independent corporate resource connector"),
     ("dominion.media.read","not_connected","No archive media connector"),
@@ -39,12 +41,13 @@ ACCESS_RULES=(
     ("research.schedule","not_connected","No autonomous research scheduler"),
     ("admin.write","denied","Administrative operations are excluded"),
 )
-ACCESS_DISPATCH=frozenset(("identity.read","capabilities.read","access.audit.read","vostek.summary","research.library.read"))
+ACCESS_DISPATCH=frozenset(("identity.read","capabilities.read","access.audit.read","vostek.summary","research.library.read","research.image.read"))
 
 def access_rules():
     if not web_research.enabled():return ACCESS_RULES
     scopes={"internet.search":"Explicit public search via "+web_research.provider()+"; snippets","internet.browse":"Public HTTPS text reading with validated redirects; no logins or scripts","internet.report":"Read up to three search results and compare excerpts; no independent fact verification"}
     if web_research.pdf_enabled():scopes["internet.pdf"]="Public HTTPS PDF text excerpts, up to 8 MiB and 12 pages; isolated parser"
+    if web_research.image_enabled():scopes["internet.image"]="Explicit Wikimedia Commons image search; server-decoded public previews with source credit, no visual classification"
     return tuple((k,"owner_delegated",scopes[k]) if k in scopes else (k,v,scope) for k,v,scope in ACCESS_RULES)
 
 def access_manifest():
@@ -78,7 +81,7 @@ class AccessGateway:
             db.execute("INSERT INTO gunner_access_events VALUES(?,?,?,?,?,?)",(owner,str(uuid.uuid4()),datetime.now(timezone.utc).isoformat(),operation,outcome,ACCESS_POLICY_VERSION))
     def invoke(self,owner,operation,fn):
         if not owner:raise ValueError("Verified owner required")
-        if operation not in ACCESS_DISPATCH and not (web_research.enabled() and operation in ("internet.search","internet.browse","internet.report")) and not (operation=="internet.pdf" and web_research.pdf_enabled()):
+        if operation not in ACCESS_DISPATCH and not (web_research.enabled() and operation in ("internet.search","internet.browse","internet.report")) and not (operation=="internet.pdf" and web_research.pdf_enabled()) and not (operation=="internet.image" and web_research.image_enabled()):
             self.record(owner,"unavailable_operation","denied")
             raise ValueError("Capability unavailable")
         self.record(owner,operation,"requested")
@@ -408,10 +411,11 @@ def stream_chat(body,on_text,opener=None):
     return {**final,"message":{"content":answer}}
 
 UNVERIFIED_COUNTS=re.compile(r"\b\d+\s*(?:completed|comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?)\b|\b(?:comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?|daily quotas?)\s*[:=]\s*\d+",re.I)
+UNVERIFIED_RESEARCH=re.compile(r"https?://|www\.|(?i:\b(?:I (?:have |just )?(?:searched|browsed|retrieved|accessed|downloaded|found online|read online|found (?:an?|the|this) (?:image|photo|photograph|website|source))|here (?:is|are) (?:an?|the|some) (?:image|photo|photograph|search results)|original source\s*:))")
 def safe_preview(text):
     # Provisional model text must not be treated as verified operational measurements.
     # Suppress numeric operational assertions and withhold unfinished numerical tokens.
-    if UNVERIFIED_COUNTS.search(text):return ""
+    if UNVERIFIED_COUNTS.search(text) or UNVERIFIED_RESEARCH.search(text):return ""
     return re.sub(r"\s*\d+\s*$","",text)
 
 def incomplete_reply(reply,answer):
@@ -504,7 +508,29 @@ class Jobs:
         db.row_factory=sqlite3.Row
         return db
     def public(self,row):
-        return {k:row[k] for k in ("id","created","state","question","snapshot","answer","error","memory_status","mode","partial_answer","progress")}
+        out={k:row[k] for k in ("id","created","state","question","snapshot","answer","error","memory_status","mode","partial_answer","progress")}
+        snapshot=json.loads(row["snapshot"])
+        research=snapshot.get("public_research",{})
+        images=[]
+        for i,source in enumerate(research.get("sources",[])):
+            image=source.get("image")
+            if not isinstance(image,dict):continue
+            if image.pop("preview",None):
+                images.append({"record":row["id"],"index":i,"title":source["title"],"url":source["url"],"artist":source["artist"],"license":source["license"],"width":image["width"],"height":image["height"]})
+        if images:out["snapshot"]=json.dumps(snapshot)
+        out["images"]=images if row["state"]=="completed" else []
+        if row["state"]=="completed" and not images and isinstance(snapshot.get("archived_images"),list):out["images"]=snapshot["archived_images"]
+        return out
+    def image_preview(self,owner,record,index):
+        if not isinstance(record,str) or not re.fullmatch(r"[0-9a-f-]{36}",record) or type(index) is not int or not 0<=index<3:raise ValueError("Invalid image reference")
+        with closing(self.connect()) as db:
+            row=db.execute("SELECT snapshot FROM jobs WHERE owner=? AND id=? AND state='completed'",(owner,record)).fetchone()
+            if not row:raise ValueError("Image not found")
+            try:image=json.loads(row["snapshot"])["public_research"]["sources"][index]["image"]
+            except (KeyError,IndexError,TypeError):raise ValueError("Image not found") from None
+            preview=image.get("preview")
+            if not isinstance(preview,str) or len(preview)>240000 or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}",preview):raise ValueError("Invalid preview")
+            return {"preview":preview,"mime":"image/jpeg"}
     def list(self,owner):
         with closing(self.connect()) as db:
             return [self.public(row) for row in db.execute("SELECT * FROM jobs WHERE owner=? ORDER BY created DESC LIMIT 30",(owner,))]
@@ -533,7 +559,14 @@ class Jobs:
                 row=db.execute(base+"AND id=?",(owner,record)).fetchone()
                 if not row:raise ValueError("Research record not found")
                 data=json.loads(row["snapshot"])["public_research"]
-                return {"record":{"id":row["id"],"created":row["created"],"question":row["question"],"research":data}}
+                images=[]
+                for i,source in enumerate(data.get("sources",[])):
+                    image=source.get("image")
+                    if isinstance(image,dict) and image.pop("preview",None):
+                        images.append({"record":row["id"],"index":i,"title":source["title"],"url":source["url"],"artist":source["artist"],"license":source["license"],"width":image["width"],"height":image["height"]})
+                record_data={"id":row["id"],"created":row["created"],"question":row["question"],"research":data}
+                if images:record_data["images"]=images
+                return {"record":record_data}
             if query:
                 rows=db.execute(base+"AND (instr(lower(question),lower(?))>0 OR instr(lower(snapshot),lower(?))>0) ORDER BY created DESC LIMIT 21",(owner,query,query)).fetchall()
             else:rows=db.execute(base+"ORDER BY created DESC LIMIT 21",(owner,)).fetchall()
@@ -568,14 +601,17 @@ class Jobs:
                 try:
                     result=self.access.invoke(job["owner"],"research.library.read",lambda:self.research_library(job["owner"],query,record))
                     answer=render_library(result)
+                    if result.get("record",{}).get("images"):
+                        with closing(self.connect()) as db,db:
+                            db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"archived_images":result["record"]["images"]}),job["owner"],job["id"]))
                 except ValueError:answer="Director, no matching research record is available to this account."
             elif web_command:
                 operation,query=web_command
-                if not web_research.enabled() or (operation=="internet.pdf" and not web_research.pdf_enabled()):
+                if not web_research.enabled() or (operation=="internet.pdf" and not web_research.pdf_enabled()) or (operation=="internet.image" and not web_research.image_enabled()):
                     answer="Director, the requested public research capability is not enabled on this server."
                 else:
                     try:
-                        progress("","Retrieving public sources…")
+                        progress("","Finding and checking public images…" if operation=="internet.image" else "Retrieving public sources…")
                         result=self.access.invoke(job["owner"],operation,lambda:web_research.research(operation,query))
                         with closing(self.connect()) as db,db:
                             db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"public_research":result}),job["owner"],job["id"]))
@@ -599,11 +635,13 @@ class Jobs:
                 with closing(self.connect()) as db,db:
                     db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"generation":generation}),job["owner"],job["id"]))
             else:
-                prompt=[{"role":"system","content":PERSONA+"\nThe caller is the verified Director and owner. The following server capability registry is authoritative; never infer access or claim a tool is connected when its state is not_connected or denied. You cannot invoke tools yourself. Explicit web commands are routed by the server; ordinary conversation has no live web evidence. Never claim to have searched or read a site unless the server returns research evidence. "+json.dumps(access_manifest(),separators=(",",":"))+"\nThis is ordinary conversation. For long numbered lists, use concise entries and finish the requested count if possible. If more detail is needed, suggest a follow-up. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":[str(x)[:200] for x in memories[:3]],"prior_questions":[x["question"][:250] for x in reversed(prior)],"prior_answers":[(x["answer"] or "")[:250] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
+                prompt=[{"role":"system","content":PERSONA+"\nThe caller is the verified Director and owner. The following server capability registry is authoritative; never infer access or claim a tool is connected when its state is not_connected or denied. You cannot invoke tools yourself. Explicit web commands are routed by the server; ordinary conversation has no live web evidence. Never claim to have searched, retrieved an image, or read a site unless the server returns research evidence. In ordinary chat do not provide URLs or claim to have found external media; suggest an explicit image search or research command. "+json.dumps(access_manifest(),separators=(",",":"))+"\nThis is ordinary conversation. For long numbered lists, use concise entries and finish the requested count if possible. If more detail is needed, suggest a follow-up. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":[str(x)[:200] for x in memories[:3]],"prior_questions":[x["question"][:250] for x in reversed(prior)],"prior_answers":[(x["answer"] or "")[:250] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
                 answer,generation=generate_chat(prompt,job["question"],chat,guard,progress,stream if stream is not None else stream_chat if chat is post else None)
                 if job["mode"]=="chat":
                     with closing(self.connect()) as db,db:
                         db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"generation":generation}),job["owner"],job["id"]))
+                if isinstance(answer,str) and UNVERIFIED_RESEARCH.search(answer):
+                    answer="Director, I cannot confirm external links or retrieval in ordinary conversation. Use Show me a photo of a public subject, Search the web for a topic, or Read a public HTTPS URL to obtain server-confirmed results."
                 if isinstance(answer,str) and re.search(r"\b\d+\s*(?:completed|comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?)\b|\b(?:comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?|daily quotas?)\s*[:=]\s*\d+",answer,re.I):
                     answer="Director, I cannot verify operational counts in ordinary conversation. Open Executive Briefing for the server-calculated figures. Please ask your personal or learning question separately."
             if not isinstance(answer,str) or not answer.strip(): raise ValueError("Empty model response")
@@ -679,6 +717,7 @@ def serve():
                 elif action=="capabilities":data={"access":jobs.access.invoke(owner,"capabilities.read",access_manifest)}
                 elif action=="access_audit":data={"events":jobs.access.invoke(owner,"access.audit.read",lambda:jobs.access.history(owner))}
                 elif action=="research_library":data=jobs.access.invoke(owner,"research.library.read",lambda:jobs.research_library(owner,body.get("query",""),body.get("id")))
+                elif action=="image_preview":data=jobs.access.invoke(owner,"research.image.read",lambda:jobs.image_preview(owner,body.get("id"),body.get("index")))
                 elif action=="learning_list":data=jobs.learning.list(owner)
                 elif action=="learning_add":
                     data={"record_id":jobs.learning.add(owner,body.get("kind"),body.get("text"))}
