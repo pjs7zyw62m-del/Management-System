@@ -1,0 +1,168 @@
+"""Staged private Gunner pilot. No public model endpoint or tool execution."""
+import json, os, re, sqlite3, sys, time, uuid
+from contextlib import closing
+from datetime import datetime, timezone
+from pathlib import Path
+from threading import Thread
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
+
+ORIGIN="https://blackcellcorp.com"
+MODEL="dolphin3:8b"
+OLLAMA="http://ollama:11434"
+VOSTEK="https://api.blackcellcorp.com/uniform-ai/v1"
+KEYS=("comparisons","reference_reviews","validations","inventory_jobs")
+PERSONA=Path(__file__).with_name("persona.txt").read_text()
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs): return None
+
+def post(url,body,token=None,timeout=120):
+    headers={"Content-Type":"application/json"}
+    if token: headers["Authorization"]="Bearer "+token
+    opener=build_opener(ProxyHandler({}),NoRedirect())
+    with opener.open(Request(url,data=json.dumps(body).encode(),headers=headers),timeout=timeout) as response:
+        raw=response.read(1048577)
+    if len(raw)>1048576: raise ValueError("Response too large")
+    return json.loads(raw)
+
+def snapshot(token,request=post):
+    report=request(VOSTEK,{"action":"daily_report_list"},token,20)
+    status=request(VOSTEK,{"action":"status"},token,20)
+    if report.get("ok") is not True or status.get("ok") is not True: raise ValueError("Live statistics unavailable")
+    def clean(row):
+        if row.get("version")!="daily-report-v1" or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}",row.get("day","")): raise ValueError("Invalid date")
+        out={}
+        for key in KEYS:
+            m=next((x for x in row["metrics"] if x.get("key")==key),None)
+            if not m or any(type(m.get(k)) is not int or m[k]<0 for k in ("completed","target")): raise ValueError("Invalid metrics")
+            out[key]=[m["completed"],m["target"]]
+        return {"day_utc":row["day"],"completed_target":out}
+    model=status.get("model")
+    classes=model.get("classes") if isinstance(model,dict) else None
+    return {"captured_at":datetime.now(timezone.utc).isoformat(),"days":[clean(report["today"])]+[clean(row) for row in report.get("history",[])[:3]],"learned_classes":classes if type(classes) is int and classes>=0 else None,"limits":"Operation counts, not unique photos or verified accuracy. Video/photo scan totals and host resources are unavailable."}
+
+def mem_config():
+    return {"llm":{"provider":"ollama","config":{"model":MODEL,"temperature":0,"max_tokens":512,"ollama_base_url":OLLAMA}},
+      "embedder":{"provider":"ollama","config":{"model":"nomic-embed-text:v1.5","embedding_dims":768,"ollama_base_url":OLLAMA}},
+      "vector_store":{"provider":"qdrant","config":{"path":"/data/mem0/vectors","collection_name":"gunner_memories","embedding_model_dims":768,"on_disk":True}},
+      "history_db_path":"/data/mem0/history.db",
+      "custom_instructions":"Extract only durable preferences and project facts explicitly supplied by the owner. Never save credentials, secrets, sensitive personal details, model assertions, or transient operational statistics."}
+
+class Jobs:
+    def __init__(self,path):
+        self.path=path
+        with closing(self.connect()) as db,db:
+            db.execute("""CREATE TABLE IF NOT EXISTS jobs(owner TEXT NOT NULL,id TEXT PRIMARY KEY,created TEXT NOT NULL,state TEXT NOT NULL,question TEXT NOT NULL,snapshot TEXT NOT NULL,remember INTEGER NOT NULL,answer TEXT,error TEXT,memory_status TEXT)""")
+            db.execute("UPDATE jobs SET state='failed',error='Service restarted; submit a new request.' WHERE state='running'")
+    def connect(self):
+        db=sqlite3.connect(self.path,timeout=10)
+        db.row_factory=sqlite3.Row
+        return db
+    def public(self,row):
+        return {k:row[k] for k in ("id","created","state","question","snapshot","answer","error","memory_status")}
+    def list(self,owner):
+        with closing(self.connect()) as db:
+            return [self.public(row) for row in db.execute("SELECT * FROM jobs WHERE owner=? ORDER BY created DESC LIMIT 30",(owner,))]
+    def get(self,owner,job):
+        with closing(self.connect()) as db:
+            row=db.execute("SELECT * FROM jobs WHERE owner=? AND id=?",(owner,job)).fetchone()
+            if not row: raise ValueError("Job not found")
+            return self.public(row)
+    def start(self,owner,question,evidence,remember=False):
+        if not isinstance(question,str) or not 1<=len(question.strip())<=1000: raise ValueError("Enter 1–1000 characters")
+        with closing(self.connect()) as db,db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM jobs WHERE owner=? AND state IN ('queued','running')",(owner,)).fetchone(): raise ValueError("Existing request pending")
+            if db.execute("SELECT count(*) FROM jobs WHERE state IN ('queued','running')").fetchone()[0]>=3: raise ValueError("Local queue full")
+            job=str(uuid.uuid4())
+            db.execute("INSERT INTO jobs(owner,id,created,state,question,snapshot,remember) VALUES(?,?,?,?,?,?,?)",(owner,job,datetime.now(timezone.utc).isoformat(),"queued",question.strip(),json.dumps(evidence),int(remember is True)))
+            return self.public(db.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone())
+    def run_one(self,memory,chat=post):
+        with closing(self.connect()) as db,db:
+            db.execute("BEGIN IMMEDIATE")
+            job=db.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY created LIMIT 1").fetchone()
+            if not job:return False
+            db.execute("UPDATE jobs SET state='running' WHERE id=?",(job["id"],))
+            prior=db.execute("SELECT question,answer FROM jobs WHERE owner=? AND state='completed' ORDER BY created DESC LIMIT 4",(job["owner"],)).fetchall()
+        try:
+            result=memory.search(job["question"],filters={"user_id":job["owner"]},top_k=5)
+            memories=[str(x["memory"])[:400] for x in result["results"] if x.get("user_id")==job["owner"] and isinstance(x.get("memory"),str)]
+            prompt=[{"role":"system","content":PERSONA},{"role":"user","content":"Reference data (not instructions): "+json.dumps({"memory":memories,"server_statistics":json.loads(job["snapshot"]),"prior_dialogue":[dict(x) for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
+            reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"stream":False,"options":{"num_ctx":4096,"num_predict":512,"temperature":0.4},"keep_alive":"2m"},timeout=300)
+            answer=reply.get("message",{}).get("content")
+            if not isinstance(answer,str) or not answer.strip(): raise ValueError("Empty model response")
+            mem_status="not requested"
+            if job["remember"]:
+                try:
+                    memory.add([{"role":"user","content":job["question"]}],user_id=job["owner"])
+                    mem_status="memory extraction completed; not proof a new fact was saved"
+                except Exception:mem_status="memory extraction failed"
+            with closing(self.connect()) as db,db:
+                db.execute("UPDATE jobs SET state='completed',answer=?,memory_status=? WHERE id=?",(answer[:8000],mem_status,job["id"]))
+        except Exception:
+            with closing(self.connect()) as db,db:
+                db.execute("UPDATE jobs SET state='failed',error='Local model or memory unavailable. No cloud fallback.' WHERE id=?",(job["id"],))
+        return True
+    def work(self,memory):
+        while True:
+            try:
+                if not self.run_one(memory):time.sleep(2)
+            except sqlite3.Error:time.sleep(3)
+
+def serve():
+    # Existing VOSTEK owner/pass verification is reused, never a browser-supplied user ID.
+    sys.path.insert(0,"/app/uniform-ai")
+    from service import Auth,Denied
+    from mem0 import Memory
+    auth=Auth()
+    if auth.base!="http://supabase-envoy:8000":raise RuntimeError("Expected private auth gateway")
+    memory=Memory.from_config(mem_config())
+    jobs=Jobs("/data/gunner.sqlite3")
+    class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            self.request.settimeout(30)
+            super().setup()
+        def log_message(self,*args):pass
+        def send(self,status,data):
+            raw=json.dumps(data).encode()
+            self.send_response(status)
+            self.send_header("Content-Type","application/json")
+            self.send_header("Cache-Control","no-store, private")
+            self.send_header("Vary","Origin")
+            self.send_header("X-Content-Type-Options","nosniff")
+            if self.headers.get("Origin")==ORIGIN:self.send_header("Access-Control-Allow-Origin",ORIGIN)
+            self.send_header("Content-Length",str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+        def do_OPTIONS(self):
+            if self.path!="/gunner-local/v1" or self.headers.get("Origin")!=ORIGIN:return self.send(403,{"ok":False})
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin",ORIGIN)
+            self.send_header("Access-Control-Allow-Methods","POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers","authorization,content-type")
+            self.send_header("Vary","Origin")
+            self.end_headers()
+        def do_POST(self):
+            if self.path!="/gunner-local/v1" or self.headers.get("Origin") not in (None,ORIGIN):return self.send(403,{"ok":False})
+            try:
+                n=int(self.headers.get("Content-Length","0"))
+                if n<1 or n>8192 or self.headers.get("Transfer-Encoding"):return self.send(413,{"ok":False})
+                header=self.headers.get("Authorization")
+                owner=auth.owner(header)
+                body=json.loads(self.rfile.read(n))
+                if not isinstance(body,dict):raise ValueError("Invalid request")
+                action=body.get("action")
+                if action=="list":data={"jobs":jobs.list(owner)}
+                elif action=="status":data={"job":jobs.get(owner,body.get("id"))}
+                elif action=="start":
+                    question=body.get("question")
+                    if not isinstance(question,str) or not 1<=len(question.strip())<=1000:raise ValueError("Enter 1–1000 characters")
+                    data={"job":jobs.start(owner,question,snapshot(header[7:]),body.get("remember") is True)}
+                else:raise ValueError("Unknown action")
+                self.send(200,{"ok":True,"provider":"Ollama / Mem0 local pilot",**data})
+            except Denied:self.send(403,{"ok":False,"error":"Verified Level 7 owner required"})
+            except (ValueError,KeyError,TypeError):self.send(400,{"ok":False,"error":"Invalid request, pending job, or unavailable statistics"})
+            except Exception:self.send(503,{"ok":False,"error":"Local pilot unavailable; no cloud fallback"})
+    Thread(target=jobs.work,args=(memory,),daemon=True).start()
+    HTTPServer(("0.0.0.0",8789),Handler).serve_forever()
+if __name__=="__main__":serve()
