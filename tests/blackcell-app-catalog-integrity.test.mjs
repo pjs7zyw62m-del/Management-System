@@ -200,3 +200,18 @@ test("Tactical Messaging reference design uses actual members and functional emp
  assert.match(dock,/ud-comms-idle-compose/);
  assert.doesNotMatch(dock,/corporate-chat\.html|corp_chat_messages|@vostok_reaper|@kestrel_09/);
 });
+
+
+test("Command dossier dashboard derives analytics from actual archive records",()=>{
+ const d=read("blackcell-dominion-dossier.js");
+ assert.match(d,/DOMINION-COMMAND-DOSSIER-20261216/);
+ assert.match(d,/Intel contributions by country/);
+ assert.match(d,/Metadata completeness, not AI accuracy/);
+ assert.match(d,/Contribution activity heatmap/);
+ assert.match(d,/Archive badges & milestones/);
+ assert.match(d,/RECENT ARCHIVE ACTIVITY/);
+ assert.match(d,/CREATE NEW COLLECTION/);
+ assert.match(d,/Filter by branch/);
+ assert.match(d,/Privacy & audit/);
+ assert.doesNotMatch(d,/98\.4%|#48 Global|8,420/);
+});
