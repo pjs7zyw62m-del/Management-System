@@ -432,6 +432,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   file.onchange=async()=>{try{const f=file.files?.[0];if(!f)return;if(f.size>250000)throw Error('Report too large');const value=await f.text();if(current()&&!busy)input.value=value}catch(e){if(current())status.textContent=String(e?.message||e)}};
   actions.append(refresh,save);hero.append(label,file,input,actions,status);page.append(hero,E('h3','SERVER-BACKED REPORT HISTORY','vostek-section-title'),history);void load()
  }
+ let gunnerEntryTab='chat';
  function localGunnerPage(){
   const hero=E('section',null,'vostek-hero'),nav=E('div',null,'vostek-actions'),workspace=E('section'),status=E('p','Connecting to private Gunner…');status.setAttribute('role','status');
   hero.append(E('div','BLACKCELL / GUNNER THOMPSON','vostek-kicker'),E('h2','Gunner Executive Intelligence'),E('p','Private Dolphin 3.0 · Ollama · Owner-reviewed learning. No paid model fallback.'),nav);page.append(hero,status,workspace);
@@ -507,10 +508,10 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
    void load()
   }
   function chooseTab(next){stop();epoch++;tab=next;busy=false;ready=false;for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.tab===tab));if(tab==='chat')personalChat();else if(tab==='briefing')conversation();else learning()}
-  for(const [key,title] of [['chat','Personal Chat'],['briefing','Executive Briefing'],['learning','Learning & Memory'],['journal','Development Journal']]){const b=button(title,()=>chooseTab(key));b.dataset.tab=key;nav.append(b)}chooseTab('chat')
+  for(const [key,title] of [['chat','Personal Chat'],['briefing','Executive Briefing'],['learning','Learning & Memory'],['journal','Development Journal']]){const b=button(title,()=>chooseTab(key));b.dataset.tab=key;nav.append(b)}chooseTab(gunnerEntryTab)
  }
  function dailyReportPage(){
-  const hero=E('div',null,'vostek-hero');hero.append(E('div','VOSTEK / DAILY OPERATIONS','vostek-kicker'),E('h2','Daily Intelligence Report'),E('p','Owner-only server reports. Daily quotas adapt to recent recorded activity; days use UTC.'));const controls=E('div',null,'vostek-actions'),select=E('select'),refresh=E('button','Refresh server report','vostek-action'),status=E('p','Connecting to private VOSTEK…'),out=E('section');select.setAttribute('aria-label','Report date');refresh.type='button';controls.append(select,refresh,action('Ask Gunner for an executive decision','executive',true));hero.append(controls);page.append(hero,status,out);
+  const hero=E('div',null,'vostek-hero');hero.append(E('div','VOSTEK / DAILY OPERATIONS','vostek-kicker'),E('h2','Daily Intelligence Report'),E('p','Owner-only server reports. Daily quotas adapt to recent recorded activity; days use UTC.'));const controls=E('div',null,'vostek-actions'),select=E('select'),refresh=E('button','Refresh server report','vostek-action'),status=E('p','Connecting to private VOSTEK…'),out=E('section');select.setAttribute('aria-label','Report date');refresh.type='button';controls.append(select,refresh,action('Ask Gunner for an executive decision','gunnerbriefing',true));hero.append(controls);page.append(hero,status,out);
   let reports=[];const current=()=>alive()&&active==='daily'&&out.isConnected;
   function draw(){if(!current())return;const report=reports.find(x=>x.day===select.value);if(!report)return;out.replaceChildren();const title=E('h3',report.day+' UTC · '+(report.state==='final'?'ARCHIVED':'TODAY / LIVE'),'vostek-section-title');out.append(title);const grid=E('div',null,'vostek-grid');for(const m of report.metrics){const b=E('div',null,'vostek-card'),progress=E('progress');progress.max=Math.max(1,m.target);progress.value=Math.min(m.target,m.completed);progress.setAttribute('aria-label',m.label);progress.style.width='100%';b.append(E('strong',m.label),E('h2',String(m.completed)+' / '+m.target),progress,E('small',m.completed>=m.target?'Target reached':'Target outstanding'));grid.append(b)}out.append(grid);for(const [label,lines] of [['Automated assessment',[report.assessment,report.assessmentMethod]],['Recommendations',report.recommendations],['Daily quote',[report.dailyQuote]],['Measurement limitations',report.limitations]]){const section=E('section',null,'vostek-hero');section.append(E('h3',label,'vostek-section-title'));for(const line of lines)section.append(E('p',line));out.append(section)}}
   async function load(){refresh.disabled=true;status.textContent='Connecting to private VOSTEK…';try{if(!journal?.dailyReports)throw Error('Daily report server connection unavailable');const data=await journal.dailyReports();if(!current())return;const previous=select.value;reports=[data.today,...data.history];select.replaceChildren();for(const r of reports){const o=E('option',r.day+(r.state==='live'?' · Today':' · Archived'));o.value=r.day;select.append(o)}if(reports.some(x=>x.day===previous))select.value=previous;status.textContent='Private server connected · tracking since '+data.today.trackingStarted+' UTC';draw()}catch(e){if(current()){status.textContent='Daily report unavailable: '+String(e?.message||e).slice(0,200);out.replaceChildren();select.replaceChildren()}}finally{refresh.disabled=false}}
@@ -539,13 +540,14 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   }
  }
  function choose(key){
-  if(key==='gunnerlocal')key='executive';
+  const requestedGunnerTab=key==='gunnerbriefing'?'briefing':'chat';
+  if(key==='gunnerlocal'||key==='gunnerbriefing')key='executive';
   if(disposed||!alive()||!modules||!sections.has(key))return;
   if(photoBusy||knowledgeSyncing){mobile.value=active;notify('Reference photo upload in progress.');return}
   if(active===key)return;
   const previous=activeModule();if(previous&&!previous.canLeave()){mobile.value=active;notify('An operation is active. Finish it or stop the scan before switching.');return}
   if(previous&&!previous.leave()){mobile.value=active;return}
-  const s=sections.get(key);active=key;notify('');for(const [id,b] of buttons)b.setAttribute('aria-selected',String(id===key));mobile.value=key;
+  const s=sections.get(key);if(key==='executive')gunnerEntryTab=requestedGunnerTab;active=key;notify('');for(const [id,b] of buttons)b.setAttribute('aria-selected',String(id===key));mobile.value=key;
   body.setAttribute('data-layout',s[4]?'live':'overview');frame.setAttribute('data-layout',s[4]?'live':'overview');
   if(s[4]){page.hidden=true;page.replaceChildren();void modules[s[4]].open(s[5])}else{renderPage(s);if(key==='knowledge')void syncKnowledge()}
  }
