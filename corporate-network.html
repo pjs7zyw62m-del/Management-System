@@ -122,6 +122,18 @@ html[data-ud-profile-embedded="1"] #profileView .bc-fb-profile-shell{max-width:n
 html[data-ud-profile-embedded="1"] #profileView .bc-fb-eyebrow{color:#ff7885!important}
 html[data-ud-profile-embedded="1"] .bc-chat-dock,html[data-ud-profile-embedded="1"] .bc-chat-orb{display:none!important}
 
+/* DOMINION-PROFILE-NATIVE-SURFACE-20261216: embedded profile owns its scrolling, host owns navigation. */
+html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #app.app:not([hidden]){width:100%!important;max-width:none!important;min-width:0!important;padding:0!important;margin:0!important}
+html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #app.app>main.workspace{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important}
+html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #profileView.bc-fusion-profile{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0 0 20px!important}
+html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #profileView.bc-fusion-profile .bc-fb-profile-shell{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;background:transparent!important;border-radius:0!important}
+html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #profileView.bc-fusion-profile .bc-fb-breadcrumb{display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:8px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0 0 10px!important;margin:0!important;border-radius:0!important}
+html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #profileView.bc-fusion-profile .bc-fb-breadcrumb>div:first-child{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #profileView.bc-fusion-profile .bc-fb-breadcrumb-actions{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:6px!important;width:auto!important;max-width:100%!important}
+html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #profileView.bc-fusion-profile .bc-fb-breadcrumb-actions>button{min-height:36px!important;padding:8px 12px!important}
+html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode{background:#0b0d10!important}
+@media(max-width:620px){html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #profileView.bc-fusion-profile .bc-fb-breadcrumb-actions{justify-content:flex-start!important;width:100%!important}html[data-ud-profile-embedded="1"] body.bc-network.bc-profile-mode #profileView.bc-fusion-profile .bc-fb-breadcrumb-actions>button{flex:1 1 auto;min-height:44px!important}}
+
 /* Only My Profile opened from Uniform Dominion; other worlds retain their themes. */
 html[data-ud-profile-theme="1"] #profileView{--ud-profile-bg:#0a0d11;--ud-profile-panel:#14191f;--ud-profile-line:#414850;color:#e9edf2}
 html[data-ud-profile-theme="1"] #profileView .bc-fb-profile-shell{background:radial-gradient(ellipse at 92% 0%,#5f18272b,transparent 40%),#090c10;border-radius:10px}
