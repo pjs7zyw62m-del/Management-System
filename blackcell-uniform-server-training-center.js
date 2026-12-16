@@ -102,10 +102,10 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
  const active=()=>!disposed&&alive();
  function show(message){if(active())status.textContent=message}
  function stopWorker(){} // No model runtime or training store in this browser.
- async function api(action,data={}){
+ async function api(action,data={},endpoint=API){
   const {data:session,error}=await client.auth.getSession();if(error||session?.session?.user?.id!==userId||!session.session.access_token)throw Error('Verify corporate access.');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
-  try{const res=await fetch(API,{method:'POST',headers:{Authorization:'Bearer '+session.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal:controller.signal,cache:'no-store',redirect:'error'});const body=await res.json().catch(()=>null);if(!res.ok||!body?.ok)throw Error(body?.error||'Private training server unavailable (HTTP '+res.status+').');return body}finally{clearTimeout(timer)}
+  try{const res=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+session.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal:controller.signal,cache:'no-store',redirect:'error'});const body=await res.json().catch(()=>null);if(!res.ok||!body?.ok)throw Error(body?.error||'Private training server unavailable (HTTP '+res.status+').');return body}finally{clearTimeout(timer)}
  }
  function lock(value){busy=value;paintCapabilities();if(!disposed)setBusy(value);for(const b of nav.querySelectorAll('button'))b.disabled=value;for(const n of content.querySelectorAll('button,input,select'))n.disabled=value}
  let refreshReferencePicker=()=>{};
@@ -134,27 +134,29 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   const labels=E('div');labels.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px';
   const sync=()=>{fill(branch,[['Unassigned','Unassigned'],...(country.value&&category.value?branches(country.value,category.value).filter(b=>b!=='Unassigned').map(b=>[b,b]):[])]);fill(style,[['Unclassified','Unclassified'],...(styles[category.value]||[]).map(s=>[s,s])])};country.onchange=category.onchange=sync;
   labels.append(field('Country / territory',country),field('Service',category),field('Branch',branch),field('Uniform style',style),field('Era / date range',era),field('Camouflage / pattern',pattern),field('Reference use',role),field('Notes',notes),field('External source (required for imported references)',url),field('License / permission',license));
-  let records=getRecords().filter(r=>eligibleArchiveReference(r,compare,categories));
+  const includeClassified=check('Include already classified archive photos');
+  const eligible=r=>eligibleArchiveReference(r,compare,categories)||(compare&&includeClassified.x.checked&&eligibleArchiveReference(r,false,categories));
+  let records=getRecords().filter(eligible);
   const referenceFilter=sel([['unused','Unused references'],['trained','Already used for training'],['validation','Validation references'],['all','All references']]);
   const referenceCount=E('small');referenceCount.setAttribute('role','status');
   function paintReferencePicker(){
    const prior=picker.value,states=referenceSourceStates(refs);
-   records=getRecords().filter(r=>eligibleArchiveReference(r,compare,categories));
+   records=getRecords().filter(eligible);
    const visible=compare?records:serverStatus?records.filter(r=>referenceSourceMatches(states,r.hash,referenceFilter.value)):[];
    const names={unused:'Unused',trained:'Training',validation:'Validation',used:'Used / review'};
    fill(picker,[['',visible.length?'Choose from your private archive…':'No matching archive references'],...visible.map(r=>[r.id,r.name+' · '+(r.inbox||r.country==='ZZ'?'Unsorted':countryName(r.country)+' / '+r.category)+(r.type.startsWith('video/')?' · still':'')+(compare?'':' · '+names[states.get(r.hash)||'unused'])])]);
    if(visible.some(r=>r.id===prior))picker.value=prior;
    referenceCount.textContent=serverStatus?visible.length+' of '+records.length+' eligible archive items · server reference status. Changing filters does not clear the loaded image or selected regions.':'Reference status unavailable — reconnect to the private server.';
   }
-  referenceFilter.onchange=()=>{if(!busy)paintReferencePicker()};
+  referenceFilter.onchange=includeClassified.x.onchange=()=>{if(!busy)paintReferencePicker()};
   refreshReferencePicker=()=>{if(!compare&&picker.isConnected)paintReferencePicker()};
   paintReferencePicker();
-  const editor=E('div');editor.className='bc-training-editor';const imagepane=E('div');imagepane.className='bc-training-imagepane';const formpane=E('div');formpane.className='bc-training-formpane';const stage=E('div');stage.className='bc-training-stage';const placeholder=E('small','Choose a reference photo to begin selecting garment regions.');placeholder.className='bc-training-muted';stage.append(placeholder,preview);imagepane.append(E('strong','01 / Reference image'));if(!compare)imagepane.append(field('Reference status',referenceFilter),referenceCount);imagepane.append(field('Private archive',picker),field('Or import a non-explicit reference photo',file),sourceInfo,stage);formpane.append(E('strong',compare?'02 / Review crop':'02 / Verify classification'));const regionHeading=E('strong','Select a region to edit');const regionButtons=E('div');regionButtons.style.cssText='display:flex;flex-wrap:wrap;gap:6px';if(!compare)formpane.append(regionHeading,regionButtons,labels,verified.label);formpane.append(pixels.label,rights.label,modelConsent.label);editor.append(imagepane,formpane);box.append(editor);
+  const editor=E('div');editor.className='bc-training-editor';const imagepane=E('div');imagepane.className='bc-training-imagepane';const formpane=E('div');formpane.className='bc-training-formpane';const stage=E('div');stage.className='bc-training-stage';const placeholder=E('small','Choose a reference photo to begin selecting garment regions.');placeholder.className='bc-training-muted';stage.append(placeholder,preview);imagepane.append(E('strong','01 / Reference image'));if(!compare)imagepane.append(field('Reference status',referenceFilter),referenceCount);else imagepane.append(includeClassified.label);imagepane.append(field('Private archive',picker),field('Or import a non-explicit reference photo',file),sourceInfo,stage);formpane.append(E('strong',compare?'02 / Review crop':'02 / Verify classification'));const regionHeading=E('strong','Select a region to edit');const regionButtons=E('div');regionButtons.style.cssText='display:flex;flex-wrap:wrap;gap:6px';if(!compare)formpane.append(regionHeading,regionButtons,labels,verified.label);formpane.append(pixels.label,rights.label,modelConsent.label);editor.append(imagepane,formpane);box.append(editor);
   const action=B(compare?'Compare selected regions':'Save verified reference & index',()=>void save(),true),clear=B('Clear all regions',()=>{if(busy)return;crops=[];activeRegion=-1;draft=null;start=null;invalidate();paint()}),undo=B('Undo last region',()=>{if(busy)return;crops.pop();if(activeRegion>=crops.length){activeRegion=-1;if(crops.length)selectRegion(crops.length-1)}invalidate();paint()});
   const regionLimit=compare?MAX_REFERENCE_REGIONS:MAX_ANNOTATION_REGIONS;
   const selectionInfo=E('small','0 / '+regionLimit+' regions selected');selectionInfo.setAttribute('role','status');const composite=E('canvas');composite.width=composite.height=96;composite.style.cssText='width:96px;height:96px;background:#090a0c;border:1px solid #3a4048;display:none';const selectionBox=E('div');selectionBox.style.cssText='display:grid;gap:8px;padding:10px;border:1px solid #30343b;border-radius:8px';selectionBox.append(E('strong','Selected garment regions'),selectionInfo,E('small','Draw again to add a region. Click a numbered region to edit or remove it. A composite preview appears only for up to four matching regions; mixed labels are never combined. Save groups independently when server support is online.'),composite);imagepane.append(selectionBox);
   const remove=B('Remove selected region',()=>{if(busy||activeRegion<0||!crops[activeRegion])return;const i=activeRegion;crops.splice(i,1);activeRegion=-1;if(crops.length)selectRegion(Math.min(i,crops.length-1));invalidate();paint()});
-  const controls=E('div');controls.className='bc-training-controls';controls.append(undo,clear);if(!compare)controls.append(remove);controls.append(action);formpane.append(controls);const feedback=E('p');feedback.className='bc-training-result';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');feedback.setAttribute('aria-atomic','true');const result=E('div');result.className='bc-training-result';formpane.append(feedback,result);
+  const controls=E('div');controls.className='bc-training-controls';controls.append(undo,clear);if(!compare)controls.append(remove);controls.append(action);if(compare)controls.append(B('Ask Gunner · separate regions',()=>void save(true)));formpane.append(controls);const feedback=E('p');feedback.className='bc-training-result';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');feedback.setAttribute('aria-atomic','true');const result=E('div');result.className='bc-training-result';formpane.append(feedback,result);
   function editorStatus(message){if(active()){feedback.textContent=message;show(message)}}
   let start=null,draft=null,pointer=null,activeRegion=-1;
   const regionColors=['#ff5268','#60a5fa','#4ade80','#e5c589','#c084fc','#22d3ee','#fb923c','#f472b6'];
@@ -218,7 +220,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
    const c=E('canvas');c.width=c.height=96;const ctx=drawRegions(c,regions);
    const rgba=ctx.getImageData(0,0,96,96).data;let raw='';for(let i=0;i<rgba.length;i+=4)raw+=String.fromCharCode(rgba[i],rgba[i+1],rgba[i+2]);return btoa(raw)
   }
-  async function save(){
+  async function save(gunner=false){
    if(!active())return;if(busy){editorStatus('An operation is already in progress.');return}if(!canStart()){editorStatus('The workspace is not ready or another operation is blocking this request. No request was sent.');return}if(!source||!crops.length||start||!pixels.x.checked||!rights.x.checked||!modelConsent.x.checked){editorStatus('Select garment regions and confirm all regions contain non-explicit uniform-only content and consent to private server processing.');return}
    if(!compare&&activeRegion>=0&&crops[activeRegion])crops[activeRegion].label=readLabel();
    if(!compare&&!serverStatus?.groupedReferences&&!uniformRegionLabelsAgree(crops)){editorStatus('Different region classifications detected. Core V1 cannot save mixed branches, countries or uniform styles from one original yet. No reference was sent.');return}
@@ -244,6 +246,13 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
       result.append(E('p','Saved: '+displayName(g.label)));
      }
      await reload();editorStatus('Saved '+completed+' classification groups from the same original. Retrain the model; archive media unchanged.');return;
+    }
+    if(compare&&gunner){
+     editorStatus('Gunner is requesting private VOSTEK evidence for each selected region…');
+     const receipt=await api('uniform_compare',{crops:crops.map(region=>cropPixels([region])),uniformOnly:true,nonExplicit:true},'https://api.blackcellcorp.com/gunner-local/v1');
+     if(!active())return;
+     if(receipt.job?.state!=='completed'||typeof receipt.job.answer!=='string')throw Error('Gunner did not return an archived comparison receipt.');
+     const report=E('p',receipt.job.answer);report.style.whiteSpace='pre-wrap';result.append(E('strong','Gunner Thompson / VOSTEK evidence'),report,E('small','Saved to Gunner’s private conversation history. No archive files or labels changed.'));editorStatus('Gunner comparison archived.');return;
     }
     const pixels=cropPixels();
     if(compare){const m=(await api('compare',{crop:pixels,uniformOnly:true,nonExplicit:true})).prediction;if(!active())return;result.append(E('strong',m.mode==='reference_similarity'?'Similarity test only':m.supported?displayName(m):'Needs review'),E('p','Closest candidate: '+displayName(m)+' · similarity '+m.score.toFixed(3)+(m.mode==='reference_similarity'?'. No competing class available; classification is not confirmed.':' · margin '+m.margin.toFixed(3)+'.')+' Heuristic match, not calibrated probability. No media moved.'));editorStatus('Server comparison complete.')}
