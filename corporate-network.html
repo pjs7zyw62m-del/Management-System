@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="corporate-chat-media-bubble-host.css?v=20261109-independent-media1"><link rel="stylesheet" href="corporate-chat-media-responsive.css?v=20261109-sidebyside2"><link rel="stylesheet" href="corporate-chat-media-flip-focus.css?v=20261109-flip-focus1">
 <script src="corporate-chat-media-bubble-host.js?v=20261109-large-media1" defer></script>
 <script src="corp-config.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js" defer></script><script type="module" src="corporate-network.js?v=20261118-branded-media1&legacyOrb=20261214-2&osLinks=20261215-1"></script><link rel="stylesheet" href="corp-adaptive-layout.css?v=20261109-device2">
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js" defer></script><script type="module" src="corporate-network.js?v=20261118-branded-media1&legacyOrb=20261214-2&osLinks=20261215-1&dominionProfile=20261216-1"></script><link rel="stylesheet" href="corp-adaptive-layout.css?v=20261109-device2">
 <link rel="stylesheet" href="corp-adaptive-chat.css?v=20261109-device2">
 <link rel="stylesheet" href="corporate-network-feed-media.css?v=20261109-uncropped2">
 <link rel="stylesheet" href="corporate-chat-compact-media.css?v=20261109-mobile-gallery4">
@@ -111,7 +111,30 @@ body.bc-pulse-mode .workspace{min-width:0}
 .bc-pulse-share-frame img{display:block;width:100%;height:auto;max-height:none;object-fit:contain}.bc-pulse-share-frame [hidden]{display:none!important}
 .bc-pulse-share-status{padding:12px;color:#aaa;font:13px system-ui}.bc-pulse-draft-preview[hidden]{display:none!important}
 .bc-pulse-draft-preview .bc-pulse-share-frame img{max-height:240px;object-fit:contain}
-</style><style id="bc-retire-legacy-chat-orb">/* Only the obsolete gray launcher; native OS app and parked conversations are unaffected. */html body button.bc-chat-orb{display:none!important;visibility:hidden!important;pointer-events:none!important}</style><link rel="stylesheet" href="blackcell-links.css?v=1"><script src="blackcell-links.js?v=1"></script></head>
+</style><style id="bc-retire-legacy-chat-orb">/* Only the obsolete gray launcher; native OS app and parked conversations are unaffected. */html body button.bc-chat-orb{display:none!important;visibility:hidden!important;pointer-events:none!important}</style><link rel="stylesheet" href="blackcell-links.css?v=1"><script src="blackcell-links.js?v=1"></script><style id="ud-profile-theme">
+/* Only My Profile opened from Uniform Dominion; other worlds retain their themes. */
+html[data-ud-profile-theme="1"] #profileView{--ud-profile-bg:#0a0d11;--ud-profile-panel:#14191f;--ud-profile-line:#414850;color:#e9edf2}
+html[data-ud-profile-theme="1"] #profileView .bc-fb-profile-shell{background:radial-gradient(ellipse at 92% 0%,#5f18272b,transparent 40%),#090c10;border-radius:10px}
+html[data-ud-profile-theme="1"] #profileView .bc-fb-breadcrumb{background:linear-gradient(110deg,#181e25,#0d1116);border:1px solid #454c54;border-left:3px solid #eb2737;border-radius:8px;padding:13px 16px}
+html[data-ud-profile-theme="1"] #profileView .bc-fb-eyebrow{color:#ff7380!important;letter-spacing:.14em;font:10px/1.4 ui-monospace,Consolas,monospace}
+html[data-ud-profile-theme="1"] #profileView #profilePageTitle{color:#e9edf2!important;letter-spacing:-.035em}
+html[data-ud-profile-theme="1"] #profileView .profile-hero.bc-fb-header{background:linear-gradient(135deg,#1b2229,#0b0f14 65%)!important;border:1px solid #515963!important;border-top:2px solid #e13747!important;border-radius:10px;box-shadow:0 14px 38px #0006}
+html[data-ud-profile-theme="1"] #profileView .bc-profile-id-strip{background:linear-gradient(90deg,#42191f,#171b22 48%,#11151b)!important;color:#e6e9ee!important;border-bottom:1px solid #a8414d55;font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em}
+html[data-ud-profile-theme="1"] #profileView #profileAvatar{border:2px solid #a5aeb8!important;box-shadow:0 0 0 5px #12171d,0 0 0 6px #555d67!important;border-radius:14px!important}
+html[data-ud-profile-theme="1"] #profileView #profileName{color:#f2f4f7!important;letter-spacing:-.035em}
+html[data-ud-profile-theme="1"] #profileView .identity-meta span{background:#141a21!important;border:1px solid #535a64!important;color:#cdd4de!important}
+html[data-ud-profile-theme="1"] #profileView .bc-fb-stats button{background:linear-gradient(145deg,#242b34,#11161c)!important;border:1px solid #414a54!important;border-radius:7px!important;color:#e6ebf2!important}
+html[data-ud-profile-theme="1"] #profileView .bc-fb-stats button strong{color:#edf1f6!important}
+html[data-ud-profile-theme="1"] #profileView .bc-fb-card,html[data-ud-profile-theme="1"] #profileView .bc-pw-card,html[data-ud-profile-theme="1"] #profileView .bc-pw-video-panel,html[data-ud-profile-theme="1"] #profileView #profileWorlds{background:#11161c!important;border-color:#373f49!important;border-radius:8px!important}
+html[data-ud-profile-theme="1"] #profileView .bc-fb-tabs{background:#0a0e13!important;border-color:#414953!important}
+html[data-ud-profile-theme="1"] #profileView .bc-fb-tabs button.selected{color:#ff7885!important;border-bottom-color:#eb2737!important;background:#55212b35!important}
+html[data-ud-profile-theme="1"] #profileView .bc-profile-quiet-btn{background:#171d25!important;color:#e3e8ef!important;border:1px solid #4a535d!important;border-radius:6px!important}
+html[data-ud-profile-theme="1"] #profileView .bc-profile-quiet-btn:hover{border-color:#eb2737!important}
+html[data-ud-profile-theme="1"] #profileView button:focus-visible,html[data-ud-profile-theme="1"] #profileView a:focus-visible{outline:2px solid #ff7885;outline-offset:2px}
+html[data-ud-profile-theme="1"] #profileView .bc-security-card-heading{border-bottom-color:#454e58!important}
+html[data-ud-profile-theme="1"] #profileView .bc-security-card-heading h2,html[data-ud-profile-theme="1"] #profileView .bc-security-card-heading h3{color:#dce2e9!important}
+@media(max-width:620px){html[data-ud-profile-theme="1"] #profileView .bc-fb-breadcrumb{padding:10px}html[data-ud-profile-theme="1"] #profileView .bc-fb-profile-shell{border-radius:6px}}
+</style></head>
 <body class="bc-network">
 <header class="masthead">
  <div class="brand"><span class="brand-mark">B</span><div><strong>BLACKCELL CORPORATION</strong><small>PRIVATE SOCIAL NETWORK</small></div></div>
