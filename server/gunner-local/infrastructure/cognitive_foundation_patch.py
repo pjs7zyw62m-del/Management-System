@@ -85,6 +85,8 @@ def patch(source):
     replace("def library_command(question):",HELPERS+"\ndef library_command(question):")
     replace("    return re.sub(r\"\\s*\\d+\\s*$\",\"\",text)","    return normalize_core_name(re.sub(r\"\\s*\\d+\\s*$\",\"\",text))")
     replace("ORDER BY created DESC LIMIT 2\",(job[\"owner\"],)).fetchall()","ORDER BY created DESC,id DESC LIMIT 4\",(job[\"owner\"],)).fetchall()")
+    replace('            guard()\n            memories=self.learning.context(job["owner"],job["question"])','            deterministic_health=job["mode"]=="chat" and infrastructure_question(job["question"])\n            deterministic_correction=job["mode"]=="chat" and terminology_answer(job["question"],prior) is not None\n            if deterministic_health or deterministic_correction:memories=[]\n            else:\n                guard()\n                memories=self.learning.context(job["owner"],job["question"])')
+    replace('                    memory_guard()\n                    mode=body.get("mode")','                    if not (body.get("mode") in (None,"chat") and infrastructure_question(question)):memory_guard()\n                    mode=body.get("mode")')
     replace('            if factual is not None:', '''            correction=terminology_answer(job["question"],prior) if job["mode"]=="chat" else None
             if job["mode"]=="chat" and not web_command and library is None and infrastructure_question(job["question"]):
                 answer,health=grounded_health()
