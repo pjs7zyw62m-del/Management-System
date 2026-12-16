@@ -25,6 +25,45 @@ function required(s,msg="Please enter a value"){const v=String(s).trim();if(!v)t
 function dates(v){return v?new Date(v).toLocaleString():"No due date"}
 function localDate(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function searchInput(onChange){const f=field("Search","search");f.input.oninput=()=>onChange(f.input.value.toLowerCase());return f.label}
+// BEGIN CALENDAR LINK RENDERING
+function calendarLinkParts(value){
+ const text=String(value??""),parts=[];let cursor=0;
+ const pattern=/(^|[\s([{<"'“‘])((?:https?:\/\/|www\.)[^\s<>"'\\\x60\u0000-\u001f\u007f]+)/gi;
+ for(const match of text.matchAll(pattern)){
+  const start=match.index+match[1].length;
+  let label=match[2];
+  while(label){
+   const last=label.at(-1),pair={")":"(","]":"[","}":"{"}[last];
+   if(/[.,;:!?…]/.test(last)||(pair&&label.split(last).length>label.split(pair).length))label=label.slice(0,-1);
+   else break;
+  }
+  if(!label)continue;
+  let url;try{url=new URL(/^www\./i.test(label)?"https://"+label:label)}catch(_){continue}
+  if(!["http:","https:"].includes(url.protocol)||!url.hostname||url.username||url.password)continue;
+  if(start>cursor)parts.push({text:text.slice(cursor,start)});
+  parts.push({text:label,href:url.href});cursor=start+label.length;
+ }
+ if(cursor<text.length)parts.push({text:text.slice(cursor)});
+ return parts;
+}
+function calendarLinkAnchor(part){
+ const a=node("a","bc-cal-link",part.text);a.href=part.href;a.target="_blank";a.rel="noopener noreferrer";return a;
+}
+function calendarLinkedText(value){
+ const p=node("p","hint bc-cal-linked-text");
+ for(const part of calendarLinkParts(value))p.append(part.href?calendarLinkAnchor(part):document.createTextNode(part.text));
+ return p;
+}
+function calendarEditorLinks(...fields){
+ const preview=node("div","bc-cal-editor-links");
+ function update(){
+  const links=[...new Map(fields.flatMap(f=>calendarLinkParts(f.value)).filter(p=>p.href).map(p=>[p.href,p])).values()];
+  preview.replaceChildren();preview.hidden=!links.length;
+  if(links.length)preview.append(node("p","hint","Open links ↗"),...links.map(calendarLinkAnchor));
+ }
+ fields.forEach(f=>f.addEventListener("input",update));update();return preview;
+}
+// END CALENDAR LINK RENDERING
 function calendarRepeatDates(start,mode,until,weekdays){
  const date=x=>new Date(x+"T12:00:00Z"), iso=d=>d.toISOString().slice(0,10);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!Number.isFinite(+date(start))||iso(date(start))!==start)throw Error("Choose a valid start date.");
@@ -183,7 +222,7 @@ function sync(){const repeating=repeat.input.value!=="none";until.label.hidden=!
 for(const f of [repeat,date,time,end,overnight,cat])f.input.addEventListener("change",sync);
 const form=node("form","bc-cal-form"),error=node("p","bc-cal-error");error.setAttribute("role","alert");
 dialog.replaceChildren(add(node("div","bc-cal-dialog-head"),node("h2","",whole?"Edit repeating schedule":e?"Edit event":"New event"),btn("×",()=>{if(!busy)dialog.close()})),form);
-form.append(title.label);grid(form,date,cat,time,end);form.append(overnight.label,shiftHint,type.label,repeat.label,week,until.label,where.label,detail.label,error);
+form.append(title.label);grid(form,date,cat,time,end);form.append(overnight.label,shiftHint,type.label,repeat.label,week,until.label,where.label,detail.label,calendarEditorLinks(where.input,detail.input),error);
 const save=node("button","primary",e?"Save changes":"Add event");save.type="submit";const actions=row();
 if(e)actions.append(btn(whole?"Delete series":"Delete event",async()=>{if(!confirm(whole?"Delete every event in this repeating schedule?":"Delete this event?"))return;try{await persist(s.events.filter(x=>whole?x.seriesId!==e.seriesId:x.id!==e.id),s.calendars);s.selected=null;dialog.close();draw()}catch(err){error.textContent=err.message}},"danger"));
 actions.append(btn("Cancel",()=>{if(!busy)dialog.close()}),save);form.append(actions);
@@ -208,7 +247,7 @@ function drawCats(){categories.replaceChildren(add(node("div","bc-cal-cat-head")
 function drawMonth(){const y=s.cursor.getFullYear(),m=s.cursor.getMonth(),first=new Date(y,m,1),start=plus(first,-first.getDay()),count=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7)*7,weekdays=node("div","bc-cal-weekdays"),grid=node("div","bc-cal-month");grid.style.setProperty("--weeks",String(count/7));["SUN","MON","TUE","WED","THU","FRI","SAT"].forEach(t=>weekdays.append(node("span","",t)));for(let i=0;i<count;i++){const d=plus(start,i),key=localDate(d),cell=node("div","bc-cal-cell"),n=btn(String(d.getDate()),()=>{s.selected=null;setDay(d)},"bc-cal-day-number");cell.classList.toggle("muted",d.getMonth()!==m);cell.classList.toggle("selected",key===s.day);n.classList.toggle("today",key===localDate());n.setAttribute("aria-label",dayLabel(d));cell.append(n);const es=eventsFor(key);for(const e of es.slice(0,3))cell.append(eventButton(e,"bc-cal-event"));if(es.length>3)cell.append(btn("+"+(es.length-3)+" more",()=>setDay(d),"bc-cal-more"));cell.onclick=ev=>{if(!ev.target.closest("button")){s.selected=null;setDay(d)}};cell.ondblclick=ev=>{if(!ev.target.closest(".bc-cal-event")){s.day=key;s.cursor=dateOf(key);editor()}};grid.append(cell)}board.append(weekdays,grid)}
 function drawTime(){const d=dateOf(s.day),days=s.view==="Day"?[d]:Array.from({length:7},(_,i)=>plus(d,i-d.getDay())),g=node("div","bc-cal-time-grid");g.style.setProperty("--days",String(days.length));for(const a of days){const k=localDate(a),col=node("section","bc-cal-time-column");col.append(btn(dayLabel(a),()=>setDay(a),"bc-cal-time-heading"));const all=eventsFor(k);for(const e of all.filter(x=>!x.time))col.append(eventButton(e,"bc-cal-event"));for(let hour=0;hour<24;hour++){const line=node("div","bc-cal-hour");line.append(node("span","bc-cal-hour-label",timeLabel(String(hour).padStart(2,"0")+":00")));for(const e of all.filter(x=>x.time&&Number(x.time.split(":")[0])===hour))line.append(eventButton(e,"bc-cal-event"));line.ondblclick=()=>{s.day=k;editor()};col.append(line)}g.append(col)}board.append(g)}
 function drawSchedule(){const es=s.events.filter(e=>visible(e)&&e.date>=s.day).sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));if(!es.length)board.append(node("p","bc-cal-empty","No upcoming events."));let prev="";for(const e of es){if(e.date!==prev){board.append(node("h3","bc-cal-schedule-date",dayLabel(dateOf(e.date))));prev=e.date}board.append(eventButton(e,"bc-cal-agenda-event"))}}
-function drawAgenda(){agenda.replaceChildren();const d=dateOf(s.day),hero=node("div","bc-cal-date-hero");hero.append(node("small","",d.toLocaleDateString(undefined,{weekday:"long"}).toUpperCase()),node("h2","",d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})));agenda.append(hero);const es=eventsFor(s.day);if(!ready)agenda.append(node("p","bc-cal-empty",syncLabel.textContent));agenda.append(add(node("div","bc-cal-agenda-head"),node("h3","","Agenda"),node("small","",es.length+" event"+(es.length===1?"":"s"))));for(const e of es)agenda.append(eventButton(e,"bc-cal-agenda-event"));if(!es.length)agenda.append(node("p","bc-cal-empty","No events scheduled."),btn("＋ Add event",()=>editor(),"bc-cal-empty-add"));const selected=es.find(e=>e.id===s.selected);if(selected){const info=node("section","bc-cal-detail");info.append(add(node("div","bc-cal-agenda-head"),node("h3","","Event details"),btn("Edit",()=>editor(selected))),node("strong","",selected.title),node("p","hint",dayLabel(d)+" · "+timeLabel(selected.time)+(selected.endTime?" – "+timeLabel(selected.endTime)+(selected.overnight?" (+1 day)":""):"")),node("p","hint",group(selected)));if(selected.shiftType)info.append(node("p","hint",selected.shiftType));if(selected.time&&selected.endTime){try{info.append(node("p","hint",calendarShiftHours(selected.time,selected.endTime,selected.overnight).toFixed(2)+" scheduled hours"))}catch(_){}}if(selected.location)info.append(node("p","hint","Location: "+selected.location));if(selected.details)info.append(node("p","hint",selected.details));agenda.append(info)}}
+function drawAgenda(){agenda.replaceChildren();const d=dateOf(s.day),hero=node("div","bc-cal-date-hero");hero.append(node("small","",d.toLocaleDateString(undefined,{weekday:"long"}).toUpperCase()),node("h2","",d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})));agenda.append(hero);const es=eventsFor(s.day);if(!ready)agenda.append(node("p","bc-cal-empty",syncLabel.textContent));agenda.append(add(node("div","bc-cal-agenda-head"),node("h3","","Agenda"),node("small","",es.length+" event"+(es.length===1?"":"s"))));for(const e of es)agenda.append(eventButton(e,"bc-cal-agenda-event"));if(!es.length)agenda.append(node("p","bc-cal-empty","No events scheduled."),btn("＋ Add event",()=>editor(),"bc-cal-empty-add"));const selected=es.find(e=>e.id===s.selected);if(selected){const info=node("section","bc-cal-detail");info.append(add(node("div","bc-cal-agenda-head"),node("h3","","Event details"),btn("Edit",()=>editor(selected))),node("strong","",selected.title),node("p","hint",dayLabel(d)+" · "+timeLabel(selected.time)+(selected.endTime?" – "+timeLabel(selected.endTime)+(selected.overnight?" (+1 day)":""):"")),node("p","hint",group(selected)));if(selected.shiftType)info.append(node("p","hint",selected.shiftType));if(selected.time&&selected.endTime){try{info.append(node("p","hint",calendarShiftHours(selected.time,selected.endTime,selected.overnight).toFixed(2)+" scheduled hours"))}catch(_){}}if(selected.location)info.append(calendarLinkedText("Location: "+selected.location));if(selected.details)info.append(calendarLinkedText(selected.details));agenda.append(info)}}
 function draw(){heading.textContent=s.view==="Month"?monthLabel(s.cursor):s.view==="Week"?"Week of "+dayLabel(plus(dateOf(s.day),-dateOf(s.day).getDay())):s.view==="Day"?dayLabel(dateOf(s.day)):"Schedule";tabs.replaceChildren();for(const v of ["Day","Week","Month"]){const b=btn(v,()=>{s.view=v;draw()});b.classList.toggle("selected",s.view===v);b.setAttribute("aria-pressed",String(s.view===v));tabs.append(b)}navCalendar.classList.toggle("selected",s.view!=="Schedule");navSchedule.classList.toggle("selected",s.view==="Schedule");drawMini();drawCats();board.replaceChildren();if(s.view==="Month")drawMonth();else if(s.view==="Schedule")drawSchedule();else drawTime();drawAgenda()}
 search.type="search";search.placeholder="Search events…";search.setAttribute("aria-label","Search events");search.value=s.query;search.oninput=()=>{s.query=search.value;draw()};
 const prevButton=btn("‹",()=>move(-1)),nextButton=btn("›",()=>move(1)),addButton=btn("+",()=>editor(),"bc-cal-add primary");prevButton.setAttribute("aria-label","Previous period");nextButton.setAttribute("aria-label","Next period");addButton.setAttribute("aria-label","New event");navToday.className="bc-cal-today-button";

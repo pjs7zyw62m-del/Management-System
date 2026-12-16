@@ -53,3 +53,27 @@ test("Retired Utilities suite and launch targets are absent",()=>{
  assert.equal(fs.existsSync(path.join(root,"blackcell-os-utilities.html")),false);
  assert.doesNotMatch(os,/blackcell-os-utilities\.html/);
 });
+
+test("Calendar links are safe, clickable and preserve saved note text",async()=>{
+ const {runInNewContext}=await import("node:vm");
+ const source=read("blackcell-retained-app-runtime.js");
+ const helper=source.split("// BEGIN CALENDAR LINK RENDERING\n")[1].split("// END CALENDAR LINK RENDERING")[0];
+ const node=(tag,cls,text)=>({tag,cls,text,children:[],append(...children){this.children.push(...children)}});
+ const ctx={URL,node,document:{createTextNode:text=>({text})}};
+ runInNewContext(helper+";this.parts=calendarLinkParts;this.render=calendarLinkedText;",ctx);
+ const input="Meeting (https://example.com/a_(b)?x=1&y=2).\nwww.example.org and <script>alert(1)</script>";
+ const parts=ctx.parts(input);
+ assert.equal(parts.map(p=>p.text).join(""),input);
+ assert.equal(parts.filter(p=>p.href).length,2);
+ assert.equal(parts.find(p=>p.href).href,"https://example.com/a_(b)?x=1&y=2");
+ assert.equal(parts.filter(p=>p.href)[1].href,"https://www.example.org/");
+ for(const unsafe of ["javascript:alert(1)","data:text/html,hello","https://user:pass@example.com","https://","javascript:https://example.org"])assert.equal(ctx.parts(unsafe).filter(p=>p.href).length,0,unsafe);
+ const rendered=ctx.render(input);
+ const links=rendered.children.filter(p=>p.tag==="a");
+ assert.equal(links.length,2);
+ for(const a of links){assert.equal(a.target,"_blank");assert.equal(a.rel,"noopener noreferrer")}
+ assert.ok(rendered.children.some(p=>p.text?.includes("<script>")));
+ assert.match(source,/calendarLinkedText\(selected\.details\)/);
+ assert.match(source,/calendarLinkedText\("Location: "\+selected\.location\)/);
+ assert.match(source,/calendarEditorLinks\(where\.input,detail\.input\)/);
+});
