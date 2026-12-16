@@ -288,7 +288,7 @@ def research_summary(result,query,chat=post):
     return "\n".join(lines)
 
 # Long-form generation is bounded by calls, not a single oversized context window.
-GENERATION_VERSION="gunner-generation-v3"
+GENERATION_VERSION="gunner-generation-v4"
 MAX_ANSWER_CHARS=32000
 def roadmap_count(question):
     if not re.search(r"\b(?:capabilit(?:y|ies)|development roadmap)\b",question,re.I):return None
@@ -308,33 +308,68 @@ def generate_roadmap(question,count,chat,guard):
     props={k:{"type":"string","minLength":1,"maxLength":limits[k]} for k in keys}
     props["priority"]={"type":"string","enum":["High","Medium","Low"]}
     rows=[];meta=[];seen=set()
-    for start in range(1,count+1,3):
-        n=min(3,count-start+1)
+    deadline=time.monotonic()+1200
+    max_calls=min(24,count+8)
+    def attempt(start,n,recovery=False):
+        if len(meta)>=max_calls or time.monotonic()>=deadline:return False,"budget_exhausted"
+        try:guard()
+        except Exception:return False,"resource_guard"
+        event={"range":[start,start+n-1],"recovery":recovery}
+        meta.append(event)
         schema={"type":"object","properties":{"items":{"type":"array","minItems":n,"maxItems":n,"items":{"type":"object","properties":props,"required":list(keys),"additionalProperties":False}}},"required":["items"],"additionalProperties":False}
-        prompt=[{"role":"system","content":"You are Gunner Thompson, executive intelligence assistant to the Director. Propose future capabilities, not existing powers. Be specific, concise, realistic and privacy-conscious. No tools or administrative authority. Each field is one short phrase or sentence. Output only complete JSON matching the schema. Avoid repeating earlier titles."},{"role":"user","content":json.dumps({"request":question,"range":[start,start+n-1],"total":count,"previous_titles":[r["title"] for r in rows],"current_capability_states":{k:v for k,v,_ in access_rules()}})}]
+        prompt=[{"role":"system","content":"You are Gunner Thompson, executive intelligence assistant to the Director. Propose future capabilities, not existing powers. Be specific, concise, realistic and privacy-conscious. No tools or administrative authority. Each field is one short phrase or sentence, preferably under 80 characters. Output only complete JSON matching the schema. Avoid repeating earlier titles. Use priority High, Medium or Low."},{"role":"user","content":json.dumps({"request":question,"range":[start,start+n-1],"total":count,"previous_titles":[r["title"] for r in rows],"current_capability_states":{k:v for k,v,_ in access_rules()},"recovery":recovery})}]
+        reason="inference_failed"
         try:
-            guard()
-            reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"format":schema,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":1050,"num_thread":3,"temperature":0.2},"keep_alive":"30s"},timeout=300)
-            meta.append(response_meta(reply))
-            if reply.get("done_reason")=="length":raise ValueError("Batch reached token limit")
+            reply=chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":prompt,"format":schema,"stream":False,"options":{"num_ctx":CONTEXT,"num_predict":1050 if n>1 else 650,"num_thread":3,"temperature":0.35 if recovery else 0.2},"keep_alive":"30s"},timeout=300)
+            event.update(response_meta(reply))
+            reason="token_limit"
+            if reply.get("done_reason")=="length":raise ValueError()
+            reason="invalid_json"
             batch=json.loads(reply["message"]["content"])["items"]
-            if not isinstance(batch,list) or len(batch)!=n:raise ValueError("Incomplete batch")
+            reason="wrong_item_count"
+            if not isinstance(batch,list) or len(batch)!=n:raise ValueError()
             validated=[];new_titles=set()
             for row in batch:
-                if not isinstance(row,dict) or set(row)!=set(keys) or any(not isinstance(row[k],str) or not 1<=len(row[k].strip())<=limits[k] for k in keys) or row["priority"] not in ("High","Medium","Low"):raise ValueError("Invalid roadmap item")
+                reason="invalid_fields"
+                if not isinstance(row,dict) or set(row)!=set(keys) or any(not isinstance(row[k],str) or not 1<=len(row[k].strip())<=limits[k] for k in keys) or row["priority"] not in ("High","Medium","Low"):raise ValueError()
                 clean={k:" ".join(row[k].split()) for k in keys}
                 title=clean["title"].casefold()
-                if title in seen or title in new_titles:raise ValueError("Repeated roadmap item")
+                reason="duplicate_title"
+                if title in seen or title in new_titles:raise ValueError()
                 new_titles.add(title);validated.append(clean)
             seen.update(new_titles);rows.extend(validated)
+            event["outcome"]="validated"
+            return True,"validated"
         except Exception:
-            break
+            event["outcome"]=reason
+            return False,reason
+    stop_reason=None
+    while len(rows)<count:
+        start=len(rows)+1;n=min(3,count-start+1)
+        ok,reason=attempt(start,n)
+        if ok:continue
+        if reason in ("resource_guard","budget_exhausted"):
+            stop_reason=reason;break
+        # Recover only the unvalidated range. Never discard or regenerate accepted entries.
+        ok,reason=attempt(start,n,True)
+        if ok:continue
+        if reason in ("resource_guard","budget_exhausted"):
+            stop_reason=reason;break
+        if n==1:
+            stop_reason=reason;break
+        for item in range(start,start+n):
+            ok,reason=attempt(item,1,True)
+            if not ok and reason not in ("resource_guard","budget_exhausted"):
+                ok,reason=attempt(item,1,True)
+            if not ok:
+                stop_reason=reason;break
+        if stop_reason:break
     lines=["Director — Gunner Development Roadmap ("+str(len(rows))+"/"+str(count)+" proposals generated)","These are recommendations for your review, not claims of installed capabilities."]
     for i,row in enumerate(rows,1):
         lines.extend(["",f"{i}. **{row['title']}** — {row['priority']} priority",f"Purpose: {row['purpose']}",f"Benefits: {row['benefits']}",f"Requirements: {row['requirements']}",f"Limitations: {row['limitations']}",f"Security: {row['security']}"])
     complete=len(rows)==count
     if not complete:lines.append("\n[Incomplete: the local model did not finish the next validated batch. "+str(len(rows))+" of "+str(count)+" proposals are available; no missing items were invented.]")
-    return "\n".join(lines),{"version":GENERATION_VERSION,"type":"roadmap","requested":count,"generated":len(rows),"complete":complete,"calls":meta}
+    return "\n".join(lines),{"version":GENERATION_VERSION,"type":"roadmap","requested":count,"generated":len(rows),"complete":complete,"stop_reason":stop_reason,"calls":meta}
 
 def incomplete_reply(reply,answer):
     return reply.get("done_reason")=="length" or (isinstance(answer,str) and (answer.count("**")%2==1 or bool(re.search(r"\w-$",answer.rstrip()))))
