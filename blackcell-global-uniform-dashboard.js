@@ -2525,6 +2525,17 @@ installDominionMenu();upgradeNavIcons();
  .shell[data-view=inbox][data-experience=owner][data-video-wide=true][data-sidebar-collapsed=false]:not(.ud-is-watching)>.sidebar{display:block!important;grid-column:1;grid-row:1;min-width:0}
  .shell[data-view=inbox][data-experience=owner][data-video-wide=true][data-sidebar-collapsed=false]:not(.ud-is-watching)>.main{grid-column:2;grid-row:1;min-width:0}
 
+ /* DOMINION-PROFILE-FULL-WIDTH-20261216: the hidden country rail must not reserve a grid track. */
+ .shell[data-view=profile] .workspace{display:block!important;width:100%;min-width:0;padding:0!important;margin:0!important;border:0!important}
+ .shell[data-view=profile] .workspace>#countriesPanel{display:none!important}
+ .shell[data-view=profile] .workspace>.panel:last-child,.shell[data-view=profile] #directory{width:100%;min-width:0;max-width:none;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ .shell[data-view=profile] .ud-integrated-profile,.shell[data-view=profile] .ud-profile-route-body,.shell[data-view=profile] .ud-profile-network{width:100%;min-width:0;max-width:none}
+ .shell[data-view=profile] .ud-profile-route-body>[hidden]{display:none!important}
+ .shell[data-view=profile]:not(.ud-is-watching) .topbar .ud-header-search{flex:0 0 auto;justify-content:flex-end;margin-left:auto}
+ .shell[data-view=profile][data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching),.shell[data-view=profile][data-experience=owner][data-video-wide=false]:not(.ud-is-watching){display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ .shell[data-view=profile][data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching)>.sidebar,.shell[data-view=profile][data-experience=owner][data-video-wide=false]:not(.ud-is-watching)>.sidebar{display:none!important}
+ .shell[data-view=profile][data-experience=owner][data-sidebar-collapsed=true]:not(.ud-is-watching)>.main,.shell[data-view=profile][data-experience=owner][data-video-wide=false]:not(.ud-is-watching)>.main{grid-column:1/-1;grid-row:1;width:100%;min-width:0}
+ @container(max-width:520px){.shell[data-view=profile] .ud-profile-archive-counts{grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}.shell[data-view=profile] .ud-profile-ref-row{flex-wrap:wrap}}
  /* DOMINION-INTEGRATED-PROFILE-20261216: single identity and private archive. */
  .ud-profile-nav{display:flex;align-items:center;gap:9px;text-align:left;margin:14px 8px 10px;padding:9px 7px;min-width:0;width:calc(100% - 16px);border:1px solid #424952;border-radius:8px;background:linear-gradient(145deg,#252b33,#11151b);color:#e9edf3}
  .ud-profile-nav[aria-current=page],.ud-profile-nav:hover{border-color:#d83c50;background:#301a24}
