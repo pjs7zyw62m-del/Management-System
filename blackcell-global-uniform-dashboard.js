@@ -1884,13 +1884,14 @@ async function autoVideoThumb(file,type,onRatio){try{const frame=await makeVideo
 async function makeThumb(f,type,onRatio){if(type.startsWith('video/'))return autoVideoThumb(f,type,onRatio);let src=null,url=null,video=null;try{if(type.startsWith('video/')){video=document.createElement('video');video.muted=true;video.playsInline=true;url=URL.createObjectURL(f);await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Video preview timeout')),10000);video.onloadeddata=()=>{clearTimeout(t);resolve()};video.onerror=()=>{clearTimeout(t);reject(Error('Video preview unavailable'))};video.src=url;video.load()});src=video}else{if(typeof createImageBitmap==='function')try{src=await createImageBitmap(f)}catch{}if(!src){url=URL.createObjectURL(f);src=new Image();src.src=url;await src.decode()}}const w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height;if(!w||!h)return null;const canvas=document.createElement('canvas'),scale=Math.min(1,960/Math.max(w,h));canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));const ctx=canvas.getContext('2d');if(!ctx)return null;ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(src,0,0,canvas.width,canvas.height);for(const q of [.86,.70,.52,.38]){const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',q));if(blob&&blob.size<=524272&&(blob.size<=220000||q===.38))return {blob,ratio:w/h,duration:video?.duration}}return null}finally{src?.close?.();if(video){video.pause();video.removeAttribute('src');video.load()}if(url)URL.revokeObjectURL(url)}}
 $('importCountry').onchange=$('importCategory').onchange=importBranches;$('importTop').onclick=openImport;$('refreshCatalog').type='button';$('refreshCatalog').title='Refresh this view without changing tabs · Build WARROOM-DOMINION23';$('refreshCatalog').onclick=e=>{e.preventDefault();e.stopPropagation();if(!usable()||loading||busy)return;pendingBrowseRestore=null;writeBrowseState();void refreshCatalog()};$('openInbox').onclick=()=>{mode='inbox';branch='';$('search').value='';render()};$('cancelImport').onclick=()=>{if(!busy)$('importDialog').close()};$('hideImport').onclick=()=>{if($('importDialog').open)$('importDialog').close()};$('uploadIndicator').onclick=showUpload;$('importDialog').addEventListener('cancel',e=>{if(busy&&!uploadActive)e.preventDefault()});
 async function runUniformImport(fs,retrying=false){
- if(busy||!usable()||!connected||!catalogComplete)return;
+ if(busy||!usable())return;
+ if(!connected||!catalogComplete){$('importError').textContent='Private catalog unavailable. Refresh the catalog and retry. No files were uploaded.';return}
  if(!fs.length){$('importError').textContent='Choose at least one supported photo or video.';return}
  const originalsOnly=safeImport.checked;
  const retrySet=new Set(fs);failedUploads=retrying?failedUploads.filter(x=>!retrySet.has(x.file)):[];
  const ids=['confirmImport','cancelImport','files','folderFiles','safeUniformImport'];
  const meter=$('uploadProgress'),mini=$('uploadMiniProgress');
- let saved=0,dupes=0,failed=0,previewFailed=0,previewSkipped=0,processed=0,stage='Preparing';
+ let saved=0,dupes=0,failed=0,previewFailed=0,previewSkipped=0,processed=0,stage='Preparing',stopReason='';
  let lastReport=0,held=false;
  const report=(message,force=false)=>{uploadSummary=message;if(!usable())return;const now=Date.now();if(!force&&now-lastReport<100)return;lastReport=now;$('importError').textContent=message;$('uploadIndicatorText').textContent=message.length>65?message.slice(0,62)+'…':message;mini.value=meter.value};
  const retryable=f=>!!mime(f.name)&&f.size>0&&f.size<=uploadLimitFor(f);
@@ -1903,6 +1904,8 @@ async function runUniformImport(fs,retrying=false){
   held=true;onBusy?.(true);
   report('Preparing '+fs.length+' files'+(originalsOnly?' · originals only':'')+'…',true);
   await new Promise(resolve=>setTimeout(resolve,0));
+  stage='Checking upload engine';
+  if(drive.uploadTransportBuild!=='UD-20261212-B2')throw Error('Upload engine version mismatch. Reload BLACKCELL before retrying. No originals were sent.');
   stage='Checking private catalog';report(stage+'…',true);
   const raw=checked(await drive.listBunnyCatalog());
   if(raw.length>=5000)throw Error('Catalog limit reached. Expand the backend before further uploads.');
@@ -1916,21 +1919,21 @@ async function runUniformImport(fs,retrying=false){
     if(used>=4999)throw Error('Catalog capacity reached; further originals require more capacity.');
     const folderParts=(f.webkitRelativePath||'').split('/').filter(Boolean).slice(0,-1).slice(0,15).map(clean);
     const path=[userId,ROOT,'@inbox',...folderParts,hash+'-'+clean(f.name)].join('/');
-    stage='Uploading original';if(drive.uploadTransportBuild!=='UD-20261212-B2')throw Error('Upload engine version mismatch. Reload BLACKCELL before retrying.');report('Uploading '+(i+1)+' / '+fs.length+' · '+f.name,true);
+    stage='Uploading original';report('Uploading '+(i+1)+' / '+fs.length+' · '+f.name,true);
     const result=checked(await drive.upload(path,f,{upsert:false,onProgress:(n,total)=>{if(usable()){meter.value=i+n/total;report('Uploading '+(i+1)+' / '+fs.length+' · '+Math.round(n/total*100)+'%')}}}));
     saved++;used++;hashes.add(hash);
     if(originalsOnly){previewSkipped++}
     else if(result.id&&usable()){
      stage='Creating thumbnail';report('Creating thumbnail '+(i+1)+' / '+fs.length,true);
      try{const frame=await makeThumb(f,mime(f.name),ratio=>rememberVideoRatio(result.id,ratio));if(frame&&await drive.writePreview(result.id,frame)){if(mime(f.name).startsWith('video/'))rememberVideoDuration(result.id,frame.duration);cacheSet(result.id,frame.blob)}else previewFailed++}catch{previewFailed++}
-    }
+    }else if(usable()){previewFailed++}
    }catch(e){failed++;recordFailure(f,stage+' ['+(drive.uploadTransportBuild||'old adapter')+']: '+String(e?.message||e||'Unknown upload failure').slice(0,200));if(failed===1||failed%25===0)renderFailedUploads()}
    finally{processed=i+1;meter.value=mini.value=processed;if(processed%10===0)await new Promise(resolve=>setTimeout(resolve,0))}
   }
   report(saved+' saved · '+dupes+' duplicates · '+failed+' failed'+(processed<fs.length?' · '+(fs.length-processed)+' not processed':'')+' · '+previewFailed+' thumbnail failures · '+previewSkipped+' thumbnails skipped.',true);
- }catch(e){report('Upload stopped during '+stage+': '+String(e?.message||e).slice(0,150),true)}
+ }catch(e){stopReason=stage+': '+String(e?.message||e).slice(0,200);report('Upload stopped during '+stopReason,true)}
  finally{
-  for(let j=processed;j<fs.length;j++)recordFailure(fs[j],'Not processed — upload stopped before this file');
+  for(let j=processed;j<fs.length;j++)recordFailure(fs[j],stopReason?'Not processed — '+stopReason:'Not processed — upload stopped before this file');
   uploadActive=false;busy=false;
   if(held)try{onBusy?.(false)}catch{}
   if(usable()){
