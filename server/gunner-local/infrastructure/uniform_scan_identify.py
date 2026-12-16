@@ -35,11 +35,15 @@ def analyze(token,image,record,request,url):
     crops=candidate_crops(image,record)
     result={"regions":[],"status":"no_regions","trained_at":None,"review_required":True}
     if not crops:return result
-    data=request(url,{"action":"compare_auto_candidates","crops":crops,"nonExplicit":True,"automaticCropConsent":True},token,30)
-    if not isinstance(data,dict) or data.get("ok") is not True or data.get("automatic") is not True or data.get("reviewRequired") is not True:raise ValueError("Automatic VOSTEK comparison unavailable")
-    predictions=data.get("predictions")
-    trained=data.get("trainedAt")
-    if not isinstance(trained,str) or not 1<=len(trained)<=80 or not isinstance(predictions,list) or len(predictions)!=len(crops):raise ValueError("Invalid automatic comparison response")
+    predictions=[];trained=None
+    # One 36 KiB crop per request fits the existing VOSTEK 64 KiB proxy limit.
+    for crop in crops:
+        data=request(url,{"action":"compare_auto_candidates","crops":[crop],"nonExplicit":True,"automaticCropConsent":True},token,12)
+        if not isinstance(data,dict) or data.get("ok") is not True or data.get("automatic") is not True or data.get("reviewRequired") is not True:raise ValueError("Automatic VOSTEK comparison unavailable")
+        items=data.get("predictions");current=data.get("trainedAt")
+        if not isinstance(current,str) or not 1<=len(current)<=80 or not isinstance(items,list) or len(items)!=1:raise ValueError("Invalid automatic comparison response")
+        if trained is not None and current!=trained:raise ValueError("VOSTEK model changed during comparison; retry")
+        trained=current;predictions.extend(items)
     for i,p in enumerate(predictions,1):
         if not isinstance(p,dict) or p.get("reviewOnly") is not True or p.get("mode") not in ("reference_similarity","multi_class"):raise ValueError("Invalid prediction")
         score,margin=p.get("score"),p.get("margin")
