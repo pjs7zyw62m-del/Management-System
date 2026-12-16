@@ -20,7 +20,7 @@ PERSONA=Path(__file__).with_name("persona.txt").read_text()
 # Phase 1: authenticated access boundary. Only implemented operations are granted.
 # This is a logical AI principal, not an independent login or a bearer credential.
 ACCESS_IDENTITY={"principal":"blackcell.gunner","name":"Gunner Thompson","role":"Executive Intelligence Assistant","reports_to":"Director","principal_type":"AI service (owner-delegated)"}
-ACCESS_POLICY_VERSION="gunner-access-v2.3b-routing"
+ACCESS_POLICY_VERSION="gunner-access-v2.3c-browser"
 ACCESS_RULES=(
     ("identity.read","available","Verified Director session"),
     ("capabilities.read","available","Server-reported capabilities"),
@@ -33,6 +33,7 @@ ACCESS_RULES=(
     ("internet.report","not_connected","No research report connector"),
     ("internet.pdf","not_connected","Isolated public PDF extraction not enabled"),
     ("internet.image","not_connected","Public image retrieval not enabled"),
+    ("internet.screenshot","not_connected","Dedicated public browser not enabled"),
     ("research.image.read","available","Owner-scoped archived image previews"),
     ("research.library.read","available","Owner-scoped historical research records and source excerpts"),
     ("corporation.read","not_connected","No independent corporate resource connector"),
@@ -48,6 +49,7 @@ def access_rules():
     scopes={"internet.search":"Explicit public search via "+web_research.provider()+"; snippets","internet.browse":"Public HTTPS text reading with validated redirects; no logins or scripts","internet.report":"Read up to three search results and compare excerpts; no independent fact verification"}
     if web_research.pdf_enabled():scopes["internet.pdf"]="Public HTTPS PDF text excerpts, up to 8 MiB and 12 pages; isolated parser"
     if web_research.image_enabled():scopes["internet.image"]="Explicit Wikimedia Commons image search; server-decoded public previews with source credit, no visual classification"
+    if web_research.browser_enabled():scopes["internet.screenshot"]="One-shot sandboxed Chromium public HTTPS rendering and viewport screenshot; no logins, clicks, form submissions or private network"
     return tuple((k,"owner_delegated",scopes[k]) if k in scopes else (k,v,scope) for k,v,scope in ACCESS_RULES)
 
 def access_manifest():
@@ -61,7 +63,7 @@ def capability_answer(question):
     if q in {"who are you","what is your role","what is your job","what is your corporate identity"}:
         return "I am Gunner Thompson, BLACKCELL Corporation's Executive Intelligence Assistant. I report to you, Director."
     if q in {"do you have access to the internet","can you access the internet","can you browse the internet","do you have internet access","are you connected to the internet","can you search the web","can you browse the web","do you have access to the web"}:
-        if web_research.enabled():return "Director, public Internet research is enabled for explicit requests. Search provider: "+web_research.provider()+". I can read public HTTPS text pages, but cannot sign in, execute scripts or browse private BLACKCELL resources. Try Search the web for a public topic, Read https://example.com, or Research a public topic and compare sources. Network availability is confirmed only by a successful live request."
+        if web_research.enabled():return ("Director, I can capture public websites using my dedicated isolated browser. " if web_research.browser_enabled() else "")+"Director, public Internet research is enabled for explicit requests. Search provider: "+web_research.provider()+". My text reader does not execute scripts. I cannot sign in or browse private BLACKCELL resources. Try Search the web for a public topic, Read https://example.com, or Research a public topic and compare sources. Network availability is confirmed only by a successful live request."
         return "Director, my Internet search and browsing connectors are not connected. I cannot browse the Internet or perform a live web search. I can work with information you provide and the existing authorized VOSTEK briefing data."
     if q in {"do you have access to the corporation s website","can you access the corporation s website","do you have access to blackcell","can you access blackcell","do you have access to uniform dominion","can you access uniform dominion","do you have access to blackcellcorp com","can you access blackcellcorp com"}:
         return "Director, I have no independent corporate website or Uniform Dominion media connector yet. I can retrieve limited, read-only VOSTEK operational statistics through an authenticated Executive Briefing request."
@@ -81,7 +83,7 @@ class AccessGateway:
             db.execute("INSERT INTO gunner_access_events VALUES(?,?,?,?,?,?)",(owner,str(uuid.uuid4()),datetime.now(timezone.utc).isoformat(),operation,outcome,ACCESS_POLICY_VERSION))
     def invoke(self,owner,operation,fn):
         if not owner:raise ValueError("Verified owner required")
-        if operation not in ACCESS_DISPATCH and not (web_research.enabled() and operation in ("internet.search","internet.browse","internet.report")) and not (operation=="internet.pdf" and web_research.pdf_enabled()) and not (operation=="internet.image" and web_research.image_enabled()):
+        if operation not in ACCESS_DISPATCH and not (web_research.enabled() and operation in ("internet.search","internet.browse","internet.report")) and not (operation=="internet.pdf" and web_research.pdf_enabled()) and not (operation=="internet.image" and web_research.image_enabled()) and not (operation=="internet.screenshot" and web_research.browser_enabled()):
             self.record(owner,"unavailable_operation","denied")
             raise ValueError("Capability unavailable")
         self.record(owner,operation,"requested")
@@ -516,7 +518,7 @@ class Jobs:
             image=source.get("image")
             if not isinstance(image,dict):continue
             if image.pop("preview",None):
-                images.append({"record":row["id"],"index":i,"title":source["title"],"url":source["url"],"artist":source["artist"],"license":source["license"],"width":image["width"],"height":image["height"]})
+                images.append({"record":row["id"],"index":i,"title":source["title"],"url":source["url"],"artist":source["artist"],"license":source["license"],"width":image["width"],"height":image["height"],"kind":source.get("kind","Decoded public image")})
         if images:out["snapshot"]=json.dumps(snapshot)
         out["images"]=images if row["state"]=="completed" else []
         if row["state"]=="completed" and not images and isinstance(snapshot.get("archived_images"),list):out["images"]=snapshot["archived_images"]
@@ -563,7 +565,7 @@ class Jobs:
                 for i,source in enumerate(data.get("sources",[])):
                     image=source.get("image")
                     if isinstance(image,dict) and image.pop("preview",None):
-                        images.append({"record":row["id"],"index":i,"title":source["title"],"url":source["url"],"artist":source["artist"],"license":source["license"],"width":image["width"],"height":image["height"]})
+                        images.append({"record":row["id"],"index":i,"title":source["title"],"url":source["url"],"artist":source["artist"],"license":source["license"],"width":image["width"],"height":image["height"],"kind":source.get("kind","Decoded public image")})
                 record_data={"id":row["id"],"created":row["created"],"question":row["question"],"research":data}
                 if images:record_data["images"]=images
                 return {"record":record_data}
@@ -607,14 +609,14 @@ class Jobs:
                 except ValueError:answer="Director, no matching research record is available to this account."
             elif web_command and web_command[0]=="internet.unsupported":
                 reason=web_command[1]
-                answer={"screenshot":"Director, a dedicated browser and screenshot connector is not installed yet. No screenshot was taken.","sensitive":"Director, this request may contain sensitive information. No public request was sent.","invalid_url":"Director, the URL was rejected by the public HTTPS safety policy. No website was retrieved."}.get(reason,"Director, I could not safely interpret that external request. No live search or retrieval was performed. Try Read https://example.com or Search the web for a public topic.")
+                answer={"screenshot":"Director, a dedicated browser and screenshot connector is not installed yet. No screenshot was taken.","browser_target":"Director, provide one explicit public HTTPS website for the screenshot. No screenshot was taken.","sensitive":"Director, this request may contain sensitive information. No public request was sent.","invalid_url":"Director, the URL was rejected by the public HTTPS safety policy. No website was retrieved."}.get(reason,"Director, I could not safely interpret that external request. No live search or retrieval was performed. Try Read https://example.com or Search the web for a public topic.")
             elif web_command:
                 operation,query=web_command
-                if not web_research.enabled() or (operation=="internet.pdf" and not web_research.pdf_enabled()) or (operation=="internet.image" and not web_research.image_enabled()):
+                if not web_research.enabled() or (operation=="internet.pdf" and not web_research.pdf_enabled()) or (operation=="internet.image" and not web_research.image_enabled()) or (operation=="internet.screenshot" and not web_research.browser_enabled()):
                     answer="Director, the requested public research capability is not enabled on this server."
                 else:
                     try:
-                        progress("","Finding and checking public images…" if operation=="internet.image" else "Retrieving public sources…")
+                        progress("","Capturing public website in isolated browser…" if operation=="internet.screenshot" else "Finding and checking public images…" if operation=="internet.image" else "Retrieving public sources…")
                         result=self.access.invoke(job["owner"],operation,lambda:web_research.research(operation,query))
                         with closing(self.connect()) as db,db:
                             db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"public_research":result}),job["owner"],job["id"]))
