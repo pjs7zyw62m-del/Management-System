@@ -78,6 +78,11 @@ def patch(source):
     source=source[:start]+'''    def context(self,owner,question):
         with closing(self.db()) as db:
             rows=ranked_learning(db,owner,question)
+            # Ordinary conversation also respects one global approved owner preference.
+            # Explicit archive recall remains strictly topic-matched.
+            if len(rows)<4 and not any(r["kind"]=="preference" for r in rows):
+                pref=db.execute("SELECT id,kind,text,updated FROM learning_records WHERE owner=? AND state='approved' AND kind='preference' ORDER BY updated DESC,id DESC LIMIT 1",(owner,)).fetchone()
+                if pref is not None:rows.append(pref)
         return [r["kind"]+": "+r["text"][:300] for r in rows]
 '''+source[end:]
     replace('            if deterministic_health or deterministic_correction:memories=[]','            recall=memory_request(job["question"]) if job["mode"]=="chat" else None\n            if deterministic_health or deterministic_correction or recall is not None:memories=[]')
