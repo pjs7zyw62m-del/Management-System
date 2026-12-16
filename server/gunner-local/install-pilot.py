@@ -58,7 +58,7 @@ def main():
         container=subprocess.check_output(compose+["ps","-aq","ollama"],env=ENV,text=True).strip()
         mounts=[x for x in inspect(container)["Mounts"] if x["Destination"]=="/root/.ollama" and x["Type"]=="volume"]
         if len(mounts)!=1 or mounts[0]["Name"]!=PROJECT+"_models":raise RuntimeError("Unexpected pilot model volume")
-        run("docker","run","-d","--name",provision,"--memory","8g","--memory-swap","8g","--cpus","2","-e","OLLAMA_NO_CLOUD=1","-v",mounts[0]["Name"]+":/root/.ollama",digest,stdout=subprocess.DEVNULL)
+        run("docker","run","-d","--name",provision,"--memory","8g","--memory-swap","8g","--cpus","3","-e","OLLAMA_NO_CLOUD=1","-v",mounts[0]["Name"]+":/root/.ollama",digest,stdout=subprocess.DEVNULL)
         for _ in range(60):
             if subprocess.run(["docker","exec",provision,"ollama","list"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:break
             time.sleep(1)
