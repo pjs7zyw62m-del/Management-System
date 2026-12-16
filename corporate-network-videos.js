@@ -632,7 +632,7 @@ export function createBlackcellVideoChannel({worldVideoPreviews,readWorldVideo,a
   }
   if(!root.childElementCount)root.append(make('p','','No other authorized videos yet.'));
  }
- function paintWatchComments(){const root=$('bcWatchCommentList');root.replaceChildren();$('bcWatchCommentCount').textContent=watchComments.length+' Comments';const sorted=watchComments.slice().sort((a,b)=>($('bcWatchCommentSort').value==='oldest'?1:-1)*(Date.parse(a.created_at)-Date.parse(b.created_at)));for(const c of sorted){const row=make('div','bc-watch-comment'),name=personName(profile(c.user_id)),avatar=make('span','bc-yt-creator-avatar',String(name||'B').slice(0,1).toUpperCase()),main=make('div');main.append(make('strong','',name),make('small','',stamp(c.created_at)),make('p','',c.body));row.append(avatar,main);root.append(row)}}
+ function paintWatchComments(){const root=$('bcWatchCommentList');root.replaceChildren();$('bcWatchCommentCount').textContent=watchComments.length+' Comments';const sorted=watchComments.slice().sort((a,b)=>($('bcWatchCommentSort').value==='oldest'?1:-1)*(Date.parse(a.created_at)-Date.parse(b.created_at)));for(const c of sorted){const row=make('div','bc-watch-comment'),name=personName(profile(c.user_id)),avatar=make('span','bc-yt-creator-avatar',String(name||'B').slice(0,1).toUpperCase()),main=make('div');main.append(make('strong','',name),make('small','',stamp(c.created_at)),globalThis.BLACKCELL_LINKS.render(make('p','',c.body)));row.append(avatar,main);root.append(row)}}
  async function refreshWatchComments(a){
   const epoch=++commentEpoch;watchComments=[];commentBusy=false;paintWatchComments();
   const field=$('bcWatchCommentInput'),submit=$('bcWatchCommentSubmit'),status=$('bcWatchCommentStatus');

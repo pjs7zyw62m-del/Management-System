@@ -8,7 +8,7 @@ import {createPhotoRediscovery} from './corporate-photo-rediscovery.js?v=2026111
 import {createVisualDiscovery} from './corporate-visual-discovery.js?v=20261117-adaptive-r1';
 import {createPhotoDedupe} from './corporate-photo-dedupe.js?v=20261111-phonecheck2';
 import {attachRenderedWorld} from './blackcell-render-player.js?v=4';
-import {createBlackcellVideoChannel} from './corporate-network-videos.js?v=20261117-watch-comments-r1';
+import {createBlackcellVideoChannel} from './corporate-network-videos.js?v=20261117-watch-comments-r1&osLinks=20261215-1';
 import {tubeCommentTarget} from './blackcell-tube-comments.js?v=20261117-r1';
 import {isWorldVideo,worldVideoTitle,readWorldVideo,createWorldVideoPreviews} from './blackcell-world-video-catalog.js?v=20261117-watch-posters-r2';
 import {createProfileWorlds} from './corporate-profile-worlds.js?v=20261117-parallel-read1';
@@ -862,7 +862,7 @@ function pulseMediaActions(node,a){
  const change=async(action,b)=>{if(!current)return;b.disabled=true;try{await pulseToggle(t,action,action==='like'?current.liked:current.bookmarked);pulseQueue(t,update)}catch(e){toast('Unable to save: '+fail(e));b.disabled=false}};
  const like=pulseButton('Like or unlike','♡',()=>void change('like',like)),bookmark=pulseButton('Save or remove bookmark','▱',()=>void change('bookmark',bookmark));like.disabled=bookmark.disabled=true;
  const loadReplies=async()=>{zone.replaceChildren(el('p','','Loading replies…'));const {data,error}=await client.from('corp_pulse_interactions').select('id,user_id,body,created_at').eq('target_kind',t.kind).eq('target_id',t.id).eq('action','comment').order('created_at',{ascending:false}).limit(100);if(zone.hidden)return;zone.replaceChildren();if(error){zone.append(el('p','','Replies unavailable. Try again.'));return}
-  for(const c of [...(data||[])].reverse()){const row=el('div','comment'),main=el('div','comment-main');row.append(avatar(profile(c.user_id),'small'));main.append(el('strong','',personName(profile(c.user_id))),el('small','',stamp(c.created_at)),el('p','',c.body));row.append(main);zone.append(row)}
+  for(const c of [...(data||[])].reverse()){const row=el('div','comment'),main=el('div','comment-main');row.append(avatar(profile(c.user_id),'small'));main.append(el('strong','',personName(profile(c.user_id))),el('small','',stamp(c.created_at)),globalThis.BLACKCELL_LINKS.render(el('p','',c.body)));row.append(main);zone.append(row)}
   const form=el('form','comment-compose'),input=el('input'),send=el('button','','Reply');input.required=true;input.maxLength=1000;input.placeholder='Write a reply…';send.type='submit';form.append(input,send);form.addEventListener('submit',async e=>{e.preventDefault();if(!input.value.trim())return;send.disabled=true;const {error}=await client.from('corp_pulse_interactions').insert({target_kind:t.kind,target_id:t.id,action:'comment',user_id:state.user.id,body:input.value.trim()});if(error){toast('Reply not saved: '+fail(error));send.disabled=false;return}pulseQueue(t,update);void loadReplies()});zone.append(form)
  };
  const reply=pulseButton('Comments','◯',()=>{zone.hidden=!zone.hidden;if(!zone.hidden)void loadReplies()});
@@ -904,7 +904,7 @@ function renderPost(p,{reblogSource=false}={}){
   // Only display an original already visible to this session; never copy its media or bypass RLS.
   if(original&&!reblogSource&&!reblogReference(original.body)&&!pulseMediaReference(original.body)){card.append(renderPost(original,{reblogSource:true}));}else if(original){const sourcePerson=profile(original.author_id);card.append(el('strong','',personName(sourcePerson)),el('p','',String(reblogReference(original.body)?.comment||pulseMediaReference(original.body)?.comment||'Shared post').slice(0,300)));}else card.append(pulseInlineShare({kind:'post',id:reference.id}));
   const open=btn('View original post ↗',()=>{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('post',reference.id);location.assign(u.href)});card.append(open);node.append(card);
- }else if(p.body){const links=pulseParseSharedLinks(p.body),body=pulseSharedText(p.body,links);if(body)node.append(el('div','post-body',body));for(const link of links)if(link.kind!=='post'||link.id!==p.id)node.append(pulseInlineShare(link));}
+ }else if(p.body){const links=pulseParseSharedLinks(p.body),body=pulseSharedText(p.body,links);if(body)node.append(globalThis.BLACKCELL_LINKS.render(el('div','post-body',body)));for(const link of links)if(link.kind!=='post'||link.id!==p.id)node.append(pulseInlineShare(link));}
  const files=postedAssets(p.id).filter(a=>state.view!=='pulse'||!pulseCinema(a));
  if(files.length){
   const wrap=el('div','post-media post-media-original'+(files.length===2?' two':files.length>=3?' three':''));
@@ -968,7 +968,7 @@ function renderPost(p,{reblogSource=false}={}){
    const user=profile(c.user_id);
    const row=el('div','comment');row.append(avatar(user,'small'));
    const main=el('div','comment-main');
-   main.append(el('strong','',personName(user)),el('small','',stamp(c.created_at)),el('p','',c.body));
+   main.append(el('strong','',personName(user)),el('small','',stamp(c.created_at)),globalThis.BLACKCELL_LINKS.render(el('p','',c.body)));
    row.append(main);zone.append(row);
   }
   const form=el('form','comment-compose');

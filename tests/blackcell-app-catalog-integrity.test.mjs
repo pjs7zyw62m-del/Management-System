@@ -96,3 +96,13 @@ test("Shared OS link renderer keeps text intact and rejects unsafe URLs",async()
  assert.equal(el.children.filter(p=>p.tag==="a").length,2);
  assert.equal(el.children.map(p=>p.textContent).join(""),input);
 });
+
+test("OS link renderer is loaded before text views and leaves input values intact",()=>{
+ for(const page of ["blackcell-calendar.html","blackcell-mail.html","blackcell-gunner.html","blackcell-creative-studio.html","corporate-chat.html","private-photo-ledger.html","corporate-network.html","blackcell-community.html"]){
+  assert.match(read(page),/<script src="blackcell-links\.js\?v=1"><\/script>/,page);
+  assert.match(read(page),/blackcell-links\.css\?v=1/,page);
+ }
+ for(const file of ["corporate-chat.js","corporate-chat-popout-actions.js","blackcell-chat-groups.js","private-photo-ledger.js","private-photo-ledger-simple-sender.js","private-photo-ledger-groups.js","corporate-network.js","corporate-network-videos.js","blackcell-mail.js"])assert.match(read(file),/BLACKCELL_LINKS\.render\(/,file);
+ assert.match(read("blackcell-community.html"),/BLACKCELL_LINKS\.html\(/);
+ assert.match(read("blackcell-mail.js"),/\.value=m\.body\|\|''/);
+});
