@@ -111,6 +111,40 @@ Deno.serve(async req=>{
  const raw=await req.text();if(raw.length>402000)return fail("Request too large.",413);
  const b=JSON.parse(raw);if(raw.length>4096&&b.action!=="replace_artwork")return fail("Request too large.",413);const url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,pub=Deno.env.get("SUPABASE_ANON_KEY")!;
  const opt={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}},db=createClient(url,key,opt);
+ // Individual racer accounts use existing Supabase Auth; no signup or corporate membership is granted here.
+ if(["racer_login","racer_view","racer_add"].includes(b.action)){
+  const userClient=createClient(url,pub,opt);
+  let session:string|undefined,userId:string|undefined;
+  if(b.action==="racer_login"){
+   if(typeof b.email!=="string"||b.email.length>254||!b.email.includes("@")||typeof b.password!=="string"||b.password.length<1||b.password.length>1024)return fail("Invalid sign-in.",400);
+   const login=await userClient.auth.signInWithPassword({email:b.email.trim(),password:b.password});
+   if(login.error||!login.data.session||!login.data.user)return fail("Unable to sign in with those credentials.",401);
+   userId=login.data.user.id;session=login.data.session.access_token;
+  }else{
+   if(typeof b.racerSession!=="string"||b.racerSession.length>3500)return fail("Sign in required.",401);
+   const auth=await userClient.auth.getUser(b.racerSession);
+   if(auth.error||!auth.data.user)return fail("Sign in required.",401);
+   userId=auth.data.user.id;
+  }
+  const corynId=Deno.env.get("BLACKCELL_RACING_CORYN_USER_ID")||"";
+  const person=userId===raceOwner?"me":uuid(corynId)&&corynId!==raceOwner&&userId===corynId?"friend":null;
+  if(!person)return fail("This account is not registered as an official racer.",403);
+  const link=await db.from("blackcell_work_guest_links").select("token_hash").eq("user_id",raceOwner).maybeSingle();
+  if(link.error||!link.data?.token_hash)return fail("Race records are unavailable.",503);
+  const isAdd=b.action==="racer_add";
+  if(isAdd){
+   if(Date.now()>=deadline)return fail("Competition is closed.",409);
+   if(!uuid(b.id)||typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isInteger(b.minutes)||b.minutes<1||!Number.isInteger(b.breakMinutes)||b.breakMinutes<0||b.minutes+b.breakMinutes>1440)return fail("Enter valid work hours and date.");
+   if(b.person!==undefined&&b.person!==person)return fail("You may only submit your own hours.",403);
+   const saved=await db.rpc("blackcell_work_guest_access_v2",{p_hash:link.data.token_hash,p_action:"add",p_date:b.date,p_minutes:b.minutes,p_break:b.breakMinutes,p_id:b.id,p_person:person});
+   if(saved.error)return fail("Unable to save the shift. Refresh your log before retrying.",400);
+  }
+  const view=await db.rpc("blackcell_work_guest_access_v2",{p_hash:link.data.token_hash,p_action:"view",p_date:null,p_minutes:null,p_break:0,p_id:null,p_person:person});
+  if(view.error||!view.data)return fail("Race records are unavailable.",503);
+  const summary=view.data;
+  if(!Array.isArray(summary.entries)||typeof summary.today!=="string"||!Number.isFinite(Number(summary.meMinutes))||!Number.isFinite(Number(summary.friendMinutes)))return fail("Race records are unavailable.",503);
+  return send({ok:true,role:"racer",person,name:person==="me"?"Levonne":"Coryn",number:person==="me"?"01":"07",today:summary.today,closed:summary.closed===true||Date.now()>=deadline,drivers:[{name:"Levonne",number:"01",minutes:Number(summary.meMinutes)},{name:"Coryn",number:"07",minutes:Number(summary.friendMinutes)}],entries:summary.entries.filter((e:Record<string,unknown>)=>e.person===person).map((e:Record<string,unknown>)=>({date:e.date,minutes:e.minutes,breakMinutes:e.breakMinutes})),...(session?{session}:{})});
+ }
  // Fan passes are separate, high-entropy credentials. They are never accepted by racer actions.
  if(b.action==="fan_view"){
   if(typeof b.fanCode!=="string"||!/^fan_[a-f0-9]{64}$/.test(b.fanCode))return fail("Invalid fan access code.",403);
