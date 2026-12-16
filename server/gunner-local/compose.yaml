@@ -25,6 +25,7 @@ services:
     env_file:
       - /opt/blackcell/secrets/uniform-ai.env
     environment:
+      SUPABASE_URL: "http://supabase-envoy:8000"
       MEM0_TELEMETRY: "false"
       MEM0_DIR: /data/mem0
       HOME: /data
