@@ -42,3 +42,19 @@ server {
 7. Verify no unrelated BLACKCELL OS assets or private data are available from the standalone document root. Retain previous deployment artifacts for rollback. Rollback by disabling only the new hostname and restoring the earlier guest function release if needed.
 
 The source commit does not itself activate DNS, the VPS listener or the edge function deployment. These must be verified separately.
+
+## Racer and fan access update
+
+The unified login uses existing private racer invitations for competitors and separate fan passes for spectators. Fan passes must begin with `fan_` followed by 64 lowercase hexadecimal characters. They cannot satisfy the existing racer invitation format.
+
+For each approved fan, generate a separate pass on the VPS with a cryptographically secure random generator (32 random bytes, hex encoded, prefixed with fan_). Store only the SHA-256 digest of the complete pass in the edge-runtime secret `BLACKCELL_RACING_FAN_TOKEN_HASHES`, as a comma-separated list of 64-character lowercase hex digests. Deliver the pass privately to the approved fan, never in GitHub, URL parameters, logs, or chat. Remove a digest to revoke that pass. Preserve other edge runtime secrets and use the existing deployment procedure to reload the environment. An empty allowlist disables fan access.
+
+The fan endpoint only returns two drivers' names, numbers, aggregate minutes, deadline and status. No underlying race invitation, work-entry dates, private media or corporate authorization are returned. The server checks the fan pass on every request. Fan access does not create a Supabase Auth user or any BLACKCELL OS membership. The fan pass is held in browser memory only; logout or closing the page clears it.
+
+Before releasing:
+- Deploy the updated race guest edge function and confirm the fan allowlist is configured.
+- Update the dedicated container's static release with the new racing homepage, login and race dashboard from one pinned revision.
+- Test invalid/unconfigured/revoked passes, valid fan pass aggregate response, rejection of a fan pass by every racer mutation, and rejection of a racer invitation as a fan pass. Verify no private data or credentials appear in the response. Recheck the existing racer invitation and corporate Race Control.
+- Confirm the fan login's 30-second refresh, sign-out and responsive layout.
+
+This is an invitation-only spectator release. Self-registration, passwords, fan profiles/favorites, notification preferences and approved spectator media are not implemented. No changes to corporate signup policy or database schema are required for this release.
