@@ -470,4 +470,61 @@ class ResearchLibraryTests(unittest.TestCase):
             states={x["key"]:x["state"] for x in access_manifest()["capabilities"]}
             self.assertEqual(states["internet.pdf"],"owner_delegated")
 
+
+class VisualResearchTests(unittest.TestCase):
+    def test_image_request_uses_provider_not_model(self):
+        import json
+        from unittest.mock import patch
+        from web_research import command,image_search
+        prompt="Gunner, show me a real photograph of a United States Marine wearing Woodland MARPAT. Include the original source."
+        self.assertEqual(command(prompt),("internet.image","a United States Marine wearing Woodland MARPAT"))
+        source="https://commons.wikimedia.org/wiki/File:Marine.jpg"
+        asset="https://upload.wikimedia.org/wikipedia/commons/1/12/Marine.jpg"
+        def fetch(url,**kwargs):
+            if url.startswith("https://commons.wikimedia.org/w/api.php?"):
+                self.assertIn("gsrnamespace=6",url)
+                return "application/json",json.dumps({"query":{"pages":[{"index":1,"title":"File:Marine.jpg","imageinfo":[{"mime":"image/jpeg","descriptionurl":source,"url":asset,"extmetadata":{"LicenseShortName":{"value":"Public domain"},"Artist":{"value":"USMC"}}}]}]}}),False
+            self.assertEqual(url,asset);self.assertTrue(kwargs["image"])
+            return "image/jpeg",b"image",False,asset
+        with patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_IMAGE_ENABLED":"1"}):
+            result=image_search("United States Marine wearing Woodland MARPAT",fetch,lambda raw:{"preview":"YWJj","width":30,"height":20,"sha256":"test"})
+            self.assertEqual(result["sources"][0]["url"],source)
+            self.assertEqual(result["sources"][0]["license"],"Public domain")
+            with self.assertRaises(ValueError):image_search("https://example.com/private",fetch)
+    def test_image_archive_and_preview_owner_scope(self):
+        import json
+        from unittest.mock import patch
+        result={"provider":"Wikimedia Commons image search","operation":"internet.image","captured_at":"2026-12-16T00:00:00Z","sources":[{"title":"Marine","url":"https://commons.wikimedia.org/wiki/File:Marine.jpg","image_url":"https://upload.wikimedia.org/wikipedia/commons/a/a1/Marine.jpg","excerpt":"Photo caption","artist":"USMC","license":"Public domain","image":{"preview":"YWJj","width":30,"height":20,"sha256":"test"}}],"limit":"Provider metadata"}
+        with tempfile.TemporaryDirectory() as root,patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_IMAGE_ENABLED":"1"}),patch("web_research.research",return_value=result):
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Show me a photograph of a Marine",{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:self.fail("Model invoked"),lambda:None)
+            row=j.get("a",job["id"])
+            self.assertEqual(row["images"][0]["record"],job["id"])
+            self.assertNotIn("YWJj",row["snapshot"])
+            self.assertEqual(j.image_preview("a",job["id"],0)["preview"],"YWJj")
+            with self.assertRaises(ValueError):j.image_preview("b",job["id"],0)
+            with self.assertRaises(ValueError):j.image_preview("a",job["id"],1)
+            archive=j.start("a","Open research "+job["id"],{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:self.fail("Model invoked"),lambda:None)
+            self.assertEqual(j.get("a",archive["id"])["images"][0]["record"],job["id"])
+    def test_model_invented_link_is_not_a_verified_result(self):
+        from runtime import safe_preview
+        false_claim="Director, I have searched the web. Original source: https://example.com/invented.jpg"
+        self.assertEqual(safe_preview(false_claim),"")
+        with tempfile.TemporaryDirectory() as root:
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Tell me about Marines",{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:{"message":{"content":false_claim},"done_reason":"stop"},lambda:None)
+            answer=j.get("a",job["id"])["answer"]
+            self.assertNotIn("invented.jpg",answer)
+            self.assertIn("cannot confirm",answer)
+    def test_image_disabled(self):
+        from unittest.mock import patch
+        from runtime import access_manifest
+        with patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_IMAGE_ENABLED":"0"}):
+            states={x["key"]:x["state"] for x in access_manifest()["capabilities"]}
+            self.assertEqual(states["internet.image"],"not_connected")
+        with patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1","GUNNER_IMAGE_ENABLED":"1"}):
+            states={x["key"]:x["state"] for x in access_manifest()["capabilities"]}
+            self.assertEqual(states["internet.image"],"owner_delegated")
+
 if __name__=="__main__": unittest.main()
