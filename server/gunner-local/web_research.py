@@ -5,6 +5,8 @@ from html.parser import HTMLParser
 from urllib.parse import quote, urlencode, urljoin, urlsplit
 
 MAX_BYTES=524288
+MAX_PDF_BYTES=8*1024*1024
+PDF_PARSER='http://pdf-reader:8790/extract'
 MAX_REDIRECTS=3
 MAX_SOURCES=3
 class ResearchError(ValueError):
@@ -14,11 +16,13 @@ SEARCH=re.compile(r"^\s*(?:please\s+)?(?:search (?:the )?(?:internet|web)(?: for
 BROWSE=re.compile(r"^\s*(?:please\s+)?(?:browse|read|open|visit|fetch)\s+(?:this (?:website|page)\s*[: ]\s*)?(https://\S+)\s*$",re.I)
 
 def enabled():return os.getenv("GUNNER_WEB_ENABLED")=="1"
+def pdf_enabled():return enabled() and os.getenv("GUNNER_PDF_ENABLED")=="1"
 def provider():return "Brave Search" if os.getenv("GUNNER_BRAVE_SEARCH_KEY") else "English Wikipedia search"
 REPORT=re.compile(r"^\s*(?:please\s+)?(?:research(?: online)?|investigate online|prepare (?:a |an )?(?:research |cited )?report (?:on|about)|compare (?:public )?sources (?:on|about))\s*[: ]\s*(.+)$",re.I)
+PDF=re.compile(r"^\s*(?:please\s+)?(?:read|analyze|summarize|open)\s+(?:this\s+)?(?:public\s+)?pdf\s*[: ]\s*(https://\S+)\s*$",re.I)
 def command(question):
     question=re.sub(r"^\s*gunner[,:]\s*","",question,flags=re.I)
-    for pattern,operation in ((BROWSE,"internet.browse"),(SEARCH,"internet.search"),(REPORT,"internet.report")):
+    for pattern,operation in ((PDF,"internet.pdf"),(BROWSE,"internet.browse"),(SEARCH,"internet.search"),(REPORT,"internet.report")):
         m=pattern.fullmatch(question)
         if m:
             query=m.group(1).strip()
@@ -68,7 +72,7 @@ def redirect_target(url,location,headers=None):
     validate_url(target)
     return target
 
-def get_public(url,headers=None,*,metadata=False):
+def get_public(url,headers=None,*,metadata=False,pdf=False):
     """Validate and pin DNS at each hop. Never forward credentials on redirects."""
     deadline=time.monotonic()+35
     current=url
@@ -79,7 +83,7 @@ def get_public(url,headers=None,*,metadata=False):
         c=PinnedHTTPS(host,address)
         c.timeout=max(1,min(12,deadline-time.monotonic()))
         try:
-            request_headers={"User-Agent":"BLACKCELL-Gunner-Research/2.1 (https://blackcellcorp.com)","Accept":"text/html,text/plain,application/json","Accept-Encoding":"gzip, identity","Connection":"close"}
+            request_headers={"User-Agent":"BLACKCELL-Gunner-Research/2.1 (https://blackcellcorp.com)","Accept":"application/pdf" if pdf else "text/html,text/plain,application/json","Accept-Encoding":"gzip, identity","Connection":"close"}
             if headers:
                 if host!="api.search.brave.com" or set(headers)!={"X-Subscription-Token"}:raise ResearchError("Unexpected outbound credentials")
                 request_headers.update(headers)
@@ -93,19 +97,21 @@ def get_public(url,headers=None,*,metadata=False):
             encoding=r.getheader("Content-Encoding","identity").lower().strip()
             if encoding not in ("","identity","gzip"):raise ResearchError("Unsupported response encoding")
             kind=r.headers.get_content_type()
-            if kind=="application/pdf":raise ResearchError("PDF extraction is not connected yet")
-            if kind not in ("text/html","text/plain","application/json","application/xhtml+xml"):raise ResearchError("Unsupported content type")
+            if pdf and kind!="application/pdf":raise ResearchError("Expected a public PDF document")
+            if not pdf and kind=="application/pdf":raise ResearchError("Use Read PDF followed by the public HTTPS link")
+            if not pdf and kind not in ("text/html","text/plain","application/json","application/xhtml+xml"):raise ResearchError("Unsupported content type")
+            limit=MAX_PDF_BYTES if pdf else MAX_BYTES
             out=bytearray();wire=0
             decoder=zlib.decompressobj(16+zlib.MAX_WBITS) if encoding=="gzip" else None
-            while len(out)<=MAX_BYTES and wire<=MAX_BYTES:
+            while len(out)<=limit and wire<=limit:
                 if time.monotonic()>=deadline:raise ResearchError("Retrieval time budget exceeded")
-                block=r.read1(min(16384,MAX_BYTES+1-wire))
+                block=r.read1(min(16384,limit+1-wire))
                 if not block:break
                 wire+=len(block)
-                out.extend(decoder.decompress(block,MAX_BYTES+1-len(out)) if decoder else block)
+                out.extend(decoder.decompress(block,limit+1-len(out)) if decoder else block)
                 if decoder and decoder.unconsumed_tail:break
-            truncated=len(out)>MAX_BYTES or wire>MAX_BYTES or bool(decoder and not decoder.eof)
-            result=(kind,bytes(out[:MAX_BYTES]).decode("utf-8","replace"),truncated)
+            truncated=len(out)>limit or wire>limit or bool(decoder and not decoder.eof)
+            result=(kind,bytes(out[:limit]) if pdf else bytes(out[:limit]).decode("utf-8","replace"),truncated)
             return (*result,current) if metadata else result
         except ResearchError:raise
         except (OSError,http.client.HTTPException,zlib.error):raise ResearchError("Connection, TLS, or response decoding failed") from None
@@ -165,6 +171,36 @@ def browse(url,fetch=get_public):
     if not excerpt:raise ResearchError("No readable text found; this site may require JavaScript")
     return {"provider":"Public HTTPS reader","sources":[{"title":title or "Public webpage","url":final_url,"excerpt":excerpt,"requested_url":url}],"limit":"Text excerpt only; JavaScript rendering, logins, PDF extraction and downloads are unavailable." + (" Response prefix truncated." if truncated else "")}
 
+def parse_pdf(raw):
+    import hashlib
+    from urllib.request import Request,build_opener,ProxyHandler,HTTPRedirectHandler
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self,*args,**kwargs):return None
+    if not isinstance(raw,bytes) or not raw.startswith(b"%PDF-") or len(raw)>MAX_PDF_BYTES:raise ResearchError("Invalid or oversized PDF")
+    try:
+        req=Request(PDF_PARSER,data=raw,headers={"Content-Type":"application/pdf"})
+        with build_opener(ProxyHandler({}),NoRedirect()).open(req,timeout=40) as response:
+            data=response.read(131073)
+        if len(data)>131072:raise ValueError()
+        result=json.loads(data)
+        if result.get("ok") is not True or result.get("sha256")!=hashlib.sha256(raw).hexdigest():raise ValueError()
+        pages=result["pages"]
+        if not isinstance(pages,list) or not 1<=len(pages)<=12 or any(type(p.get("page")) is not int or not isinstance(p.get("text"),str) or len(p["text"])>2000 for p in pages):raise ValueError()
+        if type(result.get("page_count")) is not int or result["page_count"]<len(pages) or [p["page"] for p in pages]!=list(range(1,len(pages)+1)) or sum(len(p["text"]) for p in pages)>12000 or not any(p["text"] for p in pages):raise ValueError()
+        return result
+    except Exception:raise ResearchError("PDF extraction unavailable; the file may be encrypted, scanned, unsupported or exceed parser limits") from None
+
+def read_pdf(url,fetch=get_public,parser=parse_pdf):
+    if not pdf_enabled():raise ResearchError("PDF extraction is not enabled")
+    validate_url(url)
+    kind,raw,truncated,final_url=fetch(url,metadata=True,pdf=True)
+    validate_url(final_url)
+    if kind!="application/pdf" or truncated:raise ResearchError("PDF exceeds 8 MiB or is not a supported PDF")
+    result=parser(raw)
+    pages=result["pages"]
+    excerpt="\n\n".join("[Page "+str(p["page"])+"] "+p["text"] for p in pages if p["text"])
+    return {"provider":"Isolated public PDF reader","sources":[{"title":"Public PDF","url":final_url,"requested_url":url,"excerpt":excerpt,"kind":"PDF text excerpts","sha256":result["sha256"],"page_count":result["page_count"],"pages":pages}],"limit":"Text excerpts only: first up to 12 pages, 2,000 characters per page, 12,000 characters total. No OCR, encrypted PDFs, scripts or full document coverage."}
+
 def collect_report(query,search_fn=search,browse_fn=browse):
     discovery=search_fn(query)
     sources=[];failures=0;seen=set()
@@ -185,6 +221,7 @@ def research(operation,query):
     if operation=="internet.search":result=search(query)
     elif operation=="internet.browse":result=browse(query)
     elif operation=="internet.report":result=collect_report(query)
+    elif operation=="internet.pdf":result=read_pdf(query)
     else:raise ValueError("Unknown web operation")
     result["captured_at"]=datetime.now(timezone.utc).isoformat()
     result["operation"]=operation
