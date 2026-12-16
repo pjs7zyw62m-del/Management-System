@@ -68,7 +68,7 @@ ALIASES={"millimeters":"mm","centimeters":"cm","meters":"m","kilometers":"km","i
 def clean(question):
     q=question.strip().lower().replace("×","*").replace("÷","/").replace("−","-").replace("^","**")
     q=re.sub(r"^(?:gunner[,:]\s*|please\s+)+","",q)
-    q=re.sub(r"\b(?:what is|what's|how much is|can you calculate|could you calculate|calculate|recalculate|compute|evaluate)\s+","",q,count=1)
+    q=re.sub(r"^(?:what is|what's|how much is|can you calculate|could you calculate|calculate|recalculate|compute|evaluate)\s+","",q,count=1)
     q=re.sub(r"\s+(?:please|for me)$","",q.rstrip(" ?!."))
     q=q.rstrip(" ?!")
     # Remove only well-formed thousands separators, never arbitrary list commas.
@@ -85,6 +85,16 @@ def calculate(question):
     # Math-looking requests must never silently become a guessed numeric answer.
     math_like=bool(re.match(r"^(?:[-+.\d(]|multiply\b|divide\b|add\b|subtract\b|square root\b|sqrt\b|mean\b|average\b|median\b|convert\b|multiplication of\b|the multiplication of\b)",q))
     try:
+        m=re.fullmatch(r"(?:solve\s+)?("+NUM+r")?\s*\*?\s*x\s*(?:([+-])\s*("+NUM+r"))?\s*=\s*("+NUM+r")",q)
+        if m:
+            a=numeric(m[1]) if m[1] else Fraction(1)
+            b=numeric(m[3]) if m[3] else Fraction(0)
+            if m[2]=="-":b=-b
+            c=numeric(m[4])
+            if not a:raise CalculationError("A unique solution requires a nonzero coefficient.")
+            x=bounded((c-b)/a)
+            if a*x+b!=c:raise CalculationError("Equation verification failed.")
+            return verified("x",x)
         m=re.fullmatch(r"(?:convert\s+)?("+NUM+r")\s+([a-z]+)\s+(?:to|in)\s+([a-z]+)",q)
         if m:
             n,a,b=m.groups();a=ALIASES.get(a,a);b=ALIASES.get(b,b)
@@ -130,7 +140,7 @@ def calculate(question):
         expr=re.sub(r"(?<=\d)\s*x\s*(?=[\d(])","*",expr)
         if re.fullmatch(r"[0-9.()+*/ \t-]+",expr) and re.search(r"\d",expr) and (intent or re.search(r"[+*/-]",expr)):
             return verified(expr,arithmetic(expr))
-        if intent and math_like:raise CalculationError("This format is not supported. Try an arithmetic expression, percentage, mean, median, square root or supported unit conversion.")
+        if (intent and math_like) or re.match(r"^(?:solve\s+|(?:what is|what's)\s+)?(?:[0-9.]+\s*[+*/=-]|[a-z]\s*=)",q):raise CalculationError("This format is not supported. Try arithmetic, a percentage, a linear equation (2x + 3 = 7), mean, median, square root or supported unit conversion.")
         if re.match(r"^(?:solve|calculate|compute|evaluate)\s+.*\d",question.strip(),re.I):
             raise CalculationError("This mathematical request is outside the verified calculator's supported syntax.")
         return None
