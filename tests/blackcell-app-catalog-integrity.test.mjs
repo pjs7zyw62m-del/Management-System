@@ -161,3 +161,21 @@ test("Native Dominion dossier uses a separate authenticated route and fresh priv
  assert.equal((sql.match(/\(select auth\.uid\(\)\)=user_id/g)||[]).length,4);
  assert.doesNotMatch(sql,/grant[^;]+to anon|security definer/i);
 });
+
+
+test("Dominion Tactical Messaging reuses authorized corporate chat and responsive docking",()=>{
+ const dash=read("blackcell-global-uniform-dashboard.js"),dock=read("blackcell-dominion-tactical-chat.js"),chat=read("corporate-chat.js"),html=read("corporate-chat.html");
+ assert.match(dash,/mountDominionTacticalChat/);
+ assert.match(dash,/tacticalChat\?\.dispose\(\)/);
+ assert.ok(dock.includes("corporate-chat.html?embed=1&dominionComms=1"));
+ assert.ok(dock.includes("w>=1150"));
+ assert.ok(dock.includes("BLACKCELL_OS_BEFORE_CLOSE"));
+ assert.ok(dock.includes("if(!allowed())hide(true)"));
+ assert.doesNotMatch(dock,/\.from\(|\.rpc\(/);
+ assert.match(chat,/const tacticalComms=/);
+ assert.match(chat,/corp_chat_peers/);
+ assert.match(chat,/corp_chat_messages/);
+ assert.match(chat,/corp_employee_code_status/);
+ assert.match(chat,/corp_code_status/);
+ assert.match(html,/id="bc-dominion-tactical-theme"/);
+});
