@@ -1,0 +1,22 @@
+name: Gunner Local Pilot
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/gunner-local/**'
+      - '.github/workflows/gunner-local-pilot.yml'
+  pull_request:
+    paths:
+      - 'server/gunner-local/**'
+      - '.github/workflows/gunner-local-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v test_runtime.py
+        working-directory: server/gunner-local
+      - run: python3 -m py_compile runtime.py
+        working-directory: server/gunner-local
