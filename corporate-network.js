@@ -2299,6 +2299,7 @@ async function boot(){
    document.body.append(chatScript);
   }
   const params=new URLSearchParams(location.search);
+  if(params.get('theme')==='uniform-dominion'&&params.get('view')==='profile')document.documentElement.dataset.udProfileTheme='1';
   const uid=params.get('user');
   const post=params.get('post');
   if(post&&UUID.test(post)){
