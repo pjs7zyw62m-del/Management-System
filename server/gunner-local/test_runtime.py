@@ -124,6 +124,42 @@ class Tests(unittest.TestCase):
             def fail(*args,**kwargs):raise RuntimeError()
             self.assertTrue(jobs.run_one(FakeMemory(),fail,guard=lambda:None))
             self.assertEqual(jobs.get("a",job["id"])["state"],"failed")
+class AccessPolicyTests(unittest.TestCase):
+    def test_capabilities_are_truthful_and_no_separate_credential(self):
+        from runtime import access_manifest, capability_answer
+        manifest=access_manifest()
+        self.assertEqual(manifest["identity"]["principal"],"blackcell.gunner")
+        rules={row["key"]:row["state"] for row in manifest["capabilities"]}
+        self.assertEqual(rules["internet.browse"],"not_connected")
+        self.assertEqual(rules["dominion.media.read"],"not_connected")
+        self.assertEqual(rules["vostek.summary"],"owner_delegated")
+        self.assertEqual(rules["admin.write"],"denied")
+        self.assertIn("cannot browse",capability_answer("Do you have access to the Internet?"))
+        self.assertIn("You are my Director",capability_answer("Who am I?"))
+        self.assertIsNone(capability_answer("Tell me the history of the Internet"))
+    def test_access_boundary_and_durable_owner_scope(self):
+        from runtime import AccessGateway
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"jobs.db";g=AccessGateway(path)
+            self.assertEqual(g.invoke("a","identity.read",lambda:"ok"),"ok")
+            def forbidden():self.fail("Unconnected capability executed")
+            with self.assertRaises(ValueError):g.invoke("a","internet.browse",forbidden)
+            with self.assertRaises(ValueError):g.invoke("","identity.read",forbidden)
+            def failed():raise RuntimeError("private data must not be logged")
+            with self.assertRaises(RuntimeError):g.invoke("a","vostek.summary",failed)
+            events=AccessGateway(path).history("a")
+            self.assertEqual(len(events),5)
+            self.assertEqual({e["outcome"] for e in events},{"requested","completed","denied","failed"})
+            self.assertNotIn("private data",str(events))
+            self.assertEqual(g.history("b"),[])
+    def test_capability_question_uses_server_not_model(self):
+        with tempfile.TemporaryDirectory() as root:
+            j=Jobs(Path(root)/"jobs.db")
+            job=j.start("a","Do you have access to the Internet?",{},False,"chat")
+            def no_model(*args,**kwargs):self.fail("Capability answer must be deterministic")
+            self.assertTrue(j.run_one(FakeMemory(),no_model,lambda:None))
+            self.assertIn("cannot browse",j.get("a",job["id"])["answer"])
+            self.assertTrue(any(e["operation"]=="capabilities.read" and e["outcome"]=="completed" for e in j.access.history("a")))
 class GatewayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
