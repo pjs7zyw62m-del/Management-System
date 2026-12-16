@@ -1,5 +1,5 @@
 """Install only the isolated local Gunner pilot. No existing service/proxy changes."""
-import json,os,shutil,subprocess,sys,time,urllib.request,urllib.error
+import json,os,shutil,subprocess,sys,time,urllib.request,urllib.error,http.client
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
@@ -29,6 +29,32 @@ def guarded(args,timeout=1800):
             try:child.wait(10)
             except subprocess.TimeoutExpired:child.kill();child.wait()
 def inspect(name):return json.loads(out("docker","inspect",name))[0]
+def wait_for_gateway(url,cid,attempts=90,probe=None,check=None,pause=time.sleep):
+    """Retry transient TCP errors while the authenticated HTTP server initializes."""
+    if probe is None:
+        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        def probe(req):
+            with opener.open(req,timeout=3) as response:return response.status
+    if check is None:
+        def check():
+            if available()<MIN:raise RuntimeError("Host RAM reserve fell below 3 GiB")
+            container=inspect(cid)
+            if container["State"].get("OOMKilled") or container.get("RestartCount",0)>=3:
+                raise RuntimeError("Gateway startup failed or was OOM killed")
+    for _ in range(attempts):
+        check()
+        try:
+            req=urllib.request.Request(url,data=b'{"action":"list"}',headers={"Content-Type":"application/json"})
+            status=probe(req)
+        except urllib.error.HTTPError as e:
+            status=e.code
+        except (urllib.error.URLError, OSError, http.client.HTTPException):
+            pause(2)
+            continue
+        if status==403:return
+        raise RuntimeError("Unexpected anonymous gateway HTTP status: "+str(status))
+    raise RuntimeError("Local gateway not ready after startup retries")
+
 def main():
     if os.geteuid()!=0:raise RuntimeError("Run as root on the VPS")
     if available()<12*1048576:raise RuntimeError("Require 12 GiB available host RAM before first installation")
@@ -41,7 +67,7 @@ def main():
         if out("docker","ps","-q","--filter","label=com.docker.compose.project="+PROJECT):raise RuntimeError("Pilot already running; inspect before retrying")
         for cid in existing:
             item=inspect(cid)
-            if item["Config"]["Labels"].get("com.docker.compose.service")!="ollama":raise RuntimeError("Unexpected existing pilot container; inspect before retrying")
+            if item["Config"]["Labels"].get("com.docker.compose.service") not in ("ollama","gunner") or item["Name"].lstrip("/") not in (PROJECT+"-ollama-1",PROJECT+"-gunner-1"):raise RuntimeError("Unexpected existing pilot container; inspect before retrying")
         print("Resuming stopped pilot; existing model and memory volumes retained",flush=True)
     if out("docker","ps","-aq","--filter","name=^/blackcell-gunner-model-download$"):raise RuntimeError("Existing provisioning container; inspect before continuing")
     ai=inspect("blackcell-uniform-ai")
@@ -91,17 +117,10 @@ def main():
         guarded(compose+["run","--rm","--no-deps","gunner","python","-m","unittest","-v","test_runtime.py"],timeout=300)
         guarded(compose+["run","--rm","--no-deps","gunner","python","benchmark.py"],timeout=1200)
         run(*compose,"up","-d","--no-build","gunner",env=ENV)
-        url="http://127.0.0.1:8789/gunner-local/v1"
-        for _ in range(90):
-            try:
-                req=urllib.request.Request(url,data=b'{"action":"list"}',headers={"Content-Type":"application/json"})
-                urllib.request.urlopen(req,timeout=3).close()
-                raise RuntimeError("Anonymous request unexpectedly accepted")
-            except urllib.error.HTTPError as e:
-                if e.code==403:break
-                raise RuntimeError("Unexpected gateway HTTP status") from None
-            except (urllib.error.URLError,TimeoutError):time.sleep(2)
-        else:raise RuntimeError("Local gateway not ready")
+        cid=subprocess.check_output(compose+["ps","-aq","gunner"],env=ENV,text=True).strip()
+        if not cid:raise RuntimeError("No pilot gateway container")
+        print("Waiting for private gateway initialization and anonymous denial...",flush=True)
+        wait_for_gateway("http://127.0.0.1:8789/gunner-local/v1",cid)
         if available()<MIN:raise RuntimeError("Insufficient host RAM after activation")
         for name in ("ollama","gunner"):
             cid=subprocess.check_output(compose+["ps","-q",name],env=ENV,text=True).strip()
@@ -120,6 +139,9 @@ def main():
         print("Pilot settings:",settings,flush=True)
     except BaseException:
         if created:
+            print("Pilot gateway diagnostic (local terminal only):",flush=True)
+            subprocess.run(compose+["ps","-a"],env=ENV,check=False)
+            subprocess.run(compose+["logs","--no-color","--tail","30","gunner"],env=ENV,check=False)
             subprocess.run(compose+["stop"],env=ENV,check=False)
             subprocess.run(["docker","rm","-f",provision],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         print("PILOT NOT ACTIVATED — existing services untouched; pilot volumes retained.",flush=True)
