@@ -288,7 +288,7 @@ def research_summary(result,query,chat=post):
     return "\n".join(lines)
 
 # Long-form generation is bounded by calls, not a single oversized context window.
-GENERATION_VERSION="gunner-generation-v4"
+GENERATION_VERSION="gunner-generation-v5"
 MAX_ANSWER_CHARS=32000
 def roadmap_count(question):
     if not re.search(r"\b(?:capabilit(?:y|ies)|development roadmap)\b",question,re.I):return None
@@ -302,12 +302,14 @@ def roadmap_count(question):
 def response_meta(reply):
     return {"done_reason":str(reply.get("done_reason","unknown"))[:40],"prompt_eval_count":reply.get("prompt_eval_count") if type(reply.get("prompt_eval_count")) is int else None,"eval_count":reply.get("eval_count") if type(reply.get("eval_count")) is int else None}
 
-def generate_roadmap(question,count,chat,guard):
+def generate_roadmap(question,count,chat,guard,progress=None):
     keys=("title","purpose","benefits","requirements","limitations","security","priority")
     limits={"title":90,"purpose":130,"benefits":130,"requirements":160,"limitations":130,"security":130,"priority":6}
     props={k:{"type":"string","minLength":1,"maxLength":limits[k]} for k in keys}
     props["priority"]={"type":"string","enum":["High","Medium","Low"]}
     rows=[];meta=[];seen=set()
+    def publish(stage):
+        if progress:progress(render_roadmap(rows,count,False),stage)
     deadline=time.monotonic()+1200
     max_calls=min(24,count+8)
     def attempt(start,n,recovery=False):
@@ -339,6 +341,7 @@ def generate_roadmap(question,count,chat,guard):
                 new_titles.add(title);validated.append(clean)
             seen.update(new_titles);rows.extend(validated)
             event["outcome"]="validated"
+            publish(f"Writing roadmap · {len(rows)}/{count} validated")
             return True,"validated"
         except Exception:
             event["outcome"]=reason
@@ -350,6 +353,7 @@ def generate_roadmap(question,count,chat,guard):
         if ok:continue
         if reason in ("resource_guard","budget_exhausted"):
             stop_reason=reason;break
+        publish(f"Recovering roadmap · {len(rows)}/{count} validated")
         # Recover only the unvalidated range. Never discard or regenerate accepted entries.
         ok,reason=attempt(start,n,True)
         if ok:continue
@@ -364,21 +368,60 @@ def generate_roadmap(question,count,chat,guard):
             if not ok:
                 stop_reason=reason;break
         if stop_reason:break
+    complete=len(rows)==count
+    return render_roadmap(rows,count,True),{"version":GENERATION_VERSION,"type":"roadmap","requested":count,"generated":len(rows),"complete":complete,"stop_reason":stop_reason,"calls":meta}
+
+def render_roadmap(rows,count,final):
     lines=["Director — Gunner Development Roadmap ("+str(len(rows))+"/"+str(count)+" proposals generated)","These are recommendations for your review, not claims of installed capabilities."]
     for i,row in enumerate(rows,1):
         lines.extend(["",f"{i}. **{row['title']}** — {row['priority']} priority",f"Purpose: {row['purpose']}",f"Benefits: {row['benefits']}",f"Requirements: {row['requirements']}",f"Limitations: {row['limitations']}",f"Security: {row['security']}"])
-    complete=len(rows)==count
-    if not complete:lines.append("\n[Incomplete: the local model did not finish the next validated batch. "+str(len(rows))+" of "+str(count)+" proposals are available; no missing items were invented.]")
-    return "\n".join(lines),{"version":GENERATION_VERSION,"type":"roadmap","requested":count,"generated":len(rows),"complete":complete,"stop_reason":stop_reason,"calls":meta}
+    if final and len(rows)!=count:lines.append("\n[Incomplete: the local model did not finish the next validated batch. "+str(len(rows))+" of "+str(count)+" proposals are available; no missing items were invented.]")
+    return "\n".join(lines)
+
+def stream_chat(body,on_text,opener=None):
+    """Read local Ollama NDJSON. Only assistant content is exposed, never thinking fields."""
+    opener=opener or build_opener(ProxyHandler({}),NoRedirect())
+    req=Request(OLLAMA+"/api/chat",data=json.dumps({**body,"stream":True}).encode(),headers={"Content-Type":"application/json"})
+    answer="";last=0;total=0;final=None;deadline=time.monotonic()+300
+    with opener.open(req,timeout=300) as response:
+        while True:
+            if time.monotonic()>deadline:raise TimeoutError("Generation deadline reached")
+            raw=response.readline(262145)
+            if not raw:break
+            total+=len(raw)
+            if len(raw)>262144 or total>2097152:raise ValueError("Ollama stream exceeded limit")
+            if not raw.strip():continue
+            row=json.loads(raw)
+            if row.get("error"):raise ValueError("Local generation failed")
+            part=row.get("message",{}).get("content","")
+            if not isinstance(part,str):raise ValueError("Invalid model text")
+            answer+=part
+            if len(answer)>MAX_ANSWER_CHARS:raise ValueError("Generation exceeded storage budget")
+            now=time.monotonic()
+            if answer and (now-last>=0.75 or row.get("done")):
+                on_text(answer);last=now
+            if row.get("done") is True:final=row;break
+    if final is None:raise ValueError("Local model stream ended before completion")
+    return {**final,"message":{"content":answer}}
+
+UNVERIFIED_COUNTS=re.compile(r"\b\d+\s*(?:completed|comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?)\b|\b(?:comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?|daily quotas?)\s*[:=]\s*\d+",re.I)
+def safe_preview(text):
+    # Provisional model text must not be treated as verified operational measurements.
+    # Suppress numeric operational assertions and withhold unfinished numerical tokens.
+    if UNVERIFIED_COUNTS.search(text):return ""
+    return re.sub(r"\s*\d+\s*$","",text)
 
 def incomplete_reply(reply,answer):
     return reply.get("done_reason")=="length" or (isinstance(answer,str) and (answer.count("**")%2==1 or bool(re.search(r"\w-$",answer.rstrip()))))
 
-def generate_chat(prompt,question,chat,guard):
+def generate_chat(prompt,question,chat,guard,progress=None,stream=None):
     opts={"num_ctx":CONTEXT,"num_predict":1100,"num_thread":3,"temperature":0.4}
-    def request(messages):
+    def request(messages,prefix=""):
         guard()
-        return chat(OLLAMA+"/api/chat",{"model":MODEL,"messages":messages,"stream":False,"options":opts,"keep_alive":"30s"},timeout=300)
+        body={"model":MODEL,"messages":messages,"stream":False,"options":opts,"keep_alive":"30s"}
+        if stream is not None and progress is not None:
+            return stream(body,lambda text:progress(safe_preview(prefix+text),"Writing response · draft"))
+        return chat(OLLAMA+"/api/chat",body,timeout=300)
     reply=request(prompt);meta=[response_meta(reply)]
     answer=reply.get("message",{}).get("content")
     complete=not incomplete_reply(reply,answer)
@@ -391,7 +434,7 @@ def generate_chat(prompt,question,chat,guard):
         if boundary>0:
             prefix=answer[:boundary].rstrip()
             try:
-                second=request([{"role":"system","content":prompt[0]["content"][:2600]+"\nContinue after the supplied completed text; do not repeat it. Finish the remaining requested information. Do not claim new tools or actions."},{"role":"user","content":json.dumps({"original_request":question,"completed_text_tail":prefix[-1400:],"unfinished_text_to_replace":answer[boundary:][-600:]})}])
+                second=request([{"role":"system","content":prompt[0]["content"][:2600]+"\nContinue after the supplied completed text; do not repeat it. Finish the remaining requested information. Do not claim new tools or actions."},{"role":"user","content":json.dumps({"original_request":question,"completed_text_tail":prefix[-1400:],"unfinished_text_to_replace":answer[boundary:][-600:]})}],prefix+"\n\n")
                 meta.append(response_meta(second));tail=second.get("message",{}).get("content")
                 if isinstance(tail,str) and tail.strip():
                     answer=prefix+"\n\n"+tail.strip()
@@ -410,13 +453,16 @@ class Jobs:
             db.execute("""CREATE TABLE IF NOT EXISTS jobs(owner TEXT NOT NULL,id TEXT PRIMARY KEY,created TEXT NOT NULL,state TEXT NOT NULL,question TEXT NOT NULL,snapshot TEXT NOT NULL,remember INTEGER NOT NULL,answer TEXT,error TEXT,memory_status TEXT)""")
             if "mode" not in {r[1] for r in db.execute("PRAGMA table_info(jobs)")}:
                 db.execute("ALTER TABLE jobs ADD COLUMN mode TEXT NOT NULL DEFAULT 'legacy'")
-            db.execute("UPDATE jobs SET state='failed',error='Service restarted; submit a new request.' WHERE state='running'")
+            cols={r[1] for r in db.execute("PRAGMA table_info(jobs)")}
+            if "partial_answer" not in cols:db.execute("ALTER TABLE jobs ADD COLUMN partial_answer TEXT NOT NULL DEFAULT ''")
+            if "progress" not in cols:db.execute("ALTER TABLE jobs ADD COLUMN progress TEXT NOT NULL DEFAULT ''")
+            db.execute("UPDATE jobs SET state='failed',error='Service restarted; submit a new request.',progress='Interrupted',partial_answer='' WHERE state='running'")
     def connect(self):
         db=sqlite3.connect(self.path,timeout=10)
         db.row_factory=sqlite3.Row
         return db
     def public(self,row):
-        return {k:row[k] for k in ("id","created","state","question","snapshot","answer","error","memory_status","mode")}
+        return {k:row[k] for k in ("id","created","state","question","snapshot","answer","error","memory_status","mode","partial_answer","progress")}
     def list(self,owner):
         with closing(self.connect()) as db:
             return [self.public(row) for row in db.execute("SELECT * FROM jobs WHERE owner=? ORDER BY created DESC LIMIT 30",(owner,))]
@@ -435,13 +481,18 @@ class Jobs:
             job=str(uuid.uuid4())
             db.execute("INSERT INTO jobs(owner,id,created,state,question,snapshot,remember,mode) VALUES(?,?,?,?,?,?,?,?)",(owner,job,datetime.now(timezone.utc).isoformat(),"queued",question.strip(),json.dumps(evidence),int(remember is True),mode))
             return self.public(db.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone())
-    def run_one(self,memory,chat=post,guard=memory_guard):
+    def update_progress(self,owner,job,text,stage):
+        with closing(self.connect()) as db,db:
+            db.execute("UPDATE jobs SET partial_answer=?,progress=? WHERE owner=? AND id=? AND state='running'",(text[:MAX_ANSWER_CHARS],stage[:120],owner,job))
+    def run_one(self,memory,chat=post,guard=memory_guard,stream=None):
         with closing(self.connect()) as db,db:
             db.execute("BEGIN IMMEDIATE")
             job=db.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY created LIMIT 1").fetchone()
             if not job:return False
-            db.execute("UPDATE jobs SET state='running' WHERE id=?",(job["id"],))
+            db.execute("UPDATE jobs SET state='running',progress='Preparing response…' WHERE id=?",(job["id"],))
             prior=db.execute("SELECT question,answer FROM jobs WHERE owner=? AND state='completed' AND mode='chat' ORDER BY created DESC LIMIT 2",(job["owner"],)).fetchall()
+        def progress(text,stage):
+            self.update_progress(job["owner"],job["id"],text,stage)
         try:
             guard()
             memories=self.learning.context(job["owner"],job["question"])
@@ -456,11 +507,13 @@ class Jobs:
                     answer="Director, public Internet research is not enabled on this server."
                 else:
                     try:
+                        progress("","Retrieving public sources…")
                         result=self.access.invoke(job["owner"],operation,lambda:web_research.research(operation,query))
                         with closing(self.connect()) as db,db:
                             db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"public_research":result}),job["owner"],job["id"]))
                         answer=web_research.render(result)
                         if operation=="internet.report" and result["sources"]:
+                            progress(answer,"Comparing retrieved sources…")
                             try:
                                 guard()
                                 answer=research_summary(result,query,chat)+"\n\n"+answer
@@ -473,12 +526,13 @@ class Jobs:
             elif job["mode"]=="briefing" or (job["mode"]=="legacy" and evidence.get("days") and BRIEFING_CUE.search(job["question"])):
                 answer=briefing(evidence,job["question"],memories,chat,guard)
             elif job["mode"]=="chat" and roadmap_count(job["question"]):
-                answer,generation=generate_roadmap(job["question"],roadmap_count(job["question"]),chat,guard)
+                progress("","Preparing roadmap…")
+                answer,generation=generate_roadmap(job["question"],roadmap_count(job["question"]),chat,guard,progress)
                 with closing(self.connect()) as db,db:
                     db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"generation":generation}),job["owner"],job["id"]))
             else:
                 prompt=[{"role":"system","content":PERSONA+"\nThe caller is the verified Director and owner. The following server capability registry is authoritative; never infer access or claim a tool is connected when its state is not_connected or denied. You cannot invoke tools yourself. Explicit web commands are routed by the server; ordinary conversation has no live web evidence. Never claim to have searched or read a site unless the server returns research evidence. "+json.dumps(access_manifest(),separators=(",",":"))+"\nThis is ordinary conversation. For long numbered lists, use concise entries and finish the requested count if possible. If more detail is needed, suggest a follow-up. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":[str(x)[:200] for x in memories[:3]],"prior_questions":[x["question"][:250] for x in reversed(prior)],"prior_answers":[(x["answer"] or "")[:250] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
-                answer,generation=generate_chat(prompt,job["question"],chat,guard)
+                answer,generation=generate_chat(prompt,job["question"],chat,guard,progress,stream if stream is not None else stream_chat if chat is post else None)
                 if job["mode"]=="chat":
                     with closing(self.connect()) as db,db:
                         db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"generation":generation}),job["owner"],job["id"]))
@@ -494,10 +548,10 @@ class Jobs:
                     mem_status=f"{len(facts)} candidate(s) awaiting owner review" if facts else "No durable facts selected"
                 except Exception:mem_status="memory extraction failed"
             with closing(self.connect()) as db,db:
-                db.execute("UPDATE jobs SET state='completed',answer=?,memory_status=? WHERE id=?",(answer if len(answer)<=MAX_ANSWER_CHARS else answer[:MAX_ANSWER_CHARS-100]+"\n\n[Server storage limit reached; response incomplete.]",mem_status,job["id"]))
+                db.execute("UPDATE jobs SET state='completed',answer=?,memory_status=?,partial_answer='',progress='' WHERE id=?",(answer if len(answer)<=MAX_ANSWER_CHARS else answer[:MAX_ANSWER_CHARS-100]+"\n\n[Server storage limit reached; response incomplete.]",mem_status,job["id"]))
         except Exception:
             with closing(self.connect()) as db,db:
-                db.execute("UPDATE jobs SET state='failed',error='Local model or memory unavailable. No cloud fallback.' WHERE id=?",(job["id"],))
+                db.execute("UPDATE jobs SET state='failed',error='Local model or memory unavailable. No cloud fallback.',partial_answer='',progress='Interrupted' WHERE id=?",(job["id"],))
         return True
     def work(self,memory):
         while True:
