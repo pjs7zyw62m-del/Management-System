@@ -141,6 +141,18 @@ docker cp -a "$CONTAINER:/data/." "$RELEASE/backup/"
 test -s "$RELEASE/backup/gunner.sqlite3"
 cp "$RELEASE/compose.phase23browser.yaml" "$COMPOSE"
 "${DC[@]}" -f "$COMPOSE" up -d --no-deps --no-build browser-fetch browser-reader
+echo "=== WAIT FOR BROWSER SERVICES ==="
+docker exec -i "$PROJECT-browser-reader-1" python -u <<'PY'
+import socket,time
+for host,port in (("browser-fetch",8792),("127.0.0.1",8791)):
+    for attempt in range(30):
+        try:
+            with socket.create_connection((host,port),timeout=2):
+                print("PASS: browser service ready:",host,port)
+                break
+        except OSError:time.sleep(2)
+    else:raise SystemExit("FAIL: browser service unavailable: "+host)
+PY
 "${DC[@]}" -f "$COMPOSE" up -d --no-deps --no-build --force-recreate gunner
 echo "=== VERIFY OWNER GATEWAY ==="
 python3 <<'PY'
@@ -169,7 +181,28 @@ docker exec "$CONTAINER" python -c 'from runtime import access_manifest; m=acces
 echo "=== VERIFY IMAGE PERMISSIONS ==="
 docker exec "$CONTAINER" python -c 'from runtime import access_manifest; import web_research as w; assert w.image_enabled(); assert any(x["key"]=="internet.image" and x["state"]=="owner_delegated" for x in access_manifest()["capabilities"]); print("PASS: image permission enabled")'
 echo "=== VERIFY LIVE BROWSER CAPTURE ==="
-docker exec "$CONTAINER" python -c 'import web_research as w; from runtime import access_manifest; assert w.browser_enabled(); assert any(x["key"]=="internet.screenshot" and x["state"]=="owner_delegated" for x in access_manifest()["capabilities"]); r=w.research("internet.screenshot","https://example.com/"); assert r["sources"][0]["image"]["preview"] and "Example Domain" in r["sources"][0]["excerpt"]; print("PASS: actual public webpage rendered and screenshot returned")'
+docker exec -i "$CONTAINER" python -u <<'PY'
+import base64,hashlib
+import web_research as w
+from runtime import access_manifest
+assert w.browser_enabled(),"Dedicated browser not enabled"
+assert any(x["key"]=="internet.screenshot" and x["state"]=="owner_delegated" for x in access_manifest()["capabilities"]),"Capture permission missing"
+r=w.research("internet.screenshot","https://example.com/")
+source=r["sources"][0]
+image=source["image"]
+jpeg=base64.b64decode(image["preview"],validate=True)
+print("Captured URL:",source["url"])
+print("Page title:",source["title"])
+print("Rendered excerpt characters:",len(source["excerpt"]))
+print("Screenshot bytes:",len(jpeg))
+assert source["url"].rstrip("/")=="https://example.com","Unexpected destination"
+assert source["title"].strip().casefold()=="example domain","Unexpected rendered page title"
+assert "This domain is for use" in source["excerpt"],"Expected rendered body text missing"
+assert 0<len(jpeg)<=180000 and jpeg.startswith(bytes([255,216,255])) and jpeg.endswith(bytes([255,217])),"Invalid JPEG capture"
+assert (image["width"],image["height"])==(960,720),"Unexpected screenshot dimensions"
+assert hashlib.sha256(jpeg).hexdigest()==image["sha256"],"Capture integrity check failed"
+print("PASS: actual public webpage rendered and screenshot returned")
+PY
 echo "=== LIVE PUBLIC INTERNET TESTS ==="
 docker exec "$CONTAINER" python -c 'from runtime import access_manifest; import web_research as w; assert w.enabled(); a=w.research("internet.browse","https://example.com/"); assert a["sources"]; print("PASS: public HTTPS reading"); b=w.research("internet.search","History of the United States Marine Corps"); assert b["sources"]; print("PASS: live search via",b["provider"]); print("Policy:",access_manifest()["version"])'
 test "$(docker inspect -f '{{.Image}}' "$CONTAINER")" = "$(docker image inspect -f '{{.Id}}' "$NEW")"
