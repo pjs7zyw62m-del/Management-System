@@ -1,0 +1,138 @@
+"""Owner-requested public web research. No model-driven networking, redirects or credentials to pages."""
+import html, http.client, ipaddress, json, os, re, socket, ssl
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from urllib.parse import quote, urlencode, urlsplit
+
+MAX_BYTES=524288
+SECRET=re.compile(r"(?i)\b(?:bearer\s+|password\s*[:=]|api[_ -]?key\s*[:=]|(?:access|refresh)[_ -]?token\s*[:=]|private[_ -]?key|credential\s*[:=])")
+SEARCH=re.compile(r"^\s*(?:please\s+)?(?:search (?:the )?(?:internet|web)(?: for)?|web search(?: for)?|look up online|research online)\s*[: ]\s*(.+)$",re.I)
+BROWSE=re.compile(r"^\s*(?:please\s+)?(?:browse|read|open|visit|fetch)\s+(?:this (?:website|page)\s*[: ]\s*)?(https://\S+)\s*$",re.I)
+
+def enabled():return os.getenv("GUNNER_WEB_ENABLED")=="1"
+def provider():return "Brave Search" if os.getenv("GUNNER_BRAVE_SEARCH_KEY") else "English Wikipedia search"
+def command(question):
+    for pattern,operation in ((BROWSE,"internet.browse"),(SEARCH,"internet.search")):
+        m=pattern.fullmatch(question)
+        if m:return operation,m.group(1).strip()
+    return None
+
+def validate_url(url):
+    if not isinstance(url,str) or len(url)>1500 or re.search(r"[\x00-\x20\x7f\\]",url):raise ValueError("Invalid public URL")
+    u=urlsplit(url)
+    host=(u.hostname or "").rstrip(".").lower()
+    if u.scheme!="https" or u.username is not None or u.password is not None or u.port not in (None,443) or not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?",host) or "." not in host:
+        raise ValueError("Only public HTTPS websites on port 443 are supported")
+    try:ipaddress.ip_address(host)
+    except ValueError:pass
+    else:raise ValueError("IP-literal destinations are blocked")
+    if host=="blackcellcorp.com" or host.endswith(".blackcellcorp.com") or host.endswith((".local",".localhost",".internal",".lan",".home",".test",".invalid",".onion")):
+        raise ValueError("Private or corporate destinations are not authorized")
+    if SECRET.search(url) or re.search(r"(?i)[?&](?:token|key|password|secret|auth|session|signature|sig|code|access_token|api_key|x-amz-[^=]+)=",u.query and "?"+u.query or ""):
+        raise ValueError("Credential-bearing URLs are blocked")
+    return u,host
+
+def resolve_public(host,resolver=socket.getaddrinfo):
+    results=resolver(host,443,type=socket.SOCK_STREAM)
+    addresses=list(dict.fromkeys(r[4][0] for r in results))
+    if not addresses:raise ValueError("DNS did not return an address")
+    for address in addresses:
+        ip=ipaddress.ip_address(address)
+        if not ip.is_global or ip.is_multicast or ip.is_reserved or ip.is_loopback or ip.is_link_local or getattr(ip,"ipv4_mapped",None) or getattr(ip,"sixtofour",None) or getattr(ip,"teredo",None):
+            raise ValueError("Non-public address blocked")
+    return addresses[0]
+
+class PinnedHTTPS(http.client.HTTPSConnection):
+    def __init__(self,host,address):
+        super().__init__(host,443,timeout=12,context=ssl.create_default_context())
+        self.address=address
+    def connect(self):
+        raw=socket.create_connection((self.address,443),self.timeout)
+        try:self.sock=self._context.wrap_socket(raw,server_hostname=self.host)
+        except BaseException:raw.close();raise
+
+def get_public(url,headers=None):
+    u,host=validate_url(url)
+    address=resolve_public(host)
+    c=PinnedHTTPS(host,address)
+    try:
+        request_headers={"User-Agent":"BLACKCELL-Gunner-Research/2.0 (https://blackcellcorp.com)","Accept":"text/html,text/plain,application/json","Accept-Encoding":"identity","Connection":"close"}
+        if headers:
+            if host!="api.search.brave.com" or set(headers)!={"X-Subscription-Token"}:raise ValueError("Unexpected outbound credentials")
+            request_headers.update(headers)
+        c.request("GET",(u.path or "/")+("?" + u.query if u.query else ""),headers=request_headers)
+        r=c.getresponse()
+        if r.status!=200:raise ValueError("Public endpoint did not return HTTP 200; redirects are not followed")
+        if r.getheader("Content-Encoding","identity").lower() not in ("","identity"):raise ValueError("Compressed response unsupported")
+        kind=r.headers.get_content_type()
+        if kind not in ("text/html","text/plain","application/json","application/xhtml+xml"):raise ValueError("Only text and JSON supported")
+        raw=r.read(MAX_BYTES+1)
+        return kind,raw[:MAX_BYTES].decode("utf-8","replace"),len(raw)>MAX_BYTES
+    finally:c.close()
+
+class PageText(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True);self.hidden=[];self.parts=[];self.title=[];self.in_title=False
+    def handle_starttag(self,tag,attrs):
+        if tag in ("script","style","noscript","svg","template","nav","footer","header"):self.hidden.append(tag)
+        if tag=="title":self.in_title=True
+        if tag in ("p","h1","h2","h3","li","br","div"):self.parts.append(" ")
+    def handle_endtag(self,tag):
+        if self.hidden and self.hidden[-1]==tag:self.hidden.pop()
+        if tag=="title":self.in_title=False
+        if tag in ("p","li","div","h1","h2","h3"):self.parts.append(" ")
+    def handle_data(self,data):
+        if self.in_title:self.title.append(data)
+        elif not self.hidden:self.parts.append(data)
+
+def clean(text,limit=1000):
+    return re.sub(r"\s+"," ",html.unescape(re.sub(r"<[^>]+>"," ",str(text)))).strip()[:limit]
+
+def search(query,fetch=get_public):
+    if not 1<=len(query)<=300 or SECRET.search(query):raise ValueError("Only non-sensitive public queries up to 300 characters are supported")
+    key=os.getenv("GUNNER_BRAVE_SEARCH_KEY")
+    if key:
+        url="https://api.search.brave.com/res/v1/web/search?"+urlencode({"q":query,"count":5,"safesearch":"moderate"})
+        kind,body,truncated=fetch(url,{"X-Subscription-Token":key})
+        if kind!="application/json" or truncated:raise ValueError("Search response unavailable")
+        rows=json.loads(body).get("web",{}).get("results",[])
+        sources=[{"title":clean(r.get("title"),160),"url":r.get("url"),"excerpt":clean(r.get("description"),450)} for r in rows[:5]]
+        name="Brave Search"
+    else:
+        url="https://en.wikipedia.org/w/api.php?"+urlencode({"action":"query","list":"search","srsearch":query,"srlimit":5,"srprop":"snippet","format":"json","formatversion":2})
+        kind,body,truncated=fetch(url)
+        if kind!="application/json" or truncated:raise ValueError("Search response unavailable")
+        rows=json.loads(body).get("query",{}).get("search",[])
+        sources=[{"title":clean(r["title"],160),"url":"https://en.wikipedia.org/wiki/"+quote(r["title"].replace(" ","_"),safe=""),"excerpt":clean(r.get("snippet"),450)} for r in rows[:5]]
+        name="English Wikipedia search (not general web search)"
+    verified=[]
+    for source in sources:
+        try:validate_url(source["url"])
+        except (ValueError,TypeError):continue
+        verified.append(source)
+    return {"provider":name,"sources":verified,"limit":"Search snippets only; pages have not been independently read or verified."}
+
+def browse(url,fetch=get_public):
+    kind,body,truncated=fetch(url)
+    if kind in ("text/html","application/xhtml+xml"):
+        p=PageText();p.feed(body);title=clean(" ".join(p.title),160);excerpt=clean(" ".join(p.parts),1600)
+    elif kind=="text/plain":title="Public text page";excerpt=clean(body,1600)
+    else:raise ValueError("Page browsing supports HTML and plain text only")
+    if not excerpt:raise ValueError("No readable text found")
+    return {"provider":"Public HTTPS reader","sources":[{"title":title or "Public webpage","url":url,"excerpt":excerpt}],"limit":"Text excerpt only; scripts, logins, redirects, downloads and full-page rendering are unavailable." + (" Response prefix truncated." if truncated else "")}
+
+def research(operation,query):
+    if not enabled():raise ValueError("Web research not enabled")
+    if operation=="internet.search":result=search(query)
+    elif operation=="internet.browse":result=browse(query)
+    else:raise ValueError("Unknown web operation")
+    result["captured_at"]=datetime.now(timezone.utc).isoformat()
+    result["operation"]=operation
+    return result
+
+def render(result):
+    lines=["Director — live public research", "Provider: "+result["provider"], "Retrieved: "+result["captured_at"], result["limit"]]
+    if not result["sources"]:lines.append("No matching public sources returned.")
+    for n,s in enumerate(result["sources"],1):
+        lines.extend(["",f"[{n}] {s['title']}",s["url"],s["excerpt"]])
+    return "\n".join(lines)
