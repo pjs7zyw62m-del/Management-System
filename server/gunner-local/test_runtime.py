@@ -527,4 +527,35 @@ class VisualResearchTests(unittest.TestCase):
             states={x["key"]:x["state"] for x in access_manifest()["capabilities"]}
             self.assertEqual(states["internet.image"],"owner_delegated")
 
+
+class NaturalResearchRoutingTests(unittest.TestCase):
+    def test_natural_browse_targets(self):
+        from web_research import command
+        for prompt in ("Gunner, read https://www.google.com and report what you can retrieve.","Gunner, go to google.com and tell me what you see.","Please visit https://www.google.com","Can you check google.com and summarize it?"):
+            self.assertEqual(command(prompt),("internet.browse","https://www.google.com" if "www." in prompt else "https://google.com"))
+        self.assertEqual(command("Read https://example.com/"),("internet.browse","https://example.com/"))
+        self.assertEqual(command("Visit https://blackcellcorp.com"),("internet.unsupported","invalid_url"))
+        self.assertEqual(command("Take a screenshot of google.com"),("internet.unsupported","screenshot"))
+    def test_unrecognized_external_request_does_not_call_model(self):
+        with tempfile.TemporaryDirectory() as root:
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Read this website and show me the contents",{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:self.fail("Model invoked"),lambda:None)
+            self.assertIn("No live search or retrieval was performed",j.get("a",job["id"])["answer"])
+    def test_natural_read_routes_only_requested_target(self):
+        from unittest.mock import patch
+        result={"provider":"Public HTTPS reader","operation":"internet.browse","captured_at":"2026-12-16T00:00:00Z","sources":[{"title":"Google","url":"https://www.google.com","excerpt":"Test fixture"}],"limit":"Test fixture"}
+        with tempfile.TemporaryDirectory() as root,patch.dict("os.environ",{"GUNNER_WEB_ENABLED":"1"}),patch("web_research.research",return_value=result) as retrieve:
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Gunner, read https://www.google.com and report what you can retrieve.",{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:self.fail("Model invoked"),lambda:None)
+            retrieve.assert_called_once_with("internet.browse","https://www.google.com")
+            self.assertIn("Test fixture",j.get("a",job["id"])["answer"])
+    def test_executed_search_claim_is_rejected(self):
+        from runtime import safe_preview
+        claim='Director, I have executed an explicit public search via English Wikipedia search for "gunner thompson"'
+        self.assertEqual(safe_preview(claim),"")
+        with tempfile.TemporaryDirectory() as root:
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","Tell me about your role",{},False)
+            j.run_one(FakeMemory(),lambda *a,**k:{"message":{"content":claim},"done_reason":"stop"},lambda:None)
+            self.assertIn("cannot confirm",j.get("a",job["id"])["answer"])
+
 if __name__=="__main__": unittest.main()
