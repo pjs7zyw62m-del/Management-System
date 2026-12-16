@@ -3,6 +3,7 @@ import base64, hashlib, json, os, signal, subprocess, sys, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.request import Request,build_opener,ProxyHandler,HTTPRedirectHandler
 from web_research import validate_url
+from urllib.parse import urlsplit, urlunsplit
 
 WIDTH=960
 HEIGHT=720
@@ -29,6 +30,10 @@ def broker(url):
 def origin(url):
     u,host=validate_url(url)
     return host,u.port or 443
+
+def canonical(url):
+    u,host=validate_url(url)
+    return urlunsplit(("https",host,u.path or "/",u.query,""))
 
 def launch(p):
     # Fail closed if the Chromium sandbox is unavailable. No host IPC or privileged mode.
@@ -59,11 +64,11 @@ def render(url=None,fixture=False):
                     nonlocal blocked,count,total,main_pending
                     req=route.request
                     try:
-                        if req.method not in ("GET","HEAD") or req.method=="HEAD" or time.monotonic()-started>38 or count>=60 or total>=MAX_TOTAL:raise ValueError("Request budget")
+                        if req.method!="GET" or time.monotonic()-started>38 or count>=60 or total>=MAX_TOTAL:raise ValueError("Request budget")
                         target=req.url
                         validate_url(target)
                         if req.is_navigation_request():
-                            if not main_pending or target!=final or req.frame!=page.main_frame:raise ValueError("Additional navigation blocked")
+                            if not main_pending or canonical(target)!=canonical(final) or req.frame!=page.main_frame:raise ValueError("Additional navigation blocked")
                             main_pending=False
                             response_headers,body=headers,raw
                         else:
