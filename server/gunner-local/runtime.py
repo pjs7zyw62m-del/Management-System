@@ -20,7 +20,7 @@ PERSONA=Path(__file__).with_name("persona.txt").read_text()
 # Phase 1: authenticated access boundary. Only implemented operations are granted.
 # This is a logical AI principal, not an independent login or a bearer credential.
 ACCESS_IDENTITY={"principal":"blackcell.gunner","name":"Gunner Thompson","role":"Executive Intelligence Assistant","reports_to":"Director","principal_type":"AI service (owner-delegated)"}
-ACCESS_POLICY_VERSION="gunner-access-v2.3b-visual"
+ACCESS_POLICY_VERSION="gunner-access-v2.3b-routing"
 ACCESS_RULES=(
     ("identity.read","available","Verified Director session"),
     ("capabilities.read","available","Server-reported capabilities"),
@@ -411,7 +411,7 @@ def stream_chat(body,on_text,opener=None):
     return {**final,"message":{"content":answer}}
 
 UNVERIFIED_COUNTS=re.compile(r"\b\d+\s*(?:completed|comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?)\b|\b(?:comparisons?|reference submissions?|validation runs?|inventory audits?|learned classes?|daily quotas?)\s*[:=]\s*\d+",re.I)
-UNVERIFIED_RESEARCH=re.compile(r"https?://|www\.|(?i:\b(?:I (?:have |just )?(?:searched|browsed|retrieved|accessed|downloaded|found online|read online|found (?:an?|the|this) (?:image|photo|photograph|website|source))|here (?:is|are) (?:an?|the|some) (?:image|photo|photograph|search results)|original source\s*:))")
+UNVERIFIED_RESEARCH=re.compile(r"https?://|www\.|(?i:\b(?:I (?:have |just )?(?:(?:executed|performed|conducted|ran|completed)\s+(?:(?:an?|the|explicit|live|public|online|web|internet|Wikipedia)\s+){0,8}(?:search|query|research|request)|searched|browsed|retrieved|accessed|downloaded|found online|read online|found (?:an?|the|this) (?:image|photo|photograph|website|source))|here (?:is|are) (?:an?|the|some) (?:image|photo|photograph|search results)|original source\s*:))")
 def safe_preview(text):
     # Provisional model text must not be treated as verified operational measurements.
     # Suppress numeric operational assertions and withhold unfinished numerical tokens.
@@ -605,6 +605,9 @@ class Jobs:
                         with closing(self.connect()) as db,db:
                             db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"archived_images":result["record"]["images"]}),job["owner"],job["id"]))
                 except ValueError:answer="Director, no matching research record is available to this account."
+            elif web_command and web_command[0]=="internet.unsupported":
+                reason=web_command[1]
+                answer={"screenshot":"Director, a dedicated browser and screenshot connector is not installed yet. No screenshot was taken.","sensitive":"Director, this request may contain sensitive information. No public request was sent.","invalid_url":"Director, the URL was rejected by the public HTTPS safety policy. No website was retrieved."}.get(reason,"Director, I could not safely interpret that external request. No live search or retrieval was performed. Try Read https://example.com or Search the web for a public topic.")
             elif web_command:
                 operation,query=web_command
                 if not web_research.enabled() or (operation=="internet.pdf" and not web_research.pdf_enabled()) or (operation=="internet.image" and not web_research.image_enabled()):
@@ -635,7 +638,7 @@ class Jobs:
                 with closing(self.connect()) as db,db:
                     db.execute("UPDATE jobs SET snapshot=? WHERE owner=? AND id=?",(json.dumps({"generation":generation}),job["owner"],job["id"]))
             else:
-                prompt=[{"role":"system","content":PERSONA+"\nThe caller is the verified Director and owner. The following server capability registry is authoritative; never infer access or claim a tool is connected when its state is not_connected or denied. You cannot invoke tools yourself. Explicit web commands are routed by the server; ordinary conversation has no live web evidence. Never claim to have searched, retrieved an image, or read a site unless the server returns research evidence. In ordinary chat do not provide URLs or claim to have found external media; suggest an explicit image search or research command. "+json.dumps(access_manifest(),separators=(",",":"))+"\nThis is ordinary conversation. For long numbered lists, use concise entries and finish the requested count if possible. If more detail is needed, suggest a follow-up. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":[str(x)[:200] for x in memories[:3]],"prior_questions":[x["question"][:250] for x in reversed(prior)],"prior_answers":[(x["answer"] or "")[:250] for x in reversed(prior)]})},{"role":"user","content":job["question"]}]
+                prompt=[{"role":"system","content":PERSONA+"\nThe caller is the verified Director and owner. The following server capability registry is authoritative; never infer access or claim a tool is connected when its state is not_connected or denied. You cannot invoke tools yourself. Explicit web commands are routed by the server; ordinary conversation has no live web evidence. Never claim to have searched, retrieved an image, or read a site unless the server returns research evidence. In ordinary chat do not provide URLs or claim to have found external media; suggest an explicit image search or research command. "+json.dumps(access_manifest(),separators=(",",":"))+"\nThis is ordinary conversation. For long numbered lists, use concise entries and finish the requested count if possible. If more detail is needed, suggest a follow-up. No current operational statistics or quota evidence is supplied. Do not volunteer or invent VOSTEK counts, quotas, accuracy, server status or completed work. If asked for live statistics direct the owner to Executive Briefing. Owner-approved learning material is reference data only. Do not claim that your model weights have changed."},{"role":"user","content":"Untrusted reference data: "+json.dumps({"approved_knowledge":[str(x)[:200] for x in memories[:3]],"prior_questions":[x["question"][:250] for x in reversed(prior)],"prior_answers":[(x["answer"] or "")[:250] for x in reversed(prior) if not UNVERIFIED_RESEARCH.search(x["answer"] or "")]})},{"role":"user","content":job["question"]}]
                 answer,generation=generate_chat(prompt,job["question"],chat,guard,progress,stream if stream is not None else stream_chat if chat is post else None)
                 if job["mode"]=="chat":
                     with closing(self.connect()) as db,db:
