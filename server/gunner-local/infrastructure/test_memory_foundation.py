@@ -18,6 +18,15 @@ class MemoryFoundationTests(unittest.TestCase):
             answer=archive_recall(j,"a","Raven")
             self.assertIn("Raven Atlas",answer)
             for secret in ("pending text","obsolete text","other owner"):self.assertNotIn(secret,answer)
+    def test_global_approved_preference_without_keyword_overlap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            j=Jobs(Path(tmp)/"jobs.db")
+            j.learning.add("a","preference","Use concise reports.")
+            j.learning.add("a","preference","Unapproved preference",state="pending")
+            j.learning.add("b","preference","Other owner preference")
+            self.assertEqual(j.learning.context("a","Discuss Atlas"),["preference: Use concise reports."])
+            self.assertEqual(j.learning.context("b","Discuss Atlas"),["preference: Other owner preference"])
+            self.assertNotIn("Use concise reports",archive_recall(j,"a","Atlas"))
     def test_explicit_save_and_recall_without_model(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"jobs.db";j=Jobs(path)
