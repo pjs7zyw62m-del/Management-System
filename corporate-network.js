@@ -15,6 +15,7 @@ import {createProfileWorlds} from './corporate-profile-worlds.js?v=20261117-para
 // Pilot only: the private manifest must exist and authorization must pass; otherwise use original playback.
 window.BLACKCELL_ENABLE_RENDER_PLAYBACK=true;
 const client=corporateClient(),bucket=client.storage.from('corp-social-media');
+const initialProfileParams=new URLSearchParams(location.search),dominionTheme=initialProfileParams.get('theme')==='uniform-dominion',dominionEmbedded=dominionTheme&&initialProfileParams.get('embed')==='1'&&window.parent!==window;
 const worldVideoPreviews=createWorldVideoPreviews(client);
 const $=id=>document.getElementById(id);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -182,6 +183,7 @@ function switchView(view,{who=null,tab=null,keepPost=false,pulseWho=null}={}){
  if(view==='videos')renderVideos();
  if(view==='photos'){photos.render();void storageStatus.refresh()}
  const params=new URLSearchParams();
+ if(dominionTheme)params.set('theme','uniform-dominion');if(dominionEmbedded)params.set('embed','1');
  if(view==='profile'){
   params.set('view','profile');
   if(state.profileUserId!==state.user.id)params.set('user',state.profileUserId);
@@ -2027,7 +2029,7 @@ async function bcLiveOriginal_saveProfile(){
   const coverFile=$('editCover').files?.[0];if(coverFile){const img=await uploadAsset(coverFile,'cover');changes.cover_asset_id=img.id}
   const {error}=await client.from('corp_social_profiles').update(changes).eq('user_id',state.user.id);
   if(error)throw error;
-  $('editAvatar').value='';$('editCover').value='';closeEdit();try{await refresh();openProfile(state.user.id)}catch(_){}toast('Your corporate social profile was updated.');return true;
+  $('editAvatar').value='';$('editCover').value='';closeEdit();try{await refresh();openProfile(state.user.id)}catch(_){}toast('Your corporate social profile was updated.');if(dominionEmbedded)window.parent.postMessage({type:'BLACKCELL_DOMINION_PROFILE_CHANGED'},location.origin);return true;
  }catch(e){$('editFeedback').textContent='Could not save profile: '+fail(e);return false}
  finally{state.busy=false;b.disabled=false;b.textContent='SAVE PROFILE ↗'}
 }
@@ -2291,7 +2293,7 @@ async function boot(){
     photo_id:photos.getCurrentPhoto()?.id||null
    })
   });
-  if(auth.member.role==='owner'||auth.member.can_chat===true){
+  if(!dominionEmbedded&&(auth.member.role==='owner'||auth.member.can_chat===true)){
    window.BLACKCELL_CORPORATE_NETWORK_CLIENT=client;
    const chatScript=document.createElement('script');
    chatScript.src='corporate-chat-dock.js?v=20261214-no-legacy-orb1';
@@ -2299,7 +2301,8 @@ async function boot(){
    document.body.append(chatScript);
   }
   const params=new URLSearchParams(location.search);
-  if(params.get('theme')==='uniform-dominion'&&params.get('view')==='profile')document.documentElement.dataset.udProfileTheme='1';
+  if(dominionTheme)document.documentElement.dataset.udProfileTheme='1';
+  if(dominionEmbedded)document.documentElement.dataset.udProfileEmbedded='1';
   const uid=params.get('user');
   const post=params.get('post');
   if(post&&UUID.test(post)){
@@ -2325,7 +2328,7 @@ async function boot(){
   }
   else if(state.deepPost)switchView('profile',{who:state.user.id,tab:'worldfeed',keepPost:true});
   else if(uid&&UUID.test(uid)&&profile(uid))switchView('profile',{who:uid});
-  else if(params.get('view')==='profile')switchView('profile',{who:state.user.id});
+  else if(params.get('view')==='profile')switchView('profile',{who:state.user.id,tab:dominionEmbedded?'posts':null});
   else if(['discover','videos','photos'].includes(params.get('view')))switchView(params.get('view'));
   else switchView('profile',{who:state.user.id,tab:'worldfeed',keepPost:!!state.deepPost});
   renderMini();renderSuggestions();
