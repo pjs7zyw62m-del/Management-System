@@ -279,14 +279,14 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   }
   if(compare){
    const scanPanel=E('section');scanPanel.className='bc-training-section';
-   const batchConsent=check('I authorize private processing of the non-explicit photo previews listed on this page. Restricted media and videos are excluded.');
+   const batchConsent=check('I authorize private processing of the non-explicit photo previews listed on this page. Restricted media and videos are excluded.'), autoCropConsent=check('Also authorize preliminary comparisons of automatically estimated torso crops. These crops are not manually verified; all identifications require review.');
    const batchStatus=E('p','Load a batch of up to eight archive photos. Each preview is sent to the server separately; only detection evidence is retained.');batchStatus.setAttribute('role','status');batchStatus.setAttribute('aria-live','polite');
    const pageList=E('div'),history=E('div');history.style.cssText='display:grid;gap:8px;max-height:320px;overflow:auto';
    let batchPage=0;
    const scanAPI='https://api.blackcellcorp.com/gunner-local/v1';
    const batchRecords=()=>getRecords().filter(r=>eligible(r)&&r.type.startsWith('image/')&&/^[0-9a-f]{64}$/i.test(String(r.hash))&&/^[0-9a-f-]{36}$/i.test(String(r.id)));
    function pageRows(){const rows=batchRecords();batchPage=Math.min(batchPage,Math.max(0,Math.ceil(rows.length/8)-1));return rows.slice(batchPage*8,batchPage*8+8)}
-   function paintBatch(){const rows=batchRecords(),page=pageRows();pageList.replaceChildren(E('strong','Photos '+(page.length?batchPage*8+1:0)+'–'+(batchPage*8+page.length)+' of '+rows.length),...page.map(r=>E('small',String(r.name).slice(0,160))));batchConsent.x.checked=false}
+   function paintBatch(){const rows=batchRecords(),page=pageRows();pageList.replaceChildren(E('strong','Photos '+(page.length?batchPage*8+1:0)+'–'+(batchPage*8+page.length)+' of '+rows.length),...page.map(r=>E('small',String(r.name).slice(0,160))));batchConsent.x.checked=autoCropConsent.x.checked=false}
    async function boundedPreview(r){
     const packed=await drive.readPreview(r.id);if(!packed||packed.size<=16||packed.size>524288)throw Error('Existing private preview unavailable');
     const b=await createImageBitmap(packed.slice(16,packed.size,'image/jpeg'));
@@ -298,23 +298,24 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
     if(!Array.isArray(response.records))throw Error('Invalid server scan history');
     history.replaceChildren(E('strong','Latest archived scan records ('+response.records.length+')'));
     const rows=batchRecords();
-    for(const item of response.records){const card=E('div');card.style.cssText='display:grid;gap:6px;padding:9px;border:1px solid #34363d;border-radius:8px';card.append(E('strong',item.name),E('small',new Date(item.created).toLocaleString()+' · '+item.detection.regions.length+' proposed region(s) · '+(item.comparison?'Reviewed comparison saved':'Awaiting garment review')));
-     if(item.comparison)for(const region of item.comparison.regions){card.append(E('small',[region.labels.country,region.labels.branch,region.labels.style,region.labels.pattern].filter(Boolean).join(' / ')+' · '+(region.supported?'Candidate; review required':'Unconfirmed nearest reference')))}
+    for(const item of response.records){const card=E('div');card.style.cssText='display:grid;gap:6px;padding:9px;border:1px solid #34363d;border-radius:8px';card.append(E('strong',item.name),E('small',new Date(item.created).toLocaleString()+' · '+item.detection.regions.length+' proposed region(s) · '+(item.comparison?'Reviewed crop comparison saved':item.automatic?'Automatic candidates — review required':'Awaiting garment review')));
+     const evidence=item.comparison||item.automatic;if(evidence)for(const region of evidence.regions){card.append(E('small',[region.labels.country,region.labels.branch,region.labels.style,region.labels.pattern].filter(Boolean).join(' / ')+' · '+(region.supported?'Candidate; review required':'Unconfirmed nearest reference')+' · similarity '+Number(region.score).toFixed(3)))}
      const r=rows.find(r=>String(r.hash).toLowerCase()===item.photo_hash);
      if(r)card.append(B('Review regions',()=>void reviewScan(r,item)));else card.append(E('small','Photo is not in the currently eligible archive view.'));
      history.append(card)
     }
    }
-   async function scanBatch(){
+   async function scanBatch(identify=false){
     if(!active()||busy||!canStart()||!archiveReady()||!batchConsent.x.checked){batchStatus.textContent='Confirm this batch and verify archive access before scanning.';return}
+    if(identify&&!autoCropConsent.x.checked){batchStatus.textContent='Authorize automatic crop comparisons before identifying this batch.';return}
     const selected=pageRows();if(!selected.length){batchStatus.textContent='No eligible photo previews on this page.';return}
     lock(true);let done=0,cached=0,failed=0;const failures=[];
     try{
      for(const r of selected){if(!active())break;batchStatus.textContent='Scanning '+(done+failed+1)+' / '+selected.length+' · '+String(r.name).slice(0,100);
-      try{const jpeg=await boundedPreview(r);if(!active())break;const data=await api('uniform_scan_detect',{image:await imagePayload(jpeg),photo_hash:String(r.hash).toLowerCase(),name:String(r.name||'Archive photo').replace(/[\x00-\x1f]/g,' ').slice(0,180),nonExplicit:true,fullPhotoConsent:true},scanAPI);if(!data.record?.id)throw Error('Missing archived scan receipt');done++;if(data.record.cached)cached++}catch(e){failed++;failures.push(String(r.name).slice(0,80)+': '+String(e?.message||e).slice(0,100))}
+      try{const jpeg=await boundedPreview(r);if(!active())break;const data=await api(identify?'uniform_scan_identify':'uniform_scan_detect',{...(identify?{automaticCropConsent:true}:{}),image:await imagePayload(jpeg),photo_hash:String(r.hash).toLowerCase(),name:String(r.name||'Archive photo').replace(/[\x00-\x1f]/g,' ').slice(0,180),nonExplicit:true,fullPhotoConsent:true},scanAPI);if(!data.record?.id||(identify&&!data.automatic?.id))throw Error('Missing archived scan receipt');done++;if(data.record.cached)cached++}catch(e){failed++;failures.push(String(r.name).slice(0,80)+': '+String(e?.message||e).slice(0,100))}
      }
-     if(active()){try{await refreshScanHistory()}catch(e){failures.push('History: '+String(e?.message||e))}batchStatus.textContent='Batch complete · '+done+' archived ('+cached+' reused) · '+failed+' failed. Review regions before classification. '+failures.join(' | ')}
-    }finally{batchConsent.x.checked=false;lock(false)}
+     if(active()){try{await refreshScanHistory()}catch(e){failures.push('History: '+String(e?.message||e))}batchStatus.textContent='Batch complete · '+done+' archived ('+cached+' reused) · '+failed+' failed. '+(identify?'Preliminary uniform candidates archived; review required. ':'Review regions before classification. ')+failures.join(' | ')}
+    }finally{batchConsent.x.checked=autoCropConsent.x.checked=false;lock(false)}
    }
    async function reviewScan(r,item){
     if(!active()||busy||!canStart()||!archiveReady())return;
@@ -323,7 +324,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
      crops=item.detection.regions.map(v=>({x:v.x*preview.width,y:v.y*preview.height,w:v.w*preview.width,h:v.h*preview.height}));invalidate();rights.x.checked=false;fullPhotoConsent.x.checked=false;sourceInfo.textContent=r.name+' · archived scan preview · '+crops.length+' proposed regions';paint();editorStatus(crops.length?'Review each proposed garment region, adjust if needed, then confirm and press Ask Gunner.':'No regions detected. Draw a garment region manually to submit a reviewed comparison.');editor.scrollIntoView({block:'start'})
     }catch(e){batchStatus.textContent=String(e?.message||e)}finally{lock(false)}
    }
-   scanPanel.append(E('strong','Gunner Intelligent Scan · photo batches'),E('small','Person-region proposals are not uniform identifications. Server-side scan evidence is saved; reviewed comparisons are linked to each scan. Existing private previews are used, not original files.'),pageList,batchConsent.label,B('Previous 8 photos',()=>{if(!busy){batchPage=Math.max(0,batchPage-1);paintBatch()}}),B('Next 8 photos',()=>{if(!busy){batchPage++;paintBatch()}}),B('Scan this batch',()=>void scanBatch(),true),B('Refresh scan history',async()=>{if(busy)return;lock(true);try{await refreshScanHistory()}catch(e){batchStatus.textContent=String(e?.message||e)}finally{lock(false)}}),batchStatus,history);
+   scanPanel.append(E('strong','Gunner Intelligent Scan · photo batches'),E('small','Detect people or identify preliminary uniform candidates using VOSTEK. Results are archived and never automatically change archive labels. Existing private previews are used, not original files.'),pageList,batchConsent.label,autoCropConsent.label,B('Previous 8 photos',()=>{if(!busy){batchPage=Math.max(0,batchPage-1);paintBatch()}}),B('Next 8 photos',()=>{if(!busy){batchPage++;paintBatch()}}),B('Scan this batch',()=>void scanBatch()),B('Identify this batch',()=>void scanBatch(true),true),B('Refresh scan history',async()=>{if(busy)return;lock(true);try{await refreshScanHistory()}catch(e){batchStatus.textContent=String(e?.message||e)}finally{lock(false)}}),batchStatus,history);
    box.insertBefore(scanPanel,editor);const oldChange=includeClassified.x.onchange;includeClassified.x.onchange=()=>{oldChange();batchPage=0;paintBatch()};paintBatch()
   }
  }
