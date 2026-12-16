@@ -20,7 +20,7 @@ class Tests(unittest.TestCase):
                 self.assertIn("owner preference",str(body))
                 self.assertNotIn("other private fact",str(body))
                 return {"message":{"content":"Understood, Director."}}
-            self.assertTrue(jobs.run_one(memory,chat))
+            self.assertTrue(jobs.run_one(memory,chat,guard=lambda:None))
             self.assertEqual(Jobs(path).get("a",a["id"])["answer"],"Understood, Director.")
             self.assertEqual(memory.added[0][1],"a")
             self.assertEqual(Jobs(path).list("b"),[])
@@ -40,11 +40,19 @@ class Tests(unittest.TestCase):
             self.assertEqual(c[k]["provider"],"ollama")
             self.assertEqual(c[k]["config"]["ollama_base_url"],OLLAMA)
         self.assertTrue(c["vector_store"]["config"]["path"].startswith("/data/"))
+    def test_pressure_prevents_inference(self):
+        with tempfile.TemporaryDirectory() as root:
+            jobs=Jobs(Path(root)/"jobs.db")
+            job=jobs.start("a","Question",{},False)
+            def pressure():raise RuntimeError("Low RAM")
+            def unexpected(*args,**kwargs):self.fail("Inference started under memory pressure")
+            self.assertTrue(jobs.run_one(FakeMemory(),unexpected,guard=pressure))
+            self.assertEqual(jobs.get("a",job["id"])["state"],"failed")
     def test_unavailable_model_no_fallback(self):
         with tempfile.TemporaryDirectory() as root:
             jobs=Jobs(Path(root)/"jobs.db")
             job=jobs.start("a","Question",{},False)
             def fail(*args,**kwargs):raise RuntimeError()
-            self.assertTrue(jobs.run_one(FakeMemory(),fail))
+            self.assertTrue(jobs.run_one(FakeMemory(),fail,guard=lambda:None))
             self.assertEqual(jobs.get("a",job["id"])["state"],"failed")
 if __name__=="__main__": unittest.main()
