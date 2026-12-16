@@ -231,4 +231,44 @@ class WebResearchTests(unittest.TestCase):
             self.assertIn("No live sources were retrieved",j.get("a",job["id"])["answer"])
             self.assertTrue(any(e["outcome"]=="failed" for e in j.access.history("a")))
 
+class AdvancedResearchTests(unittest.TestCase):
+    def test_redirect_validation_and_no_credential_forwarding(self):
+        from web_research import redirect_target
+        self.assertEqual(redirect_target("https://example.com/a","/b"),"https://example.com/b")
+        for target in ("http://example.com/b","https://127.0.0.1/","https://api.blackcellcorp.com/","https://example.com/?token=secret","//service.internal/a"):
+            with self.subTest(target=target),self.assertRaises(ValueError):redirect_target("https://example.com/a",target)
+        with self.assertRaises(ValueError):redirect_target("https://api.search.brave.com/","/next",{"X-Subscription-Token":"synthetic"})
+    def test_natural_language_report_command(self):
+        from web_research import command
+        self.assertEqual(command("Gunner, research the history of the United States Marine Corps, compare your sources and prepare a comprehensive report with references."),("internet.report","the history of the United States Marine Corps"))
+        self.assertIsNone(command("Tell me about our corporate projects."))
+    def test_report_fetch_budget_and_snippet_label(self):
+        from web_research import collect_report
+        rows=[{"title":str(n),"url":"https://example.com/"+str(n),"excerpt":"Snippet"} for n in range(5)]
+        called=[]
+        def browse(url):
+            called.append(url)
+            if url.endswith("/1"):raise ValueError("blocked")
+            return {"sources":[{"title":"Public page","url":url,"excerpt":"Read page"}]}
+        result=collect_report("History",lambda q:{"provider":"Test","sources":rows},browse)
+        self.assertEqual(len(called),3)
+        self.assertEqual(result["failed_reads"],1)
+        self.assertEqual(result["sources"][1]["kind"],"search snippet only")
+    def test_report_source_ids_validated(self):
+        import json
+        from runtime import research_summary
+        result={"sources":[{"title":"Source","url":"https://example.com/","excerpt":"Evidence"}],"limit":"Excerpt only"}
+        def model(*args,**kw):return {"message":{"content":json.dumps({"findings":[{"text":"A finding","sources":[1]}],"limitations":"Not verified"})}}
+        self.assertIn("A finding [1]",research_summary(result,"topic",model))
+        def fake(*args,**kw):return {"message":{"content":json.dumps({"findings":[{"text":"Unsupported","sources":[2]}],"limitations":"None"})}}
+        with self.assertRaises(ValueError):research_summary(result,"topic",fake)
+    def test_long_response_budget_and_explicit_truncation(self):
+        with tempfile.TemporaryDirectory() as root:
+            j=Jobs(Path(root)/"jobs.db");job=j.start("a","List fifteen capabilities",{},False)
+            def chat(url,body,timeout):
+                self.assertGreater(body["options"]["num_predict"],384)
+                return {"message":{"content":"Partial answer"},"done_reason":"length"}
+            self.assertTrue(j.run_one(FakeMemory(),chat,lambda:None))
+            self.assertIn("local output limit",j.get("a",job["id"])["answer"])
+
 if __name__=="__main__": unittest.main()
