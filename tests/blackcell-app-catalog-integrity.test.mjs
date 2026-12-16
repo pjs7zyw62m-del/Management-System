@@ -106,3 +106,17 @@ test("OS link renderer is loaded before text views and leaves input values intac
  assert.match(read("blackcell-community.html"),/BLACKCELL_LINKS\.html\(/);
  assert.match(read("blackcell-mail.js"),/\.value=m\.body\|\|''/);
 });
+
+test("Dedicated Race Control shares existing competition records without exposing guest secrets",()=>{
+ const page=read("race/control/index.html"),source=read("blackcell-retained-app-runtime.js"),guest=read("race/index.html");
+ assert.match(page,/data-bc-race-owner="true"/);
+ assert.match(page,/\/blackcell-retained-app-runtime\.js\?/);
+ assert.match(source,/auth\.member\?\.role!=="owner"\|\|Number\(auth\.member\?\.clearance_level\)!==7/);
+ assert.match(source,/if\(raceOwner&&ready&&!disposed\)await openChallenge\(\)/);
+ assert.match(source,/if\(raceOwner\)dialog\.show\(\);else dialog\.showModal\(\)/);
+ assert.match(source,/db\.from\("blackcell_work_challenge"\)/);
+ assert.match(guest,/token=location\.hash\.slice\(1\)/);
+ assert.match(guest,/if\(!token\)\$\("raceOwnerEntrance"\)\.hidden=false/);
+ assert.match(guest,/href="\/race\/control\/"/);
+ assert.equal(read("work-challenge.html"),guest,"Legacy invitation path stays identical");
+});
