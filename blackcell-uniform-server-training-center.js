@@ -176,7 +176,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
     editorStatus('Proposed '+crops.length+' independent torso regions. Review each crop, remove incorrect regions and confirm garment-only processing before Ask Gunner. Detection does not confirm military affiliation.');
    }catch(e){editorStatus(String(e?.message||e))}finally{fullPhotoConsent.x.checked=false;lock(false)}
   }
-  let start=null,draft=null,pointer=null,activeRegion=-1;
+  let start=null,draft=null,pointer=null,activeRegion=-1,activeScanId=null;
   const regionColors=['#ff5268','#60a5fa','#4ade80','#e5c589','#c084fc','#22d3ee','#fb923c','#f472b6'];
   const colorFor=i=>regionColors[i%regionColors.length];
   const labelFields={country,category,branch,style,era,pattern,notes};
@@ -212,7 +212,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
   preview.onpointerup=e=>{if(pointer!==e.pointerId)return;preview.onpointermove(e);if(draft&&draft.w>=20&&draft.h>=20&&crops.length<regionLimit){if(!compare)draft.label=readLabel();crops.push(draft);if(!compare)selectRegion(crops.length-1);invalidate()}start=null;draft=null;pointer=null;paint()};
   preview.onpointercancel=preview.onlostpointercapture=e=>{if(pointer!==e.pointerId)return;start=null;draft=null;pointer=null;paint()};
   async function load(r,f){
-   if(busy||!canStart())return;if(r&&!archiveReady()){show('Private archive not ready. Refresh media catalog, or import a verified reference photo.');return;}resetSource();activeRegion=-1;start=null;draft=null;pointer=null;writeLabel({});invalidate();paint();const epoch=sourceEpoch;sourceInfo.textContent='Loading image…';preview.style.display='none';placeholder.hidden=false;result.replaceChildren();pixels.x.checked=rights.x.checked=verified.x.checked=fullPhotoConsent.x.checked=false;lock(true);
+   if(busy||!canStart())return;if(r&&!archiveReady()){show('Private archive not ready. Refresh media catalog, or import a verified reference photo.');return;}resetSource();activeScanId=null;activeRegion=-1;start=null;draft=null;pointer=null;writeLabel({});invalidate();paint();const epoch=sourceEpoch;sourceInfo.textContent='Loading image…';preview.style.display='none';placeholder.hidden=false;result.replaceChildren();pixels.x.checked=rights.x.checked=verified.x.checked=fullPhotoConsent.x.checked=false;lock(true);
    try{
     let blob,hash,kind;
     if(r){hash=r.hash;if(r.type.startsWith('video/')){const p=await drive.readPreview(r.id);if(!p||p.size<=16||p.size>524288)throw Error('Video still unavailable');blob=p.slice(16,p.size,'image/jpeg');kind='existing video still (one frame only)'}
@@ -267,7 +267,7 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
     }
     if(compare&&gunner){
      editorStatus('Gunner is requesting private VOSTEK evidence for each selected region…');
-     const receipt=await api('uniform_compare',{crops:crops.map(region=>cropPixels([region])),uniformOnly:true,nonExplicit:true},'https://api.blackcellcorp.com/gunner-local/v1');
+     const receipt=await api('uniform_compare',{crops:crops.map(region=>cropPixels([region])),uniformOnly:true,nonExplicit:true,...(activeScanId?{scan_id:activeScanId}:{})},'https://api.blackcellcorp.com/gunner-local/v1');
      if(!active())return;
      if(receipt.job?.state!=='completed'||typeof receipt.job.answer!=='string')throw Error('Gunner did not return an archived comparison receipt.');
      const report=E('p',receipt.job.answer);report.style.whiteSpace='pre-wrap';result.append(E('strong','Gunner Thompson / VOSTEK evidence'),report,E('small','Saved to Gunner’s private conversation history. No archive files or labels changed.'));editorStatus('Gunner comparison archived.');return;
@@ -276,6 +276,55 @@ export function mountUniformServerTrainingCenter({shadow,userId,client,drive,get
     if(compare){const m=(await api('compare',{crop:pixels,uniformOnly:true,nonExplicit:true})).prediction;if(!active())return;result.append(E('strong',m.mode==='reference_similarity'?'Similarity test only':m.supported?displayName(m):'Needs review'),E('p','Closest candidate: '+displayName(m)+' · similarity '+m.score.toFixed(3)+(m.mode==='reference_similarity'?'. No competing class available; classification is not confirmed.':' · margin '+m.margin.toFixed(3)+'.')+' Heuristic match, not calibrated probability. No media moved.'));editorStatus('Server comparison complete.')}
     else{await api('add',{reference:r,crop:pixels});await reload();editorStatus('Reference saved on the private server. Retrain the model after changes. No archive file changed.');result.append(E('strong',displayName(r)),E('p',r.role==='holdout'?'Independent validation reference.':'Training reference saved as one original-source reference.'))}
    }catch(e){if(groups){try{await reload()}catch{}editorStatus('Saved '+completed+' of '+groups.length+' groups in this attempt. '+String(e?.message||e)+' · Keep selections and retry; unchanged groups are idempotent.')}else editorStatus(String(e?.message||e))}finally{lock(false)}
+  }
+  if(compare){
+   const scanPanel=E('section');scanPanel.className='bc-training-section';
+   const batchConsent=check('I authorize private processing of the non-explicit photo previews listed on this page. Restricted media and videos are excluded.');
+   const batchStatus=E('p','Load a batch of up to eight archive photos. Each preview is sent to the server separately; only detection evidence is retained.');batchStatus.setAttribute('role','status');batchStatus.setAttribute('aria-live','polite');
+   const pageList=E('div'),history=E('div');history.style.cssText='display:grid;gap:8px;max-height:320px;overflow:auto';
+   let batchPage=0;
+   const scanAPI='https://api.blackcellcorp.com/gunner-local/v1';
+   const batchRecords=()=>getRecords().filter(r=>eligible(r)&&r.type.startsWith('image/')&&/^[0-9a-f]{64}$/i.test(String(r.hash))&&/^[0-9a-f-]{36}$/i.test(String(r.id)));
+   function pageRows(){const rows=batchRecords();batchPage=Math.min(batchPage,Math.max(0,Math.ceil(rows.length/8)-1));return rows.slice(batchPage*8,batchPage*8+8)}
+   function paintBatch(){const rows=batchRecords(),page=pageRows();pageList.replaceChildren(E('strong','Photos '+(page.length?batchPage*8+1:0)+'–'+(batchPage*8+page.length)+' of '+rows.length),...page.map(r=>E('small',String(r.name).slice(0,160))));batchConsent.x.checked=false}
+   async function boundedPreview(r){
+    const packed=await drive.readPreview(r.id);if(!packed||packed.size<=16||packed.size>524288)throw Error('Existing private preview unavailable');
+    const b=await createImageBitmap(packed.slice(16,packed.size,'image/jpeg'));
+    try{const c=E('canvas'),scale=Math.min(1,640/Math.max(b.width,b.height));c.width=Math.max(1,Math.round(b.width*scale));c.height=Math.max(1,Math.round(b.height*scale));c.getContext('2d').drawImage(b,0,0,c.width,c.height);let jpeg=null;for(const quality of [.8,.6,.4]){jpeg=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',quality));if(jpeg&&jpeg.size<=112000)break}if(!jpeg||jpeg.size>112000)throw Error('Preview exceeds private size limit');return jpeg}finally{b.close()}
+   }
+   async function imagePayload(jpeg){const bytes=new Uint8Array(await jpeg.arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw)}
+   async function refreshScanHistory(){
+    const response=await api('uniform_scan_list',{limit:100},scanAPI);if(!active())return;
+    if(!Array.isArray(response.records))throw Error('Invalid server scan history');
+    history.replaceChildren(E('strong','Latest archived scan records ('+response.records.length+')'));
+    const rows=batchRecords();
+    for(const item of response.records){const card=E('div');card.style.cssText='display:grid;gap:6px;padding:9px;border:1px solid #34363d;border-radius:8px';card.append(E('strong',item.name),E('small',new Date(item.created).toLocaleString()+' · '+item.detection.regions.length+' proposed region(s) · '+(item.comparison?'Reviewed comparison saved':'Awaiting garment review')));
+     if(item.comparison)for(const region of item.comparison.regions){card.append(E('small',[region.labels.country,region.labels.branch,region.labels.style,region.labels.pattern].filter(Boolean).join(' / ')+' · '+(region.supported?'Candidate; review required':'Unconfirmed nearest reference')))}
+     const r=rows.find(r=>String(r.hash).toLowerCase()===item.photo_hash);
+     if(r)card.append(B('Review regions',()=>void reviewScan(r,item)));else card.append(E('small','Photo is not in the currently eligible archive view.'));
+     history.append(card)
+    }
+   }
+   async function scanBatch(){
+    if(!active()||busy||!canStart()||!archiveReady()||!batchConsent.x.checked){batchStatus.textContent='Confirm this batch and verify archive access before scanning.';return}
+    const selected=pageRows();if(!selected.length){batchStatus.textContent='No eligible photo previews on this page.';return}
+    lock(true);let done=0,cached=0,failed=0;const failures=[];
+    try{
+     for(const r of selected){if(!active())break;batchStatus.textContent='Scanning '+(done+failed+1)+' / '+selected.length+' · '+String(r.name).slice(0,100);
+      try{const jpeg=await boundedPreview(r);if(!active())break;const data=await api('uniform_scan_detect',{image:await imagePayload(jpeg),photo_hash:String(r.hash).toLowerCase(),name:String(r.name||'Archive photo').replace(/[\x00-\x1f]/g,' ').slice(0,180),nonExplicit:true,fullPhotoConsent:true},scanAPI);if(!data.record?.id)throw Error('Missing archived scan receipt');done++;if(data.record.cached)cached++}catch(e){failed++;failures.push(String(r.name).slice(0,80)+': '+String(e?.message||e).slice(0,100))}
+     }
+     if(active()){try{await refreshScanHistory()}catch(e){failures.push('History: '+String(e?.message||e))}batchStatus.textContent='Batch complete · '+done+' archived ('+cached+' reused) · '+failed+' failed. Review regions before classification. '+failures.join(' | ')}
+    }finally{batchConsent.x.checked=false;lock(false)}
+   }
+   async function reviewScan(r,item){
+    if(!active()||busy||!canStart()||!archiveReady())return;
+    lock(true);try{const jpeg=await boundedPreview(r);if(await hashBlob(jpeg)!==item.preview_hash)throw Error('Preview has changed. Rescan this photo before review.');const decoded=await createImageBitmap(jpeg);if(!active()){decoded.close();return}
+     resetSource();bitmap=decoded;activeScanId=item.id;activeRegion=-1;start=null;draft=null;pointer=null;preview.width=decoded.width;preview.height=decoded.height;preview.style.display='block';placeholder.hidden=true;source={hash:r.hash,kind:'archived scan preview',name:r.name,source:'archive'};picker.value=r.id;file.value='';
+     crops=item.detection.regions.map(v=>({x:v.x*preview.width,y:v.y*preview.height,w:v.w*preview.width,h:v.h*preview.height}));invalidate();rights.x.checked=false;fullPhotoConsent.x.checked=false;sourceInfo.textContent=r.name+' · archived scan preview · '+crops.length+' proposed regions';paint();editorStatus(crops.length?'Review each proposed garment region, adjust if needed, then confirm and press Ask Gunner.':'No regions detected. Draw a garment region manually to submit a reviewed comparison.');editor.scrollIntoView({block:'start'})
+    }catch(e){batchStatus.textContent=String(e?.message||e)}finally{lock(false)}
+   }
+   scanPanel.append(E('strong','Gunner Intelligent Scan · photo batches'),E('small','Person-region proposals are not uniform identifications. Server-side scan evidence is saved; reviewed comparisons are linked to each scan. Existing private previews are used, not original files.'),pageList,batchConsent.label,B('Previous 8 photos',()=>{if(!busy){batchPage=Math.max(0,batchPage-1);paintBatch()}}),B('Next 8 photos',()=>{if(!busy){batchPage++;paintBatch()}}),B('Scan this batch',()=>void scanBatch(),true),B('Refresh scan history',async()=>{if(busy)return;lock(true);try{await refreshScanHistory()}catch(e){batchStatus.textContent=String(e?.message||e)}finally{lock(false)}}),batchStatus,history);
+   box.insertBefore(scanPanel,editor);const oldChange=includeClassified.x.onchange;includeClassified.x.onchange=()=>{oldChange();batchPage=0;paintBatch()};paintBatch()
   }
  }
  function renderValidation(){
