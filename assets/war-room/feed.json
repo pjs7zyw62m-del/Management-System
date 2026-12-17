@@ -1,12 +1,29 @@
 {
-  "updatedAt": "2026-12-17T06:41:29.565251+00:00",
+  "updatedAt": "2026-12-17T09:46:05.034332+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
   "sources": [
+    "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/europe/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml",
-    "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml"
+    "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml",
+    "https://news.un.org/feed/subscribe/en/news/region/americas/feed/rss.xml"
   ],
   "reports": [
+    {
+      "title": "Haiti: Over 30,000 displaced in two weeks as violence grips the capital",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169018",
+      "published": "2026-12-16T12:00:00+00:00"
+    },
+    {
+      "title": "Four Nepalese peacekeepers killed after Israeli military strikes UN position in the Golan",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169017",
+      "published": "2026-12-16T12:00:00+00:00"
+    },
+    {
+      "title": "From AI to global conflicts, Guterres reflects on a ‘decade of extremes’",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169015",
+      "published": "2026-12-16T12:00:00+00:00"
+    },
     {
       "title": "Ukraine: War and cold forced nearly 4 million to flee",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169012",
@@ -16,6 +33,16 @@
       "title": "Occupied Ukraine: Russia used schools to erode children’s identity, UN inquiry finds",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169007",
       "published": "2026-12-15T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: ‘Libya must not become an arena for external conflict’",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169006",
+      "published": "2026-12-15T12:00:00+00:00"
+    },
+    {
+      "title": "World News in Brief: Ukraine war ‘waged against civilians’, DR Congo fighting disrupts health care, Afghanistan winter hardship",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169001",
+      "published": "2026-12-14T12:00:00+00:00"
     },
     {
       "title": "Security Council LIVE: Ukraine under fire",
@@ -28,8 +55,28 @@
       "published": "2026-12-14T12:00:00+00:00"
     },
     {
+      "title": "Treating malnutrition, one child at a time in central Haiti",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168986",
+      "published": "2026-12-13T12:00:00+00:00"
+    },
+    {
+      "title": "Bringing war-torn Gaza’s historic Firas Market back to life",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168987",
+      "published": "2026-12-12T12:00:00+00:00"
+    },
+    {
+      "title": "World News in Brief: Violence escalates in Haiti, three-digit global health spending inequality, human rights experts under attack",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168993",
+      "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
       "title": "DR Congo: Ebola cases top 13,000 as fighting hampers response",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168991",
+      "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
+      "title": "Ukraine: WHO delivers trauma kits amid spike in casualties",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168984",
       "published": "2026-12-11T12:00:00+00:00"
     },
     {
@@ -98,6 +145,11 @@
       "published": "2026-12-02T12:00:00+00:00"
     },
     {
+      "title": "Record 1.5 million displaced in Haiti, UN migration agency reports",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168907",
+      "published": "2026-12-01T12:00:00+00:00"
+    },
+    {
       "title": "Ukraine: Thousands of homes at risk of confiscation in occupied regions",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168897",
       "published": "2026-11-30T12:00:00+00:00"
@@ -123,6 +175,11 @@
       "published": "2026-11-23T12:00:00+00:00"
     },
     {
+      "title": "Homes abandoned, harvests failing: Haiti’s farmers rebuild amid violence, hunger and El Niño",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168834",
+      "published": "2026-11-21T12:00:00+00:00"
+    },
+    {
       "title": "Shattered playgrounds and freezing classrooms: Inside Ukraine’s deadliest year for children",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168847",
       "published": "2026-11-20T12:00:00+00:00"
@@ -136,6 +193,11 @@
       "title": "World’s top court finds Myanmar guilty of genocide against Rohingya",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168836",
       "published": "2026-11-19T12:00:00+00:00"
+    },
+    {
+      "title": "Haiti: ‘Atrocious abuses’ continue as UN warns anti-gang operations must priortise civilian protection",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168823",
+      "published": "2026-11-17T12:00:00+00:00"
     },
     {
       "title": "At his final ASEAN Summit, Guterres upholds cooperation and action on Myanmar",
@@ -155,6 +217,11 @@
     {
       "title": "Aid is the ‘only hope’ for millions in Sudan, WFP chief warns, as funding cuts deepen hunger crisis",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168793",
+      "published": "2026-11-12T12:00:00+00:00"
+    },
+    {
+      "title": "Haiti: More than 1,000 killed between July and September, UN report reveals",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168789",
       "published": "2026-11-12T12:00:00+00:00"
     },
     {
@@ -198,6 +265,11 @@
       "published": "2026-10-26T12:00:00+00:00"
     },
     {
+      "title": "Haiti: Elections on hold as gangs adapt to security crackdown, Security Council hears",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168626",
+      "published": "2026-10-19T12:00:00+00:00"
+    },
+    {
       "title": "Ukraine: Civilian casualty rates among ‘deadliest’ in years, as energy attacks intensify",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168614",
       "published": "2026-10-16T12:00:00+00:00"
@@ -206,6 +278,16 @@
       "title": "Ukraine: Critical health supplies destroyed in ongoing Russian attacks",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168603",
       "published": "2026-10-15T12:00:00+00:00"
+    },
+    {
+      "title": "Haiti sanctions renewed: Starving the gangs of bullets",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168598",
+      "published": "2026-10-14T12:00:00+00:00"
+    },
+    {
+      "title": "Colombia: UN independent experts call for Ecopetrol to provide reparations to victims of armed conflict",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168597",
+      "published": "2026-10-14T12:00:00+00:00"
     },
     {
       "title": "Security Council LIVE: Cycle of escalating attacks on civilians in Ukraine ‘must end now’",
@@ -248,9 +330,24 @@
       "published": "2026-10-02T12:00:00+00:00"
     },
     {
+      "title": "Haiti at ‘watershed moment’, Prime Minister tells UN, urging full backing for security force",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168453",
+      "published": "2026-09-25T12:00:00+00:00"
+    },
+    {
+      "title": "Haitians can’t wait to return home and vote in elections says Prime Minister",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168429",
+      "published": "2026-09-24T12:00:00+00:00"
+    },
+    {
       "title": "Zelenskyy urges stronger pressure on Russia, warns war’s impact is spreading beyond Ukraine",
       "url": "https://news.un.org/feed/view/en/story/2026/09/1168416",
       "published": "2026-09-23T12:00:00+00:00"
+    },
+    {
+      "title": "Haiti: Child malnutrition crisis worsens amid escalating violence",
+      "url": "https://news.un.org/feed/view/en/story/2026/09/1168366",
+      "published": "2026-09-18T12:00:00+00:00"
     }
   ]
 }
