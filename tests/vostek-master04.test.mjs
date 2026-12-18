@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {inspectionDiagnostics,textileMetrics} from '../blackcell-gunner-intelligence-studio.js';
+const r={x:.25,y:.25,w:.25,h:.25},p={state:'completed',complete:true,verified:false,regions:[r],perception:{person_proposals:1,displayed_regions:1,persons_with_regions:1,review_only:true}};
+const d={schema:'vostek-inspection-mask-v1',width:64,height:64,mask_width:8,mask_height:8,mask_bits:btoa('abcdefgh'),mask_pixels:256,review_only:true,strict_exclusion_verified:false,persons:[{id:'P01',box:{x:0,y:0,w:1,h:1},clothing_pixels:256,overlap_excluded_pixels:0}],region_checks:[{person_id:'P01',...r,pixels:[16,16,32,32],inside_predicted_mask:true}]};
+assert.equal(inspectionDiagnostics({...p,inspection:d}),d);
+assert.equal(inspectionDiagnostics({...p,inspection:{...d,mask_bits:'bad'}}),null);
+assert.equal(inspectionDiagnostics({...p,inspection:{...d,strict_exclusion_verified:true}}),null);
+assert.equal(inspectionDiagnostics({...p,inspection:{...d,region_checks:[{...d.region_checks[0],pixels:[0,0,1,1]}]}}),null);
+let m=textileMetrics(new Uint8ClampedArray([0,0,0,255,255,255,255,255]),2,1);
+assert.equal(m.pixels,2);assert.equal(m.rgb[0][0],1);assert.equal(m.rgb[0][63],1);assert.equal(m.lab[0][0],1);assert.equal(m.lab[0][63],1);assert.equal(m.edgeFraction,1);assert.equal(m.illuminantCorrected,false);
+for(const a of [...m.rgb,...m.lab])assert.equal(a.reduce((x,y)=>x+y,0),2);
+assert.throws(()=>textileMetrics(new Uint8Array([0,0,0,0]),1,1));
+console.log('PASS: authentic mask receipt boundaries, exact ROI pixels, review-only gate, RGB/CIELAB histograms and texture measurement');
