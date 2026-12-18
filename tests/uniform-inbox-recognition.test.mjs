@@ -65,7 +65,7 @@ test('Uniform transport sends bounded ArrayBuffers and identifies network failur
 test('Scanner discloses separate server reference workspace and reports actual archive progress',()=>{
  const s=readFileSync(new URL('../blackcell-uniform-inbox-intelligence.js',import.meta.url),'utf8');
  const d=readFileSync(new URL('../blackcell-global-uniform-dashboard.js',import.meta.url),'utf8');
- assert.match(s,/Server model: separate manual reference workspace/);
+ assert.match(s,/Core V1: manual reference comparison only · not used by batch scanner/);
  assert.match(s,/does not run the trained server model/);
  assert.match(s,/trainingLink.disabled=scanning\|\|applying/);
  assert.doesNotMatch(d,/openTraining:\(\)=>vostek.open\('training'\)/);assert.match(d,/createGunnerIntelligenceStudio\(/);

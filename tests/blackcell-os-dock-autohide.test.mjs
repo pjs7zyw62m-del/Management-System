@@ -44,7 +44,7 @@ test('manual always-visible preference remains operational and no user data is e
  }
 });
 test('new assets are cache-busted for installed OS updates',()=>{
- assert.match(html,/blackcell-os-obsidian-v2\.css\?v=20261120-dock-autohide/);
- assert.match(html,/blackcell-os-springboard\.js\?v=ios-a-20261119&amp;rev=(?:dock-autohide|unified-home|mobile-ready2)/);
- assert.match(html,/blackcell-os\.js\?v=159-redline-window-controls1/);
+ assert.match(html,/blackcell-os-obsidian-v2\.css\?[^"']*\bv=20261120-dock-autohide/);
+ assert.match(html,/blackcell-os-springboard\.js\?[^"']*\bv=ios-a-20261119&amp;rev=mobile-ready3/);
+ assert.match(html,/blackcell-os\.js\?[^"']*\bv=243-uniform-global-training/);
 });

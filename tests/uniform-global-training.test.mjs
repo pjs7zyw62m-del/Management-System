@@ -322,7 +322,7 @@ test('Photos has compact gallery controls for both views and no filename toggle'
  assert.match(source,/Filter photos by country/);
  assert.match(source,/Filter photos by service/);
  assert.doesNotMatch(source,/ud-photo-admin|el\('label','Names '\)/);
- assert.match(source,/if\(mode==='photos'&&!userPreview\(\)\)controls.append\(sortToolbar\(rs\)\)/);
+ assert.match(source,/if\(\['photos','all','inbox'\]\.includes\(mode\)&&!userPreview\(\)\)controls\.append\(sortToolbar\(rs\)\);if\(mode==='photos'\)controls=photoBrowseToolbar\(controls\)/);
 });
 
 test('Knowledge uses server receipts and preserves the old device key',()=>{
@@ -343,7 +343,7 @@ test('Reference editor renders accessible inline feedback without changing reque
  assert.match(s,/feedback\.setAttribute\('role','status'\)/);
  assert.match(s,/formpane\.append\(feedback,result\)/);
  assert.match(s,/function editorStatus\(message\)\{if\(active\(\)\)\{feedback\.textContent=message;show\(message\)\}\}/);
- const body=s.slice(s.indexOf('async function save(){'),s.indexOf('\n function renderValidation(){'));
+ const body=s.slice(s.indexOf('async function save(gunner=false){'),s.indexOf('\n function renderValidation(){'));
  assert.match(body,/if\(!canStart\(\)\)\{editorStatus\([^}]+return\}/);
  assert.match(body,/if\(compare&&!serverStatus\?\.model\)\{editorStatus\([^}]+return\}/);
  assert.match(body,/catch\(e\)[\s\S]+else editorStatus\(String\(e\?\.message\|\|e\)\)/);

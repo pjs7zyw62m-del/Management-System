@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {createGunnerIntelligenceStudio} from '../blackcell-gunner-intelligence-studio.js';
 class Element extends EventTarget {
  constructor(tag){super();this.tagName=tag;this.children=[];this.dataset={};this.style={};this.attributes={};this.value='';this.disabled=false;this.open=false;this.textContent='';this.hidden=false;}
@@ -27,14 +28,24 @@ modelResponse.inspection.quality={schema:'vostek-quality-v1',review_only:true,se
  persons:modelResponse.inspection.persons.map(p=>({person_id:p.id,initial:10250,overlap:0,semantic:10,boundary:10,shadow:0,bright:0,outlier:0,usable:10240,risk:0,other:0,delta_e_threshold:24})),
  region_checks:modelResponse.inspection.region_checks.map(r=>({person_id:r.person_id,pixels:r.pixels,risk_pixels:0,reference_size:r.pixels[2]-r.pixels[0]===96}))};
 
+let multicue=false,cueJob=null;const archived=[];
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+const testSwatch=n=>{const rgb=Buffer.alloc(96*96*3,n);return {width:96,height:96,rgb:rgb.toString('base64'),sha256:digest(rgb),source:'verified_training_crop'}};
+const prediction={country:'US',category:'Military',branch:'Marine Corps',style:'Utility',pattern:'Desert MARPAT',reviewOnly:true,score:.89,margin:.03,mode:'multi_class',supported:false,era:''};
+const candidateLabel=(p)=>Object.fromEntries(['country','category','branch','style','era','pattern'].map(k=>[k,p[k]]));
 globalThis.fetch=async(url,opt)=>{
  const p=JSON.parse(opt.body);calls.push([url,p.action,p.mode]);
  if(url.includes('/uniform-ai/')&&p.action==='validate')return new Response(JSON.stringify({ok:true,report:{total:4,covered:3,correct:2}}));
- if(url.includes('/uniform-ai/'))return new Response(JSON.stringify({ok:true,prediction:{country:'US',category:'Military',branch:'Marine Corps',style:'Utility',pattern:'Desert MARPAT',reviewOnly:true,score:.89,margin:.03,mode:'multi_class',supported:false}}));
+ if(url.includes('/uniform-ai/'))return new Response(JSON.stringify({ok:true,prediction,...(multicue?{comparison:{schema:'vostek-comparison-v1',review_only:true,calibrated:false,candidates:[{label:candidateLabel(prediction),score:.89,swatch:testSwatch(20)},{label:candidateLabel({...prediction,country:'GB',branch:'British Army',pattern:'MTP'}),score:.86,swatch:testSwatch(50)}]}}:{})}));
+ if(p.action==='scan'&&p.mode==='cues'){cueJob=digest(Buffer.from(p.image,'base64'));return new Response(JSON.stringify({ok:true,provider:'Gunner Vision / qwen3-vl:2b',id:'cue-job',state:'running'}))}
+ if(p.action==='result'&&p.id==='cue-job'){
+  const visible={status:'visible',observation:'Rectangular flag-like patch',box:{x:.1,y:.2,w:.2,h:.1}},unknown={status:'not_visible',observation:'',box:null};
+  return new Response(JSON.stringify({ok:true,provider:'Gunner Vision / qwen3-vl:2b',state:'completed',complete:true,verified:false,answer:'Review-only visual cues',regions:[],cues:{schema:'vostek-cues-v1',review_only:true,calibrated:false,image_sha256:cueJob,observations:{flag_trf:{...visible,country_code:'US'},pocket_collar:{...visible,observation:'Slanted pockets'},rank_slide:unknown,service_tape:{...unknown,service_text:''}}}}))
+ }
  return new Response(JSON.stringify({ok:true,provider:'Gunner Vision / qwen3-vl:2b',...(p.action==='scan'?{id:'test-job',state:'running'}:modelResponse)}));
 };
 const rows=[1,2].map(n=>({id:'00000000-0000-0000-0000-00000000000'+n,hash:String(n).repeat(64),type:'image/jpeg',name:'Fixture '+n,path:'test',size:blob.size}));
-const studio=createGunnerIntelligenceStudio({shadow:root,alive:()=>true,allowed:()=>true,archiveReady:()=>true,userId:'owner',client:{auth:{getSession:async()=>({data:{session:{user:{id:'owner'},access_token:'mock'}}})}},drive:{download:async()=>({data:blob}),readPreview:async()=>new Blob([new Uint8Array(16),blob])},getRecords:()=>rows,journal:{list:async()=>[],localGunner:async()=>({jobs:[]})},countries:[['US','United States']],categories:['Military'],branches:()=>['Marine Corps'],styles:{Military:['Utility']}});
+const studio=createGunnerIntelligenceStudio({shadow:root,alive:()=>true,allowed:()=>true,archiveReady:()=>true,userId:'owner',client:{auth:{getSession:async()=>({data:{session:{user:{id:'owner'},access_token:'mock'}}})}},drive:{download:async()=>({data:blob}),readPreview:async()=>new Blob([new Uint8Array(16),blob])},getRecords:()=>rows,journal:{list:async scope=>scope==='comparison'?archived.map(({id,payload})=>({id,revision:1,payload})):[],localGunner:async()=>({jobs:[]}),save:async(scope,id,rev,payload)=>{archived.push({scope,id,rev,payload});return {id,revision:1,payload}}},countries:[['US','United States'],['GB','United Kingdom']],categories:['Military'],branches:c=>c==='GB'?['British Army']:['Marine Corps'],styles:{Military:['Utility']}});
 const all=n=>[n,...n.children.filter(x=>x instanceof Element).flatMap(all)],find=f=>all(root).find(f),btn=t=>find(n=>n.tagName==='button'&&n.textContent===t);
 const stage=i=>all(root).filter(n=>n.className==='gsi-stage')[i],panel=()=>find(n=>n.className==='gsi-inspect-body'),text=n=>all(n).map(x=>x.textContent).join(' '),click=n=>{assert(n&&!n.disabled);n.dispatchEvent(new Event('click'))};
 const wait=async f=>{for(let i=0;i<400;i++){if(f())return;await new Promise(r=>setTimeout(r,10))}throw Error('Timeout: '+text(panel()))};
@@ -54,6 +65,29 @@ click(sample('P02-S2'));assert.equal(sample('P02-S2').attributes['aria-pressed']
 
 click(stage(6));assert(text(panel()).includes('No histogram generated'));click(stage(4));click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(stage(7));assert(text(panel()).includes('Mean adjacent luma difference'));
 click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
+const disamb=()=>find(n=>n.className==='gsi-disambiguation');
+click(btn('Global disambiguation'));
+assert.equal(disamb().hidden,false);
+assert(text(disamb()).includes('STAGE 1: MACRO TEXTILE SIMILARITY'));
+assert(text(disamb()).includes('STAGE 2: SECONDARY ANCHOR & CUT DISAMBIGUATION'));
+assert(text(disamb()).includes('STAGE 3: FINAL CLASSIFICATION & REVIEW'));
+assert(text(disamb()).includes('Ambiguous pattern match'));
+assert(text(disamb()).includes('0.890'));
+assert(text(disamb()).includes('≈ 0.860'));
+assert(text(disamb()).includes('Runner-up identity unavailable'));
+assert(text(disamb()).includes('Calibration: not validated'));
+assert(text(disamb()).includes('No confirmed saved approval'));
+assert(text(disamb()).includes('No reference anchor crop or independent match score returned.'));
+assert.equal(all(disamb()).filter(n=>n.dataset.reviewed==='true').length,0);
+const chooser=()=>find(n=>n.attributes['aria-label']==='Disambiguation garment region');
+chooser().value='1';chooser().dispatchEvent(new Event('change'));
+assert(text(disamb()).includes('Awaiting textile comparison'));
+assert(!text(disamb()).includes('0.890'));
+chooser().value='0';chooser().dispatchEvent(new Event('change'));
+assert(text(disamb()).includes('Ambiguous pattern match'));
+click(btn('Back to inspection'));
+assert.equal(disamb().hidden,true);
+assert.equal(disamb().children.length,0);
 const dlg=find(n=>n.tagName==='dialog'),key=k=>{const e=new Event('keydown',{cancelable:true});Object.assign(e,{key:k});dlg.dispatchEvent(e)};key('h');assert.equal(btn('Mark headgear').attributes['aria-pressed'],'true');key('g');assert.equal(btn('Mark gear').attributes['aria-pressed'],'true');key('e');assert.equal(btn('Erase / exclude').attributes['aria-pressed'],'true');
 const slider=find(n=>n.className==='gsi-radius-range');slider.value='24';slider.dispatchEvent(new Event('input'));assert(text(root).includes('Radius 24 px'));const mainCanvas=find(n=>n.className==='gsi-canvas-wrap').children.find(n=>n.tagName==='canvas');
 const pointer=(name,x,y)=>{const e=new Event(name);Object.assign(e,{clientX:x,clientY:y,pointerId:1});mainCanvas.dispatchEvent(e)};
@@ -61,7 +95,24 @@ pointer('pointermove',90,125);assert.equal(find(n=>n.className==='gsi-brush-curs
 click(btn('Compare selected'));assert(text(panel()).includes('Not eligible'));assert.equal(calls.filter(x=>x[1]==='compare').length,1);key('z');click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
 
 click(stage(10));assert(text(panel()).includes('Ambiguous · review required'));assert(text(panel()).includes('Not validated'));click(btn('Evaluate saved holdouts'));await wait(()=>text(panel()).includes('Holdout records'));
-click(btn('Next'));await wait(()=>text(panel()).includes('Fixture 2'));click(stage(1));
+multicue=true;click(btn('Compare selected'));
+await wait(()=>!disamb().hidden&&text(disamb()).includes('GB / British Army / MTP'));
+assert(text(disamb()).includes('0.860'));assert(!text(disamb()).includes('Runner-up identity unavailable'));
+assert.equal(all(disamb()).filter(x=>x.attributes['aria-label']?.includes('verified training swatch')).length,2);
+click(btn('Scan independent cues'));
+await wait(()=>text(disamb()).includes('Proposed flag country: US'));
+await wait(()=>!btn('Archive multi-cue evidence').disabled);
+assert(text(disamb()).includes('Model-proposed agreement'));assert(text(disamb()).includes('Model-proposed disagreement'));
+assert(text(disamb()).includes('Independent verified anchor comparison unavailable'));
+const assessment=find(n=>n.attributes['aria-label']==='01 · UPPER-SLEEVE NATIONAL FLAG / TRF · top candidate assessment');
+assert(assessment&&!assessment.disabled);assessment.value='match';assessment.dispatchEvent(new Event('change'));
+assert(text(disamb()).includes('1 agree · 0 conflict · 3 unassessed (Director)'));
+click(btn('Archive multi-cue evidence'));await wait(()=>!!btn('Evidence archived'));
+assert.equal(archived.length,1);assert.equal(archived[0].scope,'comparison');assert(archived[0].payload.review_only);assert.equal(archived[0].payload.calibrated,false);
+assert.equal(archived[0].payload.reviewedCues[0].flag_trf,'match');assert(!('swatch' in archived[0].payload.comparison.candidates[0]));
+assert.equal(all(disamb()).filter(n=>n.dataset.reviewed==='true').length,0);
+click(btn('Load archived comparisons'));await wait(()=>text(disamb()).includes('Historical review-only evidence.')&&!btn('Next').disabled);
+click(btn('Next'));await wait(()=>text(disamb()).includes('Fixture 2'));assert(!text(disamb()).includes('Proposed flag country: US'));assert(text(disamb()).includes('Awaiting textile comparison'));assert(!text(disamb()).includes('0.890'));click(btn('Back to inspection'));await wait(()=>text(panel()).includes('Fixture 2'));click(stage(1));
 assert(!text(panel()).includes('Person proposals 2'));
 modelResponse={state:'completed',answer:'Unvalidated fallback',complete:false,verified:false,regions:[]};
 click(btn('Analyze photograph'));await wait(()=>text(panel()).includes('No validated perception receipt'));

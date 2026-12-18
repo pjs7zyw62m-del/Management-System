@@ -105,9 +105,9 @@ def dispatch(store,owner,body):
     if action=="compare":
         if body.get("uniformOnly") is not True or body.get("nonExplicit") is not True:
             raise ValueError("Confirm non-explicit uniform-only crop.")
-        result=predict(store.model(owner),features(decode_crop(body.get("crop"))))
+        result=store.compare_evidence(owner,features(decode_crop(body.get("crop"))))
         store.daily_reports.event(owner,"comparisons")
-        return {"prediction":result}
+        return result
     if action=="validate":
         result=validate(store.model(owner),store.rows(owner,True))
         store.daily_reports.event(owner,"validations")

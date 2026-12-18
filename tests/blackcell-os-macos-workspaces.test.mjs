@@ -46,7 +46,9 @@ test('Spotlight, Stage Manager, and Control Center use browser-safe actions',()=
 test('Desktop comes from BLACKCELL private Files account folder, no public shortcuts',()=>{
  assert.match(os,/storage\.from\('blackcell-os-files'\)\.list\(storeProfile\+'\/Desktop'/);
  assert.match(os,/!installedApp\('files'\)/);
- assert.match(files,/btn\('▣  Desktop',\(\)=>navigate\(\['Desktop'\]\)/);
+ assert.match(files,/desktopLocation=btn\('▣  Desktop',\(\)=>\{navigate\(\['Desktop'\]\)/);
+ assert.match(files,/sidebar\.append\([^\n]+cloudLocation,desktopLocation,/);
+ assert.match(os,/const desktopFolder=\{visible:false,/);
  assert.match(work,/bc-mac-desktop-stacks/);
  assert.match(work,/expandedStack/);
  assert.match(work,/bridge\(\)\?\.openDesktopFiles\(\)/);
@@ -63,8 +65,8 @@ test('Dock can be moved and full-screen windows can reveal controls by screen ed
  assert.match(skin,/bc-os-dock-edge-open/);
 });
 test('Published release loads the whole upgraded component set',()=>{
- assert.match(html,/blackcell-os-macos-workspaces\.css\?v=20261121-(?:1|2)/);
- assert.match(html,/blackcell-os-macos-workspaces\.js\?v=20261121-(?:1|2)/);
+ assert.match(html,/blackcell-os-macos-workspaces\.css\?[^"']*\bv=20261121-1/);
+ assert.match(html,/blackcell-os-macos-workspaces\.js\?v=20261208-no-desktop-shortcut1/);
  assert.match(html,/blackcell-os-macos-desktop\.js\?v=20261121-2/);
- assert.match(html,/blackcell-os\.js\?v=159-redline-window-controls1/);
+ assert.match(html,/blackcell-os\.js\?[^"']*\bv=243-uniform-global-training/);
 });

@@ -8,7 +8,7 @@ test('new iPhone screen is layered after existing authenticated OS',()=>{
  assert.match(html,/blackcell-os\.js\?v=/);
  assert.match(html,/blackcell-os-three-device\.css/);
  assert.match(html,/blackcell-os-springboard\.css\?v=ios-a-20261119/);
- assert.match(html,/blackcell-os-springboard\.js\?v=ios-a-20261119/);
+ assert.match(html,/blackcell-os-springboard\.js\?[^"']*\bv=ios-a-20261119/);
  assert.ok(html.indexOf('blackcell-os-three-device.css')<html.indexOf('blackcell-os-springboard.css'));
  assert.ok(html.indexOf('blackcell-os-three-device.js')<html.indexOf('blackcell-os-springboard.js'));
 });

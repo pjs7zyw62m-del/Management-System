@@ -1,7 +1,7 @@
 /* VOSTEK 4.0 — owner-only visual evidence and verified annotation workspace.
  * No automatic archive moves, deletes, training, or model promotion.
  * Existing VOSTEK APIs remain the source of truth. */
-const BUILD='4.2.1 · Precision Evidence Lab';
+const BUILD='4.3.0 · Multi-Cue Intelligence';
 const UNIFORM='https://api.blackcellcorp.com/uniform-ai/v1';
 const GUNNER='https://api.blackcellcorp.com/gunner-local/v1';
 const VISION='https://api.blackcellcorp.com/gunner-vision/v1';
@@ -81,6 +81,63 @@ export function comparisonEvidence(p,countries,categories,branches,styles){
  const supported=mode==='multi_class'&&p.supported===true&&p.score>=.86&&margin!==null&&margin>=.06&&!!label.country&&!!label.category&&label.branch!=='Unassigned'&&!!label.pattern.trim();
  return {score:p.score,margin,mode,supported,label,name:[label.country,label.branch==='Unassigned'?'':label.branch,label.pattern].filter(Boolean).join(' / ').slice(0,180)||'Unknown reference'};
 }
+export const CUE_TYPES=Object.freeze(['flag_trf','pocket_collar','rank_slide','service_tape']);
+const cueStatuses=['visible','uncertain','not_visible'];
+export function cueReceipt(result,digest){
+ const c=result?.cues;
+ if(result?.state!=='completed'||result.complete!==true||result.verified!==false||!Array.isArray(result.regions)||result.regions.length||
+    c?.schema!=='vostek-cues-v1'||c.review_only!==true||c.calibrated!==false||!HEX.test(digest||'')||c.image_sha256!==digest||
+    !c.observations||Object.keys(c.observations).length!==CUE_TYPES.length)return null;
+ const out={};
+ for(const key of CUE_TYPES){
+  const a=c.observations[key],extra=key==='flag_trf'?'country_code':key==='service_tape'?'service_text':null;
+  if(!a||Object.keys(a).length!==(extra?4:3)||!cueStatuses.includes(a.status)||typeof a.observation!=='string'||a.observation.length>400)return null;
+  if(a.status==='visible'?(!a.observation.trim()||!validStudioRegion(a.box)||Object.keys(a.box).length!==4):a.box!==null)return null;
+  if(extra&&(typeof a[extra]!=='string'||a[extra]&&(a.status!=='visible'||(key==='flag_trf'?!/^[A-Z]{2}$/.test(a[extra])||a[extra]==='ZZ':a[extra].length>80))))return null;
+  out[key]={status:a.status,observation:a.observation,box:a.box?{x:a.box.x,y:a.box.y,w:a.box.w,h:a.box.h}:null,...(extra?{[extra]:a[extra]}:{})};
+ }
+ return {schema:c.schema,review_only:true,calibrated:false,image_sha256:digest,observations:out};
+}
+const rgbDigest=async raw=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
+export async function rankedComparisonReceipt(raw,p,countries,categories,branches,styles){
+ if(!p||raw?.schema!=='vostek-comparison-v1'||raw.review_only!==true||raw.calibrated!==false||!Array.isArray(raw.candidates)||
+ raw.candidates.length!==(p.mode==='multi_class'?2:p.mode==='reference_similarity'?1:0)||!raw.candidates.length)return null;
+ const out=[],labelKeys=KEYS.slice(0,6);
+ for(const [i,c] of raw.candidates.entries()){
+  if(!c||!c.label||Object.keys(c.label).length!==labelKeys.length||!labelKeys.every(k=>typeof c.label[k]==='string'&&c.label[k].length<=1000)||
+   !Number.isFinite(c.score)||c.score< -1.0001||c.score>1.0001||
+   (i===0&&(!labelKeys.every(k=>c.label[k]===p[k])||Math.abs(c.score-p.score)>.00011))||
+   (i===1&&(c.score>out[0].score||labelKeys.every(k=>c.label[k]===p[k])||!Number.isFinite(p.margin)||Math.abs(out[0].score-c.score-p.margin)>.00021)))return null;
+  let swatch=null;
+  if(c.swatch!==null){
+   const w=c.swatch;if(w?.width!==96||w.height!==96||w.source!=='verified_training_crop'||!HEX.test(w.sha256||'')||
+      typeof w.rgb!=='string'||w.rgb.length!==36864||!/^[A-Za-z0-9+/]+$/.test(w.rgb))return null;
+   let bytes;try{bytes=Uint8Array.from(atob(w.rgb),ch=>ch.charCodeAt(0));if(bytes.length!==27648||await rgbDigest(bytes)!==w.sha256)return null}catch{return null}
+   swatch={width:96,height:96,source:w.source,sha256:w.sha256,rgb:w.rgb};
+  }
+  const label=studioCandidate(c.label,countries,categories,branches,styles);
+  out.push({label,score:c.score,name:[label.country,label.branch==='Unassigned'?'':label.branch,label.pattern].filter(Boolean).join(' / ')||'Unknown reference',swatch});
+ }
+ return {schema:raw.schema,review_only:true,calibrated:false,candidates:out};
+}
+// Text and flag identity are only model-proposed corroboration, never a final
+// classification. Cut/rank need independently verified anchor references.
+export function cueSignal(kind,observation,candidate){
+ if(!candidate?.label||observation?.status!=='visible')return 'unassessed';
+ const l=candidate.label;
+ if(kind==='flag_trf'&&observation.country_code&&l.country)return observation.country_code===l.country?'suggested_match':'suggested_conflict';
+ const normalize=v=>String(v||'').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ if(kind==='service_tape'&&observation.service_text&&l.branch&&l.branch!=='Unassigned'){
+  const t=normalize(observation.service_text),b=normalize(l.branch);
+  // Exact normalized branch text only; no substring, translation or inferred affiliation.
+  if(t&&b&&t===b)return 'suggested_match';
+ }
+ return 'unassessed';
+}
+export function independentCueSummary(checks){
+ const a=CUE_TYPES.map(k=>checks?.[k]);
+ return {match:a.filter(x=>x==='match').length,conflict:a.filter(x=>x==='conflict').length,unassessed:a.filter(x=>!['match','conflict'].includes(x)).length};
+}
 export function referenceCoverage(rows){
  if(!Array.isArray(rows)||rows.length>10000)throw Error('Invalid reference library receipt');
  const groups=new Map(),trainSources=new Set(),holdoutSources=new Set();
@@ -142,6 +199,51 @@ const css=`
 .gsi-pipeline[data-overview=true]{grid-template-columns:repeat(6,minmax(0,1fr));overflow-x:hidden}.gsi-pipeline[data-overview=true] .gsi-stage{min-height:42px!important}
 @media(max-width:1100px){.gsi-main{grid-template-columns:minmax(120px,14%) minmax(240px,33%) minmax(0,1fr)}.gsi-inspect{max-height:45%}}
 @media(max-width:760px),(max-width:900px) and (orientation:portrait){.gsi-pipeline{grid-template-columns:repeat(12,108px);padding:5px 7px;gap:4px}.gsi-pipeline[data-overview=true]{grid-template-columns:repeat(3,minmax(0,1fr));max-height:190px;overflow-y:auto}.gsi-inspect{flex:none;min-height:140px;max-height:260px}.gsi-canvas-wrap{height:270px}.gsi-evidence{min-height:430px}.gsi-inspect-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Full-width evidence comparison view. Status colors never imply model validation. */
+.gsi-disambiguation{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:14px;display:flex;flex-direction:column;gap:10px;background:#10161d;color:#e5ebf0}
+.gsi-disamb-header{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:0 0 10px;border-bottom:1px solid #465564}
+.gsi-disamb-header h2{font-size:clamp(17px,2vw,24px);line-height:1.2;letter-spacing:-.03em;color:#f3f6f9}
+.gsi-disamb-header p{font-size:12px;color:#a8b6c3;margin-top:4px!important}
+.gsi-disamb-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gsi-disamb-controls select{width:auto!important;max-width:min(330px,100%);font-size:13px!important}
+.gsi-disamb-chip{display:inline-block;font-size:11px;font-weight:650;line-height:1.4;padding:4px 8px;border:1px solid #52616e;border-radius:4px;background:#202a34;color:#b9c8d4;white-space:normal}
+.gsi-disamb-section{border:1px solid #485765;border-radius:6px;background:#151d26;overflow:hidden;flex:none}
+.gsi-disamb-section[data-ambiguous=true]{border-left:4px solid #edaa59}
+.gsi-disamb-section h3{font-size:13px;font-weight:750;letter-spacing:.015em;padding:7px 10px;background:linear-gradient(110deg,#303d49,#222c36);border-bottom:1px solid #465564;color:#f0f4f7}
+.gsi-disamb-macro{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.9fr) minmax(0,1fr);align-items:center;gap:12px;padding:12px}
+.gsi-disamb-candidate{display:flex;align-items:center;gap:11px;color:#dfe7ee}
+.gsi-disamb-candidate:last-child{flex-direction:row-reverse;text-align:right}
+.gsi-disamb-swatch{width:104px;flex:0 0 104px;display:grid;gap:5px;color:#a8b8c6;font-size:10px;text-align:center}
+.gsi-disamb-swatch canvas,.gsi-disamb-placeholder{width:104px;height:104px;object-fit:contain;image-rendering:pixelated;background:#0b1117;border:1px solid #566675;padding:3px;border-radius:3px}
+.gsi-disamb-placeholder{display:grid;place-items:center;padding:8px;font-size:11px;color:#91a2b0;text-align:center;background:repeating-linear-gradient(135deg,#121b22,#121b22 7px,#19232c 7px,#19232c 8px)}
+.gsi-disamb-summary{display:grid;gap:4px;overflow-wrap:anywhere;font-size:12px;line-height:1.45}
+.gsi-disamb-summary strong{color:#f0f4f7;font-size:15px;line-height:1.3}
+.gsi-disamb-gate{padding:12px 9px;background:#212a33;border:1px solid #647482;border-radius:6px;text-align:center;display:grid;gap:5px;font-size:12px;line-height:1.4;color:#d4e0e9}
+.gsi-disamb-gate[data-ambiguous=true]{color:#ffd59d;background:#3a2b1d;border-color:#e6a34c}
+.gsi-disamb-gate strong{font-size:13px;text-transform:uppercase;letter-spacing:.025em}
+.gsi-disamb-flow{text-align:center;color:#efb66c;font-size:12px;font-weight:650;margin:0 10px 9px}
+.gsi-disamb-matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:7px;border:1px solid #43515e;border-radius:4px;overflow:hidden}
+.gsi-disamb-column{background:#202b35;padding:9px;text-align:center;color:#f1f4f7;font-weight:700;font-size:12px;overflow-wrap:anywhere}
+.gsi-disamb-column:nth-child(2){border-left:1px solid #43515e}
+.gsi-disamb-cue{grid-column:1/-1;padding:5px 8px;background:#2a3641;color:#dfe8ef;font-size:11px;font-weight:750;border-top:1px solid #43515e;border-bottom:1px solid #43515e}
+.gsi-disamb-cell{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.gsi-disamb-cell[data-side=right]{border-left:1px solid #43515e}
+.gsi-disamb-cell b{color:#bbc9d4;display:block;font-size:11px;margin-bottom:4px}
+.gsi-disamb-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px;font-size:12px;line-height:1.4;color:#aebecb}
+.gsi-disamb-notes{display:grid;gap:5px;padding:8px 10px;margin:0 7px 7px;border:1px solid #43515e;background:#111a22;border-radius:4px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px;color:#d5e0e8}
+.gsi-disamb-final{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:8px}
+.gsi-disamb-card{display:grid;align-content:start;gap:5px;padding:10px;border:1px solid #536575;border-radius:5px;background:#19252e;overflow-wrap:anywhere}
+.gsi-disamb-card[data-reviewed=true]{border-color:#4e9273;background:#142d2a}
+.gsi-disamb-card[data-reviewed=true] .gsi-disamb-chip{border-color:#4e9273;background:#1a3c32;color:#a3e6bf}
+.gsi-disamb-card-title{display:flex;justify-content:space-between;align-items:start;gap:6px;flex-wrap:wrap;font-size:13px}
+.gsi-disamb-field{display:grid;grid-template-columns:minmax(95px,32%) minmax(0,1fr);gap:9px;font-size:12px;line-height:1.35;color:#e5edf3}
+.gsi-disamb-field span:first-child{color:#a8bac8}
+.gsi-cue-observation{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:8px 10px;background:#111b22;border-bottom:1px solid #43515e}
+.gsi-cue-observation canvas{width:112px;height:70px;object-fit:contain;background:#080d12;border:1px solid #536575;border-radius:3px;flex:none}
+.gsi-disamb-cell select{font-size:12px!important;min-height:34px!important;padding:4px 6px!important}
+.gsi-disamb-footer{font-size:11px;text-align:center;color:#93a4b2;padding:0 8px 10px;line-height:1.45}
+@media(max-width:860px){.gsi-disamb-macro{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gsi-disamb-gate{grid-row:2;grid-column:1/-1}.gsi-disamb-swatch{width:72px;flex-basis:72px}.gsi-disamb-swatch canvas,.gsi-disamb-placeholder{width:72px;height:72px}.gsi-disamb-candidate:last-child{flex-direction:row;text-align:left}}
+@media(max-width:520px){.gsi-disambiguation{padding:8px;gap:8px}.gsi-disamb-macro{grid-template-columns:minmax(0,1fr);padding:8px}.gsi-disamb-gate{grid-row:auto;grid-column:auto}.gsi-disamb-candidate:last-child{grid-row:2}.gsi-disamb-final{grid-template-columns:minmax(0,1fr)}.gsi-disamb-cell,.gsi-disamb-column{padding:7px}.gsi-disamb-field{grid-template-columns:minmax(85px,34%) minmax(0,1fr);gap:6px}}
 `;
 export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveReady,userId,client,drive,getRecords,journal,countries,categories,branches,styles,onVisibility=()=>{}}){
  const E=(tag,text,cl)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cl)e.className=cl;return e};
@@ -155,14 +257,14 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
  const paneHead=E('div',null,'gsi-panehead');paneHead.append(E('span','Gunner Thompson · Visual intelligence'));const proof=E('small','Text chat / photo vision','gsi-muted');const regionToggle=B('Regions',()=>{regionBlock.hidden=!regionBlock.hidden;regionToggle.setAttribute('aria-pressed',String(!regionBlock.hidden))});paneHead.append(proof,regionToggle);
  const scroll=E('div',null,'gsi-scroll'),log=E('div',null,'gsi-chatlog'),regionBlock=E('section',null,'gsi-section'),regionHead=E('strong','Uniform regions'),regionSummary=E('small','No photo selected.','gsi-muted'),regionList=E('div',null,'gsi-regions');regionBlock.append(regionHead,regionSummary,regionList);scroll.append(log);regionBlock.classList?.add('gsi-region-panel');regionBlock.hidden=true;
  const compose=E('form',null,'gsi-composer'),chatStatus=E('div','Connecting to private Gunner…','gsi-muted'),prompt=E('textarea');chatStatus.setAttribute('role','status');chatStatus.setAttribute('aria-live','polite');prompt.rows=2;prompt.placeholder='Ask Gunner or describe a correction…';prompt.maxLength=500;prompt.setAttribute('aria-label','Message Gunner');const ca=E('div',null,'gsi-actions'),send=B('Send',()=>void ask(),'gsi-primary');const stop=B('Stop waiting',()=>stopWaiting(),'gsi-danger'),resume=B('Refresh response',()=>void refreshPending());const askPhoto=B('Ask photo',()=>void ask(true),'gsi-primary');ca.append(stop,resume,send,askPhoto);compose.append(chatStatus,prompt,ca);review.append(paneHead,scroll,regionBlock,compose);
- const evHead=E('div','Live evidence canvas','gsi-panehead'),canvasTools=E('div',null,'gsi-canvas-tools'),canwrap=E('div',null,'gsi-canvas-wrap'),canvas=E('canvas'),empty=E('div','Select a photograph to begin.','gsi-empty'),foot=E('div',null,'gsi-evidence-foot');const layerTools=E('div',null,'gsi-canvas-tools'),telemetry=E('div',null,'gsi-muted');layerTools.style.flexWrap='wrap';layerTools.style.display='none';telemetry.style.cssText='position:absolute;top:8px;right:8px;max-width:90%;padding:8px;background:#101820ee;border:1px solid #47616c;border-radius:6px;pointer-events:none;z-index:2';canwrap.style.position='relative';const cursorPreview=E('div',null,'gsi-brush-cursor');cursorPreview.hidden=true;cursorPreview.setAttribute('aria-hidden','true');telemetry.hidden=true;canvas.hidden=true;canwrap.append(empty,canvas,telemetry,cursorPreview);const inspect=E('section',null,'gsi-inspect'),inspectHead=E('div',null,'gsi-inspect-head'),inspectTitle=E('strong','Inspection evidence'),inspectState=E('span','Waiting','gsi-stage-status'),inspectBody=E('div',null,'gsi-inspect-body');const stageNav=E('div',null,'gsi-stage-nav'),stagePrev=B('‹',()=>selectInspection(Math.max(0,inspectionStage-1))),stageNext=B('›',()=>selectInspection(Math.min(11,inspectionStage+1)));stagePrev.setAttribute('aria-label','Previous inspection stage');stageNext.setAttribute('aria-label','Next inspection stage');stageNav.append(stagePrev,stageNext);inspectHead.append(inspectTitle,inspectState,stageNav);inspect.append(inspectHead,inspectBody);evidence.append(evHead,canvasTools,layerTools,canwrap,foot,inspect);main.append(queue,review,evidence);frame.append(top,toolbar,pipeline,status,main);dialog.append(sheet,frame);shadow.append(dialog);
- let layer='all',brushMode='',brushRadius=12,brushPoint=null,sampleFocus=-1,strokes=[],strokeId=0,brushPointer=null,lastBrush=null;let inspectionStage=0,inspectionData=null,inspectionDetails=null,inspectionJpeg=null,inspectionBitmap=null,inspectionMetrics=new Map(),holdoutReport=null,coverageReport=null,inspectionStatus='idle',inspectionSource='',inspectionSize=null;let disposed=false,opening=0,rows=[],selected=null,bitmap=null,regions=[],active=-1,zoom=1,page=0,epoch=0,revision=0,serverRecords=new Map(),journalReady=false,network=null,saving=false,pending=null,visionPending=null,chatNetwork=null,chatEpoch=0,uncertain=null,chatLive='',turns=[],draft=null,history=[],thumbEpoch=0,thumbUrls=[],visibility=false,selectedHash='';
+ const evHead=E('div','Live evidence canvas','gsi-panehead'),canvasTools=E('div',null,'gsi-canvas-tools'),canwrap=E('div',null,'gsi-canvas-wrap'),canvas=E('canvas'),empty=E('div','Select a photograph to begin.','gsi-empty'),foot=E('div',null,'gsi-evidence-foot');const layerTools=E('div',null,'gsi-canvas-tools'),telemetry=E('div',null,'gsi-muted');layerTools.style.flexWrap='wrap';layerTools.style.display='none';telemetry.style.cssText='position:absolute;top:8px;right:8px;max-width:90%;padding:8px;background:#101820ee;border:1px solid #47616c;border-radius:6px;pointer-events:none;z-index:2';canwrap.style.position='relative';const cursorPreview=E('div',null,'gsi-brush-cursor');cursorPreview.hidden=true;cursorPreview.setAttribute('aria-hidden','true');telemetry.hidden=true;canvas.hidden=true;canwrap.append(empty,canvas,telemetry,cursorPreview);const inspect=E('section',null,'gsi-inspect'),inspectHead=E('div',null,'gsi-inspect-head'),inspectTitle=E('strong','Inspection evidence'),inspectState=E('span','Waiting','gsi-stage-status'),inspectBody=E('div',null,'gsi-inspect-body');const stageNav=E('div',null,'gsi-stage-nav'),stagePrev=B('‹',()=>selectInspection(Math.max(0,inspectionStage-1))),stageNext=B('›',()=>selectInspection(Math.min(11,inspectionStage+1)));stagePrev.setAttribute('aria-label','Previous inspection stage');stageNext.setAttribute('aria-label','Next inspection stage');stageNav.append(stagePrev,stageNext);inspectHead.append(inspectTitle,inspectState,stageNav);inspect.append(inspectHead,inspectBody);evidence.append(evHead,canvasTools,layerTools,canwrap,foot,inspect);main.append(queue,review,evidence);const disambiguation=E('section',null,'gsi-disambiguation');disambiguation.hidden=true;disambiguation.setAttribute('aria-label','Global camouflage disambiguation');frame.append(top,toolbar,pipeline,status,main,disambiguation);dialog.append(sheet,frame);shadow.append(dialog);
+ const cueRecords=new Map();let cueArchive=[],cueArchiveLoaded=false;let layer='all',brushMode='',brushRadius=12,brushPoint=null,sampleFocus=-1,strokes=[],strokeId=0,brushPointer=null,lastBrush=null;let inspectionStage=0,inspectionData=null,inspectionDetails=null,inspectionJpeg=null,inspectionBitmap=null,inspectionMetrics=new Map(),holdoutReport=null,coverageReport=null,inspectionStatus='idle',inspectionSource='',inspectionSize=null;let disposed=false,opening=0,rows=[],selected=null,bitmap=null,regions=[],active=-1,zoom=1,page=0,epoch=0,revision=0,serverRecords=new Map(),journalReady=false,network=null,saving=false,pending=null,visionPending=null,chatNetwork=null,chatEpoch=0,uncertain=null,chatLive='',turns=[],draft=null,history=[],thumbEpoch=0,thumbUrls=[],visibility=false,selectedHash='';
  const stages=INSPECTION_STAGES.map((label,index)=>{
   const b=B('',()=>selectInspection(index),'gsi-stage');const n=E('span',String(index+1).padStart(2,'0'),'gsi-stage-number'),t=E('span',label,'gsi-stage-label'),state=E('span','Waiting','gsi-stage-mini');b.append(n,t,state);pipeline.append(b);return {b,state};
  });
- function selectInspection(index){inspectionStage=index;if(![2,3].includes(index)){brushMode='';brushPoint=null;cursorPreview.hidden=true;}if(index===3&&layer==='all')layer='excluded';stages[index]?.b.scrollIntoView?.({block:'nearest',inline:'nearest'});main.dataset.focus=main.dataset.focus==='chat'?'all':main.dataset.focus||'all';drawInspection();renderCanvas();requestAnimationFrame(renderCanvas)}
- function clearScanImage(){for(const r of regions)r.candidate=null;strokes=[];brushMode='';brushPoint=null;sampleFocus=-1;cursorPreview.hidden=true;layer='all';brushPointer=null;lastBrush=null;telemetry.hidden=true;inspectionBitmap?.close?.();inspectionBitmap=null;inspectionJpeg=null;inspectionMetrics.clear()}
- function resetInspection(){inspectionStage=0;inspectionData=null;inspectionDetails=null;clearScanImage();holdoutReport=null;coverageReport=null;inspectionStatus='idle';inspectionSource='';inspectionSize=null}
+ function selectInspection(index){if(!disambiguation.hidden)setDisambiguation(false);inspectionStage=index;if(![2,3].includes(index)){brushMode='';brushPoint=null;cursorPreview.hidden=true;}if(index===3&&layer==='all')layer='excluded';stages[index]?.b.scrollIntoView?.({block:'nearest',inline:'nearest'});main.dataset.focus=main.dataset.focus==='chat'?'all':main.dataset.focus||'all';drawInspection();renderCanvas();requestAnimationFrame(renderCanvas)}
+ function clearScanImage(){cueRecords.clear();for(const r of regions)r.candidate=null;strokes=[];brushMode='';brushPoint=null;sampleFocus=-1;cursorPreview.hidden=true;layer='all';brushPointer=null;lastBrush=null;telemetry.hidden=true;inspectionBitmap?.close?.();inspectionBitmap=null;inspectionJpeg=null;inspectionMetrics.clear()}
+ function resetInspection(){cueArchive=[];cueArchiveLoaded=false;inspectionStage=0;inspectionData=null;inspectionDetails=null;clearScanImage();holdoutReport=null;coverageReport=null;inspectionStatus='idle';inspectionSource='';inspectionSize=null}
  function diagnosticRegion(r){
   if(!r||!inspectionDetails||!validStudioRegion(r))return null;
   const d=inspectionDetails,exact=d.region_checks.find(q=>['x','y','w','h'].every(k=>r[k]===q[k]));if(exact)return exact;
@@ -231,6 +333,169 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
  async function validateReferences(){
   await run(async(signal,valid)=>{const v=await api(UNIFORM,'validate',{},signal);if(!valid())return;const p=v.report;if(!p||![p.total,p.covered,p.correct].every(Number.isInteger)||p.total<0||p.covered<0||p.correct<0||p.correct>p.covered||p.covered>p.total)throw Error('Invalid holdout validation report');holdoutReport={total:p.total,covered:p.covered,correct:p.correct};drawInspection();msg('Existing holdout report retrieved. Calibration still requires independent validation.')},90000)
  }
+ // The comparison API exposes only the top identity and a scalar margin, not
+ // the runner-up identity or visual anchors. Never present these as measured.
+ function setDisambiguation(show){
+  if(show&&!activeSession())return;
+  disambiguation.hidden=!show;disambiguationToggle.setAttribute('aria-pressed',String(show));main.hidden=show;pipeline.hidden=show;
+  if(show){brushMode='';brushPoint=null;cursorPreview.hidden=true;drawDisambiguation()}
+  else{disambiguation.replaceChildren();requestAnimationFrame(renderCanvas)}
+ }
+ function cueSubject(r){const q=diagnosticRegion(r);return q&&inspectionDetails?.persons.find(p=>p.id===q.person_id)||null}
+ async function askCues(r){
+  const subject=cueSubject(r);if(!activeSession()||!bitmap||!r||r.state==='rejected'||!subject||!validStudioRegion(subject.box)||chatNetwork||visionPending||network||saving)return;
+  if(!confirm('Analyze the selected detector subject crop with the private vision model? Visible flags, garment construction, rank and service tapes will be proposed for review. Overlapping people may be present; no individual identification, classification approval or training.'))return;
+  const hash=selectedHash,id=r.id,box={...subject.box},region=Object.fromEntries(['x','y','w','h'].map(k=>[k,r[k]]));
+  await chatRun(async(signal,valid)=>{
+   drawInspection();const image=await jpegPayload(1200,1000000,box),digest=await rgbDigest(Uint8Array.from(atob(image),ch=>ch.charCodeAt(0)));
+   if(!valid()||selectedHash!==hash||!regions.some(x=>x.id===id))return;
+   const started=await api(VISION,'scan',{image,question:'Inspect the four independent uniform cues.',mode:'cues'},signal);
+   if(!valid()||selectedHash!==hash)return;
+   if(typeof started.id!=='string'||started.state!=='running')throw Error('No verified cue job receipt');
+   visionPending={id:started.id,hash,scan:false,cue:{regionId:id,region,subject:subject.id,box,digest}};
+   drawInspection();await waitVision(signal,valid);
+  });
+ }
+ function referenceSwatch(caption,c){
+  const tile=E('div',null,'gsi-disamb-swatch'),w=c?.swatch;
+  if(w){const cv=E('canvas');cv.width=cv.height=96;const ctx=cv.getContext('2d'),data=ctx.createImageData(96,96),rgb=atob(w.rgb);
+   for(let i=0,j=0;i<rgb.length;i+=3,j+=4){data.data[j]=rgb.charCodeAt(i);data.data[j+1]=rgb.charCodeAt(i+1);data.data[j+2]=rgb.charCodeAt(i+2);data.data[j+3]=255}
+   ctx.putImageData(data,0,0);cv.setAttribute('aria-label',caption+' verified training swatch');tile.append(cv,E('small','96 × 96 verified swatch'))
+  }else tile.append(E('div','No reference image','gsi-disamb-placeholder'),E('small',caption));
+  return tile
+ }
+ function cueAnchor(record,obs){
+  if(!record||!obs?.box||!bitmap)return null;
+  const b=record.box,q=obs.box,region={x:b.x+q.x*b.w,y:b.y+q.y*b.h,w:q.w*b.w,h:q.h*b.h};
+  return validStudioRegion(region)?sourceCrop(region):null;
+ }
+ async function archiveCueEvidence(r){
+  const entry=r&&cueRecords.get(r.id),ranked=r?.candidate?.ranked;
+  if(!entry||!ranked||entry.savedId||!activeSession()||network||saving||chatNetwork||!journalReady)return;
+  if(!confirm('Archive the current comparison and cue observations as review-only evidence? This does not approve a classification or modify training.'))return;
+  const id=entry.archiveId||(entry.archiveId='vostek43-'+crypto.randomUUID()),hash=selectedHash;
+  const payload={schema:'vostek-multicue-evidence-v1',photoHash:hash,photoId:selected.id,regionId:r.id,region:Object.fromEntries(['x','y','w','h'].map(k=>[k,r[k]])),subject:entry.subject,subjectBox:entry.box,
+   comparison:{schema:ranked.schema,review_only:true,calibrated:false,candidates:ranked.candidates.map(c=>({label:c.label,score:c.score,swatchHash:c.swatch?.sha256||null}))},
+   cueReceipt:entry.receipt,reviewedCues:clone(entry.checks),review_only:true,calibrated:false};
+  saving=true;drawRegions();try{
+   const saved=await journal.save('comparison',id,0,payload);
+   if(saved?.id!==id||saved.revision!==1||saved.payload?.schema!==payload.schema||saved.payload?.photoHash!==hash||saved.payload?.cueReceipt?.image_sha256!==entry.receipt.image_sha256)throw Error('Invalid archive receipt');
+   if(activeSession()&&selectedHash===hash&&cueRecords.get(r.id)===entry){entry.savedId=id;cueArchive=[saved,...cueArchive.filter(x=>x.id!==id)].slice(0,50);msg('Review-only multi-cue evidence archived. No classification or training changed.')}
+  }catch(e){msg('Evidence not saved: '+String(e?.message||e),true)}finally{saving=false;if(activeSession())drawRegions()}
+ }
+ async function loadCueArchive(){
+  if(!activeSession()||!selected||network||saving||chatNetwork||!journalReady)return;
+  const hash=selectedHash;
+  await run(async(signal,valid)=>{
+   const records=await journal.list('comparison');if(!valid()||selectedHash!==hash)return;
+   if(!Array.isArray(records))throw Error('Invalid comparison archive response');
+   cueArchive=records.filter(record=>{
+    const p=record?.payload,c=p?.cueReceipt,ranked=p?.comparison;
+    return p?.schema==='vostek-multicue-evidence-v1'&&p.photoHash===hash&&p.review_only===true&&p.calibrated===false&&
+     validStudioRegion(p.region)&&validStudioRegion(p.subjectBox)&&typeof record.id==='string'&&
+     ranked?.schema==='vostek-comparison-v1'&&ranked.review_only===true&&ranked.calibrated===false&&Array.isArray(ranked.candidates)&&ranked.candidates.length>=1&&ranked.candidates.length<=2&&
+     ranked.candidates.every(x=>x?.label&&Number.isFinite(x.score)&&x.score>=-1.0001&&x.score<=1.0001)&&
+     !!cueReceipt({state:'completed',complete:true,verified:false,regions:[],cues:c},c?.image_sha256)
+   }).sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||''))).slice(0,50);cueArchiveLoaded=true;drawInspection();msg('Archived evidence loaded; current scan unchanged.');
+  })
+ }
+ function drawDisambiguation(){
+  disambiguation.replaceChildren();
+  const r=regions[active],p=r?.candidate,m=marginInspection(p),ambiguous=m.margin!==null&&m.margin<.06;
+  const available=!!p&&Number.isFinite(p.score),runner=available&&p.mode==='multi_class'&&m.margin!==null,ranked=p?.ranked?.candidates||[],entry=r&&cueRecords.get(r.id);
+  const score=available?p.score.toFixed(3):'Not measured',runnerScore=ranked[1]?ranked[1].score.toFixed(3):runner?'≈ '+(p.score-m.margin).toFixed(3):'Not available';
+  const topName=available?p.name||'Unknown reference':'Top candidate pending',runnerName=ranked[1]?.name||(runner?'Runner-up identity unavailable':'Second candidate unavailable');
+  const regionName=(r,i)=>'Region '+(i+1)+' · '+(diagnosticRegion(r)?.person_id||'Unlinked')+' · '+(r.label.pattern||'Unclassified');
+  const header=E('header',null,'gsi-disamb-header'),heading=E('div');heading.append(E('h2','VOSTEK | Global Disambiguation: Shared Camouflage Resolution'),E('p','Multi-cue hierarchical evidence review · '+(selected?plain(selected.name,100):'Select a photograph')));
+  const controls=E('div',null,'gsi-disamb-controls'),selector=E('select');selector.setAttribute('aria-label','Disambiguation garment region');
+  if(!regions.length){const o=E('option','No garment regions');o.value='-1';selector.append(o)}
+  else for(const [i,region] of regions.entries()){const o=E('option',regionName(region,i));o.value=String(i);selector.append(o)}
+  if(regions.length&&active<0){const o=E('option','Select garment region');o.value='-1';selector.append(o)}
+  selector.value=String(active);selector.disabled=!regions.length||!!network||saving;
+  selector.addEventListener('change',()=>{const i=Number(selector.value);if(!activeSession()||network||saving||!Number.isInteger(i)||!regions[i])return;active=i;sampleFocus=-1;drawRegions()});
+  controls.append(E('span','Pipeline 4.3.0','gsi-disamb-chip'),E('span','Calibration: not validated','gsi-disamb-chip'),selector,B('Back to inspection',()=>setDisambiguation(false)));header.append(heading,controls);disambiguation.append(header);
+  const section=(title)=>{const s=E('section',null,'gsi-disamb-section');s.append(E('h3',title));disambiguation.append(s);return s};
+  const macro=section('STAGE 1: MACRO TEXTILE SIMILARITY');macro.dataset.ambiguous=String(ambiguous);
+  const grid=E('div',null,'gsi-disamb-macro'),swatch=E('div',null,'gsi-disamb-swatch'),crop=r?exactScanCrop(r):null;
+  if(crop){crop.setAttribute('aria-label','Exact input fabric crop');swatch.append(crop,E('small',crop.width+' × '+crop.height+' input pixels'))}
+  else swatch.append(E('div','No exact input crop','gsi-disamb-placeholder'),E('small','Input sample pending'));
+  const left=E('div',null,'gsi-disamb-candidate'),leftText=E('div',null,'gsi-disamb-summary');leftText.append(E('small','TOP REFERENCE'),E('strong',topName),E('span','Similarity: '+score),E('span',ranked[0]?.swatch?'Stored training crop · not an anchor':'Reference image not exposed'));left.append(ranked.length?referenceSwatch('Top reference',ranked[0]):swatch,leftText);
+  const right=E('div',null,'gsi-disamb-candidate'),rightText=E('div',null,'gsi-disamb-summary'),rightSwatch=E('div',null,'gsi-disamb-swatch');
+  rightSwatch.append(E('div','No reference image','gsi-disamb-placeholder'),E('small','Runner-up reference'));rightText.append(E('small','SECOND REFERENCE'),E('strong',runnerName),E('span','Similarity: '+runnerScore));right.append(ranked.length?referenceSwatch('Runner-up reference',ranked[1]):rightSwatch,rightText);
+  const gate=E('div',null,'gsi-disamb-gate');gate.dataset.ambiguous=String(ambiguous);
+  gate.append(E('strong',ambiguous?'Ambiguous pattern match':available?m.status:'Awaiting textile comparison'),E('span','Similarity gap Δ = '+(m.margin===null?'unavailable':m.margin.toFixed(3))),E('span','0.060 provisional review threshold'),E('small','Similarity is not a calibrated probability.'));
+  grid.append(left,gate,right);macro.append(grid,E('p',ambiguous?'↓ Escalate to secondary anchor & cut review':available?'↓ Secondary evidence review required':'Review an exact garment sample before comparing.','gsi-disamb-flow'));
+  const macroActions=E('div',null,'gsi-disamb-foot'),compare=B('Compare selected sample',()=>void compareRegion(active),'gsi-primary');compare.disabled=!r||!bitmap||!scoreGate(r)||r.state==='rejected'||!!network||saving;
+  if(ranked.length)macroActions.append(swatch);macroActions.append(E('span',scoreGate(r)?'Current fabric sample meets comparison gate.':'Comparison requires a reviewed 96 × 96 sample.'),compare,B('Inspect fabric sample',()=>{setDisambiguation(false);selectInspection(4)}));macro.append(macroActions);
+  const anchors=section('STAGE 2: SECONDARY ANCHOR & CUT DISAMBIGUATION'),matrix=E('div',null,'gsi-disamb-matrix');
+  matrix.append(E('div',topName,'gsi-disamb-column'),E('div',runnerName,'gsi-disamb-column'));
+  for(const [kind,title,description] of [
+   ['flag_trf','01 · UPPER-SLEEVE NATIONAL FLAG / TRF','Inspect flag orientation, recognition flash and visible insignia.'],
+   ['pocket_collar','02 · POCKET GEOMETRY & COLLAR CUT','Inspect pocket shape, collar, buttons, seams and sleeve construction.'],
+   ['rank_slide','03 · CHEST RANK SLIDE','Inspect visible rank markings and their placement.'],
+   ['service_tape','04 · SERVICE / BRANCH TAPE','Read legible service or branch text only; do not identify an individual.']
+  ]){
+   matrix.append(E('div',title,'gsi-disamb-cue'));
+   const obs=entry?.receipt?.observations?.[kind];
+   if(obs){const observed=E('div',null,'gsi-cue-observation'),image=cueAnchor(entry,obs),desc=E('div',null,'gsi-disamb-summary');
+    if(image){image.setAttribute('aria-label','Unverified proposed anchor crop');observed.append(image)}
+    desc.append(E('strong','Vision proposal · '+obs.status.replace('_',' ')),E('span',obs.observation||'No visible evidence'));
+    if(obs.country_code)desc.append(E('span','Proposed flag country: '+obs.country_code));
+    if(obs.service_text)desc.append(E('span','Proposed service text: '+obs.service_text));
+    observed.append(desc);matrix.append(observed)
+   }
+   for(const side of [0,1]){
+    const cell=E('div',null,'gsi-disamb-cell');cell.dataset.side=side?'right':'left';const t=E('div',null,'gsi-disamb-summary'),c=ranked[side];
+    if(!obs){t.append(E('b',side?'Reference anchor unavailable':'Input observation required'),E('span',side?'No reference anchor crop or independent match score returned.':description))}
+    else{
+     const signal=cueSignal(kind,obs,c),status=signal==='suggested_match'?'Model-proposed agreement':signal==='suggested_conflict'?'Model-proposed disagreement':'Not automatically assessed';
+     t.append(E('b',status),E('span',kind==='pocket_collar'||kind==='rank_slide'?'Independent verified anchor comparison unavailable. Visually review the proposal.':'Observed cue only; not proof of affiliation.'));
+     if(c&&obs.status==='visible'){
+      const select=E('select');select.setAttribute('aria-label',title+' · '+(side?'second':'top')+' candidate assessment');
+      for(const [v,name] of [['unassessed','Unassessed'],['match','Director: agrees'],['conflict','Director: conflicts']]){const o=E('option',name);o.value=v;select.append(o)}
+      select.value=entry.checks[side]?.[kind]||'unassessed';select.disabled=!!network||saving||!!chatNetwork;
+      select.addEventListener('change',()=>{if(!activeSession()||network||saving||chatNetwork||!['unassessed','match','conflict'].includes(select.value)||cueRecords.get(r.id)!==entry||r.candidate?.ranked?.candidates!==ranked)return;
+       if(select.value!=='unassessed'&&!confirm('Confirm you independently reviewed this visible cue for this candidate. This is a review assessment, not model validation.')){drawDisambiguation();return}
+       (entry.checks[side]??={})[kind]=select.value;entry.savedId=null;entry.archiveId=null;drawDisambiguation()});
+      t.append(select)
+     }
+    }
+    cell.append(t);matrix.append(cell)
+   }
+  }
+  anchors.append(matrix);
+  const notes=E('div',null,'gsi-disamb-notes');notes.append(E('strong','Current region evidence notes'),E('span',r?.label?.notes||'No recorded observations.'));anchors.append(notes);
+  const anchorActions=E('div',null,'gsi-disamb-foot'),scanCues=B('Scan independent cues',()=>void askCues(r),'gsi-primary');
+  scanCues.disabled=!r||r.state==='rejected'||!cueSubject(r)||!bitmap||!!network||saving||!!chatNetwork||!!visionPending;
+  const cueStatus=visionPending?.cue?'Cue inference in progress / pending recovery':entry?'Four unverified visual proposals · independently review each cue':'Select a detector-linked subject to scan visual cues.';
+  anchorActions.append(E('span',cueStatus),scanCues,B('Inspect auxiliary evidence',()=>{setDisambiguation(false);selectInspection(8)}));
+  if(visionPending?.cue){const refresh=B('Refresh cue response',()=>void refreshPending());refresh.disabled=!!chatNetwork;const stopCue=B('Stop waiting for cues',stopWaiting);stopCue.disabled=!chatNetwork;anchorActions.append(refresh,stopCue)}
+  anchors.append(anchorActions);
+  const final=section('STAGE 3: FINAL CLASSIFICATION & REVIEW'),cards=E('div',null,'gsi-disamb-final');
+  const field=(card,k,v)=>{const f=E('div',null,'gsi-disamb-field');f.append(E('span',k),E('span',v||'Not established'));card.append(f)};
+  const country=l=>l?.country?[l.country,countries.find(c=>c[0]===l.country)?.[1]].filter(Boolean).join(' · '):'Not established';
+  const branch=l=>[l?.category,l?.branch!=='Unassigned'?l?.branch:null].filter(Boolean).join(' / ');
+  const uniform=l=>[l?.style!=='Unclassified'?l?.style:null,l?.pattern].filter(Boolean).join(' · ');
+  const model=E('div',null,'gsi-disamb-card'),modelTitle=E('div',null,'gsi-disamb-card-title');modelTitle.append(E('strong','Model evidence'),E('span',ambiguous?'AMBIGUOUS':available?'REVIEW REQUIRED':'PENDING','gsi-disamb-chip'));model.append(modelTitle);
+  field(model,'Country',country(p?.label));field(model,'Service / branch',branch(p?.label));field(model,'Uniform / pattern',uniform(p?.label));field(model,'Reference score',score);field(model,'Margin',m.margin===null?'Unavailable':m.margin.toFixed(3));field(model,'Calibration','Not validated · no composite confidence');
+  for(const [i,c] of ranked.entries()){const checks=independentCueSummary(entry?.checks?.[i]);field(model,(i?'Second':'Top')+' cue review',checks.match+' agree · '+checks.conflict+' conflict · '+checks.unassessed+' unassessed (Director)');}
+  const saved=selected&&r&&serverRecords.get('gunner4-'+selectedHash)?.payload?.regions?.find(x=>x.id===r.id&&x.state===r.state&&KEYS.every(k=>plain(x.label?.[k])===plain(r.label[k]))&&['x','y','w','h'].every(k=>x[k]===r[k]));
+  const reviewed=!!saved&&r.state==='approved',record=E('div',null,'gsi-disamb-card');record.dataset.reviewed=String(reviewed);
+  const recordTitle=E('div',null,'gsi-disamb-card-title');recordTitle.append(E('strong','Director classification record'),E('span',reviewed?'APPROVED · SAVED':r?.state==='rejected'?'REJECTED':r?'REVIEW REQUIRED':'PENDING','gsi-disamb-chip'));record.append(recordTitle);
+  field(record,'Country',country(r?.label));field(record,'Service / branch',branch(r?.label));field(record,'Uniform / pattern',uniform(r?.label));field(record,'Review',reviewed?'Saved Director approval · not model validation':r?.state==='rejected'?'Region rejected':'No confirmed saved approval');field(record,'Confidence','Unavailable until calibration');field(record,'Evidence',r?.label?.notes||'No recorded observations');
+  cards.append(model,record);final.append(cards);
+  const finalActions=E('div',null,'gsi-disamb-foot'),reviewBtn=B('Open region review',()=>{setDisambiguation(false);main.dataset.focus='all';regionBlock.hidden=false;regionToggle.setAttribute('aria-pressed','true');selectInspection(11);drawRegions()});reviewBtn.disabled=!r;
+  const archive=B(entry?.savedId?'Evidence archived':'Archive multi-cue evidence',()=>void archiveCueEvidence(r));archive.disabled=!entry||!ranked.length||!!entry.savedId||!!network||saving||!!chatNetwork||!journalReady;
+  finalActions.append(E('span','Candidate comparison does not change assignments, approvals or training.'),archive,reviewBtn,B('Inspect calibration',()=>{setDisambiguation(false);selectInspection(10)}));final.append(finalActions);
+  const archiveSection=section('ARCHIVED COMPARISON EVIDENCE'),historyActions=E('div',null,'gsi-disamb-foot'),loadArchive=B('Load archived comparisons',()=>void loadCueArchive());
+  loadArchive.disabled=!selected||!journalReady||!!network||saving||!!chatNetwork;
+  historyActions.append(E('span',cueArchive.length?cueArchive.length+' archived review-only comparison(s) · current photo':cueArchiveLoaded?'No archived evidence for this photograph.':'Load the private comparison journal for this photograph.'),loadArchive);archiveSection.append(historyActions);
+  for(const saved of cueArchive){const p=saved.payload,info=E('div',null,'gsi-disamb-notes');info.append(E('strong',plain(p.subject||'Subject',40)+' · '+plain(saved.savedAt||'Saved comparison',100)));
+   for(const c of p.comparison.candidates)info.append(E('span',[c.label.country,c.label.branch,c.label.pattern].map(v=>plain(v,120)).filter(Boolean).join(' / ')+' · textile '+c.score.toFixed(3)));
+   for(const kind of CUE_TYPES){const obs=p.cueReceipt.observations[kind];info.append(E('span',kind.replaceAll('_',' ').toUpperCase()+' · '+obs.status+' · '+plain(obs.observation,400)))}
+   info.append(E('small','Historical review-only evidence. Does not populate or approve the current scan.'));archiveSection.append(info)}
+  disambiguation.append(E('p','VOSTEK · Evidence-only disambiguation · Current archive photograph and private comparison receipt','gsi-disamb-footer'));
+ }
  function drawHistogram(m,space){
   const c=E('canvas');c.width=360;c.height=108;c.className='gsi-histogram';const g=c.getContext('2d'),channels=m[space],peak=Math.max(1,...channels.flat());const colors=space==='rgb'?['#e16969','#68b77b','#70a5f2']:['#ddd','#d58c51','#6cc3be'];
   g.fillStyle='#0d1318';g.fillRect(0,0,360,108);
@@ -251,6 +516,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
   layerTools.style.display=inspectionDetails?.quality?'flex':'none';brushRadiusLabel.textContent='Radius '+brushRadius+' px';brushRadiusInput.disabled=!inspectionDetails?.quality||!!network||saving;for(const [k,b] of layerButtons)b.setAttribute('aria-pressed',String(k===layer));for(const [k,b] of brushButtons)b.setAttribute('aria-pressed',String(k===brushMode));
  const states=inspectionStates();stages.forEach(({b,state},i)=>{b.setAttribute('aria-pressed',String(inspectionStage===i));b.dataset.state=states[i];state.textContent=states[i]});
   inspectTitle.textContent=String(inspectionStage+1).padStart(2,'0')+' / '+INSPECTION_STAGES[inspectionStage];inspectState.textContent=states[inspectionStage];inspectState.dataset.state=states[inspectionStage];stagePrev.disabled=inspectionStage===0;stageNext.disabled=inspectionStage===11;
+  if(!disambiguation.hidden)drawDisambiguation();
   inspectBody.replaceChildren();
   const note=t=>inspectBody.append(E('p',t,'gsi-inspect-note'));
   const metrics=entries=>{const g=E('div',null,'gsi-inspect-metrics');for(const [k,v] of entries){const a=E('div',null,'gsi-metric');a.append(E('small',k),E('strong',String(v)));g.append(a)}inspectBody.append(g)};
@@ -273,12 +539,14 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
    case 5: note('No validated illuminant correction is installed. The original decoded image is shown unchanged. White balance and material reflectance are unknown.');crop();break;
    case 6: if(m){metrics([['Reviewed scan pixels',m.pixels],['Bins per channel',64],['Illuminant correction','Not performed']]);inspectBody.append(E('strong','RGB · R / G / B'),drawHistogram(m,'rgb'),E('strong','CIELAB · L* / a* / b*'),drawHistogram(m,'lab'));note('Count histograms from the explicitly reviewed scan-preview crop; apparent camera-processed colors, sRGB assumption and D65 conversion. Not spectral reflectance.')}else{note('No histogram generated before full predicted-mask ROI coverage and Director clean-fabric confirmation.');if(q?.inside_predicted_mask&&inspectionBitmap&&r.state!=='rejected')inspectBody.append(B('Review crop first',()=>selectInspection(4)))}break;
    case 7: crop();if(m){metrics([['Mean adjacent luma difference',m.meanAdjacentDifference.toFixed(2)],['High-contrast adjacent pairs', (m.edgeFraction*100).toFixed(1)+'%']]);metrics(m.lagContrast.filter(v=>v.pairs).map(v=>['Mean luma difference at '+v.lag+' px',v.value.toFixed(2)]));note('Image texture metrics compare pixels at several distances (high contrast: adjacent luma delta ≥ 24). These do not measure fabric weave, physical pixel size or cut angle.')}else note('Texture metrics require the same clean-fabric review gate as color histograms. Pocket geometry is not yet measured.');break;
-   case 8: if(r?.label?.notes)metrics([['Current evidence notes',plain(r.label.notes,500)]]);note('Use Ask photo for separate visual observations and edit region evidence notes. No automatic headgear or garment construction match is verified.');{const b=B('Request auxiliary observations',()=>{if(prompt.value.trim()){msg('Finish or clear your existing question first.');return}prompt.value='For archival garment review, describe each person separately, using left or right position only. Report visible garment cuts, pockets, seams, headgear covers, readable branch tapes, flags and insignia. Distinguish observed text from inferred labels. Mark unreadable or uncertain details unknown. Do not name or identify the people or infer country or branch from camouflage alone. Do not invent evidence.';updateControls();void ask(true,false)});b.disabled=!!chatNetwork||!!visionPending||!bitmap||!!network||saving;inspectBody.append(b)}break;
+   case 8: inspectBody.append(B('Open multi-cue intelligence',()=>setDisambiguation(true)));if(r?.label?.notes)metrics([['Current evidence notes',plain(r.label.notes,500)]]);note('Use Ask photo for separate visual observations and edit region evidence notes. No automatic headgear or garment construction match is verified.');{const b=B('Request auxiliary observations',()=>{if(prompt.value.trim()){msg('Finish or clear your existing question first.');return}prompt.value='For archival garment review, describe each person separately, using left or right position only. Report visible garment cuts, pockets, seams, headgear covers, readable branch tapes, flags and insignia. Distinguish observed text from inferred labels. Mark unreadable or uncertain details unknown. Do not name or identify the people or infer country or branch from camouflage alone. Do not invent evidence.';updateControls();void ask(true,false)});b.disabled=!!chatNetwork||!!visionPending||!bitmap||!!network||saving;inspectBody.append(b)}break;
    case 9:
+    inspectBody.append(B('Open global disambiguation',()=>setDisambiguation(true)));
     if(r?.candidate){metrics([['Reference score',r.candidate.score.toFixed(3)],['Top candidate',r.candidate.name||'Not exposed'],['Comparison type',r.candidate.mode||'Not exposed'],['Runner-up score',r.candidate.mode==='multi_class'&&Number.isFinite(r.candidate.margin)?'≈ '+(r.candidate.score-r.candidate.margin).toFixed(3):'Unavailable']]);note('Read-only candidate; saved labels and approvals are unchanged. '+(r.candidate.mode==='reference_similarity'?'Only one learned class exists; classification is unsupported.':'The runner-up score is derived from rounded values; identity is not exposed.')+' Not a calibrated probability.');if(r.label.pattern&&r.candidate.label?.pattern&&r.label.pattern!==r.candidate.label.pattern)note('Disagreement: existing label '+r.label.pattern+' vs candidate '+r.candidate.label.pattern+'. Existing label retained.');if(r.candidate.supported&&r.state==='draft')inspectBody.append(B('Apply candidate to draft',()=>applyComparison(active)))}
     else note('Select a clean garment crop and use Compare selected. No comparison score has been returned.');
     break;
    case 10:{
+    inspectBody.append(B('Open global disambiguation',()=>setDisambiguation(true)));
     const m=marginInspection(r?.candidate);metrics([['Calibration','Not validated'],['Margin',m.margin===null?'Not exposed':m.margin.toFixed(3)],['Review gate',m.status]]);if(holdoutReport)metrics([['Holdout records',holdoutReport.total],['Covered',holdoutReport.covered],['Correct & covered',holdoutReport.correct]]);const check=B('Evaluate saved holdouts',()=>void validateReferences());check.disabled=!activeSession()||!!network||saving;inspectBody.append(check);const coverage=B('Inspect reference coverage',()=>void inspectReferenceCoverage());coverage.disabled=!activeSession()||!!network||saving;inspectBody.append(coverage);if(coverageReport){metrics([['Currently learned classes',coverageReport.modelClasses],['Reference classes',coverageReport.groups.length],['Train/holdout source conflicts',coverageReport.overlap]]);for(const g of coverageReport.groups.slice(0,100)){note([g.label.country,g.label.branch,g.label.pattern].filter(Boolean).join(' / ')+' · '+g.train+' independent train sources · '+g.holdout+' holdout sources'+(g.train<3?' · insufficient training references':''))}if(coverageReport.groups.length>100)note('Showing first 100 reference classes.');note('Coverage is a read-only count, not training, accuracy, or a calibrated confidence result.')}note('The proposed 0.06 margin is an initial review threshold, not an empirically validated decision boundary. Holdout counts are not calibration curves; confidence remains unavailable.');break;
    }
    case 11:
@@ -350,7 +618,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
  async function saveState(i,state){if(!activeSession()||!selected||!journalReady||saving||network||!regions[i])return;const r=regions[i];if(r.state!=='draft')return;if(reviewedConflict(r)){msg('Another saved review has unsaved changes. Resolve or undo that correction before saving this region.',true);return}if(state==='approved'&&(!labelValid(r.label)||!confirm('Verify the labels, usage rights and non-explicit garment-only crop for this region. Save this reviewed reference to the learning journal?'))){msg('Choose a verified country, service branch and pattern before approval.');return}const old=r.state;r.state=state;saving=true;drawRegions();try{const payload={schema:'gunner-studio-v4',photoHash:selectedHash,photoId:selected.id,regions:regions.map(x=>({id:x.id,x:x.x,y:x.y,w:x.w,h:x.h,label:Object.fromEntries(KEYS.map(k=>[k,plain(x.label[k])])),state:x.state})),allReviewed:false,learning:'verified_annotations_only'};const record=await journal.save('annotation','gunner4-'+selectedHash,revision,payload);if(record?.id!=='gunner4-'+selectedHash||!Number.isInteger(record.revision)||record.revision<revision||record.payload?.schema!=='gunner-studio-v4')throw Error('Invalid review receipt');revision=record.revision;serverRecords.set(record.id,record);history=[];msg('Region '+(i+1)+' '+state+' · server revision '+revision+'. No archive move or model training performed.');trail('Review','Region '+(i+1)+' '+state+' and saved to the verified review journal.')}catch(e){r.state=old;msg('Not saved: '+String(e?.message||e),true)}finally{saving=false;if(activeSession()){drawRegions();drawQueue();renderCanvas()}}}
  async function approveRegion(i){return saveState(i,'approved')}
  async function completePhoto(){if(!selected||!journalReady||!regions.length||!regions.every(x=>x.state!=='draft')||saving||network)return;if(reviewedConflict(null)){msg('Resolve unsaved changes to existing reviewed records before completing the photo.',true);return}if(!confirm('Confirm all visible uniform regions are accounted for, including rejected/uncertain regions. Mark this photograph reviewed?'))return;saving=true;updateControls();try{const payload={schema:'gunner-studio-v4',photoHash:selectedHash,photoId:selected.id,regions:regions.map(x=>({id:x.id,x:x.x,y:x.y,w:x.w,h:x.h,label:Object.fromEntries(KEYS.map(k=>[k,plain(x.label[k])])),state:x.state})),allReviewed:true,learning:'verified_annotations_only'};const record=await journal.save('annotation','gunner4-'+selectedHash,revision,payload);if(record?.id!=='gunner4-'+selectedHash||!Number.isInteger(record.revision)||record.revision<revision||record.payload?.schema!=='gunner-studio-v4')throw Error('Invalid review receipt');revision=record.revision;serverRecords.set(record.id,record);history=[];msg('Photo review saved · revision '+revision+'. Original and production model unchanged.');trail('Review','Complete photo review saved.')}catch(e){msg('Review not saved: '+String(e?.message||e),true)}finally{saving=false;drawRegions();drawQueue()}}
- async function jpegPayload(limit=640,max=112000){if(!bitmap)throw Error('Choose a photograph');const c=E('canvas'),s=Math.min(1,limit/Math.max(bitmap.width,bitmap.height));c.width=Math.max(1,Math.round(bitmap.width*s));c.height=Math.max(1,Math.round(bitmap.height*s));if(limit===1200)inspectionSize={w:c.width,h:c.height};c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);let b;for(const q of [.8,.6,.4]){b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b&&b.size<=max)break}if(!b||b.size>max)throw Error('Private preview too large');const bytes=new Uint8Array(await b.arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw)}
+ async function jpegPayload(limit=640,max=112000,box=null){if(!bitmap)throw Error('Choose a photograph');if(box&&!validStudioRegion(box))throw Error('Invalid subject crop');const c=E('canvas'),w=bitmap.width*(box?.w??1),h=bitmap.height*(box?.h??1),s=Math.min(1,limit/Math.max(w,h));c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));if(limit===1200&&!box)inspectionSize={w:c.width,h:c.height};c.getContext('2d').drawImage(bitmap,(box?.x??0)*bitmap.width,(box?.y??0)*bitmap.height,w,h,0,0,c.width,c.height);let b;for(const q of [.8,.6,.4]){b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b&&b.size<=max)break}if(!b||b.size>max)throw Error('Private preview too large');const bytes=new Uint8Array(await b.arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw)}
  async function analyze(){if(!bitmap||!selected||regions.some(r=>r.state==='approved'||r.state==='rejected')){msg('Keep reviewed regions. Draw additional boxes or open a new photo.');return}if(!confirm('Authorize private processing of this non-explicit photograph preview for garment-region detection?'))return;await run(async(signal,valid)=>{msg('Detecting garment-region proposals on the private server…');const image=await jpegPayload();if(!valid())return;const v=await api(GUNNER,'uniform_scan_detect',{image,photo_hash:selectedHash,name:plain(selected.name||'Archive photo',180).replace(/[\x00-\x1f]/g,''),nonExplicit:true,fullPhotoConsent:true},signal);if(!valid())return;const d=v.record?.detection?.regions;if(!v.record?.id||!Array.isArray(d)||d.length>MAX_REGIONS||!d.every(validStudioRegion))throw Error('Detector returned an invalid or absent scan receipt');if(!d.length){msg('No reliable regions detected. Draw garment regions manually.');return}capture();regions=d.map(r=>({x:r.x,y:r.y,w:r.w,h:r.h,id:crypto.randomUUID(),label:blankStudioLabel(),state:'draft',candidate:null}));active=0;renderCanvas();drawRegions();trail('Gunner','Private detection receipt: '+d.length+' proposed garment region(s). Inspect every visible person, add missing garment regions, then compare each crop.');msg('Detection recorded. Review and compare each garment crop.');},90000)}
  function applyComparison(i){
   const r=regions[i],p=r?.candidate;
@@ -365,7 +633,11 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
   await run(async(signal,valid)=>{
    msg('Comparing region '+(i+1)+' against the reference model…');const v=await api(UNIFORM,'compare',{crop:cropPixels(r),uniformOnly:true,nonExplicit:true},signal);
    if(!valid()||regions[i]!==r)return;
-   r.candidate=comparisonEvidence(v.prediction,countries,categories,branches,styles);inspectionStage=9;active=i;drawRegions();renderCanvas();
+   const ranked=v.comparison?await rankedComparisonReceipt(v.comparison,v.prediction,countries,categories,branches,styles):null;
+   if(!valid()||regions[i]!==r)return;
+   if(v.comparison&&!ranked)throw Error('Invalid ranked comparison receipt');
+   r.candidate={...comparisonEvidence(v.prediction,countries,categories,branches,styles),ranked};const old=cueRecords.get(r.id);if(old){old.checks={};old.savedId=null;old.archiveId=null;}
+   inspectionStage=9;active=i;drawRegions();renderCanvas();if(ranked&&marginInspection(r.candidate).margin!==null&&marginInspection(r.candidate).margin<.06)setDisambiguation(true);
    trail('Gunner','Region '+(i+1)+': '+r.candidate.name+' · '+candidateText(r.candidate)+' Existing label and review status preserved.');
    msg('Comparison evidence only. Existing labels and approvals unchanged.');
   },90000)
@@ -377,6 +649,11 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
    const result=await api(VISION,'result',{id:item.id},signal);if(!valid())return;
    if(result.state==='failed'){if(item.scan&&selectedHash===item.hash){inspectionStatus='failed';inspectionData=null;inspectionDetails=null;clearScanImage();drawInspection()}visionPending=null;chatLive='';drawLog();throw Error(result.error||'Photo vision failed.')}
    if(result.state==='completed'){
+    if(item.cue){
+     visionPending=null;chatLive='';const c=cueReceipt(result,item.cue.digest),r=regions.find(x=>x.id===item.cue.regionId);
+     if(!c||selectedHash!==item.hash||!r||r.state==='rejected'||!['x','y','w','h'].every(k=>r[k]===item.cue.region[k])){drawInspection();throw Error('No valid current-subject cue receipt returned')}
+     cueRecords.set(r.id,{receipt:c,box:item.cue.box,subject:item.cue.subject,checks:{},savedId:null});trail('Gunner Vision','Four independent cue proposals returned for '+item.cue.subject+'. Review each observation; no classification verified.');drawRegions();msg('Multi-cue evidence available for review.');return
+    }
     if(typeof result.answer!=='string'||!result.answer.trim()||result.verified!==false)throw Error('Invalid vision response');
     if(item.scan&&selectedHash===item.hash&&bitmap){inspectionData=inspectionReceipt(result);inspectionDetails=inspectionDiagnostics(result);clearScanImage();inspectionJpeg=inspectionDetails?item.jpeg:null;
       if(inspectionJpeg){try{const bytes=Uint8Array.from(atob(inspectionJpeg),c=>c.charCodeAt(0)),decoded=await createImageBitmap(new Blob([bytes],{type:'image/jpeg'}));if(!valid()||selectedHash!==item.hash||visionPending!==item){decoded.close();return}if(decoded.width!==inspectionDetails.width||decoded.height!==inspectionDetails.height){decoded.close();throw Error('Scan image size mismatch')}inspectionBitmap=decoded}catch(e){inspectionBitmap=null;msg('Exact scan preview unavailable; textile measurement blocked.',true)}}
@@ -389,7 +666,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
     proof.textContent=inspectionData&&item.scan?'Perception · Detector receipt':'Photo vision · Model response';drawInspection();chatMessage('Photo pixels analyzed by the private vision model. Results require review.');return
    }
    if(result.state!=='running')throw Error('Invalid vision job state');
-   chatLive='Analyzing the selected photograph…';drawLog(true);chatMessage('Vision analysis in progress · CPU inference may take several minutes.');
+   chatLive=item.cue?'Inspecting independent uniform cues…':'Analyzing the selected photograph…';drawLog(true);chatMessage('Vision analysis in progress · CPU inference may take several minutes.');
    await new Promise(resolve=>setTimeout(resolve,4000))
   }
   if(valid())chatMessage('Still processing. Refresh response to retrieve the scan.')
@@ -419,7 +696,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
   const valid=()=>activeSession()&&ticket===chatEpoch&&!controller.signal.aborted;
   const timer=setTimeout(()=>controller.abort(),340000);updateControls();
   try{await task(controller.signal,valid)}catch(e){if(activeSession()&&ticket===chatEpoch){chatLive='';drawLog();chatMessage(controller.signal.aborted?'Stopped waiting. Refresh response to recover any server job.':String(e?.message||e)+' · Refresh response before retrying.',true)}}
-  finally{clearTimeout(timer);if(chatNetwork===controller){chatNetwork=null;updateControls()}}
+  finally{clearTimeout(timer);if(chatNetwork===controller){chatNetwork=null;updateControls();if(!disambiguation.hidden&&activeSession())drawDisambiguation()}}
  }
  function adopt(j,showQuestion=true){
   verifiedJob(j);pending=j.id;if(showQuestion)trail('Director',j.question||'Previously submitted question');
@@ -467,7 +744,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
   })
  }
  async function refreshPending(){await chatRun(async(signal,valid)=>{chatMessage('Connecting to private Gunner…');if(visionPending)await waitVision(signal,valid);else await recoverChat(signal,valid)})}
- const prev=B('Previous',()=>{const i=rows.findIndex(r=>r.id===selected?.id);if(i>0)void openPhoto(rows[i-1])}),next=B('Next',()=>{const i=rows.findIndex(r=>r.id===selected?.id);if(i>=0&&i+1<rows.length)void openPhoto(rows[i+1])}),queueToggle=B('Queue',()=>{main.dataset.queue=main.dataset.queue==='hidden'?'shown':'hidden';requestAnimationFrame(renderCanvas)}),photoFocus=B('Photo',()=>{main.dataset.focus=main.dataset.focus==='photo'?'all':'photo';requestAnimationFrame(renderCanvas)}),chatFocus=B('Chat',()=>{main.dataset.focus=main.dataset.focus==='chat'?'all':'chat';requestAnimationFrame(renderCanvas)}),closeBtn=B('Close',()=>close());const overview=B('All stages',()=>{const enabled=pipeline.dataset.overview!=='true';pipeline.dataset.overview=String(enabled);overview.setAttribute('aria-pressed',String(enabled));requestAnimationFrame(renderCanvas)});topActions.append(overview,queueToggle,photoFocus,chatFocus,closeBtn);top.append(brand,topActions);
+ const prev=B('Previous',()=>{const i=rows.findIndex(r=>r.id===selected?.id);if(i>0)void openPhoto(rows[i-1])}),next=B('Next',()=>{const i=rows.findIndex(r=>r.id===selected?.id);if(i>=0&&i+1<rows.length)void openPhoto(rows[i+1])}),queueToggle=B('Queue',()=>{if(!disambiguation.hidden)setDisambiguation(false);main.dataset.queue=main.dataset.queue==='hidden'?'shown':'hidden';requestAnimationFrame(renderCanvas)}),photoFocus=B('Photo',()=>{if(!disambiguation.hidden)setDisambiguation(false);main.dataset.focus=main.dataset.focus==='photo'?'all':'photo';requestAnimationFrame(renderCanvas)}),chatFocus=B('Chat',()=>{if(!disambiguation.hidden)setDisambiguation(false);main.dataset.focus=main.dataset.focus==='chat'?'all':'chat';requestAnimationFrame(renderCanvas)}),closeBtn=B('Close',()=>close());const overview=B('All stages',()=>{if(!disambiguation.hidden)setDisambiguation(false);const enabled=pipeline.dataset.overview!=='true';pipeline.dataset.overview=String(enabled);overview.setAttribute('aria-pressed',String(enabled));requestAnimationFrame(renderCanvas)});const disambiguationToggle=B('Global disambiguation',()=>setDisambiguation(disambiguation.hidden));disambiguationToggle.setAttribute('aria-pressed','false');topActions.append(disambiguationToggle,overview,queueToggle,photoFocus,chatFocus,closeBtn);top.append(brand,topActions);
  const detectBtn=B('Legacy box proposals',()=>void analyze()),visionBtn=B('Analyze photograph',()=>void ask(true,true),'gsi-primary'),drawBtn=B('Draw garment box',()=>{if(inspectionStage===0)selectInspection(2);brushMode='';brushPoint=null;cursorPreview.hidden=true;drawing=!drawing;drawBtn.setAttribute('aria-pressed',String(drawing));drawInspection();msg(drawing?'Drag a box around garment fabric only.':'Select an existing region.')}),undoBtn=B('Undo draft',()=>{const h=history.pop();if(h){regions=h.regions;active=h.active;renderCanvas();drawRegions()}}),compareBtn=B('Compare selected',()=>void compareRegion(active)),allApprove=B('Complete photo review',()=>void completePhoto(),'gsi-primary');const pageText=E('small','0 / 0','gsi-muted'),qprev=B('‹',()=>{page--;drawQueue()}),qnext=B('›',()=>{page++;drawQueue()});queueFoot.append(qprev,pageText,qnext);toolbar.append(prev,next,E('span',null,'gsi-spacer'),visionBtn,allApprove);
  const minus=B('−',()=>{zoom=Math.max(.5,zoom-.25);renderCanvas()}),plus=B('+',()=>{zoom=Math.min(4,zoom+.25);renderCanvas()}),fit=B('Fit',()=>{zoom=1;renderCanvas()});canvasTools.append(drawBtn,undoBtn,compareBtn,E('span',null,'gsi-spacer'),minus,plus,fit);
  let drawing=false,start=null,pointer=null;
@@ -479,7 +756,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
  const undoBrushBtn=B('Undo brush',undoBrush,'gsi-brush');undoBrushBtn.setAttribute('aria-keyshortcuts','Z');layerTools.append(undoBrushBtn);
  const brushRadiusWrap=E('label',null,'gsi-radius'),brushRadiusLabel=E('span','Radius 12 px'),brushRadiusInput=E('input',null,'gsi-radius-range');brushRadiusInput.type='range';brushRadiusInput.min='8';brushRadiusInput.max='32';brushRadiusInput.step='1';brushRadiusInput.value=String(brushRadius);brushRadiusInput.setAttribute('aria-label','Brush radius in scan pixels');brushRadiusInput.addEventListener('input',()=>{const v=Number(brushRadiusInput.value);if(!Number.isInteger(v)||v<8||v>32)return;brushRadius=v;brushRadiusLabel.textContent='Radius '+v+' px';if(brushPoint)showBrushCursor(brushPoint)});brushRadiusWrap.append(brushRadiusLabel,brushRadiusInput);layerTools.append(brushRadiusWrap);
  function showBrushCursor(p){brushPoint=p;telemetry.hidden=true;const d=inspectionDetails;if(!brushMode||!d?.quality||![2,3].includes(inspectionStage)){cursorPreview.hidden=true;return}const inside=d.persons.filter(({box:b})=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h).length===1;const b=canvas.getBoundingClientRect(),wrap=canwrap.getBoundingClientRect();if(!b.width||!b.height){cursorPreview.hidden=true;return}cursorPreview.style.left=(b.left-wrap.left+(canwrap.scrollLeft||0)+p.x*b.width)+'px';cursorPreview.style.top=(b.top-wrap.top+(canwrap.scrollTop||0)+p.y*b.height)+'px';cursorPreview.style.width=2*brushRadius*b.width/d.width+'px';cursorPreview.style.height=2*brushRadius*b.height/d.height+'px';cursorPreview.style.borderColor=inside?(brushMode==='headgear'?'#be89ff':brushMode==='gear'?'#ffc662':'#ff8fa1'):'#fff';cursorPreview.style.borderStyle=inside?'solid':'dashed';cursorPreview.hidden=false}
- dialog.addEventListener('keydown',e=>{const tag=e.target?.tagName?.toUpperCase();if(!activeSession()||!inspectionDetails?.quality||network||saving||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.repeat||e.isComposing||['INPUT','TEXTAREA','SELECT'].includes(tag)||e.target?.isContentEditable)return;const modes={e:'exclude',g:'gear',h:'headgear'},key=String(e.key||'').toLowerCase();if(key==='z'){e.preventDefault();undoBrush()}else if(modes[key]){e.preventDefault();setBrush(modes[key])}});
+ dialog.addEventListener('keydown',e=>{const tag=e.target?.tagName?.toUpperCase();if(!activeSession()||!disambiguation.hidden||!inspectionDetails?.quality||network||saving||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.repeat||e.isComposing||['INPUT','TEXTAREA','SELECT'].includes(tag)||e.target?.isContentEditable)return;const modes={e:'exclude',g:'gear',h:'headgear'},key=String(e.key||'').toLowerCase();if(key==='z'){e.preventDefault();undoBrush()}else if(modes[key]){e.preventDefault();setBrush(modes[key])}});
  function paint(p){const d=inspectionDetails;if(!d?.quality||!brushMode||strokes.length>=3000)return;const owners=d.persons.filter(({box:b})=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h);if(owners.length!==1){lastBrush=null;return}const subject=owners[0].id,x=p.x*d.width,y=p.y*d.height,radius=brushRadius,old=lastBrush?.subject===subject?lastBrush:null,steps=old?Math.max(1,Math.ceil(Math.hypot(x-old.x,y-old.y)/Math.max(1,radius/2))):1;
  for(let i=1;i<=steps&&strokes.length<3000;i++)strokes.push({id:strokeId,subject,x:old?old.x+(x-old.x)*i/steps:x,y:old?old.y+(y-old.y)*i/steps:y,radius,kind:brushMode});
  lastBrush={subject,x,y};inspectionMetrics.clear();for(const r of regions)r.candidate=null;telemetry.hidden=true;renderCanvas()}
@@ -493,7 +770,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
  canvas.addEventListener('pointercancel',()=>{brushPoint=null;cursorPreview.hidden=true;brushPointer=null;lastBrush=null;draft=null;start=null;pointer=null;renderCanvas()});
  search.addEventListener('input',()=>{page=0;drawQueue()});prompt.addEventListener('input',updateControls);compose.addEventListener('submit',e=>{e.preventDefault();if(!send.disabled)void ask()});prompt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!send.disabled)void ask()}});
  const resize=new ResizeObserver(()=>{if(activeSession())renderCanvas()});resize.observe(canwrap);
- function close(){if(saving&&alive()){msg('Wait for the review receipt before closing.');return false}if(activeSession()&&regions.some(r=>r.state==='draft')&&!confirm('Close studio and discard unapproved in-memory drafts? Saved reviews remain.'))return false;epoch++;opening++;chatEpoch++;chatNetwork?.abort();chatNetwork=null;chatLive='';network?.abort();network=null;bitmap?.close?.();bitmap=null;selected=null;selectedHash='';regions=[];active=-1;turns=[];history=[];resetInspection();releaseThumbs();if(dialog.open)dialog.close();visible(false);updateControls();return true}
+ function close(){if(saving&&alive()){msg('Wait for the review receipt before closing.');return false}if(activeSession()&&regions.some(r=>r.state==='draft')&&!confirm('Close studio and discard unapproved in-memory drafts? Saved reviews remain.'))return false;epoch++;opening++;chatEpoch++;chatNetwork?.abort();chatNetwork=null;chatLive='';network?.abort();network=null;bitmap?.close?.();bitmap=null;selected=null;selectedHash='';regions=[];active=-1;turns=[];history=[];resetInspection();setDisambiguation(false);releaseThumbs();if(dialog.open)dialog.close();visible(false);updateControls();return true}
  dialog.addEventListener('cancel',e=>{e.preventDefault();close()});dialog.addEventListener('close',()=>visible(false));
  async function open(){if(disposed||!alive()||!allowed()||dialog.open)return;try{dialog.showModal();visible(true);const ticket=++opening;empty.hidden=false;canvas.hidden=true;empty.textContent='Select a photograph to begin.';drawLog();drawQueue();drawRegions();void refreshPending();await reloadJournal();if(!activeSession()||ticket!==opening)return;if(rows.length)await openPhoto(rows[0]);}catch(e){msg(String(e?.message||e),true)}}
  drawInspection();updateControls();

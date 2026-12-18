@@ -80,8 +80,11 @@ def train(rows):
         classes.append({"labels": dict(zip(LABELS,k)), "centroid": centroid, "examples":len(vs)})
     return {"version": VERSION, "classes": classes, "mode":"reference_similarity" if len(classes)==1 else "multi_class", "trainedAt":datetime.now(timezone.utc).isoformat()}
 
+def ranked_classes(model, vector):
+    return sorted(((sum(a*b for a,b in zip(c["centroid"],vector)),i,c) for i,c in enumerate(model["classes"])), reverse=True, key=lambda x:x[0])
+
 def predict(model, vector):
-    ranked = sorted(((sum(a*b for a,b in zip(c["centroid"],vector)),i,c) for i,c in enumerate(model["classes"])), reverse=True, key=lambda x:x[0])
+    ranked = ranked_classes(model, vector)
     score,_,best = ranked[0]
     single = len(ranked)==1
     margin = 0.0 if single else score-ranked[1][0]
@@ -257,6 +260,36 @@ class Store:
         with self.connect() as db:
             db.execute("INSERT INTO models VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET payload=excluded.payload",(owner,json.dumps(model)))
         return {"version":VERSION,"classes":len(model["classes"]),"mode":model.get("mode","multi_class"),"trainedAt":model["trainedAt"]}
+    def compare_evidence(self, owner, vector):
+        """Current owner model and nearest eligible verified training swatches.
+        A representative training crop is not a visual anchor or calibrated probability.
+        """
+        with self.connect() as db:
+            db.execute("BEGIN")
+            row = db.execute("SELECT payload FROM models WHERE owner=?", (owner,)).fetchone()
+            if not row:
+                raise ValueError("Train the server model on the current references first.")
+            model = json.loads(row[0])
+            if model.get("version") != VERSION:
+                raise ValueError("Retrain for the current model version.")
+            candidates = []
+            records = [(h, json.loads(m), json.loads(v)) for h,m,v in db.execute(
+                "SELECT hash,metadata,vector FROM refs WHERE owner=? ORDER BY hash", (owner,))]
+            held = {m.get("originalHash",m["hash"]) for _,m,_ in records if m["role"]=="holdout"}
+            for score,_,c in ranked_classes(model, vector)[:2]:
+                eligible = [(sum(a*b for a,b in zip(v,vector)),h) for h,m,v in records
+                    if m.get("verified") is True and m["role"]=="train"
+                    and m.get("originalHash",m["hash"]) not in held and label(m)==label(c["labels"])]
+                swatch = None
+                if eligible:
+                    _,h = max(eligible)
+                    found = db.execute("SELECT crop,crop_hash FROM refs WHERE owner=? AND hash=?", (owner,h)).fetchone()
+                    if found and len(found[0])==BYTES and hashlib.sha256(found[0]).hexdigest()==found[1]:
+                        swatch = {"width":SIDE,"height":SIDE,"rgb":base64.b64encode(found[0]).decode("ascii"),
+                                  "sha256":found[1],"source":"verified_training_crop"}
+                candidates.append({"label":c["labels"],"score":round(score,4),"swatch":swatch})
+            return {"prediction":predict(model,vector),"comparison":{
+                "schema":"vostek-comparison-v1","review_only":True,"calibrated":False,"candidates":candidates}}
     def model(self,owner):
         with self.connect() as db:
             row=db.execute("SELECT payload FROM models WHERE owner=?",(owner,)).fetchone()
