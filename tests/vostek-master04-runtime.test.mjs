@@ -54,6 +54,29 @@ click(sample('P02-S2'));assert.equal(sample('P02-S2').attributes['aria-pressed']
 
 click(stage(6));assert(text(panel()).includes('No histogram generated'));click(stage(4));click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(stage(7));assert(text(panel()).includes('Mean adjacent luma difference'));
 click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
+const disamb=()=>find(n=>n.className==='gsi-disambiguation');
+click(btn('Global disambiguation'));
+assert.equal(disamb().hidden,false);
+assert(text(disamb()).includes('STAGE 1: MACRO TEXTILE SIMILARITY'));
+assert(text(disamb()).includes('STAGE 2: SECONDARY ANCHOR & CUT DISAMBIGUATION'));
+assert(text(disamb()).includes('STAGE 3: FINAL CLASSIFICATION & REVIEW'));
+assert(text(disamb()).includes('Ambiguous pattern match'));
+assert(text(disamb()).includes('0.890'));
+assert(text(disamb()).includes('≈ 0.860'));
+assert(text(disamb()).includes('Runner-up identity unavailable'));
+assert(text(disamb()).includes('Calibration: not validated'));
+assert(text(disamb()).includes('No confirmed saved approval'));
+assert(text(disamb()).includes('No reference anchor crop or independent match score returned.'));
+assert.equal(all(disamb()).filter(n=>n.dataset.reviewed==='true').length,0);
+const chooser=()=>find(n=>n.attributes['aria-label']==='Disambiguation garment region');
+chooser().value='1';chooser().dispatchEvent(new Event('change'));
+assert(text(disamb()).includes('Awaiting textile comparison'));
+assert(!text(disamb()).includes('0.890'));
+chooser().value='0';chooser().dispatchEvent(new Event('change'));
+assert(text(disamb()).includes('Ambiguous pattern match'));
+click(btn('Back to inspection'));
+assert.equal(disamb().hidden,true);
+assert.equal(disamb().children.length,0);
 const dlg=find(n=>n.tagName==='dialog'),key=k=>{const e=new Event('keydown',{cancelable:true});Object.assign(e,{key:k});dlg.dispatchEvent(e)};key('h');assert.equal(btn('Mark headgear').attributes['aria-pressed'],'true');key('g');assert.equal(btn('Mark gear').attributes['aria-pressed'],'true');key('e');assert.equal(btn('Erase / exclude').attributes['aria-pressed'],'true');
 const slider=find(n=>n.className==='gsi-radius-range');slider.value='24';slider.dispatchEvent(new Event('input'));assert(text(root).includes('Radius 24 px'));const mainCanvas=find(n=>n.className==='gsi-canvas-wrap').children.find(n=>n.tagName==='canvas');
 const pointer=(name,x,y)=>{const e=new Event(name);Object.assign(e,{clientX:x,clientY:y,pointerId:1});mainCanvas.dispatchEvent(e)};
@@ -61,7 +84,7 @@ pointer('pointermove',90,125);assert.equal(find(n=>n.className==='gsi-brush-curs
 click(btn('Compare selected'));assert(text(panel()).includes('Not eligible'));assert.equal(calls.filter(x=>x[1]==='compare').length,1);key('z');click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
 
 click(stage(10));assert(text(panel()).includes('Ambiguous · review required'));assert(text(panel()).includes('Not validated'));click(btn('Evaluate saved holdouts'));await wait(()=>text(panel()).includes('Holdout records'));
-click(btn('Next'));await wait(()=>text(panel()).includes('Fixture 2'));click(stage(1));
+click(btn('Global disambiguation'));click(btn('Next'));await wait(()=>text(disamb()).includes('Fixture 2'));assert(text(disamb()).includes('Awaiting textile comparison'));assert(!text(disamb()).includes('0.890'));click(btn('Back to inspection'));await wait(()=>text(panel()).includes('Fixture 2'));click(stage(1));
 assert(!text(panel()).includes('Person proposals 2'));
 modelResponse={state:'completed',answer:'Unvalidated fallback',complete:false,verified:false,regions:[]};
 click(btn('Analyze photograph'));await wait(()=>text(panel()).includes('No validated perception receipt'));
