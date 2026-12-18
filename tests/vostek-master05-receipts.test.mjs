@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {comparisonEvidence,referenceCoverage,textileMetrics} from '../blackcell-gunner-intelligence-studio.js';
+const c=[['US','United States']],s=['Military'],b=()=>['Marine Corps'],u={Military:['Utility']};
+const p={country:'US',category:'Military',branch:'Marine Corps',style:'Utility',pattern:'Woodland MARPAT',era:'',score:.95,margin:.1,supported:true,mode:'multi_class',reviewOnly:true};
+const parse=x=>comparisonEvidence(x,c,s,b,u);
+assert.equal(parse(p).supported,true);
+assert.equal(parse({...p,mode:'reference_similarity'}).supported,false);
+assert.equal(parse({...p,margin:.01}).supported,false);
+assert.equal(parse({...p,country:'ZZ'}).supported,false);
+assert.throws(()=>parse({...p,reviewOnly:false}));
+assert.throws(()=>parse({...p,score:98}));
+let r=referenceCoverage([{...p,hash:'a'.repeat(64),role:'train',verified:true},{...p,hash:'b'.repeat(64),originalHash:'a'.repeat(64),role:'train',verified:true},{...p,hash:'c'.repeat(64),role:'holdout',verified:true},{...p,hash:'d'.repeat(64),role:'train',verified:false}]);
+assert.equal(r.groups[0].train,1);assert.equal(r.groups[0].holdout,1);
+r=referenceCoverage([{...p,hash:'a'.repeat(64),role:'train',verified:true},{...p,hash:'b'.repeat(64),originalHash:'a'.repeat(64),role:'holdout',verified:true}]);assert.equal(r.overlap,1);assert.equal(r.groups[0].train,0);
+const rgba=new Uint8ClampedArray(16*16*4).fill(255);const metrics=textileMetrics(rgba,16,16);assert.deepEqual(metrics.lagContrast.map(p=>p.lag),[1,2,4,8]);assert(metrics.lagContrast.every(p=>p.value===0));
+console.log('PASS: unsupported/invalid candidate abstention, independent source counts without duplicate inflation or leakage, actual multi-scale pixel metrics');
