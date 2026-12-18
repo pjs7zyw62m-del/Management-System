@@ -84,6 +84,12 @@ def dispatch(store,owner,body):
         return {"records":store.journal_list(owner,body.get("scope"))}
     if action=="vostek_save":
         return {"record":store.journal_save(owner,body.get("scope"),body.get("id"),body.get("expectedRevision",0),body.get("payload"))}
+    if action=="registry_list":
+        return store.registry_classes(owner)
+    if action=="registry_save":
+        return {"record":store.registry_save(owner,body.get("expectedRevision",0),body.get("definition"))}
+    if action=="registry_swatches":
+        return store.registry_swatches(owner,body.get("classId"),body.get("page",0))
     if action=="list":
         return {"references":store.rows(owner)}
     if action=="add":
