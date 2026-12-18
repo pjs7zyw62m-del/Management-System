@@ -65,7 +65,14 @@ test('OMEGA authorization and private media access are mandatory',()=>{
  assert.match(sql,/rights_confirmed=true/);
  assert.match(sql,/adult_restricted=false/);
  assert.match(sql,/revoke all .* public,anon,authenticated/i);
- assert.match(os,/omega:\{title:'OMEGA \/\/ THE HUNT'/);
+ const retained=JSON.parse(os.match(/const retainedAppIds=new Set\((\[[^\]]+\])\)/)[1]);
+ const retired=JSON.parse(os.match(/const retiredAppIds=new Set\((\[[^\]]+\])\)/)[1]);
+ assert.ok(retired.includes('omega')&&!retained.includes('omega'),'legacy OMEGA app must remain retired');
+ assert.match(os,/const worldApps=Object\.freeze\(\{\}\)/);
+ assert.match(os,/const internalAppIds=new Set\(\["store",\.\.\.worldAppIds\]\)/);
+ assert.match(os,/function authorizedApp\(id\)\{if\(retiredDominionAlias\(id\)\|\|!supportedApp\(id\)\)return false/);
+ assert.match(os,/function installedApp\(id\)\{if\(!supportedApp\(id\)\)return false/);
+ assert.match(os,/for\(const id of retiredAppIds\)\{if\(windows\.has\(id\)\)dispose\(windows\.get\(id\),true\)/);
 });
 test('No paid inference, background scraping, or automatic media publication introduced',()=>{
  const src=readFileSync('blackcell-omega.js','utf8');

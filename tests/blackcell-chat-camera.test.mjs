@@ -28,6 +28,6 @@ test('captured files use attachment review, never auto-send',()=>{
  const media=readFileSync('corporate-chat-media.js','utf8'),cam=readFileSync('blackcell-chat-camera.js','utf8'),os=readFileSync('blackcell-os.js','utf8'),dock=readFileSync('corporate-chat-dock.js','utf8');
  assert.match(media,/button\('Camera'/);assert.match(media,/openShare\(\);if\(!overlay.hidden\)selectFiles\(files\)/);
  assert.doesNotMatch(cam,/\.upload\(|\.insert\(/);
- assert.match(os,/baseId==='chat'\?'fullscreen; microphone; camera'/);assert.match(dock,/clipboard-write; microphone; camera/);
+ assert.match(os,/frame\.allow=\(baseId==='chat'\|\|id==='photoledger'\)\?'fullscreen; microphone; camera':id==='voicememos'\?'fullscreen; microphone':id==='community'\?'fullscreen; camera':'fullscreen'/);assert.match(dock,/clipboard-write; microphone; camera/);
  assert.match(media,/camera.close\(\);closeMediaTray\(\)/);
 });

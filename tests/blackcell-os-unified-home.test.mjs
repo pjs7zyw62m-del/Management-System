@@ -25,7 +25,7 @@ test('One home model stores normalized app pins and widget positions in account 
 });
 
 test('Desktop app placement honors installation and permissions, never installs or deletes apps',()=>{
- assert.match(shell,/next\.pins=next\.pins\.filter\(p=>installedApp\(p\.id\)/);
+ assert.match(shell,/next\.pins=next\.pins\.filter\(p=>homeApp\(p\.id\)&&installedApp\(p\.id\)&&!recycledApps\.has\(p\.id\)\)/);
  assert.match(shell,/!recycledApps\.has\(p\.id\)/);
  assert.match(shell,/if\(typeof id!=='string'\|\|!validAppId\(id\)\|\|!installedApp\(id\)/);
  assert.match(home,/bc-home-desktop-app/);
@@ -65,7 +65,8 @@ test('Cross-device updates refresh automatically when member returns or while ac
  assert.match(shell,/async function refreshCloudHome\(/);
  assert.match(shell,/window\.addEventListener\('focus'/);
  assert.match(shell,/document\.addEventListener\('visibilitychange'/);
- assert.match(shell,/setInterval\(\(\)=>\{if\(!document\.hidden\)void refreshCloudHome\(\)\},30000\)/);
+ assert.match(shell,/setInterval\(\(\)=>\{if\(!document\.hidden&&\(!document\.documentElement\.classList\.contains\('bc-os-phone'\)\|\|!\$\('desktop'\)\.querySelector\('\.os-window:not\(\[hidden\]\)'\)\)\)void refreshCloudHome\(\)\},liteDevice\(\)\?120000:60000\)/);
+ assert.match(shell,/if\(!active\|\|leaving\|\|!storeProfile\|\|!workspaceCloudReady\|\|!document\.visibilityState\|\|document\.visibilityState!=='visible'\|\|workspaceLock\?\.isLocked\(\)\)return false/);
  assert.match(shell,/incoming\.changedAt<unifiedHome\.changedAt/);
  assert.match(shell,/await cloudWorkspaceSave\('layout',localValue\)/);
   assert.match(shell,/incoming\.changedAt<=unifiedHome\.changedAt/);
@@ -83,11 +84,14 @@ test('Launchpad has explicit Add to Desktop and saved state, without bypassing a
 });
 
 test('Release serves unified home CSS and JavaScript and invalidates old caches',()=>{
- assert.match(html,/blackcell-os-unified-home\.css\?v=20261121-2/);
- assert.match(html,/blackcell-os-unified-home\.js\?v=20261121-2/);
- assert.match(html,/blackcell-os-springboard\.js\?v=ios-a-20261119&amp;rev=mobile-ready2/);
- assert.match(html,/blackcell-os\.js\?v=159-redline-window-controls1/);
- assert.match(read('blackcell-site-version.json'),/android-level1-home1/);
+ assert.match(html,/blackcell-os-unified-home\.css\?[^"']*\bv=20261129-desktopsort2/);
+ assert.match(html,/blackcell-os-unified-home\.js\?v=20261212-ambient-clock1/);
+ assert.match(html,/blackcell-os-springboard\.js\?[^"']*\bv=ios-a-20261119(?:&amp;|&)rev=mobile-ready3/);
+ assert.match(html,/blackcell-os\.js\?[^"']*\bv=243-uniform-global-training/);
+ const build=html.match(/<meta name="blackcell-os-client-build" content="([\w.-]+)">/)?.[1];
+ assert.ok(build,'OS publishes a client build identifier');
+ const manifest=JSON.parse(read('blackcell-site-version.json').replace(/^---[\s\S]*?---\s*/,''));
+ assert.equal(manifest.os_build,build,'manifest and interface build must agree');
 });
 
 
@@ -114,7 +118,12 @@ test('Software Update confirms actual loaded HTML build before saying an update 
  assert.match(updater,/OS_EXPECTED_BUILD/);
  assert.match(updater,/async function latestOSBuild\(/);
  assert.match(updater,/cache:'no-store'/);
- assert.match(updater,/expected===current/);
- assert.match(updater,/buildMismatch/);
- assert.match(read('blackcell-os-settings.js'),/Installed interface build/);
+ assert.match(updater,/release\.build&&release\.build!==deployedBuild/);
+ assert.match(updater,/pending=deployedBuild!==current\?v:''/);
+ assert.match(updater,/expected!==checkedBuild\|\|!pending\|\|checkError/);
+ assert.match(updater,/expectedBuild!==checkedBuild\|\|!reserveReload\(pending\)/);
+ const settings=read('blackcell-os-settings.js');
+ assert.match(settings,/const installed=document\.querySelector\('meta\[name="blackcell-os-client-build"\]'\)\?\.content\|\|'Unknown'/);
+ assert.match(settings,/'Installed Version','BLACKCELL OS '\+versionNumber\(installed\)/);
+ assert.match(settings,/if\(result\.available\)\{verifiedBuild=build;install\.hidden=false/);
 });

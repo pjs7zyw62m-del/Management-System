@@ -32,7 +32,7 @@ test('Dictation requires explicit consent, preserves draft, never sends automati
 test('Voice is wired to private attachments and separate from image/video galleries',()=>{
  const chat=readFileSync('corporate-chat.js','utf8'),os=readFileSync('blackcell-os.js','utf8'),dock=readFileSync('corporate-chat-dock.js','utf8'),media=readFileSync('corporate-chat-media.js','utf8'),voice=readFileSync('blackcell-chat-voice.js','utf8'),edge=readFileSync('supabase/functions/blackcell-chat-bunny/index.ts','utf8'),sql=readFileSync('database/blackcell-chat-voice.sql','utf8');
  assert.match(chat,/mountChatVoice/);assert.match(chat,/m.body===VOICE_BODY/);assert.match(chat,/voice\?\.pause\(\)/);
- assert.match(os,/baseId==='chat'\)\?'fullscreen; microphone'/);assert.match(dock,/clipboard-write; microphone/);
+ assert.match(os,/frame\.allow=\(baseId==='chat'\|\|id==='photoledger'\)\?'fullscreen; microphone; camera':id==='voicememos'\?'fullscreen; microphone':id==='community'\?'fullscreen; camera':'fullscreen'/);assert.match(dock,/clipboard-write; microphone/);
  assert.match(media,/neq\('kind','audio'\)/);assert.match(voice,/transport.upload\(file,batchId,0,file.type/);
  assert.match(voice,/media_batch_id:batchId/);assert.match(edge,/"audio\/mp4":"m4a"/);assert.match(sql,/kind='audio'/);
 });
