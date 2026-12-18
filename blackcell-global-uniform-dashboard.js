@@ -5,7 +5,7 @@ import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.j
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261214-evaluation-handoff1';
 import {createGunnerPrivateChat,knowledgeBranchFlag} from './blackcell-vostek.js?v=20261216-gunnerchat3';
-import {createGunnerIntelligenceStudio} from './blackcell-gunner-intelligence-studio.js?v=20261218-quality7';
+import {createGunnerIntelligenceStudio} from './blackcell-gunner-intelligence-studio.js?v=20261218-precision8';
 export function unsortedResetTargets(records,userId,root){
  const prefix=userId+'/'+root+'/@inbox/';
  return records.filter(r=>r.inbox===true&&typeof r.path==='string'&&r.path.startsWith(prefix)&&r.path.slice(prefix.length).split('/').every(p=>p&&p!=='.'&&p!=='..')&&/^(image|video)\//.test(r.type||''));

@@ -19,11 +19,13 @@ globalThis.createImageBitmap=async()=>({width:640,height:480,close(){}});
 globalThis.confirm=()=>true;
 const root=new Element('shadow'),blob=new Blob([new Uint8Array([255,216,255,1,255,217])],{type:'image/jpeg'}),calls=[];
 let modelResponse={state:'completed',answer:'Simulated detector result',complete:true,verified:false,regions:[{x:.1,y:.2,w:.15,h:.2,observation:'P01 — predicted fabric'},{x:.5,y:.2,w:.15,h:.2,observation:'P02 — predicted fabric'}],perception:{person_proposals:2,displayed_regions:2,persons_with_regions:2,review_only:true}};
-modelResponse.inspection={schema:'vostek-inspection-mask-v1',width:640,height:480,mask_width:8,mask_height:8,mask_bits:btoa(String.fromCharCode(...Array(8).fill(0xff))),mask_pixels:18432,review_only:true,strict_exclusion_verified:false,persons:[{id:'P01',box:{x:0,y:0,w:.5,h:1},clothing_pixels:9216,overlap_excluded_pixels:0},{id:'P02',box:{x:.5,y:0,w:.5,h:1},clothing_pixels:9216,overlap_excluded_pixels:0}],region_checks:modelResponse.regions.map((r,i)=>({person_id:'P0'+(i+1),x:r.x,y:r.y,w:r.w,h:r.h,pixels:[i?320:64,96,i?416:160,192],inside_predicted_mask:true}))};
+modelResponse.regions.push({x:.1,y:.6,w:.05,h:32/480,observation:'P01 — predicted fabric'},{x:.5,y:.6,w:.05,h:32/480,observation:'P02 — predicted fabric'});
+modelResponse.perception.displayed_regions=4;
+modelResponse.inspection={schema:'vostek-inspection-mask-v1',width:640,height:480,mask_width:8,mask_height:8,mask_bits:btoa(String.fromCharCode(...Array(8).fill(0xff))),mask_pixels:20480,review_only:true,strict_exclusion_verified:false,persons:[{id:'P01',box:{x:0,y:0,w:.5,h:1},clothing_pixels:10240,overlap_excluded_pixels:0},{id:'P02',box:{x:.5,y:0,w:.5,h:1},clothing_pixels:10240,overlap_excluded_pixels:0}],region_checks:modelResponse.regions.map((r,i)=>({person_id:'P0'+(i%2+1),x:r.x,y:r.y,w:r.w,h:r.h,pixels:[i%2?320:64,i<2?96:288,(i%2?320:64)+(i<2?96:32),i<2?192:320],inside_predicted_mask:true}))};
 modelResponse.inspection.quality={schema:'vostek-quality-v1',review_only:true,semantic_gear_verified:false,
  layer_bytes:btoa(String.fromCharCode(...Array.from({length:64},(_,i)=>i%8<4?33:34))),
- persons:modelResponse.inspection.persons.map(p=>({person_id:p.id,initial:9216,overlap:0,semantic:0,shadow:0,bright:0,outlier:0,usable:9216,risk:0,other:0,delta_e_threshold:24})),
- region_checks:modelResponse.inspection.region_checks.map(r=>({person_id:r.person_id,pixels:r.pixels,risk_pixels:0,reference_size:true}))};
+ persons:modelResponse.inspection.persons.map(p=>({person_id:p.id,initial:10250,overlap:0,semantic:10,boundary:10,shadow:0,bright:0,outlier:0,usable:10240,risk:0,other:0,delta_e_threshold:24})),
+ region_checks:modelResponse.inspection.region_checks.map(r=>({person_id:r.person_id,pixels:r.pixels,risk_pixels:0,reference_size:r.pixels[2]-r.pixels[0]===96}))};
 
 globalThis.fetch=async(url,opt)=>{
  const p=JSON.parse(opt.body);calls.push([url,p.action,p.mode]);
@@ -45,12 +47,18 @@ assert(calls.some(x=>x[2]==='regions'));
 await wait(()=>!btn('Compare selected').disabled);
 for(let i=0;i<12;i++){click(stage(i));assert.equal(stage(i).attributes['aria-pressed'],'true');assert(text(panel()).length>10)}
 click(stage(3));assert(text(panel()).includes('Not included in mask'));assert(text(panel()).includes('Subject P01 · usable clean area'));click(btn('Clean textile only'));assert.equal(stage(2).attributes['aria-pressed'],'true');
+const sample=id=>find(n=>n.className==='gsi-sample'&&n.attributes['aria-label']?.startsWith(id+' ·'));
+assert.equal(all(panel()).filter(n=>n.className==='gsi-sample').length,4);
+assert(sample('P01-S1'));assert(sample('P02-S1'));assert(sample('P01-S2'));assert(sample('P02-S2'));
+click(sample('P02-S2'));assert.equal(sample('P02-S2').attributes['aria-pressed'],'true');click(stage(4));assert(text(panel()).includes('Not eligible'));click(sample('P01-S1'));assert.equal(sample('P01-S1').attributes['aria-pressed'],'true');
+
 click(stage(6));assert(text(panel()).includes('No histogram generated'));click(stage(4));click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(stage(7));assert(text(panel()).includes('Mean adjacent luma difference'));
 click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
-click(btn('Mark headgear'));const mainCanvas=find(n=>n.className==='gsi-canvas-wrap').children.find(n=>n.tagName==='canvas');
+const dlg=find(n=>n.tagName==='dialog'),key=k=>{const e=new Event('keydown',{cancelable:true});Object.assign(e,{key:k});dlg.dispatchEvent(e)};key('h');assert.equal(btn('Mark headgear').attributes['aria-pressed'],'true');key('g');assert.equal(btn('Mark gear').attributes['aria-pressed'],'true');key('e');assert.equal(btn('Erase / exclude').attributes['aria-pressed'],'true');
+const slider=find(n=>n.className==='gsi-radius-range');slider.value='24';slider.dispatchEvent(new Event('input'));assert(text(root).includes('Radius 24 px'));const mainCanvas=find(n=>n.className==='gsi-canvas-wrap').children.find(n=>n.tagName==='canvas');
 const pointer=(name,x,y)=>{const e=new Event(name);Object.assign(e,{clientX:x,clientY:y,pointerId:1});mainCanvas.dispatchEvent(e)};
-pointer('pointerdown',90,125);pointer('pointermove',100,125);pointer('pointerup',100,125);
-click(btn('Compare selected'));assert(text(panel()).includes('Not eligible'));assert.equal(calls.filter(x=>x[1]==='compare').length,1);click(btn('Undo brush'));click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
+pointer('pointermove',90,125);assert.equal(find(n=>n.className==='gsi-brush-cursor').hidden,false);pointer('pointerdown',90,125);pointer('pointermove',100,125);pointer('pointerup',100,125);
+click(btn('Compare selected'));assert(text(panel()).includes('Not eligible'));assert.equal(calls.filter(x=>x[1]==='compare').length,1);key('z');click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
 
 click(stage(10));assert(text(panel()).includes('Ambiguous · review required'));assert(text(panel()).includes('Not validated'));click(btn('Evaluate saved holdouts'));await wait(()=>text(panel()).includes('Holdout records'));
 click(btn('Next'));await wait(()=>text(panel()).includes('Fixture 2'));click(stage(1));
