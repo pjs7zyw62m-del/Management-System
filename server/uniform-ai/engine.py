@@ -131,6 +131,39 @@ def check_reference(r):
         raise ValueError("Source and license are required.")
     return {k:r[k] for k in (*LABELS,"name","notes","sourceUrl","license","hash","role","source","verified")}
 
+REGISTRY_SCHEMA = "vostek-registry-v1"
+REGISTRY_TARGET = 30
+
+def registry_labels(value):
+    if not isinstance(value, dict):
+        raise ValueError("A uniform definition is required.")
+    result = {}
+    for key in LABELS:
+        val = value.get(key)
+        if not isinstance(val, str) or len(val) > 1000:
+            raise ValueError("Invalid uniform definition field: " + key)
+        result[key] = val
+    if not re.fullmatch(r"[A-Z]{2}", result["country"]) or result["country"] == "ZZ" or result["category"] not in SERVICES:
+        raise ValueError("Select a country and service.")
+    if not result["branch"].strip() or not result["style"].strip():
+        raise ValueError("Branch and uniform category are required.")
+    return result
+
+def registry_id(labels):
+    return "registry-" + hashlib.sha256(json.dumps([labels[k] for k in LABELS], ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+
+def registry_definition(payload):
+    if not isinstance(payload, dict) or payload.get("schema") != REGISTRY_SCHEMA:
+        raise ValueError("Invalid registry definition.")
+    labels = registry_labels(payload.get("labels"))
+    anchors = payload.get("anchors", [])
+    if not isinstance(anchors, list) or len(anchors) > 32 or any(not isinstance(x,str) or not x.strip() or len(x)>160 for x in anchors):
+        raise ValueError("Supply at most 32 bounded anchor descriptions.")
+    notes = payload.get("notes", "")
+    if not isinstance(notes, str) or len(notes)>2000:
+        raise ValueError("Registry notes are too long.")
+    return {"schema": REGISTRY_SCHEMA, "labels": labels, "anchors": list(dict.fromkeys(x.strip() for x in anchors)), "notes": notes}
+
 class Store:
     def __init__(self,root):
         os.umask(0o077)
@@ -155,7 +188,7 @@ class Store:
     def connect(self):
         return sqlite3.connect(self.path,timeout=10)
     def journal_list(self,owner,scope):
-        if scope not in ("knowledge","scanner","annotation","validation","comparison"):
+        if scope not in ("knowledge","scanner","annotation","validation","comparison","registry"):
             raise ValueError("Invalid VOSTEK scope.")
         with self.connect() as db:
             rows=db.execute("""SELECT j.record_id,j.revision,j.payload,j.saved_at FROM vostek_journal j
@@ -165,8 +198,12 @@ class Store:
         return [{"id":i,"revision":v,"payload":json.loads(p),"savedAt":t} for i,v,p,t in rows]
 
     def journal_save(self,owner,scope,record_id,expected,payload):
-        if scope not in ("knowledge","scanner","annotation","validation","comparison") or not isinstance(payload,dict):
+        if scope not in ("knowledge","scanner","annotation","validation","comparison","registry") or not isinstance(payload,dict):
             raise ValueError("Invalid VOSTEK record.")
+        if scope=="registry":
+            payload=registry_definition(payload)
+            if record_id!=registry_id(payload["labels"]):
+                raise ValueError("Registry class identity does not match its definition.")
         raw=json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False)
         if len(raw.encode())>400000:
             raise ValueError("VOSTEK record too large.")
@@ -260,6 +297,59 @@ class Store:
         with self.connect() as db:
             db.execute("INSERT INTO models VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET payload=excluded.payload",(owner,json.dumps(model)))
         return {"version":VERSION,"classes":len(model["classes"]),"mode":model.get("mode","multi_class"),"trainedAt":model["trainedAt"]}
+    def registry_classes(self, owner):
+        definitions = {r["id"]: r for r in self.journal_list(owner, "registry")}
+        refs = self.rows(owner)
+        held = {r.get("originalHash", r["hash"]) for r in refs if r["role"] == "holdout"}
+        groups = {}
+        for r in refs:
+            if r.get("verified") is not True:
+                continue
+            labels = {k:r[k] for k in LABELS}
+            key = registry_id(labels)
+            c = groups.setdefault(key, {"id": key, "labels": labels, "training":set(), "holdout":set(), "swatches":0})
+            original = r.get("originalHash",r["hash"])
+            if r["role"] == "train" and original not in held:
+                c["training"].add(original)
+                c["swatches"] += 1
+            elif r["role"] == "holdout":
+                c["holdout"].add(original)
+        for key, record in definitions.items():
+            groups.setdefault(key, {"id":key,"labels":record["payload"]["labels"],"training":set(),"holdout":set(),"swatches":0})
+        result=[]
+        for key,c in sorted(groups.items(), key=lambda row:tuple(row[1]["labels"][k] for k in LABELS)):
+            d=definitions.get(key)
+            result.append({"id":key,"labels":c["labels"],"training":len(c["training"]),"holdout":len(c["holdout"]),
+                           "swatches":c["swatches"],"target":REGISTRY_TARGET,"calibrated":False,
+                           "revision":d["revision"] if d else 0,"savedAt":d["savedAt"] if d else None,
+                           "anchors":d["payload"]["anchors"] if d else [],"notes":d["payload"]["notes"] if d else ""})
+        return {"schema":REGISTRY_SCHEMA,"storage":"server-sqlite","classes":result,"referenceCount":len(refs),"calibrated":False}
+
+    def registry_save(self, owner, expected, payload):
+        item=registry_definition(payload)
+        return self.journal_save(owner,"registry",registry_id(item["labels"]),expected,item)
+
+    def registry_swatches(self, owner, class_id, page=0):
+        if not isinstance(class_id,str) or not re.fullmatch(r"registry-[a-f0-9]{64}",class_id) or type(page) is not int or not 0<=page<=1000:
+            raise ValueError("Invalid registry swatch request.")
+        with self.connect() as db:
+            db.execute("BEGIN")
+            records=[(h,json.loads(m)) for h,m in db.execute("SELECT hash, metadata FROM refs WHERE owner=? ORDER BY hash",(owner,))]
+            held={m.get("originalHash",m["hash"]) for _,m in records if m["role"]=="holdout"}
+            eligible=[(h,m) for h,m in records if m.get("verified") is True and m["role"]=="train"
+                      and m.get("originalHash",m["hash"]) not in held and registry_id(m)==class_id]
+            result=[]
+            for h,m in eligible[page*12:(page+1)*12]:
+                row=db.execute("SELECT crop,crop_hash FROM refs WHERE owner=? AND hash=?",(owner,h)).fetchone()
+                if not row or len(row[0])!=BYTES or hashlib.sha256(row[0]).hexdigest()!=row[1]:
+                    continue
+                raw,sha=row
+                mean=[round(sum(raw[i::3])/(SIDE*SIDE),1) for i in range(3)]
+                result.append({"hash":h,"name":m["name"],"originalHash":m.get("originalHash",h),"width":SIDE,"height":SIDE,
+                               "rgb":base64.b64encode(raw).decode("ascii"),"sha256":sha,"meanRgb":mean,
+                               "role":"train","source":"verified_training_crop"})
+        return {"schema":REGISTRY_SCHEMA,"classId":class_id,"page":page,"total":len(eligible),"swatches":result}
+
     def compare_evidence(self, owner, vector):
         """Current owner model and nearest eligible verified training swatches.
         A representative training crop is not a visual anchor or calibrated probability.
@@ -287,7 +377,12 @@ class Store:
                     if found and len(found[0])==BYTES and hashlib.sha256(found[0]).hexdigest()==found[1]:
                         swatch = {"width":SIDE,"height":SIDE,"rgb":base64.b64encode(found[0]).decode("ascii"),
                                   "sha256":found[1],"source":"verified_training_crop"}
-                candidates.append({"label":c["labels"],"score":round(score,4),"swatch":swatch})
+                candidate={"label":c["labels"],"score":round(score,4),"swatch":swatch}
+                key=registry_id(c["labels"])
+                definition=db.execute("SELECT revision,payload FROM vostek_journal WHERE owner=? AND scope='registry' AND record_id=? ORDER BY revision DESC LIMIT 1",(owner,key)).fetchone()
+                if definition:
+                    candidate["registry"]={"id":key,"revision":definition[0],"anchors":json.loads(definition[1])["anchors"]}
+                candidates.append(candidate)
             return {"prediction":predict(model,vector),"comparison":{
                 "schema":"vostek-comparison-v1","review_only":True,"calibrated":False,"candidates":candidates}}
     def model(self,owner):

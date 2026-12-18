@@ -23,11 +23,11 @@ const tests=[
 
 import {readFileSync} from 'node:fs';
 const source = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
-assert.match(source('blackcell-os.html'), /blackcell-os\.js\?[^'"]*vostekStudio=20261218-multicue1/);
-assert.match(source('blackcell-os.js'), /blackcell-global-uniform-dashboard\.js\?[^'"]*vostekStudio=20261218-multicue1/);
+assert.match(source('blackcell-os.html'), /blackcell-os\.js\?[^'"]*vostekStudio=20261218-registry1/);
+assert.match(source('blackcell-os.js'), /blackcell-global-uniform-dashboard\.js\?[^'"]*vostekStudio=20261218-registry1/);
 assert.match(source('blackcell-global-uniform-dashboard.js'), /createGunnerIntelligenceStudio\(/);
 assert.doesNotMatch(source('blackcell-global-uniform-dashboard.js'), /createVostekWorkspace\(|vostek\.attach\(/);
-console.log('PASS: public publishing loader chain targets VOSTEK 4.0, with no legacy mount');
+console.log('PASS: public publishing loader chain targets VOSTEK 4.3.1, with no legacy mount');
 
 assert(photoQuestion('How many men do you see?'));
 assert(photoQuestion('Do you see the photo?'));

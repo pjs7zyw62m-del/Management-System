@@ -36,6 +36,50 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.store.journal_list("owner-b","knowledge"),[])
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM vostek_journal WHERE owner=? AND scope=?",("owner-a","knowledge")).fetchone()[0],2)
+    def test_registry_owner_scoped_counts_swatches_and_revision(self):
+        from engine import registry_id, LABELS
+        self.populate()
+        self.store.train("owner-a")
+        defs=dispatch(self.store,"owner-a",{"action":"registry_list"})
+        self.assertEqual(defs["storage"],"server-sqlite")
+        self.assertEqual(defs["referenceCount"],8)
+        self.assertEqual(len(defs["classes"]),2)
+        c=next(x for x in defs["classes"] if x["labels"]["country"]=="US")
+        self.assertEqual((c["training"],c["holdout"],c["swatches"],c["target"]),(3,1,3,30))
+        self.assertFalse(c["calibrated"])
+        payload={"schema":"vostek-registry-v1","labels":c["labels"],"anchors":["Pocket cut: slanted"],"notes":"Analyst observation"}
+        rec=dispatch(self.store,"owner-a",{"action":"registry_save","definition":payload})["record"]
+        self.assertEqual(rec["id"],c["id"])
+        self.assertEqual(rec["revision"],1)
+        with self.assertRaises(ValueError):
+            self.store.registry_save("owner-a",0,{**payload,"notes":"Stale"})
+        self.assertEqual(self.store.registry_save("owner-a",1,{**payload,"notes":"Updated"})["revision"],2)
+        self.assertEqual(len(self.store.model("owner-a")["classes"]),2)
+        sw=dispatch(self.store,"owner-a",{"action":"registry_swatches","classId":c["id"],"page":0})
+        self.assertEqual(sw["total"],3)
+        import hashlib
+        for w in sw["swatches"]:
+            self.assertEqual(w["role"],"train")
+            self.assertEqual(hashlib.sha256(base64.b64decode(w["rgb"])).hexdigest(),w["sha256"])
+        self.assertEqual(self.store.registry_swatches("owner-b",c["id"])["swatches"],[])
+        self.assertEqual(self.store.registry_classes("owner-b")["classes"],[])
+        self.assertEqual(self.store.compare_evidence("owner-a",features(pixels("US",0)))["comparison"]["candidates"][0]["registry"]["revision"],2)
+        self.assertEqual(Store(self.tmp.name).registry_classes("owner-a")["classes"][1]["revision"],2)
+    def test_registry_new_stub_does_not_create_training_or_calibration(self):
+        labels={k:ref(1,"US")[k] for k in ("country","category","branch","style","era","pattern")}
+        payload={"schema":"vostek-registry-v1","labels":labels,"anchors":[],"notes":""}
+        record=self.store.registry_save("owner-a",0,payload)
+        c=self.store.registry_classes("owner-a")["classes"][0]
+        self.assertEqual((c["training"],c["holdout"],c["swatches"]),(0,0,0))
+        self.assertFalse(c["calibrated"])
+        self.assertEqual(self.store.registry_swatches("owner-a",record["id"])["total"],0)
+        with self.assertRaises(ValueError):
+            self.store.journal_save("owner-a","registry","forged-id",0,payload)
+        with self.assertRaises(ValueError):
+            self.store.registry_save("owner-a",1,{**payload,"anchors":["x"]*33})
+        with self.assertRaises(ValueError):
+            self.store.registry_swatches("owner-a",record["id"],-1)
+
     def test_vostek_archives_removed_training_references(self):
         first=self.store.add("owner-a",ref(1,"US"),pixels("US",0))
         self.store.remove("owner-a",first["hash"])
