@@ -6,6 +6,8 @@ on:
       - 'blackcell-uniform-server-training-center.js'
       - 'server/uniform-ai/**'
       - 'blackcell-global-uniform-dashboard.js'
+      - 'blackcell-gunner-intelligence-studio.js'
+      - 'tests/blackcell-gunner-intelligence-studio.test.mjs'
       - 'tests/uniform-global-training.test.mjs'
       - '.github/workflows/uniform-global-training.yml'
   push:
@@ -15,6 +17,8 @@ on:
       - 'blackcell-uniform-server-training-center.js'
       - 'server/uniform-ai/**'
       - 'blackcell-global-uniform-dashboard.js'
+      - 'blackcell-gunner-intelligence-studio.js'
+      - 'tests/blackcell-gunner-intelligence-studio.test.mjs'
       - 'tests/uniform-global-training.test.mjs'
       - 'tests/uniform-inbox-recognition.test.mjs'
       - 'blackcell-vostek.js'
@@ -30,7 +34,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --check blackcell-uniform-server-training-center.js && node --check blackcell-uniform-training-index.js && node --check blackcell-uniform-training-worker.js && node --check blackcell-uniform-training-center.js && node --check blackcell-global-uniform-dashboard.js
-      - run: node --test tests/uniform-global-training.test.mjs tests/uniform-inbox-recognition.test.mjs
+      - run: node --test tests/uniform-global-training.test.mjs tests/uniform-inbox-recognition.test.mjs tests/blackcell-gunner-intelligence-studio.test.mjs
   server-tests:
     runs-on: ubuntu-latest
     steps:

@@ -15,7 +15,7 @@ test('Intelligence entry points remain usable even with a blocked catalog',()=>{
  const s=source('blackcell-global-uniform-dashboard.js');
  assert.match(s,/loading=false;render\(true,currentScroll\)/);
  assert.doesNotMatch(s,/scanButton\.disabled=busy\|\|loading/);
- assert.match(s,/item\('◇','BLACKCELL VOSTEK 3\.0'/);
+ assert.match(s,/item\('◇','VOSTEK 4\.0 · Gunner Intelligence Studio'/);
  const i=source('blackcell-uniform-inbox-intelligence.js');
  assert.match(i,/if\(embeddedHost\)dialog\.hidden=false;else dialog\.showModal\(\);render\(\)/);
  assert.match(i,/scan\.disabled=scanning\|\|applying\|\|!rows\.length\|\|!canStart\(\)/);
@@ -47,7 +47,7 @@ test('live Global Training Center exclusively uses the authenticated server libr
  assert.match(s,/if\(!dialog\.open\)dialog\.showModal\(\)/);
  assert.doesNotMatch(s,/indexedDB|new Worker|openReferenceStore|matchReferences/);
  const d=source('blackcell-global-uniform-dashboard.js');
- assert.match(d,/const trainingCenter=mountUniformServerTrainingCenter\(\{shadow:sh,embeddedHost:vostek\.host,userId,client,drive,/);
+ assert.match(d,/const vostek=createGunnerIntelligenceStudio\(\{shadow:sh,alive:usable,allowed:\(\)=>usable\(\)&&!userPreview\(\)/);assert.doesNotMatch(d,/const trainingCenter=mountUniformServerTrainingCenter\(/);
 });
 
 import {mountUniformServerTrainingCenter} from '../blackcell-uniform-server-training-center.js';
@@ -91,13 +91,13 @@ test('VOSTEK shares one dialog and blocks switching during operations',()=>{
  }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original}
 });
 test('VOSTEK uses one archive entry and suspends background previews',()=>{
- const s=source('blackcell-global-uniform-dashboard.js');assert.match(s,/vostek\.attach\(intelligence,trainingCenter\)/);
+ const s=source('blackcell-global-uniform-dashboard.js');assert.match(s,/const vostek=createGunnerIntelligenceStudio\(/);assert.doesNotMatch(s,/vostek\.attach\(|createVostekWorkspace\(/);
  assert.doesNotMatch(s,/item\('◇','Uniform Intelligence'|item\('◎','Global Training Center'/);
  assert.match(s,/while\(usable\(\)&&!vostekVisible&&running<4/);
  assert.match(s,/if\(vostekVisible\)\{warRoom\.stop\(\);return\}/);
 });
 
-test('VOSTEK 3.0 shell clearly separates live and staged services',()=>{const s=source('blackcell-vostek.js');assert.match(s,/VOSTEK 3\.0/);assert.match(s,/V3 INTEGRATION PENDING/);assert.match(s,/No live service, metrics or operations/);assert.match(s,/modules\[s\[4\]\]\.open\(s\[5\]\)/);assert.match(s,/previous&&!previous\.canLeave\(\)/);const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/vostek\.open\('overview'\)/);const t=source('blackcell-uniform-server-training-center.js');assert.match(t,/tab=buttons\.some\(\(\[id\]\)=>id===initialTab\)/);});
+test('Retained archival VOSTEK 3.0 source is not mounted by the new dashboard',()=>{const s=source('blackcell-vostek.js');assert.match(s,/VOSTEK 3\.0/);assert.match(s,/V3 INTEGRATION PENDING/);assert.match(s,/No live service, metrics or operations/);assert.match(s,/modules\[s\[4\]\]\.open\(s\[5\]\)/);assert.match(s,/previous&&!previous\.canLeave\(\)/);const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/vostek\.open\('overview'\)/);assert.doesNotMatch(d,/createVostekWorkspace\(/);const t=source('blackcell-uniform-server-training-center.js');assert.match(t,/tab=buttons\.some\(\(\[id\]\)=>id===initialTab\)/);});
 
 test('Organize Media retains a bounded private preview while classification fields scroll',()=>{
  const s=source('blackcell-global-uniform-dashboard.js');
@@ -191,7 +191,7 @@ test('Training readiness uses unique original sources and exact uniform class la
  const result=trainingReadiness([r,{...r,hash:'b'},{...r,hash:'c',originalHash:'b'},{...r,hash:'d',pattern:'Woodland MARPAT'},{...r,hash:'e',role:'holdout'}]);
  assert.equal(result.length,2);assert.equal(result[0].count,2);assert.equal(result[1].count,1);
  assert.match(source('blackcell-uniform-server-training-center.js'),/Checking current training references on the server/);
- assert.match(source('blackcell-global-uniform-dashboard.js'),/canTrain:\(\)=>!userPreview\(\)&&usable\(\)&&!busy/);
+ assert.match(source('blackcell-global-uniform-dashboard.js'),/allowed:\(\)=>usable\(\)&&!userPreview\(\)/);
 });
 
 test('Single-class testing remains capability-gated and similarity-only',()=>{const s=source('blackcell-uniform-server-training-center.js');assert.match(s,/serverStatus\?\.singleClassTraining===true/);assert.match(s,/reference_similarity/);assert.match(s,/Similarity test only/);});
@@ -232,7 +232,7 @@ test('Fifteen-stage roadmap retains the foundation and distinguishes proposed se
  assert.ok(VOSTEK_STAGES.slice(5).every(s=>s.roadmap&&s.validation&&s.panels.every(p=>p[2]===''&&p[3]==='Proposed · not validated')));
  assert.match(source('blackcell-vostek.js'),/i<VOSTEK_STAGES.length-1/);
  const s=source('blackcell-vostek.js');assert.match(s,/stagePage\(stage\)/);assert.match(s,/Military Knowledge Foundation/);assert.match(s,/not verified server training records/);assert.match(s,/V2 SERVICE REQUIRED/);
- const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/getIntakeCount:\(\)=>connected&&catalogComplete/);
+ const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/archiveReady:\(\)=>connected&&catalogComplete/);assert.doesNotMatch(d,/createVostekWorkspace\(/);
 });
 test('Knowledge drafts permit missing evidence but reject malformed URLs',()=>{
  const r={country:' United States ',branch:'U.S. Army',uniform:'ACU',source:'https://example.org/reference'};
@@ -275,7 +275,7 @@ test('Knowledge photo references keep three categories, deduplicate and preserve
  const record=normalizeKnowledgeDraft({country:'United States',branch:'U.S. Army',uniform:'ACU',source:'https://example.org/source',photos:[a,b,c]});
  assert.deepEqual(record.photos,[a,b,c]);assert.deepEqual(normalizeKnowledgeDraft({...record,photos:undefined}).photos,[]);
  const s=source('blackcell-vostek.js');assert.match(s,/photos:ke\.record\.photos/);assert.match(s,/Camouflage Reference Library/);assert.match(s,/Removing a link does not delete the original/);assert.match(s,/if\(!rights\.checked\)/);
- const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/async function saveKnowledgePhoto/);assert.match(d,/r\.hash===hash&&r\.type\.startsWith\('image\/'\)/);assert.match(d,/saveKnowledgePhoto,readKnowledgePhoto,listKnowledgePhotos/);
+ const d=source('blackcell-global-uniform-dashboard.js');assert.match(d,/async function saveKnowledgePhoto/);assert.match(d,/r\.hash===hash&&r\.type\.startsWith\('image\/'\)/);assert.match(d,/const vostek=createGunnerIntelligenceStudio\(/);assert.doesNotMatch(d,/createVostekWorkspace\(/);
 });
 
 test('Knowledge desktop inspector selects saved pattern records and opens reference uploads',()=>{const s=source('blackcell-vostek.js');assert.match(s,/BUILD 20261214-SERVER-RECOVERY1/);assert.match(s,/inspector\.append\(referenceHub\)/);assert.match(s,/photoPanel\(selected,photoRecord/);assert.match(s,/No saved camouflage records in this branch/);assert.match(s,/photoRecord=index<0\?knowledgeDrafts\.length-1:index/);});
@@ -408,4 +408,4 @@ async function checkVisualV2Page(createWorkspace, setDocument){
 }
 test('Visual V2 lab opens from its navigation tab and loads private history',async()=>{const original=globalThis.document;try{await checkVisualV2Page(createVostekWorkspace,d=>{globalThis.document=d})}finally{if(original===undefined)delete globalThis.document;else globalThis.document=original}});
 
-test('Scanner links to the isolated report lab without changing scan inference',()=>{const s=source('blackcell-uniform-inbox-intelligence.js'),d=source('blackcell-global-uniform-dashboard.js');assert.match(s,/Open Visual V2 Evaluation Lab/);assert.match(s,/visualLabLink\.disabled=scanning\|\|applying\|\|!openVisualEvaluation/);assert.match(s,/if\(scanning\|\|applying\|\|!alive\(\)\|\|!openVisualEvaluation\)return/);assert.match(d,/openVisualEvaluation:\(\)=>vostek\.open\('visualv2'\)/);assert.match(s,/no live inference here/);});
+test('Scanner links to the isolated report lab without changing scan inference',()=>{const s=source('blackcell-uniform-inbox-intelligence.js'),d=source('blackcell-global-uniform-dashboard.js');assert.match(s,/Open Visual V2 Evaluation Lab/);assert.match(s,/visualLabLink\.disabled=scanning\|\|applying\|\|!openVisualEvaluation/);assert.match(s,/if\(scanning\|\|applying\|\|!alive\(\)\|\|!openVisualEvaluation\)return/);assert.doesNotMatch(d,/openVisualEvaluation:\(\)=>vostek\.open\('visualv2'\)/);assert.match(d,/createGunnerIntelligenceStudio\(/);assert.match(s,/no live inference here/);});
