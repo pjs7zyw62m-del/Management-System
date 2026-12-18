@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cascade,changeSelection,assessCandidate} from './taxonomy.mjs';
+const registry={countries:[{code:'USA'},{code:'GBR'}],military_branches:[{id:'A',country_code:'USA'},{id:'B',country_code:'GBR'}],uniform_types:[{id:'U',branch_id:'A'}],uniform_pattern_links:[{uniform_id:'U',pattern_id:'P'}],camouflage_patterns:[{id:'P'}]};
+test('country change clears descendants',()=>assert.deepEqual(changeSelection({country:'USA',branch:'A',uniform:'U',pattern:'P'},'country','GBR'),{country:'GBR',branch:null,uniform:null,pattern:null}));
+test('cross-country stale selection cannot expose uniforms',()=>assert.equal(cascade(registry,{country:'GBR',branch:'A',uniform:'U'}).patterns.length,0));
+test('valid selection exposes shared pattern',()=>assert.equal(cascade(registry,{country:'USA',branch:'A',uniform:'U'}).patterns[0].id,'P'));
+const policy={minReferences:3,minMargin:0.1};
+const candidate={level:'branch',taxonomyVerified:true,independentReferenceCount:4,topTwoMargin:0.2,calibrationValidated:true,independentAnchor:true};
+test('textile alone cannot identify branch',()=>assert.equal(assessCandidate({...candidate,independentAnchor:false},policy).status,'proposal'));
+test('insufficient references abstain',()=>assert.equal(assessCandidate({...candidate,independentReferenceCount:1},policy).status,'proposal'));
+test('ambiguous results abstain',()=>assert.equal(assessCandidate({...candidate,topTwoMargin:0.01},policy).status,'proposal'));
+test('qualified results remain reviewable rather than automatically verified',()=>assert.equal(assessCandidate(candidate,policy).status,'eligible_for_review'));
