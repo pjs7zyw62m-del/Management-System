@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# BLACKCELL VOSTEK 4.0 — guarded, self-contained first-design installer.
-# Run: bash vostek4-master-deploy.sh --apply
+# BLACKCELL VOSTEK 4.0 — revised guarded self-contained installer.
 set -Eeuo pipefail
 umask 077
 exec python3 - "$@" <<'BLACKCELL_VOSTEK4_INSTALLER'
@@ -143,21 +142,46 @@ def guard_apis():
         log("SKIP", "Independent vision endpoint could not be reached; no backend installed.")
 
 def patch_dashboard(source, stamp):
-    require(source.count(OLD_BLOCK) == 1, "Legacy VOSTEK mount does not exactly match reviewed source. No blind patch; send the report for reconciliation.")
-    # Keep unrelated live code, including chat and archive services.
-    imports = (
-        ("mountUniformInboxIntelligence,safePreviewDimensions", "safePreviewDimensions"),
-        ("createVostekWorkspace,createGunnerPrivateChat,knowledgeBranchFlag", "createGunnerPrivateChat,knowledgeBranchFlag"),
-    )
+    # Two exact integration bodies are known: the reviewed GitHub source and the
+    # observed VPS source, which does not mount the private tactical chat.
+    variants = [(OLD_BLOCK, NEW_BLOCK)]
+    if OLD_BLOCK.count("tacticalChat?.sync();") == 1 and NEW_BLOCK.count("tacticalChat?.sync();") == 1:
+        variants.append((OLD_BLOCK.replace("tacticalChat?.sync();", "", 1),
+                         NEW_BLOCK.replace("tacticalChat?.sync();", "", 1)))
+    matches = [(a,b) for a,b in variants if source.count(a)==1]
+    require(len(matches)==1 and sum(source.count(a) for a,_ in variants)==1,
+            "Legacy VOSTEK mount differs from both verified variants. No blind patch.")
+    old_body, new_body = matches[0]
+    # Match named imports structurally. Only remove the exact legacy names;
+    # preserve all other exports even when the live build imports a different subset.
+    pattern = re.compile(r"""(?m)^import[ \t]*\{([^{}\r\n]*)\}[ \t]+from[ \t]+(['"])([^'"\r\n]+)\2[ \t]*;[ \t]*$""")
     out = source
-    for prior, replacement in imports:
-        anchor = "import {" + prior + "}"
-        require(out.count(anchor) == 1, "Unexpected legacy import layout: " + prior)
-        out = out.replace(anchor, "import {" + replacement + "}", 1)
-    pattern = r"(?m)^import \{mountUniformServerTrainingCenter\} from ['\"][^'\"]+['\"];[ \t]*$"
-    require(len(re.findall(pattern, out)) == 1, "Training import differs from reviewed source.")
-    out = re.sub(pattern, f"import {{createGunnerIntelligenceStudio}} from './{STUDIO_NAME}?v={stamp}';", out, count=1)
-    out = out.replace(OLD_BLOCK, NEW_BLOCK, 1)
+    for removed in ("mountUniformInboxIntelligence", "createVostekWorkspace", "mountUniformServerTrainingCenter"):
+        found = []
+        for match in pattern.finditer(out):
+            names = [x.strip() for x in match.group(1).split(",") if x.strip()]
+            if removed in names:
+                require(names.count(removed)==1 and all(re.fullmatch(r"[A-Za-z_$][\w$]*(?:\s+as\s+[A-Za-z_$][\w$]*)?", n) for n in names),
+                        "Unsupported import specifier layout: " + removed)
+                found.append((match,names))
+        require(len(found)==1, "Expected one exact named import for " + removed)
+        match,names = found[0]
+        kept = [n for n in names if n != removed]
+        if kept:
+            relative_start = match.start(1)-match.start()
+            relative_end = match.end(1)-match.start()
+            old_line = match.group(0)
+            replacement = old_line[:relative_start]+",".join(kept)+old_line[relative_end:]
+        else:
+            replacement = ""
+        if removed == "mountUniformServerTrainingCenter":
+            replacement += ("\n" if replacement else "") + f"import {{createGunnerIntelligenceStudio}} from './{STUDIO_NAME}?v={stamp}';"
+        # Remove the newline too when the whole legacy import is removed.
+        end = match.end()
+        if not replacement and out[end:end+1]=="\n":
+            end += 1
+        out = out[:match.start()] + replacement + out[end:]
+    out = out.replace(old_body, new_body, 1)
     for before, after in (
         ("BLACKCELL VOSTEK 3.0", "VOSTEK 4.0 · Gunner Intelligence Studio"),
         ("Open VOSTEK Intelligence", "Open Gunner Intelligence Studio"),
@@ -375,6 +399,16 @@ const preserve = 'unrelated website data';
     require("const preserve = 'unrelated website data';" in p, "Unrelated source modified.")
     require(p.count("const vostek=createGunnerIntelligenceStudio(") == 1 and "createVostekWorkspace(" not in p, "Mount replacement failed.")
     log("PASS", "Minimal dashboard patch preserves unrelated source.")
+    variant = fixture.replace(OLD_BLOCK, OLD_BLOCK.replace("tacticalChat?.sync();", "", 1))
+    variant = variant.replace("createVostekWorkspace,createGunnerPrivateChat,knowledgeBranchFlag",
+                              "knowledgeBranchFlag, createVostekWorkspace")
+    variant = variant.replace("import {mountUniformServerTrainingCenter}",
+                              "import { mountUniformServerTrainingCenter }")
+    changed = patch_dashboard(variant, "variant-test")
+    require("import {knowledgeBranchFlag}" in changed, "Live secondary import was not preserved.")
+    require("tacticalChat?.sync();" not in changed, "Invented absent tactical chat dependency.")
+    log("PASS", "Observed VPS mount and alternative named import layout reconciled.")
+
     for bad in (fixture.replace(OLD_BLOCK, "modified"), fixture + OLD_BLOCK):
         try:
             patch_dashboard(bad, "test")
