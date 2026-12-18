@@ -1,10 +1,10 @@
 name: Gunner Studio Vision
 on:
   pull_request:
-    paths: ['server/gunner-vision/studio_vision.py', 'server/gunner-vision/test_studio_vision.py', 'server/gunner-vision/install-studio-vision.sh', 'server/gunner-vision/perception-41/vostek-master-06.sh', 'blackcell-gunner-intelligence-studio.js', 'tests/studio-chat-runtime.test.mjs', 'tests/vostek-master05-*.test.mjs', 'tests/vostek-master04*.test.mjs', 'tests/inspection-stage*.test.mjs', '.github/workflows/gunner-studio-vision.yml']
+    paths: ['server/gunner-vision/studio_vision.py', 'server/gunner-vision/test_studio_vision.py', 'server/gunner-vision/install-studio-vision.sh', 'server/gunner-vision/perception-41/vostek-master-06.sh', 'server/gunner-vision/perception-41/vostek-master-07.sh', 'blackcell-gunner-intelligence-studio.js', 'tests/studio-chat-runtime.test.mjs', 'tests/vostek-master05-*.test.mjs', 'tests/vostek-master04*.test.mjs', 'tests/inspection-stage*.test.mjs', '.github/workflows/gunner-studio-vision.yml']
   push:
     branches: ['main']
-    paths: ['server/gunner-vision/studio_vision.py', 'server/gunner-vision/test_studio_vision.py', 'server/gunner-vision/install-studio-vision.sh', 'server/gunner-vision/perception-41/vostek-master-06.sh', 'blackcell-gunner-intelligence-studio.js', 'tests/studio-chat-runtime.test.mjs', 'tests/vostek-master05-*.test.mjs', 'tests/vostek-master04*.test.mjs', 'tests/inspection-stage*.test.mjs', '.github/workflows/gunner-studio-vision.yml']
+    paths: ['server/gunner-vision/studio_vision.py', 'server/gunner-vision/test_studio_vision.py', 'server/gunner-vision/install-studio-vision.sh', 'server/gunner-vision/perception-41/vostek-master-06.sh', 'server/gunner-vision/perception-41/vostek-master-07.sh', 'blackcell-gunner-intelligence-studio.js', 'tests/studio-chat-runtime.test.mjs', 'tests/vostek-master05-*.test.mjs', 'tests/vostek-master04*.test.mjs', 'tests/inspection-stage*.test.mjs', '.github/workflows/gunner-studio-vision.yml']
 permissions:
   contents: read
 jobs:
@@ -20,3 +20,4 @@ jobs:
       - run: python3 -m unittest -v test_studio_vision
         working-directory: server/gunner-vision
       - run: bash -n server/gunner-vision/perception-41/vostek-master-06.sh
+      - run: bash -n server/gunner-vision/perception-41/vostek-master-07.sh
