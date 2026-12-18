@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {eligibleStudioPhoto,validStudioRegion,blankStudioLabel,studioCandidate} from '../blackcell-gunner-intelligence-studio.js';
+import {eligibleStudioPhoto,validStudioRegion,blankStudioLabel,studioCandidate,photoQuestion,proposedVisionRegions} from '../blackcell-gunner-intelligence-studio.js';
 const photo={id:'00000000-0000-0000-0000-000000000001',hash:'a'.repeat(64),type:'image/jpeg'};
 const countries=[['US','United States'],['GB','United Kingdom']],categories=['Military'],branches=(c)=>c==='US'?['Marine Corps']:['British Army'],styles={Military:['Utility']};
 const good={country:'US',category:'Military',branch:'Marine Corps',style:'Utility',pattern:'Woodland MARPAT'};
@@ -23,8 +23,19 @@ const tests=[
 
 import {readFileSync} from 'node:fs';
 const source = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
-assert.match(source('blackcell-os.html'), /blackcell-os\.js\?[^'"]*vostekStudio=20261218-chat2/);
-assert.match(source('blackcell-os.js'), /blackcell-global-uniform-dashboard\.js\?[^'"]*vostekStudio=20261218-chat2/);
+assert.match(source('blackcell-os.html'), /blackcell-os\.js\?[^'"]*vostekStudio=20261218-vision3/);
+assert.match(source('blackcell-os.js'), /blackcell-global-uniform-dashboard\.js\?[^'"]*vostekStudio=20261218-vision3/);
 assert.match(source('blackcell-global-uniform-dashboard.js'), /createGunnerIntelligenceStudio\(/);
 assert.doesNotMatch(source('blackcell-global-uniform-dashboard.js'), /createVostekWorkspace\(|vostek\.attach\(/);
 console.log('PASS: public publishing loader chain targets VOSTEK 4.0, with no legacy mount');
+
+assert(photoQuestion('How many men do you see?'));
+assert(photoQuestion('Do you see the photo?'));
+assert(photoQuestion('What color is the uniform?'));
+assert(!photoQuestion('Hello Gunner'));
+const proposals=proposedVisionRegions({complete:true,regions:[{...good,x:.1,y:.1,w:.2,h:.3,observation:'Fabric visibly green'},{...good,x:.9,y:.2,w:.3,h:.4}]},countries,categories,branches,styles);
+assert.equal(proposals.length,1);
+assert.equal(proposals[0].state,'draft');
+assert.equal(proposals[0].label.notes,'Fabric visibly green');
+assert.equal(proposedVisionRegions({complete:false,regions:[{...good,x:.1,y:.1,w:.2,h:.3}]},countries,categories,branches,styles).length,0);
+console.log('PASS: visual question routing; invalid/incomplete boxes rejected; proposals never approved');
