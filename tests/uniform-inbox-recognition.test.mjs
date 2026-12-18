@@ -68,7 +68,7 @@ test('Scanner discloses separate server reference workspace and reports actual a
  assert.match(s,/Server model: separate manual reference workspace/);
  assert.match(s,/does not run the trained server model/);
  assert.match(s,/trainingLink.disabled=scanning\|\|applying/);
- assert.match(d,/openTraining:\(\)=>vostek.open\('training'\)/);
+ assert.doesNotMatch(d,/openTraining:\(\)=>vostek.open\('training'\)/);assert.match(d,/createGunnerIntelligenceStudio\(/);
  assert.match(s,/scanDone=i\+1;scanReadErrors=readFailures;scanToolErrors=modelFailures/);
  assert.match(s,/catch\(e\)\{scanError=/);
  assert.match(s,/dispose\(\)\{disposed=true;cancelled=true;stopScanTimer\(\)/);
@@ -79,7 +79,7 @@ test('Scanner offers manual reference workspace navigation and accurately scopes
  const d=readFileSync(new URL('../blackcell-global-uniform-dashboard.js',import.meta.url),'utf8');
  assert.match(s,/Open Reference Comparison/);
  assert.match(s,/comparisonLink\.disabled=scanning\|\|applying\|\|!openReferenceComparison/);
- assert.match(d,/openReferenceComparison:\(\)=>vostek.open\('compare'\)/);
+ assert.doesNotMatch(d,/openReferenceComparison:\(\)=>vostek.open\('compare'\)/);assert.match(d,/createGunnerIntelligenceStudio\(/);
  assert.match(s,/'engine_scope','server_model_used','scan_started_utc','scan_state','processing_notes'/);
  assert.match(s,/'Metadata and enabled optional local tools','No'/);
  assert.match(s,/Strong text match; not verified/);
