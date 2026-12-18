@@ -61,6 +61,36 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(restored.rows("owner-b"),[])
         with self.assertRaises(ValueError): restored.model("owner-b")
         self.assertNotIn("vector",restored.rows("owner-a")[0])
+    def test_ranked_comparison_returns_owner_training_swatches_only(self):
+        self.populate()
+        self.store.add("owner-b",ref(100,"US"),pixels("US",6))
+        self.store.train("owner-a")
+        request={"action":"compare","uniformOnly":True,"nonExplicit":True,
+                 "crop":base64.b64encode(pixels("US",4)).decode()}
+        result=dispatch(self.store,"owner-a",request)
+        evidence=result["comparison"]
+        self.assertEqual(evidence["schema"],"vostek-comparison-v1")
+        self.assertTrue(evidence["review_only"])
+        self.assertFalse(evidence["calibrated"])
+        self.assertEqual(len(evidence["candidates"]),2)
+        self.assertEqual(evidence["candidates"][0]["label"]["country"],result["prediction"]["country"])
+        self.assertAlmostEqual(evidence["candidates"][0]["score"]-evidence["candidates"][1]["score"],
+                               result["prediction"]["margin"],places=3)
+        import hashlib
+        for candidate in evidence["candidates"]:
+            crop=base64.b64decode(candidate["swatch"]["rgb"],validate=True)
+            self.assertIn(crop,[pixels(candidate["label"]["country"],i) for i in range(3)])
+            self.assertEqual(candidate["swatch"]["sha256"],hashlib.sha256(crop).hexdigest())
+        with self.assertRaises(ValueError):
+            dispatch(self.store,"owner-b",request)
+
+    def test_single_class_comparison_has_no_fabricated_runner_up(self):
+        for i in range(3):
+            self.store.add("owner-a",ref(i+1,"US"),pixels("US",i))
+        self.store.train("owner-a")
+        r=self.store.compare_evidence("owner-a",features(pixels("US",4)))
+        self.assertEqual(len(r["comparison"]["candidates"]),1)
+        self.assertFalse(r["prediction"]["supported"])
     def test_duplicate_and_model_invalidation(self):
         self.populate()
         with self.assertRaises(ValueError): self.store.add("owner-a",ref(9,"US","holdout"),pixels("US",0))

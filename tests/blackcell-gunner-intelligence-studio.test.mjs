@@ -23,8 +23,8 @@ const tests=[
 
 import {readFileSync} from 'node:fs';
 const source = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
-assert.match(source('blackcell-os.html'), /blackcell-os\.js\?[^'"]*vostekStudio=20261218-disambiguation1/);
-assert.match(source('blackcell-os.js'), /blackcell-global-uniform-dashboard\.js\?[^'"]*vostekStudio=20261218-disambiguation1/);
+assert.match(source('blackcell-os.html'), /blackcell-os\.js\?[^'"]*vostekStudio=20261218-multicue1/);
+assert.match(source('blackcell-os.js'), /blackcell-global-uniform-dashboard\.js\?[^'"]*vostekStudio=20261218-multicue1/);
 assert.match(source('blackcell-global-uniform-dashboard.js'), /createGunnerIntelligenceStudio\(/);
 assert.doesNotMatch(source('blackcell-global-uniform-dashboard.js'), /createVostekWorkspace\(|vostek\.attach\(/);
 console.log('PASS: public publishing loader chain targets VOSTEK 4.0, with no legacy mount');
@@ -39,3 +39,23 @@ assert.equal(proposals[0].state,'draft');
 assert.equal(proposals[0].label.notes,'Fabric visibly green');
 assert.equal(proposedVisionRegions({complete:false,regions:[{...good,x:.1,y:.1,w:.2,h:.3}]},countries,categories,branches,styles).length,0);
 console.log('PASS: visual question routing; invalid/incomplete boxes rejected; proposals never approved');
+
+import {cueReceipt,cueSignal,independentCueSummary,rankedComparisonReceipt} from '../blackcell-gunner-intelligence-studio.js';
+const cueHash='a'.repeat(64),unseen={status:'not_visible',observation:'',box:null};
+const observed={status:'visible',observation:'Flag patch',box:{x:.1,y:.1,w:.1,h:.1},country_code:'US'};
+const cueResult={state:'completed',complete:true,verified:false,regions:[],cues:{schema:'vostek-cues-v1',review_only:true,calibrated:false,image_sha256:cueHash,observations:{flag_trf:observed,pocket_collar:unseen,rank_slide:unseen,service_tape:{...unseen,service_text:''}}}};
+assert(cueReceipt(cueResult,cueHash));
+assert(!cueReceipt(cueResult,'b'.repeat(64)));
+assert(!cueReceipt({...cueResult,complete:false},cueHash));
+assert(!cueReceipt({...cueResult,cues:{...cueResult.cues,calibrated:true}},cueHash));
+assert.equal(cueSignal('flag_trf',observed,{label:{country:'US'}}),'suggested_match');
+assert.equal(cueSignal('flag_trf',observed,{label:{country:'GB'}}),'suggested_conflict');
+assert.equal(cueSignal('pocket_collar',observed,{label:{country:'US'}}),'unassessed');
+assert.deepEqual(independentCueSummary({flag_trf:'match',rank_slide:'conflict'}),{match:1,conflict:1,unassessed:2});
+const label={country:'US',category:'Military',branch:'Marine Corps',style:'Utility',era:'',pattern:'Woodland MARPAT'};
+const pred={...label,score:.90,margin:.03,mode:'multi_class'};
+const actual={schema:'vostek-comparison-v1',review_only:true,calibrated:false,candidates:[{label,score:.90,swatch:null},{label:{...label,country:'GB',branch:'British Army',pattern:'MTP'},score:.87,swatch:null}]};
+assert(await rankedComparisonReceipt(actual,pred,countries,categories,branches,styles));
+assert.equal(await rankedComparisonReceipt({...actual,candidates:[actual.candidates[0]]},pred,countries,categories,branches,styles),null);
+assert.equal(await rankedComparisonReceipt({...actual,candidates:[actual.candidates[0],{...actual.candidates[1],score:.81}]},pred,countries,categories,branches,styles),null);
+console.log('PASS: multi-cue digest binding, abstention, independent review counts and ranked receipt consistency');

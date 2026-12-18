@@ -112,6 +112,239 @@ REGION_SCHEMA = {
     "additionalProperties": False
 }
 
+def inspection_payload(value, report, owners, visible_regions):
+    """Validate and minimize the private inspection receipt; no inferred labels."""
+    if not isinstance(value,dict) or value.get("schema")!="vostek-inspection-mask-v1" or value.get("review_only") is not True or value.get("strict_exclusion_verified") is not False:
+        raise ValueError("Invalid diagnostic receipt")
+    w,h,mw,mh,n=[value.get(k) for k in ("width","height","mask_width","mask_height","mask_pixels")]
+    if any(type(i) is not int for i in (w,h,mw,mh,n)) or not (1<=w<=1200 and 1<=h<=1200 and 1<=mw<=min(w,256) and 1<=mh<=min(h,256) and 0<=n<=w*h) or (w,h)!=(report.get("width"),report.get("height")):
+        raise ValueError("Invalid diagnostic dimensions")
+    bits=value.get("mask_bits")
+    if not isinstance(bits,str) or len(bits)>11000 or len(base64.b64decode(bits,validate=True))!=(mw*mh+7)//8:
+        raise ValueError("Invalid packed mask")
+    persons=[]
+    for p in report["persons"]:
+        entry={"id":p["id"],"box":dict(zip(("x","y","w","h"),owners[p["id"]]))}
+        for k in ("clothing_pixels","overlap_excluded_pixels"):
+            v=p.get(k)
+            if type(v) is not int or not 0<=v<=w*h:
+                raise ValueError("Invalid mask counts")
+            entry[k]=v
+        persons.append(entry)
+    checks=value.get("region_checks")
+    if not isinstance(checks,list) or len(checks)!=len(report["regions"]):
+        raise ValueError("Invalid diagnostic regions")
+    validated=[]
+    for raw,check in zip(report["regions"], checks):
+        if not isinstance(check,dict) or check.get("person_id")!=raw["person_id"] or any(check.get(k)!=raw[k] for k in ("x","y","w","h")) or type(check.get("inside_predicted_mask")) is not bool:
+            raise ValueError("ROI diagnostic mismatch")
+        x0,y0,x1,y1=round(raw["x"]*w),round(raw["y"]*h),round((raw["x"]+raw["w"])*w),round((raw["y"]+raw["h"])*h)
+        if check.get("pixels")!=[x0,y0,x1,y1] or not 0<=x0<x1<=w or not 0<=y0<y1<=h:
+            raise ValueError("ROI pixels mismatch")
+        if raw["w"]*raw["h"]<.002:
+            continue
+        validated.append({"person_id":raw["person_id"],**{k:raw[k] for k in ("x","y","w","h")},
+                          "pixels":[x0,y0,x1,y1],"inside_predicted_mask":check["inside_predicted_mask"]})
+    if len(validated)!=len(visible_regions):
+        raise ValueError("Visible ROI mismatch")
+    out={"schema":"vostek-inspection-mask-v1","width":w,"height":h,"mask_width":mw,"mask_height":mh,
+            "mask_bits":bits,"mask_pixels":n,"persons":persons,"region_checks":validated,
+            "review_only":True,"strict_exclusion_verified":False}
+    if "quality" in value:
+        q=value["quality"]
+        if not isinstance(q,dict) or q.get("schema")!="vostek-quality-v1" or q.get("review_only") is not True or q.get("semantic_gear_verified") is not False:
+            raise ValueError("Invalid quality schema")
+        b=q.get("layer_bytes")
+        if not isinstance(b,str) or len(b)>90000:raise ValueError("Invalid layers")
+        raw_layers=base64.b64decode(b,validate=True);raw_bits=base64.b64decode(bits,validate=True)
+        ids={int(p["id"][1:]) for p in persons}
+        if len(raw_layers)!=mw*mh:raise ValueError("Invalid layer length")
+        for i,bucket in enumerate(raw_layers):
+            c,owner=bucket>>5,bucket&31
+            if not ((c==0 and owner==0) or (c==4 and owner==0) or (c in (1,2,3) and owner in ids)) or (c==1)!=bool(raw_bits[i>>3]&(128>>(i&7))):
+                raise ValueError("Invalid layer membership")
+        ps=q.get("persons");qs=q.get("region_checks")
+        if not isinstance(ps,list) or len(ps)!=len(persons) or not isinstance(qs,list) or len(qs)!=len(checks):raise ValueError("Invalid quality counts")
+        count_fields=("initial","overlap","semantic","shadow","bright","outlier","usable","risk","other")
+        stats=[];safe=[]
+        for p,v in zip(persons,ps):
+            if not isinstance(v,dict) or v.get("person_id")!=p["id"] or any(type(v.get(k)) is not int or not 0<=v[k]<=w*h for k in count_fields):raise ValueError("Invalid quality stats")
+            t=v.get("delta_e_threshold")
+            if type(t) not in (int,float) or not 24<=t<=300 or v["initial"]!=sum(v[k] for k in ("overlap","semantic","shadow","bright","outlier","usable")) or v["risk"]>v["usable"] or v["usable"]!=p["clothing_pixels"] or v["overlap"]!=p["overlap_excluded_pixels"]:raise ValueError("Inconsistent quality stats")
+            entry={"person_id":p["id"],**{k:v[k] for k in count_fields},"delta_e_threshold":t}
+            if "boundary" in v:
+                if type(v["boundary"]) is not int or not 0<=v["boundary"]<=v["semantic"]:raise ValueError("Invalid boundary removal count")
+                entry["boundary"]=v["boundary"]
+            stats.append(entry)
+        if sum(v["usable"] for v in stats)!=n:raise ValueError("Inconsistent clean count")
+        for r,v,check in zip(report["regions"],qs,checks):
+            if not isinstance(v,dict) or v.get("person_id")!=r["person_id"] or v.get("pixels")!=check["pixels"] or not check["inside_predicted_mask"]:raise ValueError("Invalid quality ROI")
+            x0,y0,x1,y1=v["pixels"];area=(x1-x0)*(y1-y0)
+            if type(v.get("risk_pixels")) is not int or not 0<=v["risk_pixels"]<=area or v.get("reference_size") is not (x1-x0==y1-y0==96):raise ValueError("Invalid quality ROI measurement")
+            if r["w"]*r["h"]>=.002:safe.append({"person_id":v["person_id"],"pixels":v["pixels"],"risk_pixels":v["risk_pixels"],"reference_size":v["reference_size"]})
+        out["quality"]={"schema":"vostek-quality-v1","review_only":True,"semantic_gear_verified":False,"layer_bytes":q["layer_bytes"],"persons":stats,"region_checks":safe}
+    return out
+
+def perception_payload(data):
+    """Translate only validated geometry; never trust proposed classification."""
+    report = data.get("report")
+    if data.get("ok") is not True or not isinstance(report,dict) or report.get("schema") != "gunner-perception-41-preview" or report.get("review_only") is not True:
+        raise ValueError("Invalid perception receipt")
+    persons, regions = report.get("persons"), report.get("regions")
+    count = report.get("person_proposals")
+    if (not isinstance(persons,list) or not isinstance(regions,list) or type(count) is not int
+        or count != len(persons) or not 0 <= count <= 24 or len(regions)>24
+        or type(report.get("person_limit_reached")) is not bool):
+        raise ValueError("Invalid perception counts")
+    def box(item):
+        if not isinstance(item,dict):
+            raise ValueError("Invalid box")
+        c = [item.get(k) for k in ("x","y","w","h")]
+        if any(type(v) not in (float,int) or not 0 <= v <= 1 for v in c):
+            raise ValueError("Invalid coordinates")
+        x,y,w,h = c
+        if w<=0 or h<=0 or x+w>1.00001 or y+h>1.00001:
+            raise ValueError("Invalid bounds")
+        return c
+    owners = {}
+    for p in persons:
+        if not isinstance(p,dict) or p.get("verified") is not False or not isinstance(p.get("id"),str) or not re.fullmatch(r"P[0-9]{2}",p["id"]) or p["id"] in owners:
+            raise ValueError("Invalid person proposal")
+        owners[p["id"]] = box(p.get("box"))
+    result=[]
+    for r in regions:
+        if not isinstance(r,dict) or r.get("verified") is not False or r.get("kind")!="predicted_textile_patch" or not isinstance(r.get("person_id"),str) or r["person_id"] not in owners:
+            raise ValueError("Invalid textile proposal")
+        x,y,w,h = box(r); a,b,c,d=owners[r["person_id"]]
+        if x<a-1e-6 or y<b-1e-6 or x+w>a+c+1e-6 or y+h>b+d+1e-6:
+            raise ValueError("Textile box outside person proposal")
+        if w*h < .002:  # Existing studio ignores smaller regions.
+            continue
+        result.append(dict(x=x,y=y,w=w,h=h,country="",category="",branch="",style="",pattern="",era="",observation=r["person_id"]+" — predicted textile patch; inspect garment before approval."))
+    represented=len({r["observation"].split(" ")[0] for r in result})
+    answer = (f"Person and clothing detector: {count} tentative person proposal(s); "
+              f"{len(result)} garment-region proposal(s) across {represented} detected person(s). "
+              "These are not confirmed counts or classifications. Overlap and uncertain clothing pixels are excluded; small patches may be omitted. "
+              "Inspect the boxes and add missed garments. Use Ask photo for visual observations and Compare reference for candidate labels.")
+    if report["person_limit_reached"]:
+        answer += " The detector reached its proposal limit; additional people may be present."
+    if not result:
+        answer += " No usable garment boxes were found; draw regions manually."
+    payload={"state":"completed","answer":answer,"complete":True,"verified":False,"regions":result,
+            "perception":{"person_proposals":count,"displayed_regions":len(result),"persons_with_regions":represented,"review_only":True}}
+    if "inspection" in data:
+        try:
+            payload["inspection"]=inspection_payload(data["inspection"],report,owners,result)
+            if "quality" in payload["inspection"]:payload["answer"]+=" Per-subject color and semantic exclusion proposals are active. Gear and headgear need human review."
+        except (ValueError,TypeError,KeyError,OverflowError):
+            # The prior detector pathway remains available if optional diagnostics fail.
+            payload["inspection_error"]="Inspection diagnostics rejected; garment proposals require review."
+    return payload
+
+def perception_preview(image):
+    from pathlib import Path
+    import ipaddress
+    if os.path.exists(DISABLED):
+        raise PermissionError("Vision disabled")
+    address = ipaddress.IPv4Address(os.environ["VISION_PERCEPTION_IP"])
+    if not address.is_private or address.is_loopback or address.is_link_local or address.is_unspecified:
+        raise ValueError("Invalid private perception address")
+    token = (Path(os.environ["CREDENTIALS_DIRECTORY"])/"perception.token").read_text().strip()
+    if not re.fullmatch(r"[0-9a-f]{64}",token):
+        raise ValueError("Invalid perception credential")
+    data = post(str(address),18791,"/perception/v1",{"action":"scan","image":image},120,"Bearer "+token)
+    if os.path.exists(DISABLED):
+        raise PermissionError("Vision disabled")
+    return perception_payload(data)
+
+CUE_TYPES = ("flag_trf", "pocket_collar", "rank_slide", "service_tape")
+CUE_STATUS = ("visible", "uncertain", "not_visible")
+CUE_PROMPT = (
+    "Inspect ONLY the supplied selected subject crop, not the original group. Return the four "
+    "independent cues in the requested JSON format. For each, record visible, uncertain or not_visible. "
+    "flag_trf: flag design, orientation, location and recognition flash; country_code is a two-letter "
+    "country code ONLY if the flag is clearly visible and recognized; otherwise empty. "
+    "pocket_collar: describe only visible pocket geometry, collar, fasteners and seams. "
+    "rank_slide: describe visible rank patch/slide shape, placement and markings, never guess a rank. "
+    "service_tape: transcribe readable organization or service text only; never transcribe personal names, "
+    "identifiers or serial numbers. Put service designation in service_text only if clearly legible. "
+    "For visible observations give a tight normalized box within this image; use null for other states. "
+    "Do not assert country, service, rank or pattern classification from camouflage. "
+    "No matching scores, confidence percentages, personal identification, or reference-image claims. "
+    "All observations and boxes are unverified proposals."
+)
+CUE_BOX = {"type":"object","properties":{k:{"type":"number"} for k in ("x","y","w","h")},
+           "required":["x","y","w","h"],"additionalProperties":False}
+def cue_field(kind):
+    properties = {"status":{"type":"string","enum":list(CUE_STATUS)},
+                  "observation":{"type":"string"},"box":{"anyOf":[CUE_BOX,{"type":"null"}]}}
+    if kind=="flag_trf":
+        properties["country_code"]={"type":"string"}
+    if kind=="service_tape":
+        properties["service_text"]={"type":"string"}
+    return {"type":"object","properties":properties,"required":list(properties),"additionalProperties":False}
+CUE_SCHEMA = {"type":"object","properties":{k:cue_field(k) for k in CUE_TYPES},
+              "required":list(CUE_TYPES),"additionalProperties":False}
+
+def parse_cue_receipt(content, reason, image):
+    if reason!="stop" or not isinstance(content,str) or len(content)>16000:
+        raise ValueError("Incomplete cue response")
+    def unique_fields(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:
+                raise ValueError("Duplicate cue field")
+            result[key]=value
+        return result
+    data=json.loads(content,object_pairs_hook=unique_fields)
+    if not isinstance(data,dict) or set(data)!=set(CUE_TYPES):
+        raise ValueError("Invalid cue response")
+    result={}
+    for k in CUE_TYPES:
+        item=data[k]
+        if not isinstance(item,dict) or set(item)!=set(cue_field(k)["required"]):
+            raise ValueError("Invalid cue fields")
+        status=item["status"]; observation=item["observation"]; box=item["box"]
+        if status not in CUE_STATUS or not isinstance(observation,str) or len(observation)>400:
+            raise ValueError("Invalid cue observation")
+        if status=="visible":
+            if not observation.strip() or not isinstance(box,dict) or set(box)!={"x","y","w","h"}:
+                raise ValueError("Visible cue requires an observation and box")
+            values=[box[k] for k in ("x","y","w","h")]
+            if any(type(v) not in (float,int) or not 0<=v<=1 for v in values):
+                raise ValueError("Invalid cue box")
+            x,y,w,h=values
+            if w*h<=0 or x+w>1.00001 or y+h>1.00001:
+                raise ValueError("Invalid cue bounds")
+        elif box is not None:
+            raise ValueError("Uncertain cue must not expose a crop")
+        if k=="flag_trf":
+            code=item["country_code"]
+            if not isinstance(code,str) or (code and (status!="visible" or not re.fullmatch(r"[A-Z]{2}",code) or code=="ZZ")):
+                raise ValueError("Invalid flag proposal")
+        if k=="service_tape":
+            tape=item["service_text"]
+            if not isinstance(tape,str) or len(tape)>80 or (tape and status!="visible"):
+                raise ValueError("Invalid service-text proposal")
+        result[k]=item
+    return {"state":"completed","complete":True,"verified":False,"regions":[],
+            "answer":"Four independent visual cue proposals. Director review required.",
+            "cues":{"schema":"vostek-cues-v1","review_only":True,"calibrated":False,
+                    "image_sha256":hashlib.sha256(base64.b64decode(image,validate=True)).hexdigest(),
+                    "observations":result}}
+
+def infer_cues(image):
+    if os.path.exists(DISABLED):
+        raise PermissionError("Vision disabled")
+    request={"model":MODEL,"stream":False,"keep_alive":0,"format":CUE_SCHEMA,
+             "messages":[{"role":"system","content":PROMPT+" "+CUE_PROMPT},
+                         {"role":"user","content":"Inspect the four independent uniform cues.","images":[image]}],
+             "options":{"num_ctx":4096,"num_predict":1200,"num_thread":2,"temperature":0}}
+    result=post(HOST,11434,"/api/chat",request,150)
+    if os.path.exists(DISABLED):
+        raise PermissionError("Vision disabled")
+    return parse_cue_receipt(result.get("message",{}).get("content"),result.get("done_reason"),image)
+
 def analyze(job, image, question, mode):
     def infer(structured):
         if os.path.exists(DISABLED):
@@ -141,7 +374,11 @@ def analyze(job, image, question, mode):
               flush=True)
         return response_payload(content,reason,"regions" if structured else "question")
     try:
-        if mode == "regions":
+        if mode == "cues":
+            update = infer_cues(image)
+        elif mode == "regions" and os.environ.get("VISION_PERCEPTION_IP"):
+            update = perception_preview(image)
+        elif mode == "regions":
             try:
                 update = infer(True)
             except (ValueError, TimeoutError, OSError, http.client.HTTPException) as error:
@@ -216,7 +453,7 @@ class Handler(BaseHTTPRequestHandler):
             if action != 'scan' or set(body) != {'action','image','question','mode'} or not isinstance(body['image'],str):
                 raise ValueError('Invalid scan')
             question=body['question']; mode=body['mode']
-            if not isinstance(question,str) or not 1<=len(question.strip())<=1000 or mode not in ('question','regions'):
+            if not isinstance(question,str) or not 1<=len(question.strip())<=1000 or mode not in ('question','regions','cues'):
                 raise ValueError('Invalid question or analysis mode')
             image=body['image']; raw=base64.b64decode(image,validate=True)
             if not 4 <= len(raw) <= 1_400_000 or not raw.startswith(b'\xff\xd8\xff') or not raw.endswith(b'\xff\xd9'):
