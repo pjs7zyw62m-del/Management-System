@@ -1,0 +1,20 @@
+// Host supplies authenticated request(action, payload); no credentials stored here.
+export function mountGlobalRegistry(root, request) {
+ const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
+ const panel=el('section');panel.className='vg-registry';
+ const style=el('style');style.textContent='.vg-registry{background:#14181d;color:#e5e9ed;padding:16px;font:14px system-ui}.vg-grid{display:grid;grid-template-columns:24% 46% 30%;gap:8px;grid-template-columns:minmax(0,24fr) minmax(0,46fr) minmax(0,30fr)}.vg-grid>section{border:1px solid #36434b;border-radius:8px;padding:12px;overflow:auto;max-height:65vh}.vg-registry button,.vg-registry input{background:#222b32;color:inherit;border:1px solid #46545d;border-radius:5px;padding:8px;margin:3px;max-width:95%}.vg-registry button:focus{outline:2px solid #68cbd5}.vg-registry h2,.vg-registry h3{color:#82d6df}.vg-registry img{max-width:100%}@media(max-width:700px){.vg-grid{grid-template-columns:1fr}.vg-grid>section{max-height:45vh}}';
+ const title=el('h2','VOSTEK 4.3 | Global Uniform Registry'), status=el('p','Connecting to authenticated registry…'), grid=el('div');grid.className='vg-grid';
+ const left=el('section'), center=el('section'), right=el('section');grid.append(left,center,right);panel.append(style,title,status,grid);root.append(panel);
+ let generation=0, countries=[];
+ const fail=e=>{status.textContent='Registry unavailable: '+(e?.message||'Request failed')};
+ async function call(action,payload={}){const r=await request(action,payload);if(!r||r.ok===false)throw Error(r?.error||'Invalid registry response');return r}
+ function heading(node,text){node.replaceChildren(el('h3',text))}
+ function button(node,label,fn){const b=el('button',label);b.type='button';b.onclick=()=>Promise.resolve(fn()).catch(fail);node.append(b)}
+ function fields(node,obj,keys){for(const k of keys)if(obj?.[k]!=null)node.append(el('p',k.replaceAll('_',' ')+': '+String(obj[k])))}
+ async function uniform(u){const g=++generation;heading(center,u.name);heading(right,'Verified evidence');const r=await call('global_uniform_detail',{uniform_id:u.id});if(g!==generation)return;fields(center,r.uniform||u,['category','valid_from','valid_to','verified','source_url']);center.append(el('h3','Camouflage patterns'));for(const p of r.patterns||[])center.append(el('p',p.name));center.append(el('h3','Identification anchors'));for(const a of r.anchors||[])center.append(el('p',a.kind));const refs=r.references||[];right.append(el('p',refs.length+' returned verified references'));for(const ref of refs)fields(right,ref,['media_ref','subject_ref','reviewed_at']);right.append(el('p',r.calibration?JSON.stringify(r.calibration):'Calibration not supplied by server'));status.textContent='Uniform detail loaded'}
+ async function country(c){const g=++generation;heading(center,c.name);heading(right,'Verified evidence');const r=await call('global_country_detail',{country_code:c.code});if(g!==generation)return;fields(center,c,['code','military_status']);for(const b of r.branches||[]){const d=el('details'),s=el('summary',b.name);d.append(s);for(const u of b.uniforms||[])button(d,u.name,()=>uniform(u));center.append(d)}if(!(r.branches||[]).length)center.append(el('p','No branch records available; military status is not inferred.'));status.textContent='Country detail loaded'}
+ const search=el('input');search.placeholder='Search countries';search.setAttribute('aria-label','Search countries');const list=el('div');left.append(el('h3','Countries and territories'),search,list);
+ function render(){list.replaceChildren();const q=search.value.toLowerCase();for(const c of countries.filter(c=>(c.name+' '+c.code).toLowerCase().includes(q)))button(list,c.name,()=>country(c))}
+ search.oninput=render;heading(center,'Select a country');heading(right,'Verified evidence');call('global_country_list').then(r=>{countries=r.countries||[];render();status.textContent=countries.length+' registry entries loaded'}).catch(fail);
+ return ()=>{generation++;panel.remove()};
+}
