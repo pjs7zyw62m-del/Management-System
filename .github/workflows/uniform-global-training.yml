@@ -8,6 +8,7 @@ on:
       - 'blackcell-global-uniform-dashboard.js'
       - 'blackcell-gunner-intelligence-studio.js'
       - 'tests/blackcell-gunner-intelligence-studio.test.mjs'
+      - 'tests/studio-chat-runtime.test.mjs'
       - 'tests/uniform-global-training.test.mjs'
       - '.github/workflows/uniform-global-training.yml'
   push:
@@ -19,6 +20,7 @@ on:
       - 'blackcell-global-uniform-dashboard.js'
       - 'blackcell-gunner-intelligence-studio.js'
       - 'tests/blackcell-gunner-intelligence-studio.test.mjs'
+      - 'tests/studio-chat-runtime.test.mjs'
       - 'tests/uniform-global-training.test.mjs'
       - 'tests/uniform-inbox-recognition.test.mjs'
       - 'blackcell-vostek.js'
@@ -33,8 +35,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --check blackcell-uniform-server-training-center.js && node --check blackcell-uniform-training-index.js && node --check blackcell-uniform-training-worker.js && node --check blackcell-uniform-training-center.js && node --check blackcell-global-uniform-dashboard.js
-      - run: node --test tests/uniform-global-training.test.mjs tests/uniform-inbox-recognition.test.mjs tests/blackcell-gunner-intelligence-studio.test.mjs
+      - run: node --check blackcell-uniform-server-training-center.js && node --check blackcell-uniform-training-index.js && node --check blackcell-uniform-training-worker.js && node --check blackcell-uniform-training-center.js && node --check blackcell-global-uniform-dashboard.js && node --check blackcell-gunner-intelligence-studio.js
+      - run: node --test tests/uniform-global-training.test.mjs tests/uniform-inbox-recognition.test.mjs tests/blackcell-gunner-intelligence-studio.test.mjs tests/studio-chat-runtime.test.mjs
   server-tests:
     runs-on: ubuntu-latest
     steps:
