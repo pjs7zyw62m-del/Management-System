@@ -61,7 +61,7 @@ cd "$LAB/source"
 cat <<'SUMS' | sha256sum -c -
 beeb08ba7880a5bdd97f1b1f45a38d70e84eaa7dba4f5cd41f4b3de113516832  perception.py
 01196fba32fc171578b76301d555d815b8b7a1ebdd63558ad484dcd2dc97895b  test_perception.py
-297b1bfed4b9d9ecbc4a70947a05fa755804cdf2edc5b42480d3623033d05065  Dockerfile
+8661eec484c8d0201143ff36df0e039fae38cf887481b7cdf3ca25fe157c908a  Dockerfile
 8a01a0c6b5cacf5619f850fc5793a091a8b4140358313d7b0d67873cf1734738  README.md
 SUMS
 printf '%s\n' "$REV" > "$LAB/SOURCE_REVISION"
