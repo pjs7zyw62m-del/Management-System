@@ -13,7 +13,7 @@ PORT=18790
 mkdir -p "$BACKUP"
 exec > >(tee "$BACKUP/activation.log") 2>&1
 trap 'echo "[FAIL] Check failed at line $LINENO"' ERR
-echo "=== GUNNER VISION 4.0.2 | BACKEND ONLY ==="
+echo "=== GUNNER VISION 4.0.2 | BACKEND ROUTE RECOVERY ==="
 [[ $(id -u) == 0 ]]
 [[ -f /opt/blackcell/genesis/secrets/disabled && -f /opt/blackcell/genesis/broker-private/disabled ]]
 [[ ! -e "$APP" && ! -e "$UNIT" ]]
@@ -32,6 +32,16 @@ if grep -Eq 'location[[:space:]]+=[[:space:]]+/gunner-vision/v1[[:space:]]*\{' "
 # Check that the private existing VOSTEK endpoint denies an anonymous caller.
 CODE=$(curl --max-time 10 -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"action":"status"}' http://127.0.0.1:8765/uniform-ai/v1)
 [[ "$CODE" == 401 || "$CODE" == 403 ]]
+# Validate the exact virtual host and loopback listener before creating any resources.
+CODE=$(curl --max-time 10 -sS -o "$BACKUP/existing-proxy-response.json" -w '%{http_code}' -X POST -H 'Host: api.blackcellcorp.com' -H 'Origin: https://blackcellcorp.com' -H 'Content-Type: application/json' -d '{"action":"status"}' http://127.0.0.1:8081/uniform-ai/v1)
+echo "[INFO] Existing Uniform AI route via api.blackcellcorp.com:8081 HTTP $CODE"
+if [[ "$CODE" != 401 && "$CODE" != 403 ]]; then
+  echo '[STOP] Existing virtual-host route not found or not protected; no backend resources created.'
+  echo 'Configured listener and server-name summary (no credentials):'
+  grep -E '^[[:space:]]*(listen|server_name)[[:space:]]' "$CONF" || true
+  exit 1
+fi
+echo '[PASS] Existing API virtual host and listener verified'
 IMAGE=$(docker inspect -f '{{.Image}}' "$ORIGINAL")
 VOL=$(docker inspect -f '{{range .Mounts}}{{if and (eq .Destination "/root/.ollama") (eq .Type "volume")}}{{.Name}}{{end}}{{end}}' "$ORIGINAL")
 [[ -n "$VOL" ]]; docker volume inspect "$VOL" >/dev/null
@@ -343,9 +353,27 @@ touch "$BACKUP/nginx.applied"
 cp "$BACKUP/nginx.next.conf" "$CONF"
 nginx -t
 systemctl reload nginx
-CODE=$(curl -sS --max-time 8 -o "$BACKUP/anonymous-response.json" -w '%{http_code}' -X POST -H 'Host: api.blackcellcorp.com' -H 'Origin: https://blackcellcorp.com' -H 'Content-Type: application/json' -d '{"action":"status"}' http://127.0.0.1:8081/gunner-vision/v1)
-[[ "$CODE" == 403 ]]
-python3 -c 'import json,sys; assert json.load(open(sys.argv[1])) == {"ok":False,"error":"Verified owner required"}' "$BACKUP/anonymous-response.json"
+# A successful reload signal does not mean a new nginx worker is ready yet.
+# Never treat an nginx 404 or generic 403 as a successful authentication check.
+verify_vision_proxy() {
+  local attempt code
+  for attempt in $(seq 1 25); do
+    code=$(curl -sS --max-time 3 -o "$BACKUP/anonymous-response.json" -w '%{http_code}' -X POST -H 'Host: api.blackcellcorp.com' -H 'Origin: https://blackcellcorp.com' -H 'Connection: close' -H 'Content-Type: application/json' -d '{"action":"status"}' http://127.0.0.1:8081/gunner-vision/v1 || true)
+    echo "[INFO] Proxy verification $attempt/25: HTTP ${code:-000}"
+    if [[ "$code" == 403 ]] && python3 -c 'import json,sys; assert json.load(open(sys.argv[1])) == {"ok":False,"error":"Verified owner required"}' "$BACKUP/anonymous-response.json" 2>/dev/null; then
+      return 0
+    fi
+    case "$code" in
+      000|404|502|503|504|'') sleep 1 ;;
+      *) echo '[STOP] Unexpected response or unverified authorization denial; refusing activation.'; return 1 ;;
+    esac
+  done
+  echo '[STOP] New route did not become reachable before the verification deadline.'
+  echo 'Configured listener and server-name summary (no credentials):'
+  grep -E '^[[:space:]]*(listen|server_name)[[:space:]]' "$CONF" || true
+  return 1
+}
+verify_vision_proxy
 echo '[PASS] New route denies anonymous access'
 docker inspect -f '{{.Id}} {{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}' blackcell-gunner-local-gunner-1 blackcell-gunner-local-ollama-1 > "$BACKUP/production.after"
 cmp -s "$BACKUP/production.before" "$BACKUP/production.after"
