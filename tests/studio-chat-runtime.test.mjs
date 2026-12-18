@@ -32,4 +32,29 @@ click('Stop waiting');await check('Stopped waiting');await wait(()=>!btn('Refres
 await wait(()=>!btn('Send').disabled,'send enabled');click('Send');await check('Gunner response received');await answer('Verified simulated answer: My next message');
 mock.mode='lost';set('Lost acknowledgement');await wait(()=>!btn('Send').disabled,'send enabled');click('Send');await check('Connection interrupted');assert.equal(input.value,'Lost acknowledgement');assert(btn('Send').disabled);mock.mode='normal';await wait(()=>!btn('Refresh response').disabled,'refresh enabled');click('Refresh response');await check('Gunner response received');await answer('Verified simulated answer: Lost acknowledgement');assert.equal(mock.calls.filter(x=>x.action==='start'&&x.data.question==='Lost acknowledgement').length,1);console.log('PASS: lost acknowledgement recovered without duplicate submission');
 mock.failList=true;set('Server error test');await wait(()=>!btn('Send').disabled,'send enabled');click('Send');await check('Private service unavailable');assert.equal(input.value,'Server error test');mock.failList=false;await wait(()=>!btn('Refresh response').disabled,'refresh enabled');click('Refresh response');await check('Ready to chat');await wait(()=>!btn('Send').disabled,'send enabled');input.dispatchEvent(Object.assign(new Event('keydown',{cancelable:true}),{key:'Enter'}));await check('Gunner response received');console.log('PASS: inline failure, draft preserved, refresh and Enter');
+await wait(()=>!btn('Send').disabled || input.value==='', 'previous request settled');
+set('How many men do you see?');await wait(()=>!btn('Send').disabled,'visual question enabled');
+const before=mock.calls.filter(x=>x.action==='start').length;click('Send');await check('Select and load a photograph');
+assert.equal(mock.calls.filter(x=>x.action==='start').length,before);console.log('PASS: no photo means no fabricated visual response from text chat');
 studio.dispose();console.log('ALL MOCK CHAT INTEGRATION CHECKS PASSED');
+// A synthetic image selected in the workspace: exercise actual photo-question routing.
+Element.prototype.getContext=function(){return {drawImage(){},strokeRect(){},fillRect(){},fillText(){}}};
+Element.prototype.toBlob=function(fn){fn(new Blob([new Uint8Array([255,216,255,1,255,217])],{type:'image/jpeg'}))};
+globalThis.createImageBitmap=async()=>({width:640,height:480,close(){}});
+globalThis.confirm=()=>true;
+const stage=new Element('shadow'),image=new Blob([new Uint8Array([255,216,255,1,255,217])],{type:'image/jpeg'});
+const requests=[];globalThis.fetch=async(url,opt)=>{
+ const payload=JSON.parse(opt.body);requests.push({url,payload});
+ assert.equal(url,'https://api.blackcellcorp.com/gunner-vision/v1');
+ const result=payload.action==='scan'?{id:'mock-vision-id',state:'running'}:{state:'completed',answer:'Three visible people; green clothing, uncertain branch.',complete:true,verified:false,regions:[]};
+ return new Response(JSON.stringify({ok:true,provider:'Gunner Vision / qwen3-vl:2b',...result}),{status:200});
+};
+const photoStudio=createGunnerIntelligenceStudio({shadow:stage,alive:()=>true,allowed:()=>true,archiveReady:()=>true,userId:'owner',client:{auth:{getSession:async()=>({data:{session:{user:{id:'owner'},access_token:'simulated'}}})}},drive:{download:async()=>({data:image}),readPreview:async()=>new Blob([new Uint8Array(16),image])},getRecords:()=>[{id:'00000000-0000-0000-0000-000000000001',hash:'a'.repeat(64),name:'Synthetic test',type:'image/jpeg',size:image.size,path:'test'}],journal:{list:async()=>[],localGunner:async(action)=>{assert.equal(action,'list');return {jobs:[]}}},countries:[['US','United States']],categories:['Military'],branches:()=>['Marine Corps'],styles:{Military:['Utility']}});
+await photoStudio.open();
+const photoInput=all(stage).find(n=>n.tagName==='textarea'),photoSend=all(stage).find(n=>n.tagName==='button'&&n.textContent==='Send');photoInput.value='How many men do you see?';photoInput.dispatchEvent(new Event('input'));assert(!photoSend.disabled);photoSend.dispatchEvent(new Event('click'));
+await wait(()=>all(stage).some(n=>n.textContent==='Three visible people; green clothing, uncertain branch.'),'vision reply');
+assert.equal(requests[0].payload.question,'How many men do you see?');
+assert.equal(requests[0].payload.image,Buffer.from(await image.arrayBuffer()).toString('base64'));
+assert.equal(requests[0].payload.mode,'question');
+assert.equal(requests[1].payload.action,'result');
+photoStudio.dispose();console.log('PASS: photo question transmits actual encoded image to distinct vision endpoint, never text start');
