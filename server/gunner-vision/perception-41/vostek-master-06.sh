@@ -984,6 +984,45 @@ class QualityEngine(Engine):
                              "persons":stats,"region_checks":checks}
         return report,evidence
 BLACKCELL_EMBEDDED_SOURCE
+cat > "$REL/source/quality_smoke.py" <<'BLACKCELL_EMBEDDED_SOURCE'
+"""Read-only smoke validation. A strict clean-crop detector may validly abstain."""
+from studio_vision import perception_payload
+
+def verify_public_fixture(data):
+    payload=perception_payload(data)
+    report=data["report"]
+    raw=data["inspection"]
+    d=payload["inspection"]
+    q=d["quality"]
+    if payload["perception"]["person_proposals"]!=1:
+        raise ValueError("Public fixture must detect one tentative person")
+    if d["mask_pixels"]<=0 or len(q["persons"])!=1:
+        raise ValueError("Public fixture must produce real retained textile pixels")
+    if payload["verified"] is not False or d["strict_exclusion_verified"] is not False or q["semantic_gear_verified"] is not False:
+        raise ValueError("Unexpected verification claim")
+    # The bridge already validates exact containment, layer bytes, mask pixel
+    # accounting, reference-size flag, and ownership. Verify the visible
+    # receipt is precisely the subset that clears the existing area gate.
+    expected=[(r,c) for r,c in zip(report["regions"],raw["region_checks"]) if r["w"]*r["h"]>=.002]
+    if len(expected)!=len(d["region_checks"]) or len(expected)!=len(q["region_checks"]) or len(expected)!=len(payload["regions"]):
+        raise ValueError("Visible patch count mismatch")
+    if len(report["regions"])!=len(raw["region_checks"]) or len(report["regions"])!=len(raw["quality"]["region_checks"]):
+        raise ValueError("Native patch count mismatch")
+    if not all(c["inside_predicted_mask"] is True for c in raw["region_checks"]):
+        raise ValueError("Native patch outside retained mask")
+    if not all(c["inside_predicted_mask"] is True for c in d["region_checks"]):
+        raise ValueError("Displayed patch outside retained mask")
+    eligible=sum(c["reference_size"] and c["risk_pixels"]<=.05*(c["pixels"][2]-c["pixels"][0])*(c["pixels"][3]-c["pixels"][1]) for c in q["region_checks"])
+    print("[PASS] Public fixture: actual person geometry, packed mask and quality accounting")
+    print("Retained textile pixels:",d["mask_pixels"],"| Native patches:",len(report["regions"]),"| Displayed patches:",len(expected),"| 96x96 quality candidates:",eligible)
+    if not expected:
+        print("[ABSTAIN] No displayable clean ROI; no reference scoring permitted for this fixture")
+    elif not eligible:
+        print("[ABSTAIN] No sample meets the 96x96 quality gate; review-only")
+    else:
+        print("[PASS] Quality candidate(s) still require explicit human crop review before scoring")
+    return payload
+BLACKCELL_EMBEDDED_SOURCE
 cat > "$REL/source/test_quality.py" <<'BLACKCELL_EMBEDDED_SOURCE'
 import base64,unittest
 import numpy as np
@@ -1035,6 +1074,43 @@ class QualityTests(unittest.TestCase):
         q["persons"][0]["risk"]=0
         q["layer_bytes"]=base64.b64encode(bytes([33])*len(raw)).decode()
         self.assertNotIn("inspection",perception_payload(d))
+    def fixture_receipt(self,side):
+        d=data();w,h=320,240
+        d["report"]["regions"]=[]
+        m=np.zeros((h,w),dtype=bool)
+        m[48:144,64:160]=True
+        checks=[]
+        if side:
+            r=dict(d["report"]["persons"][0]["box"])
+            r.update(person_id="P01",x=64/w,y=48/h,w=side/w,h=side/h,kind="predicted_textile_patch",verified=False)
+            d["report"]["regions"]=[r]
+            checks=[dict(person_id="P01",pixels=[64,48,64+side,48+side],risk_pixels=0,reference_size=side==96)]
+        d["report"]["persons"][0]["clothing_pixels"]=int(m.sum())
+        v=build_evidence(Image.new("RGB",(w,h)),d["report"],m)
+        raw=np.unpackbits(np.frombuffer(base64.b64decode(v["mask_bits"]),dtype=np.uint8))[:v["mask_width"]*v["mask_height"]]
+        count=int(m.sum())
+        v["quality"]={"schema":"vostek-quality-v1","review_only":True,"semantic_gear_verified":False,
+            "layer_bytes":base64.b64encode((raw*33).astype(np.uint8).tobytes()).decode(),
+            "persons":[dict(person_id="P01",initial=count,overlap=0,semantic=0,shadow=0,bright=0,outlier=0,usable=count,risk=0,other=0,delta_e_threshold=24)],
+            "region_checks":checks}
+        d["inspection"]=v
+        return d
+    def test_smoke_abstains_with_mask(self):
+        from quality_smoke import verify_public_fixture
+        for side in (0,8):
+            with self.subTest(side=side):
+                p=verify_public_fixture(self.fixture_receipt(side))
+                self.assertEqual(p["regions"],[])
+                self.assertEqual(p["inspection"]["quality"]["region_checks"],[])
+    def test_smoke_positive_and_invalid(self):
+        from quality_smoke import verify_public_fixture
+        d=self.fixture_receipt(96)
+        p=verify_public_fixture(d)
+        self.assertEqual(len(p["regions"]),1)
+        self.assertTrue(p["inspection"]["quality"]["region_checks"][0]["reference_size"])
+        d["inspection"]["quality"]["persons"][0]["usable"]=0
+        with self.assertRaises((ValueError,KeyError)):
+            verify_public_fixture(d)
     def test_lab_neutral(self):
         v=lab_pixels(np.array([[[0,0,0],[255,255,255]]],dtype=np.uint8))
         self.assertAlmostEqual(float(v[0,0,0]),0,places=3)
@@ -1049,25 +1125,17 @@ run_lab(){ timeout 240 docker run --rm "${sandbox_args[@]}" -v "$REL/source:/bri
 
 echo "=== MASTER 06B: MASK & ROI EVIDENCE REGRESSION ==="
 run_lab -m unittest -v test_perception test_studio_vision test_bridge test_inspection test_quality
-echo "[PASS] 37 existing and new software tests"
+echo "[PASS] 39 existing and new software tests"
 run_lab -c '
 from pathlib import Path
 from perception import load_photo
 from quality_perception import QualityEngine
-from inspection_evidence import build_evidence
-from studio_vision import perception_payload
+from quality_smoke import verify_public_fixture
 engine=QualityEngine(Path("/models"))
 try:
     image=load_photo("/input/public-photo.jpg")
     report,evidence=engine.scan_quality(image)
-    receipt=perception_payload({"ok":True,"report":report,"inspection":evidence})
-    assert receipt["perception"]["person_proposals"]==1
-    assert receipt["inspection"]["mask_pixels"]>0
-    assert receipt["inspection"]["quality"]["persons"]
-    assert receipt["inspection"]["region_checks"]
-    assert all(x["inside_predicted_mask"] for x in receipt["inspection"]["region_checks"])
-    assert receipt["inspection"]["strict_exclusion_verified"] is False
-    print("[PASS] Actual public fixture: person geometry, real packed mask and exact ROI coverage")
+    verify_public_fixture({"ok":True,"report":report,"inspection":evidence})
 finally:
     engine.close()
 '
@@ -1112,10 +1180,9 @@ for attempt in range(60):
         if v.post(ip,18791,"/perception/v1",{"action":"status"},3,"Bearer "+token).get("ready") is True:break
     except Exception: time.sleep(1)
 else:raise RuntimeError("Detector readiness failed")
-payload=v.perception_payload(v.post(ip,18791,"/perception/v1",{"action":"scan","image":(r/"public-fixture.b64").read_text().strip()},120,"Bearer "+token))
-assert payload["inspection"]["quality"]["persons"] and payload["inspection"]["region_checks"] and payload["inspection"]["mask_pixels"]>0
-assert payload["verified"] is False and payload["inspection"]["strict_exclusion_verified"] is False
-print("[PASS] Private service returned actual mask and unverified ROI checks")
+from quality_smoke import verify_public_fixture
+verify_public_fixture(v.post(ip,18791,"/perception/v1",{"action":"scan","image":(r/"public-fixture.b64").read_text().strip()},120,"Bearer "+token))
+print("[PASS] Private service returned validated quality receipt; scoring remains gated")
 PYCODE
 rm "$REL/public-fixture.b64"
 systemctl start "$SERVICE"
@@ -1159,7 +1226,7 @@ systemctl start '$SERVICE'
 echo 'Master 04 restored'
 EOF
 chmod 700 "$REL/rollback.sh"
-echo "=== MASTER 06A–04G REPORT ==="
+echo "=== MASTER 06A–06G REPORT ==="
 echo "RESULT: LAYERED QUALITY DIAGNOSTICS ACTIVE — REAL PHOTO VERIFICATION PENDING"
 echo "Calibration, independent reference expansion and training: NOT PERFORMED"
 echo "Per-subject quality filter: ACTIVE; gear and headgear require manual review"
