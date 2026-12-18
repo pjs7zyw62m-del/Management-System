@@ -57,4 +57,65 @@ class TestVision(unittest.TestCase):
         finally:
             server.shutdown();server.server_close();th.join()
             service.JOBS.clear()
+
+    def test_structured_schema_and_actual_model(self):
+        with patch.object(service,'post',return_value={
+            'message':{'content':'{"answer":"Green fabric","regions":[]}'},
+            'done_reason':'stop'}) as api, patch.object(service,'DISABLED','/nonexistent/test-disabled'):
+            service.JOBS['schema']={}
+            try:
+                service.analyze('schema','image','Describe photo','regions')
+                request=api.call_args.args[3]
+                self.assertEqual(request['model'],'qwen3-vl:2b-instruct')
+                self.assertEqual(request['format'],service.REGION_SCHEMA)
+                self.assertNotIn('think',request)
+                self.assertTrue(service.JOBS['schema']['complete'])
+            finally:
+                service.JOBS.pop('schema',None)
+
+    def test_incomplete_structured_falls_back_to_text(self):
+        first={'message':{'content':'{"answer":"Partial","regions":['},'done_reason':'length'}
+        second={'message':{'content':'Red rectangle and blue circle.'},'done_reason':'stop'}
+        with patch.object(service,'post',side_effect=[first,second]) as api, patch.object(service,'DISABLED','/nonexistent/test-disabled'):
+            service.JOBS['fallback']={}
+            try:
+                service.analyze('fallback','image','Describe photo','regions')
+                result=service.JOBS['fallback']
+                self.assertEqual(result['state'],'completed')
+                self.assertFalse(result['complete'])
+                self.assertFalse(result['verified'])
+                self.assertEqual(result['regions'],[])
+                self.assertIn('Red rectangle and blue circle.',result['answer'])
+                self.assertIn('not validated.\n\n',result['answer'])
+                self.assertEqual(api.call_count,2)
+                self.assertNotIn('format',api.call_args.args[3])
+                self.assertEqual(api.call_args.args[3]['messages'][1]['images'],['image'])
+            finally:
+                service.JOBS.pop('fallback',None)
+
+    def test_empty_structured_falls_back_to_text(self):
+        first={'message':{'content':''},'done_reason':'length'}
+        second={'message':{'content':'Green garment.'},'done_reason':'stop'}
+        with patch.object(service,'post',side_effect=[first,second]) as api, patch.object(service,'DISABLED','/nonexistent/test-disabled'):
+            service.JOBS['empty']={}
+            try:
+                service.analyze('empty','image','Describe photo','regions')
+                result=service.JOBS['empty']
+                self.assertEqual(result['state'],'completed')
+                self.assertFalse(result['complete'])
+                self.assertEqual(result['regions'],[])
+                self.assertEqual(api.call_count,2)
+            finally:
+                service.JOBS.pop('empty',None)
+
+    def test_emergency_disable_prevents_fallback(self):
+        with patch.object(service,'post',return_value={'message':{'content':''},'done_reason':'length'}) as api, patch.object(service.os.path,'exists',side_effect=[False,True]):
+            service.JOBS['disabled']={}
+            try:
+                service.analyze('disabled','image','Describe photo','regions')
+                self.assertEqual(service.JOBS['disabled']['state'],'failed')
+                self.assertEqual(api.call_count,1)
+            finally:
+                service.JOBS.pop('disabled',None)
+
 if __name__=='__main__': unittest.main()
