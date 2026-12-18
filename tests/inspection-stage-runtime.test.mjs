@@ -38,8 +38,7 @@ await wait(()=>!btn('Compare selected').disabled);
 for(let i=0;i<12;i++){click(stage(i));assert.equal(stage(i).attributes['aria-pressed'],'true');assert(text(panel()).length>10)}
 click(stage(3));assert(text(panel()).includes('Actual mask not exposed'));
 click(stage(6));assert(text(panel()).includes('No histogram generated'));
-click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
-click(stage(10));assert(text(panel()).includes('Ambiguous · review required'));assert(text(panel()).includes('Not validated'));
+click(btn('Compare selected'));assert(!calls.some(x=>x[1]==='compare'));assert.equal(stage(4).attributes['aria-pressed'],'true');click(stage(10));assert(text(panel()).includes('Not validated'));
 click(btn('Next'));await wait(()=>text(panel()).includes('Fixture 2'));click(stage(1));
 assert(!text(panel()).includes('Person proposals 2'));
 modelResponse={state:'completed',answer:'Unvalidated fallback',complete:false,verified:false,regions:[]};
