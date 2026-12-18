@@ -2,7 +2,7 @@ import base64, hashlib, http.client, json, os, re, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ORIGIN = 'https://blackcellcorp.com'
-MODEL = 'qwen3-vl:2b'
+MODEL = 'qwen3-vl:2b-instruct'
 PROVIDER = 'Gunner Vision / qwen3-vl:2b'
 DISABLED = '/etc/blackcell-gunner-vision.disabled'
 HOST = os.environ.get('VISION_MODEL_IP','127.0.0.1')
@@ -92,24 +92,74 @@ def owner(header):
         pass
     return None
 
+
+REGION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "answer": {"type": "string"},
+        "regions": {"type": "array", "maxItems": 24, "items": {
+            "type": "object",
+            "properties": {
+                **{k: {"type": "number"} for k in ("x","y","w","h")},
+                **{k: {"type": "string"} for k in (
+                    "country","category","branch","style","pattern","era","observation")}
+            },
+            "required": ["x","y","w","h"],
+            "additionalProperties": False
+        }}
+    },
+    "required": ["answer","regions"],
+    "additionalProperties": False
+}
+
 def analyze(job, image, question, mode):
-    try:
+    def infer(structured):
         if os.path.exists(DISABLED):
-            raise ValueError('Vision disabled')
+            raise PermissionError("Vision disabled")
         request = {
-            'model':MODEL,'stream':False,'think':False,'keep_alive':0,
-            'messages':[{'role':'system','content':PROMPT+(REGION_PROMPT if mode=='regions' else '')},
-                        {'role':'user','content':question,'images':[image]}],
-            'options':{'num_ctx':4096,'num_predict':1000 if mode=='regions' else 500,'num_thread':2,'temperature':0.1}
+            "model": MODEL, "stream": False, "keep_alive": 0,
+            "messages": [
+                {"role":"system","content":PROMPT + (
+                    REGION_PROMPT + " Keep all observations concise." if structured
+                    else " Answer directly in concise plain text.")},
+                {"role":"user","content":question,"images":[image]}
+            ],
+            "options":{"num_ctx":4096,"num_predict":1000 if structured else 400,
+                       "num_thread":2,"temperature":0}
         }
-        if mode=='regions':
-            request['format']='json'
-        result=post(HOST,11434,'/api/chat',request,300)
+        if structured:
+            request["format"] = REGION_SCHEMA
+        result = post(HOST,11434,"/api/chat",request,150 if structured else 120)
         if os.path.exists(DISABLED):
-            raise ValueError('Vision disabled')
-        update=response_payload(result.get('message',{}).get('content'),result.get('done_reason'),mode)
-    except Exception:
-        update={'state':'failed','error':'Vision inference failed, was disabled, or timed out. Try again.'}
+            raise PermissionError("Vision disabled")
+        message = result.get("message",{})
+        content = message.get("content")
+        reason = result.get("done_reason")
+        print("Vision result:", "structured" if structured else "text",
+              "reason", reason if reason in ("stop","length") else "other",
+              "content_chars", len(content) if isinstance(content,str) else 0,
+              flush=True)
+        return response_payload(content,reason,"regions" if structured else "question")
+    try:
+        if mode == "regions":
+            try:
+                update = infer(True)
+            except (ValueError, TimeoutError, OSError, http.client.HTTPException) as error:
+                if isinstance(error,PermissionError):
+                    raise
+                print("Structured inference:",type(error).__name__,flush=True)
+                update = {"complete":False}
+            if not update["complete"]:
+                update = infer(False)
+                update["complete"] = False
+                update["regions"] = []
+                update["answer"] = ("Visual observations only. Automatic region proposals "
+                                    "were not validated.\n\n" + update["answer"])
+        else:
+            update = infer(False)
+    except Exception as error:
+        print("Vision inference error:",type(error).__name__,flush=True)
+        update = {"state":"failed","error":"Vision returned no usable answer. Check server diagnostics."}
     with LOCK:
         if job in JOBS:
             JOBS[job].update(update,finished=time.monotonic())
@@ -127,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
     def reply(self,code,data):
         if data.get('ok') is True:
-            data = {**data,'provider':PROVIDER}
+            data = {**data,'provider':PROVIDER,'model':MODEL}
         raw = json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
         self.close_connection=True
         self.send_response(code); self.send_header('Content-Type','application/json')
