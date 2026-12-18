@@ -5,7 +5,7 @@ import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.j
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261214-evaluation-handoff1';
 import {createGunnerPrivateChat,knowledgeBranchFlag} from './blackcell-vostek.js?v=20261216-gunnerchat3';
-import {createGunnerIntelligenceStudio} from './blackcell-gunner-intelligence-studio.js?v=20261218-pages1';
+import {createGunnerIntelligenceStudio} from './blackcell-gunner-intelligence-studio.js?v=20261218-chat2';
 export function unsortedResetTargets(records,userId,root){
  const prefix=userId+'/'+root+'/@inbox/';
  return records.filter(r=>r.inbox===true&&typeof r.path==='string'&&r.path.startsWith(prefix)&&r.path.slice(prefix.length).split('/').every(p=>p&&p!=='.'&&p!=='..')&&/^(image|video)\//.test(r.type||''));
@@ -2279,16 +2279,16 @@ const vostekJournal=(()=>{
   if(err)throw Error('Private briefing replies unavailable: '+err.message);
   return data.map(x=>({...x,answer:answers?.find(a=>a.bridge_job_id===x.bridge_job_id)?.content||null}))
  }
- async function localGunner(action,extra={}){
+ async function localGunner(action,extra={},signal){
   if(userPreview()||!usable())throw Error('Verified owner session required.');
   const {data,error}=await client.auth.getSession(),session=data?.session;
   if(error||!session?.access_token||session.user?.id!==userId)throw Error('Verify corporate access.');
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);const abort=()=>controller.abort();if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
   try{
    const res=await fetch('https://api.blackcellcorp.com/gunner-local/v1',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,...extra}),cache:'no-store',redirect:'error',signal:controller.signal});
    const result=await res.json().catch(()=>null);if(!res.ok||result?.ok!==true||result.provider!=='Ollama / Mem0 local pilot')throw Error(result?.error||'Local Gunner pilot is not deployed or unavailable.');
    return result;
-  }finally{clearTimeout(timer)}
+  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
  return {gunner,gunnerHistory,localGunner,async dailyReports(){const r=await request('daily_report_list','operations');if(!r.today||!Array.isArray(r.history))throw Error('Invalid daily report response');return r},async listArchiveJobs(){const r=await request('archive_job_list','scanner');if(!Array.isArray(r.jobs))throw Error('Invalid job list.');return r.jobs},async submitArchiveJob(id,items){const r=await request('archive_job_submit','scanner',{id,items});if(r.job?.id!==id)throw Error('Missing server job receipt.');return r.job},async list(scope){const r=await request('vostek_list',scope);if(!Array.isArray(r.records))throw Error('Invalid server records');return r.records},async save(scope,id,expectedRevision,payload){const r=await request('vostek_save',scope,{id,expectedRevision,payload});if(!r.record?.id||!Number.isSafeInteger(r.record.revision))throw Error('Missing server receipt');return r.record}}
 })();
