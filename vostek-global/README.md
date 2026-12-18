@@ -1,0 +1,6 @@
+# VOSTEK 4.3 global core — candidate
+Apply 001 then 002 only to a disposable Supabase-compatible PostgreSQL staging database first. Both migrations are additive and use an isolated schema. No client role is granted access; integrate through the existing authenticated server gateway after review. Do not expose service credentials to clients.
+Run node --test vostek-global/taxonomy.test.mjs.
+Country seed is 15 priority entries, not full ISO coverage. Import the full ISO registry from a pinned, reviewed ISO dataset before rollout. Do not invent branches for countries without standing forces. Starter uniform and pattern associations are proposals, not authoritative records.
+Integrate cascade() with server-provided taxonomy data; retain legacy IDs through an explicit reviewed mapping. Keep annotations and per-subject records intact. Use assessCandidate() independently for family, pattern, country, branch and uniform. A reviewable result is not a verified result. Thresholds require held-out validation; test thresholds are illustrative only.
+Remaining work: country import, authenticated API, annotation UI wiring, detector integration, immutable review history, reference migration, PostgreSQL integration tests, staging deployment, rollback rehearsal. Do not deploy to production until these gates pass.
