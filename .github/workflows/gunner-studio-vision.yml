@@ -1,0 +1,21 @@
+name: Gunner Studio Vision
+on:
+  pull_request:
+    paths: ['server/gunner-vision/studio_vision.py', 'server/gunner-vision/test_studio_vision.py', 'server/gunner-vision/install-studio-vision.sh', 'blackcell-gunner-intelligence-studio.js', 'tests/studio-chat-runtime.test.mjs', '.github/workflows/gunner-studio-vision.yml']
+  push:
+    branches: ['main']
+    paths: ['server/gunner-vision/studio_vision.py', 'server/gunner-vision/test_studio_vision.py', 'server/gunner-vision/install-studio-vision.sh', 'blackcell-gunner-intelligence-studio.js', 'tests/studio-chat-runtime.test.mjs', '.github/workflows/gunner-studio-vision.yml']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/blackcell-gunner-intelligence-studio.test.mjs tests/studio-chat-runtime.test.mjs
+      - run: bash -n server/gunner-vision/install-studio-vision.sh
+      - run: python3 -m unittest -v test_studio_vision
+        working-directory: server/gunner-vision
