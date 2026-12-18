@@ -8,7 +8,8 @@ class Element extends EventTarget {
  showModal(){this.open=true}
  close(){this.open=false;this.dispatchEvent(new Event('close'))}
  remove(){}
- getContext(){return {drawImage(){},strokeRect(){},fillRect(){},fillText(){},createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(){},getImageData(x,y,w,h){return {data:new Uint8Array(w*h*4).fill(255)}}}}
+ getBoundingClientRect(){return {left:0,top:0,width:640,height:480}}
+ getContext(){return {save(){},restore(){},beginPath(){},rect(){},clip(){},arc(){},fill(){},moveTo(){},lineTo(){},stroke(){},drawImage(){},strokeRect(){},fillRect(){},fillText(){},createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},putImageData(){},getImageData(x,y,w,h){return {data:new Uint8Array(w*h*4).fill(255)}}}}
  toBlob(fn){fn(new Blob([new Uint8Array([255,216,255,1,255,217])],{type:'image/jpeg'}))}
 }
 globalThis.document={createElement:t=>new Element(t)};
@@ -17,8 +18,13 @@ globalThis.requestAnimationFrame=fn=>fn();
 globalThis.createImageBitmap=async()=>({width:640,height:480,close(){}});
 globalThis.confirm=()=>true;
 const root=new Element('shadow'),blob=new Blob([new Uint8Array([255,216,255,1,255,217])],{type:'image/jpeg'}),calls=[];
-let modelResponse={state:'completed',answer:'Simulated detector result',complete:true,verified:false,regions:[{x:.1,y:.2,w:.2,h:.2,observation:'P01 — predicted fabric'},{x:.5,y:.2,w:.2,h:.2,observation:'P02 — predicted fabric'}],perception:{person_proposals:2,displayed_regions:2,persons_with_regions:2,review_only:true}};
-modelResponse.inspection={schema:'vostek-inspection-mask-v1',width:640,height:480,mask_width:8,mask_height:8,mask_bits:btoa('abcdefgh'),mask_pixels:24576,review_only:true,strict_exclusion_verified:false,persons:[{id:'P01',box:{x:0,y:0,w:.5,h:1},clothing_pixels:12288,overlap_excluded_pixels:0},{id:'P02',box:{x:.5,y:0,w:.5,h:1},clothing_pixels:12288,overlap_excluded_pixels:0}],region_checks:modelResponse.regions.map((r,i)=>({person_id:'P0'+(i+1),x:r.x,y:r.y,w:r.w,h:r.h,pixels:[i?320:64,96,i?448:192,192],inside_predicted_mask:true}))};
+let modelResponse={state:'completed',answer:'Simulated detector result',complete:true,verified:false,regions:[{x:.1,y:.2,w:.15,h:.2,observation:'P01 — predicted fabric'},{x:.5,y:.2,w:.15,h:.2,observation:'P02 — predicted fabric'}],perception:{person_proposals:2,displayed_regions:2,persons_with_regions:2,review_only:true}};
+modelResponse.inspection={schema:'vostek-inspection-mask-v1',width:640,height:480,mask_width:8,mask_height:8,mask_bits:btoa(String.fromCharCode(...Array(8).fill(0xff))),mask_pixels:18432,review_only:true,strict_exclusion_verified:false,persons:[{id:'P01',box:{x:0,y:0,w:.5,h:1},clothing_pixels:9216,overlap_excluded_pixels:0},{id:'P02',box:{x:.5,y:0,w:.5,h:1},clothing_pixels:9216,overlap_excluded_pixels:0}],region_checks:modelResponse.regions.map((r,i)=>({person_id:'P0'+(i+1),x:r.x,y:r.y,w:r.w,h:r.h,pixels:[i?320:64,96,i?416:160,192],inside_predicted_mask:true}))};
+modelResponse.inspection.quality={schema:'vostek-quality-v1',review_only:true,semantic_gear_verified:false,
+ layer_bytes:btoa(String.fromCharCode(...Array.from({length:64},(_,i)=>i%8<4?33:34))),
+ persons:modelResponse.inspection.persons.map(p=>({person_id:p.id,initial:9216,overlap:0,semantic:0,shadow:0,bright:0,outlier:0,usable:9216,risk:0,other:0,delta_e_threshold:24})),
+ region_checks:modelResponse.inspection.region_checks.map(r=>({person_id:r.person_id,pixels:r.pixels,risk_pixels:0,reference_size:true}))};
+
 globalThis.fetch=async(url,opt)=>{
  const p=JSON.parse(opt.body);calls.push([url,p.action,p.mode]);
  if(url.includes('/uniform-ai/')&&p.action==='validate')return new Response(JSON.stringify({ok:true,report:{total:4,covered:3,correct:2}}));
@@ -38,9 +44,14 @@ await wait(()=>text(panel()).includes('Person proposals 2'));
 assert(calls.some(x=>x[2]==='regions'));
 await wait(()=>!btn('Compare selected').disabled);
 for(let i=0;i<12;i++){click(stage(i));assert.equal(stage(i).attributes['aria-pressed'],'true');assert(text(panel()).length>10)}
-click(stage(3));assert(text(panel()).includes('Not included in mask'));
+click(stage(3));assert(text(panel()).includes('Not included in mask'));assert(text(panel()).includes('Subject P01 · usable clean area'));click(btn('Clean textile only'));assert.equal(stage(2).attributes['aria-pressed'],'true');
 click(stage(6));assert(text(panel()).includes('No histogram generated'));click(stage(4));click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(stage(7));assert(text(panel()).includes('Mean adjacent luma difference'));
 click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
+click(btn('Mark headgear'));const mainCanvas=find(n=>n.className==='gsi-canvas-wrap').children.find(n=>n.tagName==='canvas');
+const pointer=(name,x,y)=>{const e=new Event(name);Object.assign(e,{clientX:x,clientY:y,pointerId:1});mainCanvas.dispatchEvent(e)};
+pointer('pointerdown',90,125);pointer('pointermove',100,125);pointer('pointerup',100,125);
+click(btn('Compare selected'));assert(text(panel()).includes('Not eligible'));assert.equal(calls.filter(x=>x[1]==='compare').length,1);click(btn('Undo brush'));click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.890'));
+
 click(stage(10));assert(text(panel()).includes('Ambiguous · review required'));assert(text(panel()).includes('Not validated'));click(btn('Evaluate saved holdouts'));await wait(()=>text(panel()).includes('Holdout records'));
 click(btn('Next'));await wait(()=>text(panel()).includes('Fixture 2'));click(stage(1));
 assert(!text(panel()).includes('Person proposals 2'));
