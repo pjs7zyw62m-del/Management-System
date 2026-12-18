@@ -17,8 +17,13 @@ globalThis.requestAnimationFrame=fn=>fn();
 globalThis.createImageBitmap=async()=>({width:640,height:480,close(){}});
 globalThis.confirm=()=>true;
 const root=new Element('shadow'),blob=new Blob([new Uint8Array([255,216,255,1,255,217])],{type:'image/jpeg'}),calls=[];
-let modelResponse={state:'completed',answer:'Simulated detector result',complete:true,verified:false,regions:[{x:.1,y:.2,w:.2,h:.2,observation:'P01 — predicted fabric'},{x:.5,y:.2,w:.2,h:.2,observation:'P02 — predicted fabric'}],perception:{person_proposals:2,displayed_regions:2,persons_with_regions:2,review_only:true}};
-modelResponse.inspection={schema:'vostek-inspection-mask-v1',width:640,height:480,mask_width:8,mask_height:8,mask_bits:btoa('abcdefgh'),mask_pixels:24576,review_only:true,strict_exclusion_verified:false,persons:[{id:'P01',box:{x:0,y:0,w:.5,h:1},clothing_pixels:12288,overlap_excluded_pixels:0},{id:'P02',box:{x:.5,y:0,w:.5,h:1},clothing_pixels:12288,overlap_excluded_pixels:0}],region_checks:modelResponse.regions.map((r,i)=>({person_id:'P0'+(i+1),x:r.x,y:r.y,w:r.w,h:r.h,pixels:[i?320:64,96,i?448:192,192],inside_predicted_mask:true}))};
+let modelResponse={state:'completed',answer:'Simulated detector result',complete:true,verified:false,regions:[{x:.1,y:.2,w:.15,h:.2,observation:'P01 — predicted fabric'},{x:.5,y:.2,w:.15,h:.2,observation:'P02 — predicted fabric'}],perception:{person_proposals:2,displayed_regions:2,persons_with_regions:2,review_only:true}};
+modelResponse.inspection={schema:'vostek-inspection-mask-v1',width:640,height:480,mask_width:8,mask_height:8,mask_bits:btoa(String.fromCharCode(...Array(8).fill(0xff))),mask_pixels:18432,review_only:true,strict_exclusion_verified:false,persons:[{id:'P01',box:{x:0,y:0,w:.5,h:1},clothing_pixels:9216,overlap_excluded_pixels:0},{id:'P02',box:{x:.5,y:0,w:.5,h:1},clothing_pixels:9216,overlap_excluded_pixels:0}],region_checks:modelResponse.regions.map((r,i)=>({person_id:'P0'+(i+1),x:r.x,y:r.y,w:r.w,h:r.h,pixels:[i?320:64,96,i?416:160,192],inside_predicted_mask:true}))};
+modelResponse.inspection.quality={schema:'vostek-quality-v1',review_only:true,semantic_gear_verified:false,
+ layer_bytes:btoa(String.fromCharCode(...Array.from({length:64},(_,i)=>i%8<4?33:34))),
+ persons:modelResponse.inspection.persons.map(p=>({person_id:p.id,initial:9216,overlap:0,semantic:0,shadow:0,bright:0,outlier:0,usable:9216,risk:0,other:0,delta_e_threshold:24})),
+ region_checks:modelResponse.inspection.region_checks.map(r=>({person_id:r.person_id,pixels:r.pixels,risk_pixels:0,reference_size:true}))};
+
 let pred={country:'US',category:'Military',branch:'Marine Corps',style:'Utility',pattern:'Woodland MARPAT',reviewOnly:true,score:.613,margin:0,mode:'reference_similarity',supported:false};
 globalThis.fetch=async(url,opt)=>{
  const p=JSON.parse(opt.body);calls.push([url,p.action,p.mode]);
@@ -36,12 +41,12 @@ const all=n=>[n,...n.children.filter(x=>x instanceof Element).flatMap(all)],find
 const stage=i=>all(root).filter(n=>n.className==='gsi-stage')[i],panel=()=>find(n=>n.className==='gsi-inspect-body'),text=n=>all(n).map(x=>x.textContent).join(' '),click=n=>{assert(n&&!n.disabled);n.dispatchEvent(new Event('click'))};
 const wait=async f=>{for(let i=0;i<400;i++){if(f())return;await new Promise(r=>setTimeout(r,10))}throw Error('Timeout: '+text(panel()))};
 await studio.open();await wait(()=>text(panel()).includes('640 × 480'));
-click(stage(11));assert(text(panel()).includes('Desert MARPAT · approved'));
+click(btn('Analyze photograph'));await wait(()=>text(panel()).includes('Person proposals 2'));await wait(()=>!btn('Compare selected').disabled);click(stage(4));click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(stage(11));assert(text(panel()).includes('Desert MARPAT · approved'));
 click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.613'));assert(text(panel()).includes('Existing label retained'));assert.equal(writes.length,0);
 click(stage(11));assert(text(panel()).includes('Region 1 · US / Marine Corps / Desert MARPAT · approved'));assert(!text(panel()).includes('Woodland MARPAT · draft'));
 click(stage(10));assert(text(panel()).includes('Similarity only'));click(btn('Inspect reference coverage'));await wait(()=>text(panel()).includes('Currently learned classes'));assert(text(panel()).includes('insufficient training references'));
 click(stage(11));click(btn('Region 2 · US / Marine Corps / Desert MARPAT · draft'));
-click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.613'));assert(!btn('Apply candidate to draft'));click(stage(11));assert(text(panel()).includes('Region 2 · US / Marine Corps / Desert MARPAT · draft'));
+click(stage(4));click(btn('Confirm clean fabric & measure'));await wait(()=>text(panel()).includes('Reviewed scan pixels'));click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.613'));assert(!btn('Apply candidate to draft'));click(stage(11));assert(text(panel()).includes('Region 2 · US / Marine Corps / Desert MARPAT · draft'));
 pred={...pred,mode:'multi_class',margin:.09,score:.91,supported:true};click(btn('Compare selected'));await wait(()=>text(panel()).includes('0.910'));assert(btn('Apply candidate to draft'));click(stage(11));assert(text(panel()).includes('Region 2 · US / Marine Corps / Desert MARPAT · draft'));
 click(stage(9));click(btn('Apply candidate to draft'));click(stage(11));assert(text(panel()).includes('Region 2 · US / Marine Corps / Woodland MARPAT · draft'));assert(text(panel()).includes('Region 1 · US / Marine Corps / Desert MARPAT · approved'));assert.equal(writes.length,0);
 click(btn('Approve region'));await wait(()=>writes.length===1);assert.equal(writes[0].regions[0].label.pattern,'Desert MARPAT');assert.equal(writes[0].regions[0].state,'approved');
