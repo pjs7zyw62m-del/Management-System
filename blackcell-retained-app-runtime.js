@@ -266,9 +266,49 @@ const prompt=field("AI production brief","textarea","",{rows:5}),format=select("
 p.append(f.label,canvas);grid(p,brightness,contrast,gray);p.append(add(row(),btn("Rotate",()=>{rotation=(rotation+90)%360;draw()}),btn("Export PNG",()=>{if(!img)throw Error("Open an image first");canvas.toBlob(b=>{if(b)saveBlob(b,"blackcell-image.png")},"image/png")},"primary")),node("h3","","AI production brief"),prompt.label,calendarEditorLinks(prompt.input),format.label,btn("Export brief",()=>exportJson({prompt:required(prompt.input.value),target:format.input.value},"creative-brief")));root.append(p)
 }
 function renderGunner(){
-const s=state(app,{messages:[]}),p=panel(),list=listbox(),input=field("Message to Gunner","textarea","",{rows:5}),context=field("Page context / notes","textarea","",{rows:3});header(p,"Gunner AI · conversation workspace","Prepare conversation context and export a chat request. The existing AI service is not connected in this standalone build; no simulated AI replies, no API keys, and no automatic actions.");
-function draw(){list.replaceChildren();for(const m of s.messages){list.append(card("You · "+new Date(m.at).toLocaleTimeString(),m.text))}if(!s.messages.length)blank(list,"No drafted messages.")}
-p.append(context.label,input.label,calendarEditorLinks(context.input,input.input),add(row(),btn("Add message to draft",()=>{s.messages.push({role:"user",text:required(input.input.value,"Enter a message"),at:Date.now()});input.input.value="";draw()},"primary"),btn("Export conversation request",()=>exportJson({context:context.input.value,messages:s.messages},"gunner-request"))),list);root.append(p);draw()
+ const p=panel(),list=listbox(),input=field("Message to Gunner","textarea","",{rows:4}),context=field("Page context / notes","textarea","",{rows:2});
+ const drawer=node('aside'),desk=node('div','draft-desk'),titles=node('nav'),style=node('style');
+ style.textContent=`
+ .draft-desk{display:flex;gap:14px;align-items:flex-start;color:#edeef1}
+ .draft-desk>aside{flex:0 0 194px;padding:12px;background:#0e1014;border-radius:12px}
+ .draft-desk>aside button{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;margin-bottom:8px}
+ .draft-desk [aria-current=true]{box-shadow:inset 3px 0 #e94056;background:#31191f}
+ .draft-desk>.panel{flex:1;min-width:0}
+ .draft-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .draft-cards section{padding:12px;border:1px solid #ffffff1c;border-radius:8px;background:#090b0e;overflow-wrap:anywhere}
+ .draft-cards b{display:block;color:#ec6476;font:600 11px monospace;text-transform:uppercase;margin-bottom:8px}
+ @media(max-width:680px){.draft-desk{display:block}.draft-cards{grid-template-columns:1fr}}
+ `;
+ const make=()=>({messages:[],notes:'',draft:''}),threads=[make()];let current=threads[0];
+ function switchTo(t){
+  current.notes=context.input.value;current.draft=input.input.value;current=t;
+  context.input.value=t.notes;input.input.value=t.draft;draw();input.input.focus()
+ }
+ function draw(){
+  titles.replaceChildren();list.replaceChildren();
+  threads.forEach((t,i)=>{
+   const b=btn(String(i+1).padStart(2,'0')+'  '+(t.messages[0]?.text||t.draft||'New thread').slice(0,60),()=>switchTo(t));
+   b.setAttribute('aria-current',String(t===current));titles.append(b)
+  });
+  for(const m of current.messages){
+   const title=(m.role==='user'?'You':'Pasted reply')+' · '+new Date(m.at).toLocaleTimeString();
+   const lines=m.text.split(/\r?\n/).filter(x=>x.trim()).map(x=>x.match(/^\s*(\d+)[.)]\s+(?:(.{1,45}?)[:：]\s*)?(.+)$/));
+   if(lines.length<2||!lines.every(Boolean)){list.append(card(title,m.text));continue}
+   const cards=node('div','draft-cards');
+   for(const [,n,k,text] of lines)cards.append(add(node('section'),node('b','',n.padStart(2,'0')+' '+(k||'Step')),calendarLinkedText(text)));
+   list.append(add(node('article','record'),node('strong','',title),cards))
+  }
+  if(!current.messages.length)blank(list,'No drafted messages.')
+ }
+ function append(role){
+  current.messages.push({role,text:required(input.input.value,'Enter a message'),at:Date.now()});input.input.value='';draw()
+ }
+ const toggle=btn('☰ Threads',()=>{drawer.hidden=!drawer.hidden;toggle.setAttribute('aria-expanded',String(!drawer.hidden))});
+ toggle.setAttribute('aria-expanded','true');
+ drawer.append(btn('+ New thread',()=>{const t=make();threads.push(t);switchTo(t)}),node('p','hint','SESSIONS // LOCAL'),titles);
+ header(p,'Gunner AI · conversation workspace','Local drafts only. Live Gunner is not connected here. Export before closing.');
+ p.append(add(row(),toggle,btn('Clear context',()=>{if(!confirm('Clear this local draft and its notes?'))return;Object.assign(current,make());context.input.value=input.input.value='';draw()}),btn('Export log',()=>exportJson({context:context.input.value,messages:current.messages,draft:input.input.value},'gunner-log'))),list,context.label,input.label,calendarEditorLinks(context.input,input.input),add(row(),btn('Add message to draft',()=>append('user'),'primary'),btn('Add pasted reply',()=>append('assistant')),btn('Export conversation request',()=>exportJson({context:context.input.value,messages:current.messages},'gunner-request'))));
+ desk.append(drawer,p);root.append(style,desk);draw()
 }
 const renderers={calendar:renderCalendar,gunner:renderGunner,creativestudio:renderCreative};
 const fixed=document.body.dataset.bcApp;

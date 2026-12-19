@@ -122,9 +122,9 @@ export function mountObsidian(shell,identity){
  hud.querySelector('button').onclick=async()=>{
   const s=session;if(!valid(s))return;
   try{
-   const {createGunnerPrivateChat}=await import('./blackcell-vostek.js?v=20261219-tactical1');
+   const {createGunnerPrivateChat}=await import('./blackcell-vostek.js?v=20261219-threads1');
    if(!valid(s))return;
-   chat??=createGunnerPrivateChat({shadow:host.shadowRoot,allowed:()=>valid(s),journal:{localGunner:(action,extra)=>request(s,action,extra)}});
+   chat??=createGunnerPrivateChat({shadow:host.shadowRoot,allowed:()=>valid(s),journal:{isAdmin:()=>valid(s),localGunner:(action,extra)=>request(s,action,extra)}});
    chat.open();
   }catch{if(valid(s))state.textContent='Chat unavailable · Try again'}
  };
