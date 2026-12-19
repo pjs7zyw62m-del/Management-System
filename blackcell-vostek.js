@@ -166,6 +166,28 @@ const GUNNER_CHAT_CSS=` /* Uniform Dominion // private Gunner communications. Sc
  .gunner-chat-options input[role=switch]:checked{background:#ad2436;border-color:#ef5768}
  .gunner-chat-options input[role=switch]:checked:before{transform:translateX(14px);background:white}
  .gunner-chat-options input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+ .gc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+ .gc-grid section{min-width:0;padding:13px;background:#090b0e;border:1px solid #ffffff1c;border-radius:8px;box-shadow:inset 0 2px 6px #0006;overflow-wrap:anywhere}
+ .gc-tag{display:block;color:#eef0f3;text-transform:uppercase;letter-spacing:.06em;font:600 11px/1.4 ui-monospace,monospace;margin-bottom:9px}
+ .gc-tag span,.gc-tag:before,.gc-tag:after{color:#ed6272}
+ .gc-tag:before{content:'[ '}.gc-tag:after{content:' ]'}
+ .gc-grid section p{font-size:13px;line-height:1.5!important}
+ .gc-commands{display:flex;gap:7px;overflow-x:auto;padding:3px 0 9px;scrollbar-width:thin}
+ .gunner-chat .gc-commands button.vostek-action{white-space:nowrap;flex:none;padding:5px 9px;font:600 10px ui-monospace,monospace;text-transform:uppercase;background:#191c22;border:1px solid #ffffff1c;border-radius:12px;color:#d4d8df;min-height:26px}
+ .gunner-chat .gc-commands button:hover:not(:disabled),.gunner-chat .gc-tools button:hover{color:#ff8794;border-color:#9a3949}
+ .gunner-chat .gunner-chat-inputrow{gap:0;align-items:stretch}
+ .gunner-chat .gunner-chat-inputrow>:is(textarea,button){height:46px!important;min-height:46px!important;max-height:46px!important;box-sizing:border-box;margin:0!important;border-radius:0!important}
+ .gunner-chat .gunner-chat-inputrow textarea{border-radius:8px 0 0 8px!important;resize:none;line-height:20px;padding:12px}
+ .gunner-chat .gunner-chat-inputrow button:last-child{border-radius:0 8px 8px 0!important}
+ .gunner-chat :is(.gunner-chat-log,.gc-commands,textarea,pre){scrollbar-width:thin;scrollbar-color:#71333e #101216}
+ .gunner-chat-log::-webkit-scrollbar{width:5px}.gunner-chat-log::-webkit-scrollbar-thumb{background:#71333e;border-radius:5px}
+ .gunner-chat-compose>.gunner-telemetry{max-height:16vh;overflow:auto}
+ .gunner-chat-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+ .gc-tools{display:inline-flex;gap:3px}
+ .gunner-chat .gc-tools button.vostek-action{padding:4px;display:grid;place-items:center;width:28px;height:28px;min-height:0;box-shadow:none;background:transparent;border:1px solid transparent;color:#bdc2cd}
+ .gc-tools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+ @media(hover:hover) and (pointer:fine){.gunner-chat-turn:not(:hover):not(:focus-within) .gc-tools{opacity:0}}
+ @media(max-width:600px){.gc-grid{grid-template-columns:1fr}.gunner-chat .gc-tools button.vostek-action{width:36px;height:36px}.gunner-chat-compose{padding:8px}}
  .gunner-chat-dots{display:inline-flex;gap:4px;align-items:center;margin-right:8px}.gunner-chat-dots i{width:6px;height:6px;border-radius:50%;background:var(--gc-bright);animation:gunnerThinking 1.2s infinite ease-in-out}.gunner-chat-dots i:nth-child(2){animation-delay:.15s}.gunner-chat-dots i:nth-child(3){animation-delay:.3s}@keyframes gunnerThinking{0%,80%,100%{opacity:.4;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@media(prefers-reduced-motion:reduce){.gunner-chat-dots i{animation:none}}
  @media(max-width:850px){.gunner-chat{height:clamp(300px,56dvh,650px)}.gunner-chat-log{padding:12px;gap:12px}.gunner-chat-turn{max-width:94%}.gunner-chat-bubble{padding:10px 12px}.gunner-chat-head{padding:10px 12px}}
 `;
@@ -199,13 +221,117 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
     try{voiceObserver=new MutationObserver(()=>{if(!shell.isConnected||!current())stopDictation()});voiceObserver.observe(shell.getRootNode(),{childList:true,subtree:true});active.start()}catch(_){voiceStatus.textContent='Unable to start browser dictation. Check microphone permission.';stopDictation()}
    }
    const pending=()=>records.some(r=>['queued','running'].includes(r.state));
-   function controls(){send.disabled=busy||!ready||pending()||!!recognition||!question.value.trim();dictate.disabled=sending;refresh.disabled=busy;count.textContent=question.value.length+' / '+question.maxLength}
+   const hiddenJobs=new Set(),commands=E('div',null,'gc-commands'),diagnostic=E('pre',null,'gunner-telemetry');
+   diagnostic.hidden=true;
+   composer.prepend(diagnostic,commands);
+   function chip(name,fn){
+    const b=button(name,fn);commands.append(b);return b;
+   }
+   function repeat(text){
+    if(!current()||busy||pending()||!ready||recognition||!text){status.textContent='Wait for Gunner to be ready.';return}
+    void run(true,text);
+   }
+   const integrity=chip('+ Integrity report',()=>repeat('Integrity report'));
+   const diagnose=chip('Run diagnostic',async()=>{
+    if(!current())return;
+    if(!diagnostic.hidden){diagnostic.hidden=true;diagnose.textContent='Run diagnostic';return}
+    diagnose.disabled=true;
+    try{
+     const {status:s}=await journal.localGunner('infrastructure_status');
+     if(!current())return;
+     const age=Date.now()-Date.parse(s?.captured_at);
+     if(!(age>=-60000&&age<300000))throw Error();
+     const free=s.memory?.MemAvailable_kib;
+     const lines=[s.captured_at+' · '+(s.state||'Status unavailable'),Number.isFinite(free)?(free/1048576).toFixed(2)+' GiB RAM available':'RAM unavailable'];
+     for(const [name,service] of Object.entries(s.services||{})){
+      const cpu=s.resource_stats?.[name]?.cpu;
+      lines.push(name+' · '+(service?.state||'unknown')+' · CPU '+(cpu??'unavailable'));
+     }
+     diagnostic.textContent=lines.join('\n');
+    }catch{diagnostic.textContent='No fresh server snapshot available.'}
+    finally{if(current()){diagnose.disabled=false;diagnostic.hidden=false;diagnose.textContent='Close diagnostic'}}
+   });
+   const clearView=chip('Clear context',()=>{
+    if(!current()||pending()||busy)return;
+    if(hiddenJobs.size){hiddenJobs.clear();clearView.textContent='Clear context'}
+    else{
+     for(const row of personalRecords())hiddenJobs.add(row.id);
+     if(hiddenJobs.size)clearView.textContent='Restore history';
+     status.textContent='View cleared. Server context, saved memory and history are unchanged.';
+    }
+    diagnostic.hidden=true;diagnose.textContent='Run diagnostic';forceBottom=true;draw();controls();
+   });
+   clearView.title='Hide current chat history in this view only. Server context and memory are retained.';
+   const exportLog=chip('Export log',()=>{
+    if(!current())return;
+    const rows=personalRecords().slice().reverse().map(r=>({created:r.created,question:r.question,answer:r.answer,state:r.state}));
+    if(!rows.length){status.textContent='No messages to export.';return}
+    const a=E('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));
+    a.download='Gunner-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    status.textContent='Export requested for '+rows.length+' loaded conversations.';
+   });
+   exportLog.title='Download loaded conversations across pages as JSON';
+   function replyTools(reply,row){
+    const meta=reply.querySelector('.gunner-chat-meta'),tools=E('span',null,'gc-tools');
+    meta.append(tools);
+    function action(label,path,fn){
+     const b=button('',fn);b.title=label;b.setAttribute('aria-label',label);
+     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),line=document.createElementNS(svg.namespaceURI,'path');
+     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');line.setAttribute('d',path);
+     svg.append(line);b.append(svg);tools.append(b);return b;
+    }
+    action('Copy','M8 8h12v13H8zM4 16V3h12v2',async()=>{
+     if(!current())return;
+     try{await navigator.clipboard.writeText(row.answer);if(current())status.textContent='Reply copied.'}
+     catch{if(current())status.textContent='Clipboard unavailable. Select the reply to copy it.'}
+    });
+    action('Regenerate','M20 10a8 8 0 1 0-1 7M20 4v6h-6',()=>repeat(row.question));
+    const save=action('Save to Memory','M5 3h14v18l-7-5-7 5z',async()=>{
+     if(!current())return;
+     const text=window.prompt('Review this reply before saving it as an approved lesson. Remove unverified claims or secrets. Maximum 2,000 characters.',row.answer)?.trim();
+     if(!text||!current())return;
+     if(text.length>2000){status.textContent='Lesson too long. Select up to 2,000 characters.';return}
+     if(!window.confirm('Approve and save this lesson for future conversations?')||!current())return;
+     save.disabled=true;
+     try{await journal.localGunner('learning_add',{kind:'lesson',text});if(current())status.textContent='Approved lesson saved.'}
+     catch{if(current()){save.disabled=false;status.textContent='Save unconfirmed. Check learning records before retrying.'}}
+    });
+   }
+   function renderSteps(body,text){
+    if(text.includes('```')){body.append(textBlock(text));return}
+    const lines=text.split('\n'),step=line=>{
+     const numbered=line?.match(/^\s*(\d{1,3})[.)]\s+(.+)$/);
+     const named=line?.match(/^\s*(?:\*\*)?(\d{1,3})[.)]\s+(?:\*\*)?([^:\n]{1,48}?)(?:\*\*)?(?:\s*[:：]\s*|\s+[–—-]\s+|\*\*\s+)(?:\*\*)?\s*(.+)$/);
+     if(named)return named;
+     return numbered&&[line,numbered[1],'Step',numbered[2]];
+    };
+    let plain=[];
+    function flush(){if(plain.join('\n').trim())body.append(textBlock(plain.join('\n')));plain=[]}
+    for(let i=0;i<lines.length;){
+     const group=[];let j=i;
+     while(j<lines.length){
+      const m=step(lines[j]);if(!m||group.length&&+m[1]!==+group.at(-1)[1]+1)break;
+      group.push(m);j++;while(j<lines.length&&!lines[j].trim())j++;
+     }
+     if(group.length<2){plain.push(lines[i++]);continue}
+     flush();const grid=E('div',null,'gc-grid');
+     for(const [,n,title,description] of group){
+      const card=E('section'),tag=E('strong',null,'gc-tag');
+      tag.append(E('span',n.padStart(2,'0')),document.createTextNode(' '+title.replace(/\*\*/g,'')));
+      card.append(tag,textBlock(description));grid.append(card);
+     }
+     body.append(grid);i=j;
+    }
+    flush();
+   }
+   function controls(){integrity.disabled=busy||!ready||pending()||!!recognition;clearView.disabled=busy||pending();send.disabled=busy||!ready||pending()||!!recognition||!question.value.trim();dictate.disabled=sending;refresh.disabled=busy;count.textContent=question.value.length+' / '+question.maxLength}
    function bubble(role,text,meta,thinking=false){
     const turn=E('article',null,'gunner-chat-turn'+(role==='You'?' owner':'')),body=E('div',null,'gunner-chat-bubble');turn.append(E('span',role,'gunner-chat-name'));
     if(thinking){const dots=E('span',null,'gunner-chat-dots');dots.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)dots.append(E('i'));body.append(dots,document.createTextNode(text))}else{
      // Preserve the original evidence and keep ordinary replies and questions intact.
      const report=role==='Gunner'?String(text).search(/\bRecord\s*:?\s*(?=[a-f\d]{8}-[a-f\d-]{27}\b)|^\s*(?:Baseline\s+\d{4}-\d\d-\d\d|Integrity report\b|\d+\/\d+ correct\b)/im):-1;
-     if(report<0)body.append(textBlock(text));
+     if(report<0){if(role==='Gunner')renderSteps(body,String(text));else body.append(textBlock(text))}
      else{
       if(report)body.append(textBlock(text.slice(0,report)));
       body.append(E('pre',text.slice(report),'gunner-telemetry'));
@@ -228,12 +354,14 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
     }).catch(()=>{if(card.isConnected)notice.textContent='Archived image unavailable. Refresh to try again.'});
     return card
    }
-   function personalRecords(){return records.filter(r=>r.mode==='chat'||((r.mode==='legacy'||!r.mode)&&!/(?:verified VOSTEK briefing|Measured activity \(server-calculated\)|Gunner.s recommended priority:)/i.test(String(r.answer||''))))}
+   function personalRecords(){return records.filter(r=>!hiddenJobs.has(r.id)).filter(r=>r.mode==='chat'||((r.mode==='legacy'||!r.mode)&&!/(?:verified VOSTEK briefing|Measured activity \(server-calculated\)|Gunner.s recommended priority:)/i.test(String(r.answer||''))))}
    function changePage(delta){const max=Math.max(0,Math.ceil(personalRecords().length/PAGE_SIZE)-1);pageOffset=Math.min(max,Math.max(0,pageOffset+delta));forceBottom=pageOffset===0;setFollowing(forceBottom);draw(true)}
    function buildReply(row,time){
     if(['queued','running'].includes(row.state)){const stage=row.state==='queued'?'Queued…':row.progress||'Thinking…';const partial=typeof row.partial_answer==='string'?row.partial_answer:'';const live=bubble('Gunner',partial||stage,stage,!partial);if(partial){live.classList.add('gunner-chat-live');live.querySelector('.gunner-chat-bubble')?.append(E('span','▍','gunner-chat-live-caret'))}return live}
     const meta=time+(row.mode==='legacy'||!row.mode?' · Earlier archived response':'')+(row.state==='failed'?' · Failed':'')+(row.memory_status&&row.memory_status!=='not requested'?' · '+row.memory_status:'');
-    const reply=bubble('Gunner',row.answer||row.error||'No response saved.',meta);if(row.state==='completed'&&Array.isArray(row.images))for(const item of row.images.slice(0,3))reply.querySelector('.gunner-chat-bubble')?.append(imageCard(item));return reply
+    const reply=bubble('Gunner',row.answer||row.error||'No response saved.',meta);if(row.state==='completed'&&Array.isArray(row.images))for(const item of row.images.slice(0,3))reply.querySelector('.gunner-chat-bubble')?.append(imageCard(item));
+    if(row.state==='completed'&&row.answer)replyTools(reply,row);
+    return reply
    }
    function draw(pageChanged=false){
     const personal=personalRecords(),max=Math.max(0,Math.ceil(personal.length/PAGE_SIZE)-1);
@@ -260,10 +388,10 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
     else if(anchor?.isConnected&&Number.isFinite(anchorY))log.scrollTop+=anchor.getBoundingClientRect().top-anchorY;
     else log.scrollTop=oldTop;
    }
-   async function run(submit){
+   async function run(submit,command=null){
     if(busy||!current())return;stop();busy=true;controls();
     try{
-     if(submit){const text=question.value.trim();if(!text||pending()||!ready)return;sending=true;status.textContent='Sending to private Gunner…';await journal.localGunner('start',{question:text,remember:remember.checked,mode:'chat'});if(!current())return;question.value='';remember.checked=false;forceBottom=true}
+     if(submit){const text=command??question.value.trim();if(!text||pending()||!ready)return;sending=true;status.textContent='Sending to private Gunner…';await journal.localGunner('start',{question:text,remember:command===null&&remember.checked,mode:'chat'});if(!current())return;if(command===null){question.value='';remember.checked=false}forceBottom=true}
      const active=!submit&&records.find(r=>['queued','running'].includes(r.state));if(active){const data=await journal.localGunner('status',{id:active.id});if(!current())return;if(!data.job||data.job.id!==active.id)throw Error('Missing live response');records=records.map(r=>r.id===active.id?data.job:r)}else{const data=await journal.localGunner('list');if(!current())return;records=data.jobs}ready=true;const live=records.find(r=>['queued','running'].includes(r.state));connection.textContent=live?'Processing on private server':'Private server connected · chat v3';status.textContent=live?(live.progress||'Gunner is preparing a response…'):'Private conversation · bounded recent history · no cloud fallback';draw();
     }catch(err){if(current()){ready=false;connection.textContent='Connection needs attention';status.textContent=String(err?.message||err)+' · Refresh before sending again. Your draft is retained unless submission was acknowledged.'}}
     finally{sending=false;if(current()){busy=false;controls();if(ready&&pending())schedule(()=>{if(current())void run(false)})}}
