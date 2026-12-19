@@ -39,6 +39,9 @@ const css=`
 .bc-brain strong{display:flex;align-items:center;gap:10px;font:600 11px system-ui;letter-spacing:1px;margin-bottom:10px}
 .bc-brain strong:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#ea526c)}
 .bc-brain small{display:block;color:#c2c5ce;font-size:11px}
+.bc-ram{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin:7px 1px 1px;transform:skewX(-16deg)}
+.bc-ram i{height:6px;background:#ffffff24;border-radius:1px}
+.bc-ram i.lit{background:linear-gradient(#ff6474,#b91f35);box-shadow:0 0 6px #eb284844}
 .bc-brain button{cursor:pointer;margin-top:10px;text-align:left;border:1px solid #fff2;border-radius:8px;padding:7px 10px;width:100%;background:#ffffff0d;color:#ececf0;font:12px system-ui}
 .bc-brain button:hover{background:#9b314733}
 .bc-brain button:after{content:'›';float:right;color:#f47a90}
@@ -57,6 +60,18 @@ export function mountObsidian(shell,identity){
  hud.className='bc-brain';
  hud.innerHTML='<strong>AI BRAIN ASSISTANT</strong><div role="status">Checking Gunner…</div><small></small><button type="button">Ask Gunner</button>';
  const state=hud.querySelector('div'),ram=hud.querySelector('small');
+ const gauge=document.createElement('div');gauge.className='bc-ram';ram.after(gauge);
+ for(let i=0;i<16;i++)gauge.append(document.createElement('i'));
+ function showRam(free,total){
+  const known=Number.isFinite(free)&&free>=0;
+  const available=known&&Number.isFinite(total)&&total>0&&free<=total;
+  const percent=available?100*free/total:0;
+  ram.textContent=known?(free/1048576).toFixed(2)+' GiB RAM available':'RAM unavailable';
+  gauge.title=available?Math.round(percent)+'% available of '+(total/1048576).toFixed(2)+' GiB':'RAM percentage unavailable';
+  gauge.setAttribute('role','img');gauge.setAttribute('aria-label',gauge.title);
+  Array.from(gauge.children).forEach((segment,i)=>segment.classList.toggle('lit',available&&i<Math.round(percent*16/100)));
+ }
+ showRam();
  const icons=document.createElement('span');icons.className='bc-indicators';
  icons.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M11 20h2"/></svg><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-60 12 12)"/></svg><svg viewBox="0 0 24 24"><rect x="1" y="6" width="19" height="12" rx="3"/><path d="M23 10v4"/><rect x="3" y="8" height="8" width="0" fill="currentColor" stroke="none"/></svg>';
  const [net,link,power]=icons.children;
@@ -73,7 +88,7 @@ export function mountObsidian(shell,identity){
  const valid=s=>s&&session===s&&desktop()&&identity()?.uid===s.uid;
  function reset(){
   session=null;controller?.abort();chat?.dispose();chat=null;hud.remove();lastCheck=0;
-  state.textContent='Checking Gunner…';ram.textContent='';hud.title='';
+  state.textContent='Checking Gunner…';showRam();hud.title='';
   indicator(link,'Gunner status unavailable',false);
  }
  async function request(s,action,extra={}){
@@ -95,19 +110,19 @@ export function mountObsidian(shell,identity){
    if(!snap?.state||!(age>=-60000&&age<300000))throw Error('Missing or stale snapshot');
    const free=snap.memory?.MemAvailable_kib;
    state.textContent='Gunner · '+String(snap.state).slice(0,36);
-   ram.textContent=Number.isFinite(free)&&free>=0?(free/1048576).toFixed(2)+' GiB RAM available':'RAM unavailable';
+   showRam(free,snap.memory?.MemTotal_kib);
    hud.title='Server snapshot · '+new Date(snap.captured_at).toLocaleString();
    indicator(link,'Gunner gateway connected',true);
   }catch{
    if(!valid(s))return;
-   state.textContent='Gunner · Status unavailable';ram.textContent='RAM unavailable';hud.title='';
+   state.textContent='Gunner · Status unavailable';showRam();hud.title='';
    indicator(link,'Gunner status unavailable',false);
   }
  }
  hud.querySelector('button').onclick=async()=>{
   const s=session;if(!valid(s))return;
   try{
-   const {createGunnerPrivateChat}=await import('./blackcell-vostek.js?v=20261216-gunnerchat3');
+   const {createGunnerPrivateChat}=await import('./blackcell-vostek.js?v=20261219-glass1');
    if(!valid(s))return;
    chat??=createGunnerPrivateChat({shadow:host.shadowRoot,allowed:()=>valid(s),journal:{localGunner:(action,extra)=>request(s,action,extra)}});
    chat.open();
