@@ -41,7 +41,9 @@ const css=`
 .bc-brain small{display:block;color:#c2c5ce;font-size:11px}
 .bc-ram{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin:7px 1px 1px;transform:skewX(-16deg)}
 .bc-ram i{height:6px;background:#ffffff24;border-radius:1px}
-.bc-ram i.lit{background:linear-gradient(#ff6474,#b91f35);box-shadow:0 0 6px #eb284844}
+.bc-cpu{display:flex;align-items:center;justify-content:space-between;color:#cad0db;font:10px monospace;margin-top:7px}
+.bc-cpu svg{width:82px;height:18px;fill:none;stroke:#ed475a;stroke-width:1.6}
+.bc-ram i.lit{background:#dc2626;box-shadow:0 0 6px #eb284844}
 .bc-brain button{cursor:pointer;margin-top:10px;text-align:left;border:1px solid #fff2;border-radius:8px;padding:7px 10px;width:100%;background:#ffffff0d;color:#ececf0;font:12px system-ui}
 .bc-brain button:hover{background:#9b314733}
 .bc-brain button:after{content:'›';float:right;color:#f47a90}
@@ -64,14 +66,39 @@ export function mountObsidian(shell,identity){
  for(let i=0;i<16;i++)gauge.append(document.createElement('i'));
  function showRam(free,total){
   const known=Number.isFinite(free)&&free>=0;
+  const assumed=total==null;
+  if(assumed)total=16*1048576;
   const available=known&&Number.isFinite(total)&&total>0&&free<=total;
-  const percent=available?100*free/total:0;
+  const percent=available?100*(1-free/total):0;
   ram.textContent=known?(free/1048576).toFixed(2)+' GiB RAM available':'RAM unavailable';
-  gauge.title=available?Math.round(percent)+'% available of '+(total/1048576).toFixed(2)+' GiB':'RAM percentage unavailable';
+  gauge.title=available?(assumed?'Estimated ':'')+Math.round(percent)+'% used of '+(total/1048576).toFixed(2)+' GiB':'RAM percentage unavailable';
+  if(available&&assumed)ram.textContent+=' · ~'+Math.round(percent)+'% used';
   gauge.setAttribute('role','img');gauge.setAttribute('aria-label',gauge.title);
   Array.from(gauge.children).forEach((segment,i)=>segment.classList.toggle('lit',available&&i<Math.round(percent*16/100)));
  }
  showRam();
+ const trend=document.createElement('div'),cpuLabel=document.createElement('span');
+ const chart=document.createElementNS('http://www.w3.org/2000/svg','svg'),trace=document.createElementNS(chart.namespaceURI,'polyline');
+ trend.className='bc-cpu';chart.setAttribute('viewBox','0 0 96 18');chart.append(trace);trend.append(cpuLabel,chart);gauge.after(trend);
+ const cpuSamples=[];
+ function showCPU(s){
+  const stats=Object.entries(s?.resource_stats||{});
+  const service=stats.find(([k])=>/ollama/i.test(k))||stats.find(([k])=>/gunner/i.test(k));
+  const raw=service?.[1]?.cpu??s?.cpu_percent;
+  const value=typeof raw==='number'?raw:typeof raw==='string'&&/^\d+(\.\d+)?%?$/.test(raw.trim())?parseFloat(raw):NaN;
+  if(!Number.isFinite(value)||value<0){
+   cpuSamples.length=0;trace.removeAttribute('points');cpuLabel.textContent='CPU unavailable';trend.title='';return;
+  }
+  const source=service?.[1]?.cpu!=null?service[0]:'Host';
+  if(trend.title!==source)cpuSamples.length=0;
+  trend.title=source;
+  if(cpuSamples.at(-1)?.time!==s.captured_at)cpuSamples.push({time:s.captured_at,value});
+  if(cpuSamples.length>18)cpuSamples.shift();
+  cpuLabel.textContent=(/ollama/i.test(source)?'Ollama ':'')+'CPU '+value.toFixed(1)+'%';
+  const peak=Math.max(10,...cpuSamples.map(x=>x.value));
+  trace.setAttribute('points',cpuSamples.map((x,i)=>(94-(cpuSamples.length-1-i)*5)+','+(16-14*x.value/peak)).join(' '));
+ }
+ showCPU();
  const icons=document.createElement('span');icons.className='bc-indicators';
  icons.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M11 20h2"/></svg><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-60 12 12)"/></svg><svg viewBox="0 0 24 24"><rect x="1" y="6" width="19" height="12" rx="3"/><path d="M23 10v4"/><rect x="3" y="8" height="8" width="0" fill="currentColor" stroke="none"/></svg>';
  const [net,link,power]=icons.children;
@@ -88,7 +115,7 @@ export function mountObsidian(shell,identity){
  const valid=s=>s&&session===s&&desktop()&&identity()?.uid===s.uid;
  function reset(){
   session=null;controller?.abort();chat?.dispose();chat=null;hud.remove();lastCheck=0;
-  state.textContent='Checking Gunner…';showRam();hud.title='';
+  state.textContent='Checking Gunner…';showRam();showCPU();hud.title='';
   indicator(link,'Gunner status unavailable',false);
  }
  async function request(s,action,extra={}){
@@ -110,19 +137,19 @@ export function mountObsidian(shell,identity){
    if(!snap?.state||!(age>=-60000&&age<300000))throw Error('Missing or stale snapshot');
    const free=snap.memory?.MemAvailable_kib;
    state.textContent='Gunner · '+String(snap.state).slice(0,36);
-   showRam(free,snap.memory?.MemTotal_kib);
+   showRam(free,snap.memory?.MemTotal_kib??snap.memory?.MemTotal_KiB??snap.memory?.total_kib);showCPU(snap);
    hud.title='Server snapshot · '+new Date(snap.captured_at).toLocaleString();
    indicator(link,'Gunner gateway connected',true);
   }catch{
    if(!valid(s))return;
-   state.textContent='Gunner · Status unavailable';showRam();hud.title='';
+   state.textContent='Gunner · Status unavailable';showRam();showCPU();hud.title='';
    indicator(link,'Gunner status unavailable',false);
   }
  }
  hud.querySelector('button').onclick=async()=>{
   const s=session;if(!valid(s))return;
   try{
-   const {createGunnerPrivateChat}=await import('./blackcell-vostek.js?v=20261219-threads1');
+   const {createGunnerPrivateChat}=await import('./blackcell-vostek.js?v=20261219-threads2');
    if(!valid(s))return;
    chat??=createGunnerPrivateChat({shadow:host.shadowRoot,allowed:()=>valid(s),journal:{isAdmin:()=>valid(s),localGunner:(action,extra)=>request(s,action,extra)}});
    chat.open();
@@ -156,6 +183,26 @@ export function mountObsidian(shell,identity){
   if(key!==ownerKey){moved.clear();ownerKey=key}
   const rank=b=>{const i=priority.indexOf(b.dataset.id);return i<0?99:i};
   const pins=[...layer.querySelectorAll('.bc-home-desktop-app:not([hidden]):not([data-id="desktop-folder"])')].sort((a,b)=>rank(a)-rank(b));
+  // Use authorized launch targets only. Never persist generated shortcuts.
+  const svc=window.BLACKCELL_OS_UNIFIED_LAYOUT;
+  const extra=pins.filter(b=>b.dataset.autoTile);
+  const real=pins.filter(b=>!b.dataset.autoTile);
+  const choices=real.length===13?(svc?.available?.()||[]).filter(a=>!real.some(b=>b.dataset.id===a.id)):[];
+  const fill=['person','network','card','pin','creativestudio','gunner'].map(id=>choices.find(a=>a.id===id)).filter(Boolean).slice(0,2);
+  for(const old of extra)if(!fill.some(a=>a.id===old.dataset.id))old.remove();
+  pins.splice(0,pins.length,...real);
+  for(const app of fill){
+   let tile=extra.find(b=>b.dataset.id===app.id);
+   if(!tile){
+    tile=document.createElement('button');tile.type='button';tile.className='bc-home-desktop-app';
+    tile.dataset.id=app.id;tile.dataset.autoTile='true';tile.setAttribute('aria-label','Open '+app.title);
+    tile.innerHTML='<span class="bc-home-app-icon"></span><span class="bc-home-desktop-label"></span>';
+    tile.lastChild.textContent=app.id==='person'?'Profile':app.title;
+    tile.onclick=e=>{if(e.detail!==1||e.pointerType==='touch')svc.launch(app.id)};
+    layer.append(tile);
+   }
+   pins.push(tile);
+  }
   const step=Math.max(48,Math.min(88,Math.floor((layer.clientHeight-16)/5)));
   layer.style.setProperty('--cell',step+'px');layer.style.setProperty('--glyph',Math.min(51,step-28)+'px');
   pins.forEach((b,i)=>{
@@ -166,7 +213,8 @@ export function mountObsidian(shell,identity){
     label.textContent=labels[id]||label.textContent.replace(/^BLACKCELL /i,'');
    }
    if(b.matches('.bc-home-dragging')||moved.has(id))return;
-   const col=i<10?1-i%2:2+Math.floor((i-10)/5),row=i<10?Math.floor(i/2):i%5;
+   let col=i<10?1-i%2:2+Math.floor((i-10)/5),row=i<10?Math.floor(i/2):i%5;
+   if(pins.length===15){const slot=[10,0,1,11,2,3,12,13,5,6,14,7,8,4,9].indexOf(i);col=2-slot%3;row=Math.floor(slot/3)}
    b.style.left=Math.max(0,layer.clientWidth-94-col*92)+'px';b.style.top=(6+row*step)+'px';
   });
   const account=identity();
