@@ -158,6 +158,14 @@ const GUNNER_CHAT_CSS=` /* Uniform Dominion // private Gunner communications. Sc
  .gunner-chat .vostek-action.primary{height:44px;min-width:76px;flex:none;background:linear-gradient(180deg,#b92b2b,#8f1d1d);border-color:var(--gc-bright);color:#fff;box-shadow:none}.gunner-chat .vostek-action:not(:disabled):hover{border-color:var(--gc-bright)}.gunner-chat .vostek-action:focus-visible{outline:2px solid var(--gc-bright);outline-offset:2px}.gunner-chat .vostek-action:disabled{opacity:.45;cursor:not-allowed}
  .gunner-chat .gunner-chat-dictate{flex:none;min-width:40px;height:44px;padding:8px;font-size:17px}.gunner-chat .gunner-chat-dictate[aria-pressed=true]{background:#421b25;border-color:var(--gc-bright);color:#fff}.gunner-chat-voice-status{display:block;color:var(--gc-muted);font-size:11px;line-height:1.4;margin-top:4px}.gunner-chat-voice-status:empty{display:none}
  .gunner-chat-options{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin-top:9px;color:var(--gc-muted);font-size:11px}.gunner-chat-options label{display:flex!important;align-items:center;gap:8px}.gunner-chat-options small{font:10px var(--gc-mono)}.gunner-chat-options input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px!important;margin:0!important;flex:none;accent-color:var(--gc-red)}
+ .gunner-telemetry{margin:0;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:#dce0e7;background:#090b0e;border:1px solid #ffffff12;border-left:2px solid #dc3449;border-radius:6px;box-shadow:inset 0 2px 6px #0007;font:12px/1.55 ui-monospace,Consolas,monospace;user-select:text}
+ .gunner-chat-bubble>*+.gunner-telemetry{margin-top:10px}
+ .gunner-chat-options label{cursor:pointer;min-height:24px}
+ .gunner-chat-options input[role=switch][type=checkbox]{appearance:none;cursor:pointer;position:relative;width:30px!important;height:16px!important;border-radius:20px;background:#343840;border:1px solid #ffffff30;box-sizing:border-box;padding:0}
+ .gunner-chat-options input[role=switch]:before{content:'';position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#e7e9ee}
+ .gunner-chat-options input[role=switch]:checked{background:#ad2436;border-color:#ef5768}
+ .gunner-chat-options input[role=switch]:checked:before{transform:translateX(14px);background:white}
+ .gunner-chat-options input:focus-visible{outline:2px solid #fff;outline-offset:3px}
  .gunner-chat-dots{display:inline-flex;gap:4px;align-items:center;margin-right:8px}.gunner-chat-dots i{width:6px;height:6px;border-radius:50%;background:var(--gc-bright);animation:gunnerThinking 1.2s infinite ease-in-out}.gunner-chat-dots i:nth-child(2){animation-delay:.15s}.gunner-chat-dots i:nth-child(3){animation-delay:.3s}@keyframes gunnerThinking{0%,80%,100%{opacity:.4;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@media(prefers-reduced-motion:reduce){.gunner-chat-dots i{animation:none}}
  @media(max-width:850px){.gunner-chat{height:clamp(300px,56dvh,650px)}.gunner-chat-log{padding:12px;gap:12px}.gunner-chat-turn{max-width:94%}.gunner-chat-bubble{padding:10px 12px}.gunner-chat-head{padding:10px 12px}}
 `;
@@ -165,7 +173,7 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
    const shell=E('section',null,'gunner-chat'),head=E('div',null,'gunner-chat-head'),identity=E('div',null,'gunner-chat-identity'),connection=E('small','Connecting…'),log=E('div',null,'gunner-chat-log'),composer=E('form',null,'gunner-chat-compose'),inputrow=E('div',null,'gunner-chat-inputrow'),question=E('textarea'),options=E('div',null,'gunner-chat-options'),remember=E('input'),label=E('label'),count=E('small','0 / 1000'),send=button('Send',()=>{},true),refresh=button('Refresh',()=>{forceBottom=true;void run(false)});
    identity.append(E('strong','Gunner Thompson'),connection);head.append(E('div','GT','gunner-chat-avatar'),identity,refresh);if(onClose){const close=button('×',onClose);close.classList.add('gunner-chat-close');close.setAttribute('aria-label','Close Gunner private chat');head.append(close)}
    log.setAttribute('role','log');log.setAttribute('aria-label','Private conversation with Gunner');log.setAttribute('aria-live','polite');log.dataset.follow='1';
-   question.rows=2;question.maxLength=1000;question.inputMode='text';question.autocapitalize='sentences';question.spellcheck=true;question.setAttribute('autocorrect','on');question.setAttribute('enterkeyhint','enter');question.placeholder='Message Gunner…';question.setAttribute('aria-label','Message Gunner');remember.type='checkbox';label.append(remember,document.createTextNode('Propose memory for review'));options.append(label,count);send.classList.add('gunner-chat-send');send.type='submit';send.onclick=null;const dictate=button('🎙',()=>toggleDictation());dictate.classList.add('gunner-chat-dictate');dictate.title='Voice to text';dictate.setAttribute('aria-label','Start voice to text');dictate.setAttribute('aria-pressed','false');const voiceStatus=E('small',null,'gunner-chat-voice-status');voiceStatus.setAttribute('role','status');inputrow.append(question,dictate,send);composer.append(inputrow,options,voiceStatus);shell.append(head,log,composer);workspace.replaceChildren(shell);
+   question.rows=2;question.maxLength=1000;question.inputMode='text';question.autocapitalize='sentences';question.spellcheck=true;question.setAttribute('autocorrect','on');question.setAttribute('enterkeyhint','enter');question.placeholder='Message Gunner…';question.setAttribute('aria-label','Message Gunner');remember.type='checkbox';remember.setAttribute('role','switch');label.append(remember,document.createTextNode('Propose memory for review'));options.append(label,count);send.classList.add('gunner-chat-send');send.type='submit';send.onclick=null;const dictate=button('🎙',()=>toggleDictation());dictate.classList.add('gunner-chat-dictate');dictate.title='Voice to text';dictate.setAttribute('aria-label','Start voice to text');dictate.setAttribute('aria-pressed','false');const voiceStatus=E('small',null,'gunner-chat-voice-status');voiceStatus.setAttribute('role','status');inputrow.append(question,dictate,send);composer.append(inputrow,options,voiceStatus);shell.append(head,log,composer);workspace.replaceChildren(shell);
    if(draft){question.value=draft.text||'';remember.checked=draft.remember===true}let sending=false,busy=false,ready=false,records=[],forceBottom=true,following=true,pageOffset=0,scrollFrame=0;
    const PAGE_SIZE=10,rendered=new Map(),stream=E('div',null,'gunner-chat-stream'),history=E('div',null,'gunner-chat-history'),historyLabel=E('small','Recent conversations'),older=button('Older',()=>changePage(1)),newer=button('Newer',()=>changePage(-1)),latest=button('Latest ↓',()=>{pageOffset=0;forceBottom=true;setFollowing(true);draw()});history.append(historyLabel,older,newer,latest);shell.insertBefore(history,log);log.append(stream);
    function setFollowing(value){following=value;log.dataset.follow=value?'1':'0';latest.disabled=pageOffset===0&&following}
@@ -191,10 +199,18 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
     try{voiceObserver=new MutationObserver(()=>{if(!shell.isConnected||!current())stopDictation()});voiceObserver.observe(shell.getRootNode(),{childList:true,subtree:true});active.start()}catch(_){voiceStatus.textContent='Unable to start browser dictation. Check microphone permission.';stopDictation()}
    }
    const pending=()=>records.some(r=>['queued','running'].includes(r.state));
-   function controls(){send.disabled=busy||!ready||pending()||!!recognition||!question.value.trim();dictate.disabled=sending;refresh.disabled=busy;count.textContent=question.value.length+' / 1000'}
+   function controls(){send.disabled=busy||!ready||pending()||!!recognition||!question.value.trim();dictate.disabled=sending;refresh.disabled=busy;count.textContent=question.value.length+' / '+question.maxLength}
    function bubble(role,text,meta,thinking=false){
     const turn=E('article',null,'gunner-chat-turn'+(role==='You'?' owner':'')),body=E('div',null,'gunner-chat-bubble');turn.append(E('span',role,'gunner-chat-name'));
-    if(thinking){const dots=E('span',null,'gunner-chat-dots');dots.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)dots.append(E('i'));body.append(dots,document.createTextNode(text))}else body.append(textBlock(text));
+    if(thinking){const dots=E('span',null,'gunner-chat-dots');dots.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)dots.append(E('i'));body.append(dots,document.createTextNode(text))}else{
+     // Preserve the original evidence and keep ordinary replies and questions intact.
+     const report=role==='Gunner'?String(text).search(/\bRecord\s*:?\s*(?=[a-f\d]{8}-[a-f\d-]{27}\b)|^\s*(?:Baseline\s+\d{4}-\d\d-\d\d|Integrity report\b|\d+\/\d+ correct\b)/im):-1;
+     if(report<0)body.append(textBlock(text));
+     else{
+      if(report)body.append(textBlock(text.slice(0,report)));
+      body.append(E('pre',text.slice(report),'gunner-telemetry'));
+     }
+    }
     turn.append(body,E('span',meta,'gunner-chat-meta'));return turn;
    }
    const imageCache=new Map();
@@ -266,6 +282,18 @@ export function createGunnerPrivateChat({shadow,journal,allowed}){
  dialog.id='udGunnerPrivateChat';dialog.setAttribute('aria-label','Gunner Thompson — Private Chat');status.setAttribute('role','status');
  style.textContent=GUNNER_CHAT_CSS+`
  .ud-gunner-dialog{box-sizing:border-box!important;position:fixed!important;inset:0!important;margin:auto!important;width:min(860px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;height:min(780px,calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important;padding:0!important;background:var(--bg-void,#090b0d)!important;color:var(--text-main,#f0f0f0)!important;border:1px solid #353940!important;border-radius:8px!important;overflow:hidden!important;box-shadow:0 20px 85px #000c;font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+ dialog.ud-gunner-dialog{background:linear-gradient(165deg,#ffffff07,transparent 35%),rgba(14,16,20,.88)!important;border:1px solid #ffffff29!important;border-radius:14px!important;box-shadow:inset 0 1px #ffffff2e,0 24px 76px #000b,0 0 42px #b3152921;backdrop-filter:blur(24px) saturate(125%)}
+ dialog.ud-gunner-dialog::backdrop{background:#03040755}
+ .ud-gunner-workspace .gunner-chat{background:transparent}
+ .ud-gunner-dialog .gunner-chat-head{background:radial-gradient(ellipse at top,#a51f3026,transparent 75%),linear-gradient(#ffffff06,#12141977);border-bottom:1px solid #ffffff12}
+ .ud-gunner-dialog .gunner-chat-identity strong{letter-spacing:.08em;text-transform:uppercase}
+ .ud-gunner-dialog .gunner-chat-log{background:#06070977}
+ .ud-gunner-dialog .gunner-chat-bubble{border-radius:9px;background:linear-gradient(145deg,#202329ed,#15181bed);border:1px solid #ffffff1c}
+ .ud-gunner-dialog .owner .gunner-chat-bubble{background:linear-gradient(140deg,#32171bd9,#1e1115ed);border:1px solid #a339465e}
+ .ud-gunner-dialog .gunner-chat-compose{background:#16191fc9}
+ .ud-gunner-dialog .gunner-chat-compose textarea{background:#090b0e;border-radius:9px;box-shadow:inset 0 2px 5px #0006}
+ .ud-gunner-dialog .gunner-chat-compose textarea:focus{border-color:#c74657;outline:1px solid #c7465755}
+ .ud-gunner-dialog .gunner-chat .vostek-action{border-radius:7px;box-shadow:inset 0 1px #ffffff16}
  .ud-gunner-dialog:not([open]){display:none!important}.ud-gunner-dialog[open]{display:flex!important;flex-direction:column}.ud-gunner-dialog::backdrop{background:#0009}
  .ud-gunner-workspace{flex:1;min-height:0;min-width:0;display:flex}.ud-gunner-dialog .gunner-chat{flex:1;height:auto;min-height:0;width:100%;border:0;border-radius:0}.ud-gunner-dialog .gunner-chat-close{font-size:20px;line-height:1;min-width:36px;padding:5px}.ud-gunner-dialog .gunner-chat-head{gap:8px}
  .ud-gunner-status{flex:none;padding:8px 14px;background:#101216;border-top:1px solid #ffffff18;color:#a5a7aa;font:11px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
