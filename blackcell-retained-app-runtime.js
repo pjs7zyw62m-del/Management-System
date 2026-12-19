@@ -272,7 +272,9 @@ function renderGunner(){
  .draft-desk{display:flex;gap:14px;align-items:flex-start;color:#edeef1}
  .draft-desk>aside{flex:0 0 194px;padding:12px;background:#0e1014;border-radius:12px}
  .draft-desk>aside button{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;margin-bottom:8px}
- .draft-desk [aria-current=true]{box-shadow:inset 3px 0 #e94056;background:#31191f}
+ .draft-desk [aria-current=true]{box-shadow:inset 3px 0 #dc2626;background:#0c0e12}
+ .draft-desk nav>div{display:flex}.draft-desk nav button{min-width:0}.draft-desk nav button:last-child{flex:0 0 30px;padding:5px}
+ @media(hover:hover){.draft-desk nav>div:not(:hover):not(:focus-within) button:last-child{opacity:0}}
  .draft-desk>.panel{flex:1;min-width:0}
  .draft-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .draft-cards section{padding:12px;border:1px solid #ffffff1c;border-radius:8px;background:#090b0e;overflow-wrap:anywhere}
@@ -287,8 +289,10 @@ function renderGunner(){
  function draw(){
   titles.replaceChildren();list.replaceChildren();
   threads.forEach((t,i)=>{
-   const b=btn(String(i+1).padStart(2,'0')+'  '+(t.messages[0]?.text||t.draft||'New thread').slice(0,60),()=>switchTo(t));
-   b.setAttribute('aria-current',String(t===current));titles.append(b)
+   const b=btn(String(i+1).padStart(2,'0')+'. '+(t.title||t.messages[0]?.text||t.draft||'New thread').slice(0,60),()=>switchTo(t));
+   b.setAttribute('aria-current',String(t===current));b.title=b.textContent;
+   const rename=btn('✎',()=>{const next=prompt('Rename local thread',t.title||t.messages[0]?.text||'New thread')?.trim();if(next){t.title=next.slice(0,100);draw()}});
+   rename.setAttribute('aria-label','Rename thread '+(i+1));titles.append(add(node('div'),b,rename))
   });
   for(const m of current.messages){
    const title=(m.role==='user'?'You':'Pasted reply')+' · '+new Date(m.at).toLocaleTimeString();
@@ -305,7 +309,7 @@ function renderGunner(){
  }
  const toggle=btn('☰ Threads',()=>{drawer.hidden=!drawer.hidden;toggle.setAttribute('aria-expanded',String(!drawer.hidden))});
  toggle.setAttribute('aria-expanded','true');
- drawer.append(btn('+ New thread',()=>{const t=make();threads.push(t);switchTo(t)}),node('p','hint','SESSIONS // LOCAL'),titles);
+ drawer.append(btn('+ New thread',()=>{const t=make();threads.push(t);switchTo(t)}),node('p','hint','SESSIONS // LOCAL'),node('p','hint','RECENT CONVERSATIONS'),titles);
  header(p,'Gunner AI · conversation workspace','Local drafts only. Live Gunner is not connected here. Export before closing.');
  p.append(add(row(),toggle,btn('Clear context',()=>{if(!confirm('Clear this local draft and its notes?'))return;Object.assign(current,make());context.input.value=input.input.value='';draw()}),btn('Export log',()=>exportJson({context:context.input.value,messages:current.messages,draft:input.input.value},'gunner-log'))),list,context.label,input.label,calendarEditorLinks(context.input,input.input),add(row(),btn('Add message to draft',()=>append('user'),'primary'),btn('Add pasted reply',()=>append('assistant')),btn('Export conversation request',()=>exportJson({context:context.input.value,messages:current.messages},'gunner-request'))));
  desk.append(drawer,p);root.append(style,desk);draw()
