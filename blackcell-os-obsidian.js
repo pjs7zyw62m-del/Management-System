@@ -114,7 +114,15 @@ export function mountObsidian(shell,identity){
   }catch{if(valid(s))state.textContent='Chat unavailable · Try again'}
  };
  const host=document.createElement('div');host.attachShadow({mode:'open'});shell.append(host);
- const observer=new MutationObserver(schedule);
+ // Home rebuilds its nodes inside an animation frame. Reconcile those
+ // mutations before paint, including redraws during a menu or app launch.
+ function reconcile(){
+  if(frame)cancelAnimationFrame(frame);
+  layout();
+ }
+ const observer=new MutationObserver(records=>{
+  if(records.some(r=>Array.from(r.addedNodes).some(n=>n!==hud)))reconcile();
+ });
  const resize=new ResizeObserver(schedule);
  function schedule(){if(!frame)frame=requestAnimationFrame(layout)}
  function layout(){
@@ -161,12 +169,14 @@ export function mountObsidian(shell,identity){
  shell.addEventListener('pointerup',e=>{
   const pin=e.target.closest('.bc-home-desktop-app.bc-home-dragging');
   if(pin&&desktop())moved.add(pin.dataset.id);
-  schedule();
+  if(pin)schedule();
  },true);
  const work=shell.querySelector('.workspace');
- if(work)new MutationObserver(schedule).observe(work,{childList:true});
+ if(work)new MutationObserver(records=>{
+  if(records.some(r=>Array.from(r.addedNodes).some(n=>n.matches?.('.bc-unified-home-layer'))||Array.from(r.removedNodes).includes(layer)))reconcile();
+ }).observe(work,{childList:true});
  const dock=shell.querySelector('.dock');
- if(dock)new MutationObserver(schedule).observe(dock,{childList:true});
+ if(dock)new MutationObserver(reconcile).observe(dock,{childList:true});
  new MutationObserver(schedule).observe(shell,{attributes:true,attributeFilter:['hidden','class']});
  addEventListener('resize',schedule);addEventListener('blackcell:desktop-ready',schedule);
  document.addEventListener('visibilitychange',schedule);
@@ -179,5 +189,5 @@ export function mountObsidian(shell,identity){
   }
   update();b.addEventListener('levelchange',update);b.addEventListener('chargingchange',update);
  }).catch(()=>{});
- schedule();return {reset,schedule};
+ reconcile();return {reset,schedule};
 }
