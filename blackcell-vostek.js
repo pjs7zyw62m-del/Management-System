@@ -166,6 +166,17 @@ const GUNNER_CHAT_CSS=` /* Uniform Dominion // private Gunner communications. Sc
  .gunner-chat-options input[role=switch]:checked{background:#ad2436;border-color:#ef5768}
  .gunner-chat-options input[role=switch]:checked:before{transform:translateX(14px);background:white}
  .gunner-chat-options input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+ .gc-desk{display:flex;width:100%;height:100%;min-width:0;min-height:0;position:relative}
+ .gc-desk>.gunner-chat{min-width:0;flex:1}
+ .gc-drawer{box-sizing:border-box;flex:0 0 208px;width:208px;padding:16px 12px;overflow:auto;scrollbar-width:thin;background:#0b0d11ed;border-right:1px solid #ffffff19;color:#bfc1ca}
+ .gc-drawer[hidden]{display:none!important}
+ .gc-drawer small{display:block;margin:24px 4px 12px;color:#999faa;font:10px ui-monospace,monospace;letter-spacing:.08em}
+ .gc-drawer button.vostek-action{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;width:100%;margin:0 0 7px;padding:10px;color:#e9ebef;background:#181b20;border:1px solid #ffffff14;border-radius:7px;text-align:left;font:12px system-ui;cursor:pointer}
+ .gc-drawer button:hover{border-color:#bd4456}
+ .gc-drawer button[aria-current=true]{background:linear-gradient(110deg,#37191e,#19191e);box-shadow:inset 3px 0 #d53b4e}
+ .gc-meter{flex:0 1 auto;max-width:32%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#edb4ac;background:#090b0ec9;padding:7px;border-radius:6px;border:1px solid #ffffff1a;font:10px ui-monospace,monospace}
+ @media(max-width:949px){.gc-drawer{position:absolute;inset:58px auto 0 0;z-index:10;box-shadow:12px 6px 32px #0009}}
+ @media(max-width:670px){.gc-desk .gunner-chat-head{flex-wrap:wrap}.gc-meter{order:10;max-width:95%;padding:3px}.gc-desk .gunner-chat-avatar{display:none}}
  .gc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
  .gc-grid section{min-width:0;padding:13px;background:#090b0e;border:1px solid #ffffff1c;border-radius:8px;box-shadow:inset 0 2px 6px #0006;overflow-wrap:anywhere}
  .gc-tag{display:block;color:#eef0f3;text-transform:uppercase;letter-spacing:.06em;font:600 11px/1.4 ui-monospace,monospace;margin-bottom:9px}
@@ -198,11 +209,60 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
    question.rows=2;question.maxLength=1000;question.inputMode='text';question.autocapitalize='sentences';question.spellcheck=true;question.setAttribute('autocorrect','on');question.setAttribute('enterkeyhint','enter');question.placeholder='Message Gunner…';question.setAttribute('aria-label','Message Gunner');remember.type='checkbox';remember.setAttribute('role','switch');label.append(remember,document.createTextNode('Propose memory for review'));options.append(label,count);send.classList.add('gunner-chat-send');send.type='submit';send.onclick=null;const dictate=button('🎙',()=>toggleDictation());dictate.classList.add('gunner-chat-dictate');dictate.title='Voice to text';dictate.setAttribute('aria-label','Start voice to text');dictate.setAttribute('aria-pressed','false');const voiceStatus=E('small',null,'gunner-chat-voice-status');voiceStatus.setAttribute('role','status');inputrow.append(question,dictate,send);composer.append(inputrow,options,voiceStatus);shell.append(head,log,composer);workspace.replaceChildren(shell);
    if(draft){question.value=draft.text||'';remember.checked=draft.remember===true}let sending=false,busy=false,ready=false,records=[],forceBottom=true,following=true,pageOffset=0,scrollFrame=0;
    const PAGE_SIZE=10,rendered=new Map(),stream=E('div',null,'gunner-chat-stream'),history=E('div',null,'gunner-chat-history'),historyLabel=E('small','Recent conversations'),older=button('Older',()=>changePage(1)),newer=button('Newer',()=>changePage(-1)),latest=button('Latest ↓',()=>{pageOffset=0;forceBottom=true;setFollowing(true);draw()});history.append(historyLabel,older,newer,latest);shell.insertBefore(history,log);log.append(stream);
+   // Session groups only organize this view. The gateway owns all stored jobs.
+   const admin=()=>current()&&journal.isAdmin?.()===true;
+   const groups=draft?.groups||[{title:'Recent conversations',ids:new Set(),text:''}];
+   let selected=draft?.selected||0;
+   const desk=E('div',null,'gc-desk'),drawer=E('aside',null,'gc-drawer'),threads=E('nav'),meter=E('small','MODEL — · CTX —','gc-meter');
+   const toggle=button('☰',()=>{drawer.hidden=!drawer.hidden;toggle.setAttribute('aria-expanded',String(!drawer.hidden))});
+   toggle.setAttribute('aria-label','Toggle session threads');drawer.hidden=innerWidth<950;
+   toggle.setAttribute('aria-expanded',String(!drawer.hidden));head.prepend(toggle);
+   function selectThread(index){
+    if(!current()||sending)return;
+    stopDictation();groups[selected].text=question.value;groups[selected].remember=admin()&&remember.checked;
+    selected=index;question.value=groups[index].text;remember.checked=admin()&&!!groups[index].remember;
+    hiddenJobs.clear();clearView.textContent='Clear context';forceBottom=true;
+    if(innerWidth<950&&!drawer.hidden)toggle.click();
+    draw();controls();question.focus();
+   }
+   function showThreads(){
+    threads.replaceChildren();
+    groups.forEach((g,i)=>{
+     const b=button(String(i+1).padStart(2,'0')+'  '+g.title,()=>selectThread(i));
+     b.title=g.title;b.setAttribute('aria-current',String(selected===i));threads.append(b);
+    });
+   }
+   const addThread=button('+ New thread',()=>{
+    if(!current()||sending)return;
+    groups.push({title:'New thread',ids:new Set(),text:''});selectThread(groups.length-1);
+   });
+   drawer.append(addThread,E('small','SESSIONS // LOCAL'),threads);
+   desk.append(drawer,shell);workspace.replaceChildren(desk);showThreads();
+   if(!admin()){label.remove();remember.checked=false}
+   let pollTimer;
+   async function updateMeter(){
+    if(!current()||!desk.isConnected)return;
+    if(!admin()){meter.remove();return}
+    if(!document.hidden){
+     try{
+      const s=(await journal.localGunner('infrastructure_status')).status;
+      if(!admin()||!desk.isConnected)return;
+      const age=Date.now()-Date.parse(s?.captured_at);
+      if(!(age>=-60000&&age<300000))throw Error();
+      const model=s.active_model??s.model;
+      const pct=s.context_percent??(Number.isFinite(s.context_used)&&Number.isFinite(s.context_limit)&&s.context_limit>0?100*s.context_used/s.context_limit:null);
+      meter.textContent='MODEL '+(typeof model==='string'&&model.trim()?model:'—')+' · CTX '+(Number.isFinite(pct)&&pct>=0&&pct<=100?Math.round(pct)+'%':'—');
+      meter.title=meter.textContent+' · '+s.captured_at;
+     }catch{meter.textContent='MODEL — · CTX —';meter.title='Telemetry unavailable'}
+    }
+    if(current()&&desk.isConnected)pollTimer=setTimeout(updateMeter,30000);
+   }
+   if(admin()){identity.after(meter);void updateMeter()}
    function setFollowing(value){following=value;log.dataset.follow=value?'1':'0';latest.disabled=pageOffset===0&&following}
    function pinBottom(){if(!current()||!following||pageOffset!==0)return;log.scrollTop=log.scrollHeight;if(scrollFrame)cancelAnimationFrame(scrollFrame);scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;if(current()&&following&&pageOffset===0)log.scrollTop=log.scrollHeight})}
    log.addEventListener('scroll',()=>{if(!current())return;setFollowing(pageOffset===0&&log.scrollHeight-log.scrollTop-log.clientHeight<=80)},{passive:true});
    const resize=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(current())pinBottom();else resize.disconnect()}):null;resize?.observe(log);resize?.observe(stream);
-   const detach=new MutationObserver(()=>{if(!current()||!shell.isConnected){resize?.disconnect();detach.disconnect();if(scrollFrame)cancelAnimationFrame(scrollFrame)}});detach.observe(shell.getRootNode(),{childList:true,subtree:true});
+   const detach=new MutationObserver(()=>{if(!current()||!shell.isConnected){clearTimeout(pollTimer);resize?.disconnect();detach.disconnect();if(scrollFrame)cancelAnimationFrame(scrollFrame)}});detach.observe(shell.getRootNode(),{childList:true,subtree:true});
    let recognition=null,voiceObserver=null,voiceConsent=false;
    function stopDictation(){const active=recognition;recognition=null;voiceObserver?.disconnect();voiceObserver=null;if(active){active.onresult=null;active.onerror=null;active.onend=null;try{active.abort()}catch(_){}}dictate.setAttribute('aria-pressed','false');dictate.setAttribute('aria-label','Start voice to text');if(voiceStatus.textContent==='Listening…')voiceStatus.textContent='Dictation stopped.';controls()}
    function toggleDictation(){
@@ -231,9 +291,9 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
     if(!current()||busy||pending()||!ready||recognition||!text){status.textContent='Wait for Gunner to be ready.';return}
     void run(true,text);
    }
-   const integrity=chip('+ Integrity report',()=>repeat('Integrity report'));
+   const integrity=chip('+ Integrity report',()=>{if(admin())repeat('Integrity report')});
    const diagnose=chip('Run diagnostic',async()=>{
-    if(!current())return;
+    if(!admin())return;
     if(!diagnostic.hidden){diagnostic.hidden=true;diagnose.textContent='Run diagnostic';return}
     diagnose.disabled=true;
     try{
@@ -251,6 +311,7 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
     }catch{diagnostic.textContent='No fresh server snapshot available.'}
     finally{if(current()){diagnose.disabled=false;diagnostic.hidden=false;diagnose.textContent='Close diagnostic'}}
    });
+   if(!admin()){integrity.remove();diagnose.remove();diagnostic.remove()}
    const clearView=chip('Clear context',()=>{
     if(!current()||pending()||busy)return;
     if(hiddenJobs.size){hiddenJobs.clear();clearView.textContent='Clear context'}
@@ -287,12 +348,13 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
      catch{if(current())status.textContent='Clipboard unavailable. Select the reply to copy it.'}
     });
     action('Regenerate','M20 10a8 8 0 1 0-1 7M20 4v6h-6',()=>repeat(row.question));
+    if(!admin())return;
     const save=action('Save to Memory','M5 3h14v18l-7-5-7 5z',async()=>{
-     if(!current())return;
+     if(!admin())return;
      const text=window.prompt('Review this reply before saving it as an approved lesson. Remove unverified claims or secrets. Maximum 2,000 characters.',row.answer)?.trim();
      if(!text||!current())return;
      if(text.length>2000){status.textContent='Lesson too long. Select up to 2,000 characters.';return}
-     if(!window.confirm('Approve and save this lesson for future conversations?')||!current())return;
+     if(!window.confirm('Approve and save this lesson for future conversations?')||!admin())return;
      save.disabled=true;
      try{await journal.localGunner('learning_add',{kind:'lesson',text});if(current())status.textContent='Approved lesson saved.'}
      catch{if(current()){save.disabled=false;status.textContent='Save unconfirmed. Check learning records before retrying.'}}
@@ -354,7 +416,7 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
     }).catch(()=>{if(card.isConnected)notice.textContent='Archived image unavailable. Refresh to try again.'});
     return card
    }
-   function personalRecords(){return records.filter(r=>!hiddenJobs.has(r.id)).filter(r=>r.mode==='chat'||((r.mode==='legacy'||!r.mode)&&!/(?:verified VOSTEK briefing|Measured activity \(server-calculated\)|Gunner.s recommended priority:)/i.test(String(r.answer||''))))}
+   function personalRecords(){return records.filter(r=>!hiddenJobs.has(r.id)&&(selected?groups[selected].ids.has(r.id):!groups.some(g=>g.ids.has(r.id)))).filter(r=>r.mode==='chat'||((r.mode==='legacy'||!r.mode)&&!/(?:verified VOSTEK briefing|Measured activity \(server-calculated\)|Gunner.s recommended priority:)/i.test(String(r.answer||''))))}
    function changePage(delta){const max=Math.max(0,Math.ceil(personalRecords().length/PAGE_SIZE)-1);pageOffset=Math.min(max,Math.max(0,pageOffset+delta));forceBottom=pageOffset===0;setFollowing(forceBottom);draw(true)}
    function buildReply(row,time){
     if(['queued','running'].includes(row.state)){const stage=row.state==='queued'?'Queued…':row.progress||'Thinking…';const partial=typeof row.partial_answer==='string'?row.partial_answer:'';const live=bubble('Gunner',partial||stage,stage,!partial);if(partial){live.classList.add('gunner-chat-live');live.querySelector('.gunner-chat-bubble')?.append(E('span','▍','gunner-chat-live-caret'))}return live}
@@ -364,6 +426,7 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
     return reply
    }
    function draw(pageChanged=false){
+    showThreads();
     const personal=personalRecords(),max=Math.max(0,Math.ceil(personal.length/PAGE_SIZE)-1);
     if(forceBottom){pageOffset=0;setFollowing(true);forceBottom=false}
     pageOffset=Math.min(pageOffset,max);
@@ -391,14 +454,19 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
    async function run(submit,command=null){
     if(busy||!current())return;stop();busy=true;controls();
     try{
-     if(submit){const text=command??question.value.trim();if(!text||pending()||!ready)return;sending=true;status.textContent='Sending to private Gunner…';await journal.localGunner('start',{question:text,remember:command===null&&remember.checked,mode:'chat'});if(!current())return;if(command===null){question.value='';remember.checked=false}forceBottom=true}
-     const active=!submit&&records.find(r=>['queued','running'].includes(r.state));if(active){const data=await journal.localGunner('status',{id:active.id});if(!current())return;if(!data.job||data.job.id!==active.id)throw Error('Missing live response');records=records.map(r=>r.id===active.id?data.job:r)}else{const data=await journal.localGunner('list');if(!current())return;records=data.jobs}ready=true;const live=records.find(r=>['queued','running'].includes(r.state));connection.textContent=live?'Processing on private server':'Private server connected · chat v3';status.textContent=live?(live.progress||'Gunner is preparing a response…'):'Private conversation · bounded recent history · no cloud fallback';draw();
+     let outgoing=null;
+     if(submit){const text=command??question.value.trim();if(!text||pending()||!ready)return;sending=true;status.textContent='Sending to private Gunner…';const ack=await journal.localGunner('start',{question:text,remember:admin()&&command===null&&remember.checked,mode:'chat'});if(!current())return;outgoing={id:ack?.job?.id??ack?.job_id??ack?.id,text};if(command===null){question.value='';remember.checked=false}forceBottom=true}
+     const active=!submit&&records.find(r=>['queued','running'].includes(r.state));if(active){const data=await journal.localGunner('status',{id:active.id});if(!current())return;if(!data.job||data.job.id!==active.id)throw Error('Missing live response');records=records.map(r=>r.id===active.id?data.job:r)}else{const data=await journal.localGunner('list');if(!current())return;if(outgoing&&selected){
+      const match=outgoing.id??data.jobs.find(j=>j.question===outgoing.text&&!records.some(r=>r.id===j.id))?.id;
+      if(match!=null){const group=groups[selected];group.ids.add(match);if(group.ids.size===1)group.title=outgoing.text.slice(0,60)}
+     }
+     records=data.jobs}ready=true;const live=records.find(r=>['queued','running'].includes(r.state));connection.textContent=live?'Processing on private server':'Private server connected · chat v3';status.textContent=live?(live.progress||'Gunner is preparing a response…'):'Private conversation · bounded recent history · no cloud fallback';draw();
     }catch(err){if(current()){ready=false;connection.textContent='Connection needs attention';status.textContent=String(err?.message||err)+' · Refresh before sending again. Your draft is retained unless submission was acknowledged.'}}
     finally{sending=false;if(current()){busy=false;controls();if(ready&&pending())schedule(()=>{if(current())void run(false)})}}
    }
    composer.onsubmit=event=>{event.preventDefault();if(!send.disabled)void run(true)};
    question.oninput=controls;question.onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229&&!recognition){event.preventDefault();if(!send.disabled)void run(true)}};
-   controls();void run(false);return {getDraft:()=>({text:question.value,remember:remember.checked}),isSending:()=>sending,stopDictation,focus:()=>question.focus()};
+   controls();void run(false);return {getDraft:()=>({groups,selected,text:question.value,remember:admin()&&remember.checked}),isSending:()=>sending,stopDictation,focus:()=>question.focus()};
 }
 
 /* Dedicated Dominion dialog: no VOSTEK window, navigation, or visibility changes. */
@@ -409,7 +477,7 @@ export function createGunnerPrivateChat({shadow,journal,allowed}){
  const dialog=E('dialog',null,'ud-gunner-dialog'),style=E('style'),workspace=E('div',null,'ud-gunner-workspace'),status=E('div','Connecting to private Gunner…','ud-gunner-status');
  dialog.id='udGunnerPrivateChat';dialog.setAttribute('aria-label','Gunner Thompson — Private Chat');status.setAttribute('role','status');
  style.textContent=GUNNER_CHAT_CSS+`
- .ud-gunner-dialog{box-sizing:border-box!important;position:fixed!important;inset:0!important;margin:auto!important;width:min(860px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;height:min(780px,calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important;padding:0!important;background:var(--bg-void,#090b0d)!important;color:var(--text-main,#f0f0f0)!important;border:1px solid #353940!important;border-radius:8px!important;overflow:hidden!important;box-shadow:0 20px 85px #000c;font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+ .ud-gunner-dialog{box-sizing:border-box!important;position:fixed!important;inset:0!important;margin:auto!important;width:min(1080px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;height:min(780px,calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important;padding:0!important;background:var(--bg-void,#090b0d)!important;color:var(--text-main,#f0f0f0)!important;border:1px solid #353940!important;border-radius:8px!important;overflow:hidden!important;box-shadow:0 20px 85px #000c;font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
  dialog.ud-gunner-dialog{background:linear-gradient(165deg,#ffffff07,transparent 35%),rgba(14,16,20,.88)!important;border:1px solid #ffffff29!important;border-radius:14px!important;box-shadow:inset 0 1px #ffffff2e,0 24px 76px #000b,0 0 42px #b3152921;backdrop-filter:blur(24px) saturate(125%)}
  dialog.ud-gunner-dialog::backdrop{background:#03040755}
  .ud-gunner-workspace .gunner-chat{background:transparent}
