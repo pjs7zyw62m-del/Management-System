@@ -443,8 +443,14 @@
  window.addEventListener('blackcell:desktop-ready',schedule);
  window.addEventListener('blackcell:springboard-ready',schedule);
  // Auth and mobile shell activation can follow DOMContentLoaded.
- const shellReadyObserver=new MutationObserver(schedule);
- shellReadyObserver.observe(shell,{attributes:true,attributeFilter:['hidden','class']});
+ // Menu, dock and window classes change during clicks. Rebuilding the
+ // shortcuts for those changes discards focus and interrupts drag gestures.
+ const shellReadyObserver=new MutationObserver(records=>{
+  const clean=shell.classList.contains('bc-macos-desktop');
+  if(!computer()||!layer||records.some(r=>r.attributeName==='hidden'||
+   (r.oldValue||'').split(/\s+/).includes('bc-macos-desktop')!==clean))schedule();
+ });
+ shellReadyObserver.observe(shell,{attributes:true,attributeOldValue:true,attributeFilter:['hidden','class']});
  window.addEventListener('blackcell:home-apps-open',()=>showGallery('apps'));
  window.addEventListener('blackcell:home-widgets-open',()=>showGallery('widgets'));
  window.addEventListener('blackcell:desktop-add-app',e=>addApp(e.detail?.id));
