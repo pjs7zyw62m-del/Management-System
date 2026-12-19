@@ -19,7 +19,7 @@ def main():
     t=ByteTokenizer()
     def data(lines):
         ids=torch.tensor([i for s in lines for i in t.encode(s)])
-        chunks=ids.unfold(33,16,0)
+        chunks=ids.unfold(0,33,16)
         return chunks[:,:-1],chunks[:,1:]
     x,y=data(TRAIN)
     vx,vy=data(VALID)
