@@ -114,6 +114,7 @@ export function mountObsidian(shell,identity){
  const desktop=()=>innerWidth>620&&!document.documentElement.matches('.bc-os-phone,.bc-os-tablet')&&shell.classList.contains('bc-macos-desktop');
  const valid=s=>s&&session===s&&desktop()&&identity()?.uid===s.uid;
  function reset(){
+  closeCore();
   session=null;controller?.abort();chat?.dispose();chat=null;hud.remove();lastCheck=0;
   state.textContent='Checking Gunner…';showRam();showCPU();hud.title='';
   indicator(link,'Gunner status unavailable',false);
@@ -154,6 +155,52 @@ export function mountObsidian(shell,identity){
    chat??=createGunnerPrivateChat({shadow:host.shadowRoot,allowed:()=>valid(s),journal:{isAdmin:()=>valid(s),localGunner:(action,extra)=>request(s,action,extra)}});
    chat.open();
   }catch{if(valid(s))state.textContent='Chat unavailable · Try again'}
+ };
+ const core=document.createElement('button');
+ core.type='button';
+ core.textContent='Gunner Neural Core';
+ core.title='Open the interactive 3D brain simulation';
+ core.style.cssText='border-color:#ee657766;color:#ffb8c0;background:#aa22352b';
+ hud.append(core);
+ let panel=null;
+ function closeCore(){
+  if(!panel)return;
+  const old=panel;panel=null;
+  old.close();old.remove();
+ }
+ core.onclick=async()=>{
+  const s=session;
+  if(!valid(s)||panel)return;
+  const win=document.createElement('dialog');
+  win.setAttribute('aria-label','Gunner Neural Core simulation');
+  win.style.cssText='position:fixed;inset:0;margin:auto;width:96vw;height:92dvh;max-width:96vw;max-height:92dvh;background:#0c1014;color:white;border:1px solid #555964;border-radius:14px;padding:0;overflow:hidden;box-shadow:0 18px 90px #000c';
+  const bar=document.createElement('div');
+  bar.style.cssText='height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:600 13px system-ui';
+  bar.textContent='Gunner Neural Core · Simulation';
+  const close=document.createElement('button');
+  close.type='button';close.textContent='Close ×';
+  close.style.cssText='cursor:pointer;border:1px solid #ffffff35;border-radius:7px;background:#292c33;color:white;padding:6px 12px';
+  close.onclick=closeCore;
+  win.oncancel=e=>{e.preventDefault();closeCore()};
+  const content=document.createElement('div');
+  content.style.cssText='height:calc(100% - 44px);color:#ddd';
+  content.textContent='Loading neural map…';
+  bar.append(close);win.append(bar,content);shell.append(win);
+  panel=win;win.showModal();
+  try{
+   const {default:html}=await import('./blackcell-gunner-core.js?v=1');
+   if(panel!==win)return;
+   if(!valid(s)){closeCore();return}
+   const view=document.createElement('iframe');
+   view.title='Interactive neural map · simulated telemetry';
+   view.setAttribute('sandbox','allow-scripts');
+   view.referrerPolicy='no-referrer';
+   view.style.cssText='display:block;width:100%;height:100%;border:0';
+   view.srcdoc=html;
+   content.replaceChildren(view);
+  }catch{
+   if(panel===win)content.textContent='Neural map unavailable. Close and reopen to retry.';
+  }
  };
  const host=document.createElement('div');host.attachShadow({mode:'open'});shell.append(host);
  // Home rebuilds its nodes inside an animation frame. Reconcile those
