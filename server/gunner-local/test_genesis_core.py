@@ -158,5 +158,118 @@ class GenesisTests(unittest.TestCase):
         self.assertTrue(self.jobs.run_one(None,chat,lambda:None))
         self.assertEqual(self.jobs.get("a",job["id"])["answer"],"A science.")
 
+    def test_observed_function_call_failure_retried(self):
+        self.enable()
+        calls=[]
+        def teacher(url,body,timeout):
+            calls.append(body)
+            self.assertEqual(url,OLLAMA+"/api/chat")
+            self.assertEqual(body["messages"][-1]["content"],"23*17")
+            self.assertIn("pattern",body["format"]["properties"]["answer"])
+            self.assertNotIn("391",body["messages"][0]["content"])
+            return reply("math_result(23*17)" if len(calls)==1 else "391")
+        result=self.ask("learn local-qwen | arithmetic | multiplication 23 by 17 | 23*17",teacher=teacher)
+        self.assertEqual(len(calls),2)
+        self.assertIn("rejected; calculator-mismatch",result)
+        self.assertIn("Retry: GENESIS packet",result)
+        self.assertIn("pending; calculator-match",result)
+        self.assertEqual(self.jobs.intel.context("a","multiplication"),[])
+        self.assertIn("rejected=1",self.ask("status"))
+        self.assertIn("pending=1",self.ask("status"))
+        self.assertIn("attempts today=2/20",self.ask("status"))
+
+    def test_fallback_separate_provenance_and_promotion(self):
+        self.enable()
+        self.ask("enable local-calculator | exact arithmetic")
+        calls=[]
+        def teacher(*args,**kwargs):
+            calls.append(1)
+            return reply("math_result(23*17)" if len(calls)==1 else "392")
+        result=self.ask("learn local-qwen | arithmetic | multiplication | 23*17",teacher=teacher)
+        self.assertEqual(len(calls),2)
+        line=next(x for x in result.splitlines() if x.startswith("Independent calculator fallback:"))
+        packet=line.split()[5].rstrip(":")
+        info=self.ask("show "+packet)
+        self.assertIn("teacher: local-calculator",info)
+        self.assertIn("source: local:gunner-calculation-v1",info)
+        self.assertIn("answer: 391",info)
+        self.assertIn("rejected=2",self.ask("status"))
+        self.assertIn("attempts today=3/20",self.ask("status"))
+        self.assertNotIn("391",self.ask("recall multiplication"))
+        self.assertIn("Promoted",self.ask("approve "+packet+" | calculator"))
+        self.assertIn("391",self.ask("recall multiplication"))
+
+    def test_direct_exact_calculator_no_model(self):
+        self.assertIn("not enabled",self.ask("calculate fraction example | 1/3"))
+        self.assertIn("scope",self.ask("enable local-calculator | anything"))
+        self.ask("enable local-calculator | exact arithmetic")
+        r=self.ask("calculate fraction example | 1/3",guard=lambda:self.fail("model guard called"))
+        p=r.split()[2].rstrip(":")
+        self.assertIn("answer: 1/3",self.ask("show "+p))
+        self.assertIn("not enabled",self.ask("calculate fraction example | 1/3","b"))
+        self.assertIn("Promoted",self.ask("approve "+p+" | calculator"))
+        self.jobs=Jobs(self.path)
+        self.assertIn("1/3 = 1/3",self.ask("recall fraction example"))
+
+    def test_retry_and_fallback_respect_budget(self):
+        self.enable()
+        self.ask("enable local-calculator | exact arithmetic")
+        calls=[]
+        def teacher(*a,**k):
+            calls.append(1)
+            return reply("999")
+        with patch("genesis_core.DAILY_CAP",1):
+            result=self.ask("learn local-qwen | arithmetic | multiplication | 23*17",teacher=teacher)
+            self.assertIn("Retry not attempted",result)
+            self.assertEqual(len(calls),1)
+            self.assertIn("Daily acquisition limit",self.ask("calculate multiplication | 23*17"))
+        with patch("genesis_core.DAILY_CAP",3):
+            result=self.ask("learn local-qwen | arithmetic | second multiplication | 23*17",teacher=teacher)
+            self.assertIn("Calculator fallback not used",result)
+            self.assertEqual(len(calls),3)
+            self.assertEqual(self.ask("pending"),"No records.")
+
+    def test_fallback_disabled_is_not_hidden(self):
+        self.enable()
+        self.ask("enable local-calculator | exact arithmetic")
+        self.ask("disable local-calculator")
+        result=self.ask("learn local-qwen | arithmetic | example | 2+2",teacher=lambda *a,**k:reply("9"))
+        self.assertIn("Calculator fallback not used",result)
+        self.assertNotIn("pending; calculator-match",result)
+        self.assertIn("attempts today=2/20",self.ask("status"))
+
+    def test_wrong_model_on_retry_fails_closed(self):
+        self.enable()
+        self.ask("enable local-calculator | exact arithmetic")
+        calls=[]
+        def teacher(*a,**k):
+            calls.append(1)
+            return reply("999") if len(calls)==1 else {**reply("391"),"model":"unknown"}
+        result=self.ask("learn local-qwen | arithmetic | multiplication | 23*17",teacher=teacher)
+        self.assertIn("Retry did not complete",result)
+        self.assertEqual(self.ask("pending"),"No records.")
+        self.assertIn("attempts today=2/20",self.ask("status"))
+
+    def test_invalid_arithmetic_is_not_sent_or_executed(self):
+        self.enable()
+        self.ask("enable local-calculator | exact arithmetic")
+        for expression in ("math_result(23*17)","1/0","2**10000","__import__(42)"):
+            self.assertIn("Unsupported exact arithmetic",self.ask("learn local-qwen | arithmetic | invalid | "+expression))
+            self.assertIn("Unsupported exact arithmetic",self.ask("calculate invalid | "+expression))
+        self.assertIn("attempts today=0/20",self.ask("status"))
+
+    def test_non_arithmetic_no_retry_or_calculator(self):
+        self.enable()
+        self.ask("enable local-calculator | exact arithmetic")
+        calls=[]
+        def teacher(url,body,timeout):
+            calls.append(body)
+            self.assertNotIn("pattern",body["format"]["properties"]["answer"])
+            return reply("An unverified general claim.")
+        result=self.ask("learn local-qwen | science | concept | Explain a concept",teacher=teacher)
+        self.assertEqual(len(calls),1)
+        self.assertIn("owner-review-required",result)
+        self.assertNotIn("Retry:",result)
+
 if __name__=="__main__":
     unittest.main()
