@@ -1,4 +1,4 @@
-// Desktop-only presentation. Never save computed coordinates to the synced layout.
+// Computer and tablet presentation. Never save computed coordinates to the synced layout.
 const marks={
  photoledger:'M3 18a10 10 0 1 1 18 0 M5 12h2m5-7v2m5 5h2|M10 16l7-9-4 10z',
  personalphotos:'M12 12C0 6 12-4 12 12S24 18 12 12C6 24-4 12 12 12S18 0 12 12|M12 12C-3 16 0 0 12 12S27 8 12 12C16 27 0 24 12 12S8-3 12 12',
@@ -35,7 +35,7 @@ const css=`
 #desktop.bc-obsidian#desktop [data-ink]>.bc-metal{position:absolute;inset:0;display:grid!important;place-items:center;pointer-events:none;border-radius:26%;border:1px solid #ffffff36;background:linear-gradient(145deg,#414249,#1c1d22 52%,#101115 84%,#30171e);box-shadow:inset 0 1px #ffffff26,inset 0 -2px #0006,0 3px 8px #0006}
 #desktop.bc-obsidian#desktop [data-ink]>.bc-metal svg{display:block!important;width:74%!important;height:74%!important;fill:none!important;stroke:#dcdce1!important;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;filter:none!important}
 #desktop.bc-obsidian#desktop [data-ink]:hover>.bc-metal{border-color:#db697a;filter:brightness(1.2)}
-.bc-brain{position:absolute;pointer-events:auto;width:224px;box-sizing:border-box;padding:13px;border:1px solid #ffffff24;border-radius:15px;box-shadow:0 12px 26px #0004,inset 0 1px #fff1;background:linear-gradient(115deg,#292c33b8,#0d0f15cf);backdrop-filter:blur(18px);font:12px/1.5 system-ui;color:#fafafa}
+.bc-brain{position:absolute;z-index:5;max-height:calc(100% - 12px);overflow:auto;pointer-events:auto;width:224px;box-sizing:border-box;padding:13px;border:1px solid #ffffff24;border-radius:15px;box-shadow:0 12px 26px #0004,inset 0 1px #fff1;background:linear-gradient(115deg,#292c33b8,#0d0f15cf);backdrop-filter:blur(18px);font:12px/1.5 system-ui;color:#fafafa}
 .bc-brain strong{display:flex;align-items:center;gap:10px;font:600 11px system-ui;letter-spacing:1px;margin-bottom:10px}
 .bc-brain strong:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#ea526c)}
 .bc-brain small{display:block;color:#c2c5ce;font-size:11px}
@@ -44,7 +44,7 @@ const css=`
 .bc-cpu{display:flex;align-items:center;justify-content:space-between;color:#cad0db;font:10px monospace;margin-top:7px}
 .bc-cpu svg{width:82px;height:18px;fill:none;stroke:#ed475a;stroke-width:1.6}
 .bc-ram i.lit{background:#dc2626;box-shadow:0 0 6px #eb284844}
-.bc-brain button{cursor:pointer;margin-top:10px;text-align:left;border:1px solid #fff2;border-radius:8px;padding:7px 10px;width:100%;background:#ffffff0d;color:#ececf0;font:12px system-ui}
+.bc-brain button{cursor:pointer;min-height:42px;margin-top:8px;text-align:left;border:1px solid #fff2;border-radius:8px;padding:7px 10px;width:100%;background:#ffffff0d;color:#ececf0;font:12px system-ui}
 .bc-brain button:hover{background:#9b314733}
 .bc-brain button:after{content:'›';float:right;color:#f47a90}
 `;
@@ -56,7 +56,7 @@ function paint(node,id){
  art.innerHTML='<svg viewBox="0 0 24 24"><path d="'+line+'"/><path stroke="#f0647c" d="'+accent+'"/></svg>';
  node.dataset.ink='';node.append(art);
 }
-export function mountObsidian(shell,identity){
+export function mountObsidian(shell,identity,ownerView=()=>false){
  const style=document.createElement('style');style.textContent=css;document.head.append(style);
  const hud=document.createElement('aside');
  hud.className='bc-brain';
@@ -111,7 +111,7 @@ export function mountObsidian(shell,identity){
  network();addEventListener('online',network);addEventListener('offline',network);
  indicator(link,'Gunner status unavailable',false);indicator(power,'Battery unavailable',false);
  let session,chat,controller,lastCheck=0,layer,frame;
- const desktop=()=>innerWidth>620&&!document.documentElement.matches('.bc-os-phone,.bc-os-tablet')&&shell.classList.contains('bc-macos-desktop');
+ const desktop=()=>(innerWidth>620||document.documentElement.classList.contains('bc-os-tablet'))&&!document.documentElement.matches('.bc-os-phone')&&shell.classList.contains('bc-macos-desktop');
  const valid=s=>s&&session===s&&desktop()&&identity()?.uid===s.uid;
  function reset(){
   closeCore();
@@ -158,7 +158,7 @@ export function mountObsidian(shell,identity){
  };
  const core=document.createElement('button');
  core.type='button';
- core.textContent='Gunner Neural Core';
+ core.innerHTML='<svg aria-hidden="true" style="vertical-align:middle;margin-right:8px" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff7588" stroke-width="1.6"><path d="M12 5C10 1 5 3 5 7Q1 8 3 12Q1 16 5 17C5 22 11 22 12 19C13 22 19 22 19 17Q23 16 21 12Q23 8 19 7C19 3 14 1 12 5V19M5 7L9 10 6 15M19 7L15 10 18 15M9 10H15"/></svg>Gunner Neural Core';
  core.title='Open the interactive 3D brain simulation';
  core.style.cssText='border-color:#ee657766;color:#ffb8c0;background:#aa22352b';
  hud.append(core);
@@ -222,7 +222,7 @@ export function mountObsidian(shell,identity){
    observer.disconnect();resize.disconnect();layer=next;
    if(layer){observer.observe(layer,{childList:true});resize.observe(layer)}
   }
-  if(!enabled||!layer||layer.hidden||shell.hidden){icons.remove();if(session)reset();return}
+  if(!enabled||!layer||layer.hidden||shell.hidden){icons.remove();if(session||hud.isConnected)reset();return}
   const status=shell.querySelector('.topright .status');
   if(status&&!icons.isConnected)status.append(icons);
   for(const button of shell.querySelectorAll('.dock button'))paint(button,button.dataset.open||button.id);
@@ -245,7 +245,7 @@ export function mountObsidian(shell,identity){
     tile.dataset.id=app.id;tile.dataset.autoTile='true';tile.setAttribute('aria-label','Open '+app.title);
     tile.innerHTML='<span class="bc-home-app-icon"></span><span class="bc-home-desktop-label"></span>';
     tile.lastChild.textContent=app.id==='person'?'Profile':app.title;
-    tile.onclick=e=>{if(e.detail!==1||e.pointerType==='touch')svc.launch(app.id)};
+    tile.onclick=e=>{if(document.documentElement.classList.contains('bc-os-tablet')||e.detail!==1||e.pointerType==='touch')svc.launch(app.id)};
     layer.append(tile);
    }
    pins.push(tile);
@@ -265,11 +265,21 @@ export function mountObsidian(shell,identity){
    b.style.left=Math.max(0,layer.clientWidth-94-col*92)+'px';b.style.top=(6+row*step)+'px';
   });
   const account=identity();
+  if(!account&&ownerView()){
+   if(session)reset();
+   if(hud.parentNode!==layer)layer.append(hud);
+   hud.style.left='14px';hud.style.top='130px';
+   state.textContent='Gunner or Dominion is locked. Check your app locks.';
+   for(const b of hud.querySelectorAll('button'))b.disabled=true;
+   return;
+  }
+  for(const b of hud.querySelectorAll('button'))b.disabled=false;
+  if(!account&&hud.isConnected)hud.remove();
   if(session&&account?.uid!==session.uid)reset();
   if(!account)return;
   if(!session){session=account;controller=new AbortController()}
   if(hud.parentNode!==layer)layer.append(hud);
-  const clock=layer.querySelector('.bc-ambient-clock');
+  const clock=layer.querySelector('.bc-home-widget-clock,.bc-ambient-clock');
   const below=clock&&clock.offsetLeft<260?clock.offsetTop+clock.offsetHeight+12:12;
   hud.style.left='14px';hud.style.top=Math.max(0,Math.min(below,layer.clientHeight-hud.offsetHeight-6))+'px';
   if(!document.hidden&&Date.now()-lastCheck>=30000)refresh(session);
@@ -291,6 +301,10 @@ export function mountObsidian(shell,identity){
  addEventListener('resize',schedule);addEventListener('blackcell:desktop-ready',schedule);
  document.addEventListener('visibilitychange',schedule);
  addEventListener('pagehide',reset);
+ setInterval(()=>{
+  const next=identity();
+  if((session?.uid||null)!==(next?.uid||null)||(!next&&hud.isConnected!==!!ownerView()))schedule();
+ },1000);
  setInterval(schedule,30000);
  if(desktop()&&navigator.getBattery)navigator.getBattery().then(b=>{
   function update(){
