@@ -4,7 +4,7 @@ import {corporateClient,corporateAuthorize} from "./corp-auth.js?v=20261114-tran
 import {planGunnerProduction} from "./blackcell-gunner-production.js?v=20261117-pulse-r1";
 import {createMissions} from "./blackcell-gunner-command.js?v=20261117-hunt-v1";
 import {chooseHuntGoal,makeDiscoveryChain,makeCollectorRank,makeLivingAtlas,recommendPhotoPace,HUNT_MODES,getHuntSourceQuery} from "./blackcell-the-hunt-engine.js?v=20261117-scout-r1";
-import {mountMilitaryGunner} from "./military-gunner.js?v=20261117-journal-r1";
+import {mountMilitaryGunner} from "./military-gunner.js?v=20261220-local-488";
 import {normalizeHuntSession,makeHuntBrief,suggestHuntWorlds,nextHuntStep,HUNT_RESUME_SECTIONS} from "./blackcell-the-hunt-retention.js?v=20261215-intelligence-retired";
 const client=corporateClient();
 const $=id=>document.getElementById(id);

@@ -24,8 +24,9 @@ test("Gunner only gets relevant excerpts, never the full archive",()=>{
  assert.match(backend,/NOT a real historical record/);
 });
 
-test("Original Dolphin personality and real stats are preserved",()=>{
- assert.match(backend,/blackcell-gunner-dolphin/);
+test("Local intelligence preserves authorized journal and measured statistics",()=>{
+ assert.match(backend,/https:\/\/api\.blackcellcorp\.com\/gunner-local\/v1/);
+ assert.doesNotMatch(backend,/dolphin|runpod/i);
  assert.match(backend,/blackcell_gunner_collection_stats/);
  assert.match(backend,/Modern upload counts and quotas must come from verified live BLACKCELL stats/);
  assert.match(backend,/corp_social_gunner_messages/);
@@ -34,6 +35,8 @@ test("Original Dolphin personality and real stats are preserved",()=>{
 test("UI uses authenticated backend and a prompt-only journal control",()=>{
  assert.match(gunner,/bcGunnerJournal/);
  assert.match(gunner,/blackcell-military-gunner/);
+ assert.match(gunner,/Ollama \/ Mem0 local pilot/);
+ assert.doesNotMatch(gunner,/dolphin|runpod/i);
  assert.doesNotMatch(gunner,/The county veterans' hall smelled/);
  assert.match(gunner,/private fictional 1999 journal/);
 });

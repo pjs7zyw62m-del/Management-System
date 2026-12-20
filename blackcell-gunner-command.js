@@ -1,8 +1,8 @@
 /* BLACKCELL Gunner Collection Command.
  * Separate live aggregate analytics, evidence-based upload missions, and
- * Gunner's original Dolphin 3.0 personality (no replacement model).
+ * Gunner's authenticated local intelligence gateway.
  */
-import {mountMilitaryGunner} from "./military-gunner.js?v=20261117-journal-r1";
+import {mountMilitaryGunner} from "./military-gunner.js?v=20261220-local-488";
 import {planGunnerProduction} from "./blackcell-gunner-production.js?v=20261117-pulse-r1";
 const N=v=>Math.max(0,Math.round(Number(v)||0));
 const fmt=v=>N(v).toLocaleString("en-US");
@@ -204,7 +204,7 @@ export function initGunnerCommand({client,userId}){
    " · Exact duplicate candidates "+fmt(dupes.extra_copies);
   drawGoals();drawProduction();
   $("bcGunnerGenerated").textContent=s.generated_at?"Recalculated "+new Date(s.generated_at).toLocaleString():"Live aggregate results";
-  error("Connected to BLACKCELL's private statistics. Gunner can explain these results using the original Dolphin 3.0 chat.");
+  error("Connected to BLACKCELL's private statistics. Gunner can explain these results using the private local Gunner chat.");
  }
  async function refresh(){
   if(state.refreshing)return;state.refreshing=true;

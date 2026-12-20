@@ -2,7 +2,7 @@ import {attachPhotoTransfer} from './blackcell-photo-transfer.js?v=20261117-para
 import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261117-os-perf1';
 import {setupBlackcellPhotos} from './corporate-network-photos.js?v=20261118-branded-media1&countryRetired=20261215';
 import {setupBlackcellStorageStatus} from './corporate-storage-status.js?v=20261111-storage1';
-import {mountMilitaryGunner} from './military-gunner.js?v=20261110-fast4';
+import {mountMilitaryGunner} from './military-gunner.js?v=20261220-local-488';
 import {createNetworkPersonalization} from './corporate-network-personalization.js?v=20261117-adaptive-r1';
 import {createPhotoRediscovery} from './corporate-photo-rediscovery.js?v=20261117-adaptive-r1';
 import {createVisualDiscovery} from './corporate-visual-discovery.js?v=20261117-adaptive-r1';

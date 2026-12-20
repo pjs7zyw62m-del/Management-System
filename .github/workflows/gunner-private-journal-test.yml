@@ -10,6 +10,7 @@ on:
       - 'blackcell-uniform-intelligence.js'
       - 'tests/gunner-journal.test.mjs'
       - 'tests/gunner-vostek-briefing.test.mjs'
+      - 'tests/gunner-local-migration.test.mjs'
       - 'blackcell-vostek.js'
       - 'blackcell-global-uniform-dashboard.js'
       - '.github/workflows/gunner-private-journal-test.yml'
@@ -18,6 +19,7 @@ on:
     paths:
       - 'supabase/functions/blackcell-military-gunner/index.ts'
       - 'tests/gunner-vostek-briefing.test.mjs'
+      - 'tests/gunner-local-migration.test.mjs'
       - 'blackcell-vostek.js'
       - 'blackcell-global-uniform-dashboard.js'
       - '.github/workflows/gunner-private-journal-test.yml'
@@ -35,7 +37,7 @@ jobs:
       - name: Check UI script syntax
         run: node --check military-gunner.js && node --check blackcell-vostek.js && node --check blackcell-global-uniform-dashboard.js
       - name: Static memory-isolation tests
-        run: node --test tests/gunner-journal.test.mjs tests/gunner-vostek-briefing.test.mjs
+        run: node --test tests/gunner-journal.test.mjs tests/gunner-vostek-briefing.test.mjs tests/gunner-local-migration.test.mjs
       - name: Check Deno Edge Function TypeScript syntax
         run: |
           npm install --no-save --ignore-scripts esbuild@0.25.12
