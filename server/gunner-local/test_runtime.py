@@ -388,18 +388,20 @@ class LiveResponseTests(unittest.TestCase):
         class Opener:
             def open(self,req,timeout):return io.BytesIO(b'{"message":{"content":"Partial"},"done":false}\n')
         with self.assertRaises(ValueError):stream_chat({},lambda text:None,Opener())
-    def test_live_draft_visible_only_to_owner_and_finalized(self):
+    def test_live_draft_withheld_owner_isolated_and_finalized(self):
         with tempfile.TemporaryDirectory() as root:
             j=Jobs(Path(root)/"jobs.db");job=j.start("a","Explain a concept",{},False)
             def stream(body,on_text):
                 on_text("First words")
                 row=j.get("a",job["id"])
-                self.assertEqual(row["state"],"running");self.assertEqual(row["partial_answer"],"First words")
+                self.assertEqual(row["state"],"running");self.assertEqual(row["partial_answer"],"")
                 self.assertEqual(j.list("b"),[])
                 on_text("First words and more.")
+                self.assertEqual(j.get("a",job["id"])["partial_answer"],"")
                 return {"message":{"content":"First words and more."},"done_reason":"stop"}
             self.assertTrue(j.run_one(FakeMemory(),lambda *a,**k:self.fail("Nonstreaming call"),lambda:None,stream))
             row=j.get("a",job["id"])
+            self.assertEqual(row["state"],"completed")
             self.assertEqual(row["answer"],"First words and more.");self.assertEqual(row["partial_answer"],"")
     def test_roadmap_progress_is_published_only_after_validation(self):
         import json

@@ -19,13 +19,15 @@ services:
     cpus: 3.0
     restart: unless-stopped
   gunner:
-    build:
-      context: ..
-      dockerfile: gunner-local/Dockerfile
+    image: blackcell-gunner:omega-4.8.9-backend-certified
     env_file:
       - /opt/blackcell/secrets/uniform-ai.env
     environment:
       SUPABASE_URL: "http://supabase-envoy:8000"
+      GUNNER_WEB_ENABLED: "1"
+      GUNNER_PDF_ENABLED: "1"
+      GUNNER_IMAGE_ENABLED: "1"
+      GUNNER_BROWSER_ENABLED: "1"
       MEM0_TELEMETRY: "false"
       MEM0_DIR: /data/mem0
       HOME: /data
@@ -33,13 +35,13 @@ services:
       OPENBLAS_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
       TOKENIZERS_PARALLELISM: "false"
-      GUNNER_MODEL: dolphin3:8b-llama3.1-q4_K_M
+      GUNNER_MODEL: qwen3:8b
       GUNNER_EMBED_MODEL: nomic-embed-text:v1.5
     volumes:
       - memory:/data
     ports:
       - "127.0.0.1:8789:8789"
-    networks: [inference,auth]
+    networks: [inference,auth,research_egress,pdf_internal,browser_rpc]
     mem_limit: 1536m
     memswap_limit: 1536m
     cpus: 1.0
@@ -50,7 +52,60 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+  pdf-reader:
+    image: blackcell-gunner-pdf:phase23visual-20261216-162046
+    networks: [pdf_internal]
+    user: "10001:10001"
+    read_only: true
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.75
+    pids_limit: 32
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+  browser-reader:
+    image: blackcell-gunner-browser:phase23c-20261216-165202
+    init: true
+    read_only: true
+    networks: [browser_rpc,browser_assets]
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    cpus: 1
+    pids_limit: 192
+    shm_size: 256m
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:/opt/blackcell/gunner-releases/20261216-165202/browser-seccomp.json
+    restart: unless-stopped
+  browser-fetch:
+    image: blackcell-gunner-browser-fetch:phase23c-20261216-165202
+    user: "10001:10001"
+    read_only: true
+    networks: [browser_assets,browser_fetch_egress]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    pids_limit: 48
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
 networks:
+  browser_rpc:
+    internal: true
+  browser_assets:
+    internal: true
+  browser_fetch_egress:
+    driver: bridge
+  pdf_internal:
+    internal: true
+  research_egress:
+    driver: bridge
   inference:
     internal: true
   auth:
