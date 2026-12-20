@@ -17,7 +17,7 @@
     ['edge','Invitation Service','Supabase Edge Function'],
     ['storage','Private Media Storage','Supabase Storage API'],
     ['bunny','Bunny Storage Vault','Private object storage'],
-    ['ai','AI Runtime','RunPod inference']
+    ['ai','AI Runtime','Local intelligence gateway']
   ];
   const store=Object.fromEntries(entries.map(([id,name,provider])=>[id,{id,name,provider,state:'unknown',latency:null,checked:null,reason:unmonitored.includes(id)?'No safe live probe configured.':'Not checked yet.'}]));
   let running=false, started=false, timer=0, latest=0;

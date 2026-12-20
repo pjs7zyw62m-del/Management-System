@@ -26,7 +26,7 @@ body.bc-network #bcGunner{left:16px;right:auto}
 body.bc-network #bcGunnerPanel{left:0;right:auto}
 @media(max-width:610px){body.bc-network #bcGunner{left:10px;right:auto}}
 
-/* Original Dolphin Gunner / owner-approved creative vision */
+/* Local Gunner / owner-approved creative vision */
 #bcGunnerVision{background:linear-gradient(110deg,#27253f,#71304d)!important;
  border:1px solid #dd7097!important;color:#ffe2ec!important;
  font-size:9px!important;letter-spacing:.025em!important;

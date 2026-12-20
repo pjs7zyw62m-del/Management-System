@@ -28,8 +28,8 @@ test('missing or invalid metrics fail closed instead of inventing counts',async(
 test('executive path is owner-gated, no media or old chat context, and fails before model start',()=>{
  assert.match(source,/executive&&member\?\.clearance_level!==7/);
  assert.match(source,/executive&&input\.photo_id/);
- assert.match(source,/Live VOSTEK statistics unavailable\. No Dolphin job was started/);
- assert.match(source,/history:executive\?\[\]/);
- assert.match(source,/Decisions are recommendations only; owner approval is required/);
+ assert.match(source,/Live VOSTEK statistics unavailable\. No local job was started/);
+ assert.match(source,/mode:executive\?"briefing":"chat",remember:false/);
+ assert.doesNotMatch(source,/history:executive|runpod|dolphin/i);
  assert.ok(source.indexOf('executiveBrief=await vostekBrief(token)')<source.lastIndexOf('gunnerRequest(token,payload)'));
 });

@@ -1,6 +1,6 @@
 import {createClient} from "npm:@supabase/supabase-js@2.80.0";
-const GUNNER_BRIDGE="https://shdebjikbdanvmlehvda.supabase.co/functions/v1/blackcell-gunner-dolphin";
-const GUNNER_PUBLISHABLE="sb_publishable_otGGHvOwvHdqqGkAi4P1pg_MRElszia";
+const GUNNER_GATEWAY="https://api.blackcellcorp.com/gunner-local/v1";
+const LOCAL_PROVIDER="Ollama / Mem0 local pilot";
 const ALLOWED=new Set(["https://blackcellcorp.com","https://www.blackcellcorp.com","https://pjs7zyw62m-del.github.io"]);
 const cut=(x,n=160)=>String(x??"").trim().slice(0,n);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -11,15 +11,34 @@ function respond(v,status=200,origin=""){return new Response(JSON.stringify(v),{
  "Access-Control-Allow-Methods":"POST,OPTIONS","Vary":"Origin"
 }})}
 async function gunnerRequest(token,payload){
- const res=await fetch(GUNNER_BRIDGE,{
-  method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"apikey":GUNNER_PUBLISHABLE},
-  body:JSON.stringify(payload),signal:AbortSignal.timeout(55000)
+ const res=await fetch(GUNNER_GATEWAY,{
+  method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+  body:JSON.stringify(payload),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(30000)
  });
- const text=await res.text();
- let body;try{body=JSON.parse(text)}catch(_){body={error:"Original Dolphin service returned invalid response"}}
- return {status:res.status,body};
+ if(!res.ok)return {status:res.status,body:{error:"Local Gunner gateway rejected the request"}};
+ const body=await res.json().catch(()=>null);
+ if(body?.ok!==true||body.provider!==LOCAL_PROVIDER)
+  return {status:502,body:{error:"Unverified local Gunner response"}};
+ return {status:200,body};
 }
-// Only allowlisted numeric aggregates cross into the existing Dolphin provider.
+function verifiedJob(job,id=null){
+ if(!job||typeof job.id!=="string"||!UUID.test(job.id)||(id&&job.id!==id)||
+  !["queued","running","completed","failed"].includes(job.state))throw Error("Invalid local job");
+ return job;
+}
+// The local gateway accepts at most 1000 characters. Preserve the complete
+// question, keep bounded owner-authorized context separate from instructions,
+// and never include private image bytes.
+function contextualQuestion(message,parts){
+ const suffix="\nOwner question: "+message;
+ const room=1000-suffix.length;
+ if(!parts.length)return message;
+ const share=Math.floor((room-parts.length+1)/parts.length);
+ if(share<120)throw Error("Shorten the question to leave room for verified context");
+ const context=parts.map(part=>part.slice(0,share)).join("\n");
+ return context+suffix;
+}
+// Only verified, allowlisted numeric aggregates enter the executive briefing.
 async function vostekBrief(token){
  const endpoint="https://api.blackcellcorp.com/uniform-ai/v1";
  async function read(action){
@@ -60,45 +79,56 @@ Deno.serve(async req=>{
  if(authError||!user)return respond({error:"Sign in to your corporate account"},401,origin);
  const {data:member,error:memberError}=await client.from("corp_access_members")
   .select("role,active,clearance_level").eq("user_id",user.id).eq("active",true).maybeSingle();
- if(memberError||member?.role!=="owner")
-  return respond({error:"The original Gunner Dolphin is accessible to the verified Blackcell owner only"},403,origin);
+ if(memberError||member?.role!=="owner"||member?.clearance_level!==7)
+  return respond({error:"Local Gunner requires verified Level 7 owner access"},403,origin);
  const {data:verification,error:verificationError}=await client.rpc("corp_code_status");
  if(verificationError||verification?.ok!==true||verification?.verified!==true)
   return respond({error:"Verify your Blackcell access pass before chatting with Gunner"},403,origin);
  let input;try{input=await req.json()}catch(_){return respond({error:"Invalid JSON"},400,origin)}
  const action=String(input?.action||"");
- if(!["chat","start","status","vostek_briefing"].includes(action))return respond({error:"Unsupported chat action"},400,origin);
+ if(!["chat","start","status","list","vostek_briefing"].includes(action))return respond({error:"Unsupported chat action"},400,origin);
+ if(action==="list"){
+  try{
+   const result=await gunnerRequest(token,{action:"list"});
+   if(result.status!==200)return respond(result.body,result.status,origin);
+   if(!Array.isArray(result.body.jobs))return respond({error:"Invalid local job list"},502,origin);
+   const jobs=result.body.jobs.map(j=>verifiedJob(j))
+    .filter(j=>j.state==="queued"||j.state==="running")
+    .map(j=>({id:j.id,state:j.state}));
+   return respond({ok:true,jobs,provider:LOCAL_PROVIDER},200,origin);
+  }catch(_){return respond({error:"Local Gunner job list unavailable"},503,origin)}
+ }
  const bridgeJobId=cut(input?.bridge_job_id,42);
  if(action==="status"){
-  if(!UUID.test(bridgeJobId))return respond({error:"Invalid Dolphin chat job reference"},422,origin);
+  if(!UUID.test(bridgeJobId))return respond({error:"Invalid local chat job reference"},422,origin);
   let bridge;
-  try{bridge=await gunnerRequest(token,{action:"status",bridge_job_id:bridgeJobId})}
-  catch(e){console.error("Gunner bridge status error",e?.name);return respond({error:"Original Gunner worker is unreachable; the pending chat is preserved"},503,origin)}
-  if(bridge.status!==200)return respond({error:cut(bridge.body?.error||"Original Gunner service unavailable",250)},bridge.status,origin);
-  const data=bridge.body;
-  if(data.status!=="completed"){
-   return respond({ok:true,status:"pending",bridge_job_id:bridgeJobId,
-    runpod_status:data.runpod_status||"IN_QUEUE",elapsed_seconds:Number(data.elapsed_seconds)||0,provider:"Dolphin 3.0 / RunPod"},200,origin);
-  }
-  const answer=cut(data.answer,2200);
-  if(!answer)return respond({error:"Dolphin replied with no readable text"},502,origin);
+  try{bridge=await gunnerRequest(token,{action:"status",id:bridgeJobId})}
+  catch(e){console.error("Gunner bridge status error",e?.name);return respond({error:"Local Gunner is unreachable; the pending chat is preserved"},503,origin)}
+  if(bridge.status!==200)return respond({error:cut(bridge.body?.error||"Local Gunner service unavailable",250)},bridge.status,origin);
+  let data;
+  try{data=verifiedJob(bridge.body.job,bridgeJobId)}catch(_){return respond({error:"Invalid local job status"},502,origin)}
+  if(data.state==="failed")return respond({ok:true,status:"failed",bridge_job_id:bridgeJobId,
+   error:cut(data.error||"Local inference failed",240),provider:LOCAL_PROVIDER},200,origin);
+  if(data.state!=="completed")return respond({ok:true,status:"pending",bridge_job_id:bridgeJobId,
+   job_state:data.state,progress:cut(data.progress,240),provider:LOCAL_PROVIDER},200,origin);
+  const answer=typeof data.answer==="string"?data.answer.trim():"";
+  if(!answer)return respond({error:"Local Gunner returned no readable text"},502,origin);
   const {data:previous,error:previousError}=await client.from("corp_social_gunner_messages")
    .select("id").eq("user_id",user.id).eq("bridge_job_id",bridgeJobId).eq("role","assistant").limit(1);
-  if(previousError)return respond({error:"Cannot access saved Gunner chat history"},500,origin);
-  let historyWarning="";
-  if(!previous?.length){
+  let historyWarning=previousError?"Reply delivered, but archive access is unavailable.":"";
+  if(!previousError&&!previous?.length){
    const {error:writeError}=await client.from("corp_social_gunner_messages")
-    .insert({user_id:user.id,role:"assistant",bridge_job_id:bridgeJobId,content:answer});
+    .insert({user_id:user.id,role:"assistant",bridge_job_id:bridgeJobId,content:answer.slice(0,2200)});
    if(writeError&&writeError.code!=="23505")historyWarning="Reply delivered, but couldn't save the assistant message.";
   }
-  return respond({ok:true,status:"completed",answer,provider:"Dolphin 3.0 / RunPod",
+  return respond({ok:true,status:"completed",answer,provider:LOCAL_PROVIDER,
    bridge_job_id:bridgeJobId,...(historyWarning?{notice:historyWarning}:{})},200,origin);
  }
  const executive=action==="vostek_briefing";
  if(executive&&member?.clearance_level!==7)return respond({error:"Level 7 owner required"},403,origin);
  if(executive&&input.photo_id)return respond({error:"Executive briefing accepts no media"},422,origin);
  const message=String(input.message||"").trim();
- if(!message||message.length>1600)return respond({error:"Enter a message under 1601 characters"},422,origin);
+ if(!message||message.length>1000)return respond({error:"Enter a message of 1–1000 characters"},422,origin);
  const photoId=cut(input.photo_id,45);
  if(photoId&&!UUID.test(photoId))return respond({error:"Invalid photograph"},422,origin);
  let photoContext={};
@@ -114,21 +144,19 @@ Deno.serve(async req=>{
    tags:(Array.isArray(asset.military_tags)?asset.military_tags:[]).slice(0,10).map(t=>cut(t,40))
   };
  }
- const {data:recent,error:historyError}=await client.from("corp_social_gunner_messages")
-  .select("role,content").eq("user_id",user.id).not("bridge_job_id","is",null).order("id",{ascending:false}).limit(12);
- if(historyError)return respond({error:"Private Gunner history could not be read"},403,origin);
+
  let collectionBrief="";
  let executiveBrief="";
  if(executive){
   if(message.length>500)return respond({error:"Briefing question must be under 501 characters"},422,origin);
-  try{executiveBrief=await vostekBrief(token)}catch(_){return respond({error:"Live VOSTEK statistics unavailable. No Dolphin job was started."},503,origin)}
+  try{executiveBrief=await vostekBrief(token)}catch(_){return respond({error:"Live VOSTEK statistics unavailable. No local job was started."},503,origin)}
  }
  if(!executive&&input?.collection_mode===true){
   // Obtain aggregates independently from BLACKCELL server-side data. Never trust
   // model-provided or browser-provided counts, and never transmit media pixels.
   const {data:collection,error:collectionError}=await client.rpc("blackcell_gunner_collection_stats");
   if(collectionError||!collection?.media){
-   return respond({error:"Gunner's collection statistics are temporarily unavailable. No paid Dolphin job was started."},503,origin);
+   return respond({error:"Gunner's collection statistics are temporarily unavailable. No local job was started."},503,origin);
   }
   const m=collection.media||{},r=collection.references||{},i=collection.interest||{},d=collection.duplicates||{};
   const n=x=>Math.max(0,Math.round(Number(x)||0));
@@ -168,8 +196,8 @@ Deno.serve(async req=>{
   ].join(" ");
  }
  // Fictional journal retrieval: Supabase RLS + owner verified access enforce
- // privacy. We send only a short relevant excerpt to Gunner's existing Dolphin
- // service. No new model, paid embedding call, or live media access.
+ // privacy. A bounded relevant excerpt goes only to the private local gateway.
+ // No cloud inference, embedding call, or live media access is used.
  let journalBrief="";
  const journalCue=/\b(1999|journal|diary|memory|remember|recall|history|first met|we met|meet|meeting|veterans|marines?|corps|sheriff|corrections|uniforms?|ledger|quota|missed|catch.?up|collection)\b/i;
  if(!executive&&journalCue.test(message)){
@@ -202,34 +230,35 @@ Deno.serve(async req=>{
    }
   }catch(e){console.warn("Gunner journal retrieval issue",{kind:e?.name||"Error"})}
  }
- // Always preserve the owner's question and keep existing collection metrics.
- // Context is bounded for Dolphin's established message-size limit.
- const messageTail="\nOwner question: "+message.slice(0,500);
- const space=Math.max(0,1540-messageTail.length);
- const contextParts=collectionBrief||journalBrief?[
-  ...(collectionBrief?[collectionBrief.slice(0,journalBrief?Math.min(620,space):space)]:[]),
-  ...(journalBrief?[journalBrief.slice(0,collectionBrief?Math.min(520,Math.max(0,space-620)):space)]:[])
- ]:[];
- const context=contextParts.join("\n");
- const executiveInstruction="In Gunner's established voice give a concise executive assessment, evidence-based decision, proposed numeric quotas for tomorrow with rationale, risks/unknowns, and a daily quote. Do not claim execution or unmeasured facts. Decisions are recommendations only; owner approval is required.";
- const richMessage=executive?executiveBrief.slice(0,Math.max(0,1540-executiveInstruction.length-messageTail.length-2))+"\n"+executiveInstruction+messageTail:context?context.slice(0,space)+messageTail:message;
- const payload={action:"start",message:richMessage,photo_context:photoContext,
-  page_title:executive?"VOSTEK Executive Intelligence":cut(input.page_title||"Military Library",100),
-  countries:!executive&&Array.isArray(input.countries)?input.countries.filter(c=>typeof c==="string"&&/^[A-Z]{2}$/.test(c)).slice(0,12):[],
-  history:executive?[]:(recent||[]).reverse().map(r=>({role:r.role,content:cut(r.content,1100)}))};
+ if(!executive&&/\b(?:1999 journal|fictional journal|journal entry|journal page)\b/i.test(message)&&!journalBrief)
+  return respond({error:"No verified fictional journal excerpt is available for this question."},503,origin);
+ // Executive mode independently fetches its measured snapshot in the local runtime.
+ // Legacy chat history remains in the owner-RLS archive; no past remote job is
+ // resumed or replayed as a new local job.
+ let question;
+ try{
+  const parts=[];
+  if(!executive){
+   if(journalBrief)parts.push(journalBrief);
+   if(collectionBrief)parts.push(collectionBrief);
+   if(photoId)parts.push("[OWNER-AUTHORIZED PHOTO METADATA, not visual evidence] "+JSON.stringify(photoContext));
+  }
+  question=contextualQuestion(message,parts);
+ }catch(_){return respond({error:"Shorten your question to include verified context."},422,origin)}
+ const payload={action:"start",question,mode:executive?"briefing":"chat",remember:false};
  let bridge;
  try{bridge=await gunnerRequest(token,payload)}
- catch(e){console.error("Original Dolphin RunPod bridge error",e?.name);
-  return respond({error:"Original Gunner service cannot be reached; no alternate model used"},503,origin)}
- if(bridge.status!==200)return respond({error:cut(bridge.body?.error||"Original Dolphin model unavailable",240)},bridge.status,origin);
- if(bridge.body.status!=="pending"||!UUID.test(bridge.body.bridge_job_id))
-  return respond({error:"Original Dolphin service did not return a valid pending job"},502,origin);
- const id=bridge.body.bridge_job_id;
+ catch(e){console.error("Local Gunner gateway error",e?.name);
+  return respond({error:"Local Gunner unavailable; no cloud fallback was used"},503,origin)}
+ if(bridge.status!==200)return respond({error:cut(bridge.body?.error||"Local Gunner unavailable",240)},bridge.status,origin);
+ let job;
+ try{job=verifiedJob(bridge.body.job)}catch(_){return respond({error:"Local gateway did not return a valid job"},502,origin)}
+ const id=job.id;
  const {error:saveError}=await client.from("corp_social_gunner_messages").insert({
   user_id:user.id,role:"user",content:executive?("[VOSTEK EXECUTIVE BRIEFING] "+executiveBrief+"\nOwner question: "+message).slice(0,1600):message,bridge_job_id:id,photo_id:photoId||null
  });
  if(saveError)console.error("Gunner history pending write issue",saveError.code);
  return respond({ok:true,status:"pending",bridge_job_id:id,
-  runpod_status:bridge.body.runpod_status||"IN_QUEUE",provider:"Dolphin 3.0 / RunPod",
-  ...(saveError?{notice:"Dolphin started but your message history may not be saved."}:{})},200,origin);
+  job_state:job.state,provider:LOCAL_PROVIDER,
+  ...(saveError?{notice:"Local Gunner accepted the job, but the archive write failed."}:{})},200,origin);
 });

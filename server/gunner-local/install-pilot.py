@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
 PROJECT="blackcell-gunner-local"
-MODEL="dolphin3:8b-llama3.1-q4_K_M"
+MODEL="qwen3:8b"
 IMAGE="ollama/ollama:0.40.21"
 MIN=3*1024*1024
 ENV=dict(os.environ)
@@ -101,7 +101,7 @@ def main():
             guarded(["docker","exec",provision,"ollama","pull","nomic-embed-text:v1.5"])
             models=out("docker","exec",provision,"ollama","list")
             print(models,flush=True)
-            if not any(line.split()[0]==MODEL and "d5ab9ae8e1f2" in line for line in models.splitlines() if line.split()):raise RuntimeError("Dolphin model digest differs from reviewed model; no activation")
+            if not any(line.split()[0]==MODEL and "b3d9ba7c899c" in line for line in models.splitlines() if line.split()):raise RuntimeError("Qwen3 model digest differs from reviewed model; no activation")
             run("docker","rm","-f",provision,stdout=subprocess.DEVNULL)
         run(*compose,"up","-d","--no-build","ollama",env=ENV)
         container=subprocess.check_output(compose+["ps","-q","ollama"],env=ENV,text=True).strip()
@@ -112,7 +112,7 @@ def main():
                 break
             except subprocess.CalledProcessError:time.sleep(1)
         else:raise RuntimeError("Ollama not ready")
-        for tag,identity in ((MODEL,"d5ab9ae8e1f2"),("nomic-embed-text:v1.5","0a109f422b47")):
+        for tag,identity in ((MODEL,"b3d9ba7c899c"),("nomic-embed-text:v1.5","0a109f422b47")):
             if not any(line.split()[0]==tag and identity in line for line in models.splitlines() if line.split()):raise RuntimeError("Missing or unexpected cached model: "+tag)
         guarded(compose+["run","--rm","--no-deps","gunner","python","-m","unittest","-v","test_runtime.py"],timeout=300)
         guarded(compose+["run","--rm","--no-deps","gunner","python","benchmark.py"],timeout=1200)
