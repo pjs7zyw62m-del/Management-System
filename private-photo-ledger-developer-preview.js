@@ -181,7 +181,7 @@
  };
  async function loadAssets(){
   const revision=crypto.randomUUID();
-  const html=await get(new URL('private-photo-ledger.html',location.href),revision);
+  const html=await get(new URL('private-photo-ledger.html?v=20261220-omega490',location.href),revision);
   const doc=new DOMParser().parseFromString(html,'text/html');
   const scripts=[...doc.querySelectorAll('script[src]')].map(e=>new URL(e.getAttribute('src'),location.href)).filter(u=>u.origin===location.origin&&allow.has(u.pathname.split('/').pop()));
   // Preserve production stylesheet ordering, including inline rules.

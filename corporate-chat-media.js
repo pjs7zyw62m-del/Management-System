@@ -1,6 +1,6 @@
 import {mountChatCamera} from './blackcell-chat-camera.js?v=1';
 import {mountChatFilmstrip,makeChatThumbnail} from './corporate-chat-filmstrip.js?v=1';
-import {attachPhotoTransfer} from './blackcell-photo-transfer.js?v=3-bunny';
+import {attachPhotoTransfer} from './blackcell-photo-transfer.js?v=20261220-omega490';
 /* BLACKCELL CORPORATION / Secure private chat photo + video sharing */
 import {createChatBunnyTransport} from './blackcell-chat-bunny.js?v=1';
 const MAX_BYTES=50*1024*1024;
@@ -460,7 +460,7 @@ export function setupCorporateMedia({client,context,reloadMessages,status}){
   const valid=()=>context()?.ready&&context()?.peer?.user_id===startedPeer&&generation===uploadPanelGeneration&&!overlay.hidden&&!busy&&!context()?.blocked;
   privateButton.disabled=true;
   try{
-   const {choosePrivateMedia}=await import('./blackcell-private-media.js?v=10-photo-picker');
+   const {choosePrivateMedia}=await import('./blackcell-private-media.js?v=20261220-omega490');
    if(!valid())return;
    await choosePrivateMedia({client,userId:c.self,actionLabel:'Add to selection',max:30,onSelect:files=>{
     if(!valid()){status('Photo selection closed or conversation changed. Select files again.');return}

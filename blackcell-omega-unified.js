@@ -2,7 +2,7 @@
  * Original OMEGA permissions, Bunny transport and private case rows are reused.
  * AI vision is not fabricated; source scouting is owner-controlled, on demand. */
 import {chooseHuntGoal,makeDiscoveryChain,makeCollectorRank,makeLivingAtlas} from "./blackcell-the-hunt-engine.js?v=20261117-scout-r1";
-import {mountMilitaryGunner} from "./military-gunner.js?v=20261117-journal-r1";
+import {mountMilitaryGunner} from "./military-gunner.js?v=20261220-omega490";
 const good=v=>Boolean(v)&&!/^(unknown|unsorted|unspecified|uniforms?)$/i.test(String(v).trim());
 const norm=v=>String(v||"").trim().toLowerCase();
 export function omegaClueLabels(a){

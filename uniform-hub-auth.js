@@ -1,4 +1,4 @@
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261112-access2';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
 export const corporate=corporateClient();
 export async function authorizeUniformHub(){
  const gate=document.getElementById('uGate');

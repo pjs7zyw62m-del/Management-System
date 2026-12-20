@@ -1,8 +1,8 @@
-import {attachPhotoTransfer} from './blackcell-photo-transfer.js?v=20261117-parallel-read1';
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261117-os-perf1';
+import {attachPhotoTransfer} from './blackcell-photo-transfer.js?v=20261220-omega490';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
 import {setupBlackcellPhotos} from './corporate-network-photos.js?v=20261118-branded-media1&countryRetired=20261215';
 import {setupBlackcellStorageStatus} from './corporate-storage-status.js?v=20261111-storage1';
-import {mountMilitaryGunner} from './military-gunner.js?v=20261110-fast4';
+import {mountMilitaryGunner} from './military-gunner.js?v=20261220-omega490';
 import {createNetworkPersonalization} from './corporate-network-personalization.js?v=20261117-adaptive-r1';
 import {createPhotoRediscovery} from './corporate-photo-rediscovery.js?v=20261117-adaptive-r1';
 import {createVisualDiscovery} from './corporate-visual-discovery.js?v=20261117-adaptive-r1';
@@ -11,7 +11,7 @@ import {attachRenderedWorld} from './blackcell-render-player.js?v=4';
 import {createBlackcellVideoChannel} from './corporate-network-videos.js?v=20261117-watch-comments-r1&osLinks=20261215-1';
 import {tubeCommentTarget} from './blackcell-tube-comments.js?v=20261117-r1';
 import {isWorldVideo,worldVideoTitle,readWorldVideo,createWorldVideoPreviews} from './blackcell-world-video-catalog.js?v=20261117-watch-posters-r2';
-import {createProfileWorlds} from './corporate-profile-worlds.js?v=20261117-parallel-read1';
+import {createProfileWorlds} from './corporate-profile-worlds.js?v=20261220-omega490';
 // Pilot only: the private manifest must exist and authorization must pass; otherwise use original playback.
 window.BLACKCELL_ENABLE_RENDER_PLAYBACK=true;
 const client=corporateClient(),bucket=client.storage.from('corp-social-media');
@@ -2118,8 +2118,8 @@ function setupEvents(){
  $('attachPhotos').addEventListener('click',()=>{$('postFiles').accept='image/*';$('postFiles').multiple=true;$('postFiles').click()});
  $('attachVideo').addEventListener('click',()=>{$('postFiles').accept='video/*';$('postFiles').multiple=false;$('postFiles').click()});
  $('postFiles').addEventListener('change',()=>selectFiles($('postFiles')));
- $('attachPrivateFiles').addEventListener('click',async()=>{if(state.busy||!state.user)return;try{const m=await import('./blackcell-private-media.js?v=4');await m.choosePrivateMedia({client,userId:state.user.id,max:6,onSelect:files=>appendSelectedFiles(files),actionLabel:'Attach selected (not published)'})}catch(e){toast('Private file picker unavailable.')}});
- $('libraryPrivateFiles').addEventListener('click',async()=>{if(!state.user||state.busy)return;try{const m=await import('./blackcell-private-media.js?v=4');await m.choosePrivateMedia({client,userId:state.user.id,max:20,onSelect:files=>photos.uploadFiles(files),actionLabel:'Upload selected to shared library'})}catch(e){toast('Private file picker unavailable.')}});
+ $('attachPrivateFiles').addEventListener('click',async()=>{if(state.busy||!state.user)return;try{const m=await import('./blackcell-private-media.js?v=20261220-omega490');await m.choosePrivateMedia({client,userId:state.user.id,max:6,onSelect:files=>appendSelectedFiles(files),actionLabel:'Attach selected (not published)'})}catch(e){toast('Private file picker unavailable.')}});
+ $('libraryPrivateFiles').addEventListener('click',async()=>{if(!state.user||state.busy)return;try{const m=await import('./blackcell-private-media.js?v=20261220-omega490');await m.choosePrivateMedia({client,userId:state.user.id,max:20,onSelect:files=>photos.uploadFiles(files),actionLabel:'Upload selected to shared library'})}catch(e){toast('Private file picker unavailable.')}});
  $('publishPost').addEventListener('click',()=>void publish());
  $('closeEdit').addEventListener('click',closeEdit);
  $('cancelEdit').addEventListener('click',closeEdit);
@@ -2161,7 +2161,7 @@ function setupEvents(){
  $('profileShareLink').addEventListener('click',async()=>{
    const p=profile(state.profileUserId)||myProfile();
    if(!p)return;
-   const link=new URL('corporate-network.html',location.href);
+   const link=new URL('corporate-network.html?v=20261220-omega490',location.href);
    link.searchParams.set('view','profile');
    link.searchParams.set('user',p.user_id);
    try{
@@ -2203,7 +2203,7 @@ async function verifyNetworkSession(){
    const {data:access,error:accessError}=await client.from('corp_access_members')
     .select('access_scope').eq('user_id',state.user.id).single();
    if(accessError||access?.access_scope==='ledger_only'){
-    location.replace('private-photo-ledger.html');return;
+    location.replace('private-photo-ledger.html?v=20261220-omega490');return;
    }
   }
   const rpc=state.member?.role==='owner'?'corp_code_status':'corp_employee_code_status';
@@ -2241,18 +2241,18 @@ async function boot(){
   if(!session)throw Error('Sign in to your employee account to open Blackcell Network.');
   const auth=await corporateAuthorize(client);
   if(!auth.ok&&auth.reason==='ledger-only'){
-   location.replace('private-photo-ledger.html');return;
+   location.replace('private-photo-ledger.html?v=20261220-omega490');return;
   }
   if(!auth.ok)throw Error('Your corporate session is no longer authorized. Sign in again.');
   state.user=auth.user;state.member=auth.member;
-  $('portalLink').href=auth.member.role==='owner'?'dashboard.html':'employee.html?card=1';
+  $('portalLink').href=auth.member.role==='owner'?'dashboard.html?v=20261220-omega490':'employee.html?card=1';
   $('portalLink').textContent=auth.member.role==='owner'?'PORTAL ↗':'MY CARD ↗';
   $('portalLink').title=auth.member.role==='owner'?'Return to Administration':'View my Employee Access Card';
   $('gateBack').href=$('portalLink').href;
   for(const id of ['blackcellOsLink','blackcellOsRail']){
    const link=$(id);if(!link)continue;
    const owner=auth.member.role==='owner';
-   link.href='blackcell-os.html';
+   link.href='blackcell-os.html?v=20261220-omega490';
    if(owner)link.title='Launch the executive BLACKCELL OS desktop';
    link.hidden=false;
   }
@@ -2296,7 +2296,7 @@ async function boot(){
   if(auth.member.role==='owner'||auth.member.can_chat===true){
    window.BLACKCELL_CORPORATE_NETWORK_CLIENT=client;
    const chatScript=document.createElement('script');
-   chatScript.src='corporate-chat-dock.js?v=20261214-no-legacy-orb1';
+   chatScript.src='corporate-chat-dock.js?v=20261220-omega490';
    chatScript.defer=true;
    document.body.append(chatScript);
   }
@@ -2328,4 +2328,4 @@ const visualDiscovery=createVisualDiscovery({
 const photos=setupBlackcellPhotos({client,bucket,state,toast,mediaUrl,uploadAsset,refresh,profile,openProfile,
  ensureSigned:loadSigned,switchView,personalization,rediscovery,dedupe});
 const storageStatus=setupBlackcellStorageStatus({client,bucket,state});
-if(retiredDominionProfile){if(window.parent===window)location.replace('blackcell-os.html');else location.replace('about:blank')}else void boot();
+if(retiredDominionProfile){if(window.parent===window)location.replace('blackcell-os.html?v=20261220-omega490');else location.replace('about:blank')}else void boot();

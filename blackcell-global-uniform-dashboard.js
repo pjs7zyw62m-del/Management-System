@@ -4,8 +4,8 @@ import {createWarRoom} from './blackcell-war-room.js?v=20261214-warroom24-no-col
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261212-buffered-upload2';
 import {digest,ROOT} from './blackcell-global-uniform.js?v=1';
 import {safePreviewDimensions} from './blackcell-uniform-inbox-intelligence.js?v=20261214-evaluation-handoff1';
-import {createGunnerPrivateChat,knowledgeBranchFlag} from './blackcell-vostek.js?v=20261219-threads2';
-import {createGunnerIntelligenceStudio} from './blackcell-gunner-intelligence-studio.js?v=20261218-registry1';
+import {createGunnerPrivateChat,knowledgeBranchFlag} from './blackcell-vostek.js?v=20261220-omega490';
+import {createGunnerIntelligenceStudio} from './blackcell-gunner-intelligence-studio.js?v=20261220-omega490';
 export function unsortedResetTargets(records,userId,root){
  const prefix=userId+'/'+root+'/@inbox/';
  return records.filter(r=>r.inbox===true&&typeof r.path==='string'&&r.path.startsWith(prefix)&&r.path.slice(prefix.length).split('/').every(p=>p&&p!=='.'&&p!=='..')&&/^(image|video)\//.test(r.type||''));
@@ -2136,7 +2136,7 @@ function renderWatchInfo(r){
 const privateStreams=new Map();let streamRelease=null,streamWorkerPromise=null;
 const streamScript=new URL('./blackcell-private-video-sw.js?v=20261204-large-video',import.meta.url);
 async function streamWorker(){
- if(!navigator.serviceWorker||!window.isSecureContext||!location.pathname.endsWith('/blackcell-os.html'))throw Error('Private streaming is not supported in this browser view.');
+ if(!navigator.serviceWorker||!window.isSecureContext||!location.pathname.endsWith('/blackcell-os.html?v=20261220-omega490'))throw Error('Private streaming is not supported in this browser view.');
  const sw=navigator.serviceWorker;
  const matches=worker=>worker&&new URL(worker.scriptURL).pathname===streamScript.pathname;
  const existing=await sw.getRegistration(location.href);

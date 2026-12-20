@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id), modal=$('modalBackdrop'), content=$('modalContent'), pane=modal.querySelector('.admin-modal');
 let lastTrigger=null,activeModal='',activeTab='',searchTerm='',period='all',selectedEvent=null,selectedSystem=null;
 let pendingReinvite=null;
-const systems=[{id:'nexus',name:'NEXUS Management',kind:'Corporate application',provider:'GitHub Pages · Supabase',desc:'Inmate profiles, financial management, records, communications and analysis.',href:'https://www.blackcellcorp.com',icon:'▦'},{id:'maf',name:'BLACKCELL Uniform Dominion',kind:'Media collection',provider:'Private media archive',desc:'Native Uniform Dominion dashboard; owner access enforced by BLACKCELL OS.',href:'https://blackcellcorp.com/blackcell-os.html',icon:'◇'},{id:'gunner',name:'Gunner Thompson AI',kind:'AI application',provider:'AI inference services',desc:'Character AI service; account-level connectivity not monitored.',href:null,icon:'✳'},{id:'corporate',name:'Blackcell Corporate Portal',kind:'Administrative interface',provider:'GitHub Pages',desc:'Corporate dashboard and administration preview.',href:null,icon:'▤'}];
+const systems=[{id:'nexus',name:'NEXUS Management',kind:'Corporate application',provider:'GitHub Pages · Supabase',desc:'Inmate profiles, financial management, records, communications and analysis.',href:'https://www.blackcellcorp.com',icon:'▦'},{id:'maf',name:'BLACKCELL Uniform Dominion',kind:'Media collection',provider:'Private media archive',desc:'Native Uniform Dominion dashboard; owner access enforced by BLACKCELL OS.',href:'https://blackcellcorp.com/blackcell-os.html?v=20261220-omega490',icon:'◇'},{id:'gunner',name:'Gunner Thompson AI',kind:'AI application',provider:'AI inference services',desc:'Character AI service; account-level connectivity not monitored.',href:null,icon:'✳'},{id:'corporate',name:'Blackcell Corporate Portal',kind:'Administrative interface',provider:'GitHub Pages',desc:'Corporate dashboard and administration preview.',href:null,icon:'▤'}];
 const names={nexus:'NEXUS Management',mans:"Man's Armed Forces",users:'Personnel Command',chat:'Employee Chat',security:'Security Center',settings:'System Settings',logs:'Activity Logs',backups:'Backup & Recovery',systems:'Corporate Systems',account:'My Account',notifications:'Corporate Notifications',signout:'Corporate Session Sign Out',restricted:'Restricted Infrastructure'};
 const tabs={users:[['profiles','Directory'],['presence','Live Presence'],['preview','Experience Preview'],['accounts','Invitations'],['roles','Clearance'],['access','Permissions']],security:[['overview','Overview'],['sessions','Sessions'],['settings','Settings']],settings:[['general','General'],['appearance','Appearance'],['divisions','Divisions'],['preferences','Preferences']],logs:[['all','All'],['admin','Admin'],['security','Security'],['access','Access']],backups:[['overview','Overview'],['history','History'],['settings','Settings']],systems:[['systems','Systems'],['infrastructure','Infrastructure'],['monitoring','Monitoring']]};
 const el=(tag,cls='',txt)=>{let n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -59,7 +59,7 @@ function renderUserManagementHeader(){
 function chat(){
   content.append(p('Private Blackcell messaging. Only verified corporate accounts with Chat access can send and receive messages.'));
   const frame=el('iframe');
-  frame.src='corporate-chat.html';
+  frame.src='corporate-chat.html?v=20261220-omega490';
   frame.title='Private Blackcell Employee Chat';
   frame.style.cssText='width:100%;height:min(67vh,690px);border:1px solid #4a3a47;border-radius:16px;background:#030305;display:block;margin-top:14px';
   content.append(frame);
@@ -621,9 +621,9 @@ function renderPersonnelPresence(){
 function renderPersonnelPreview(){
  const root=el('section','bc-personnel-preview');root.append(el('h3','','Member experience simulation'),p('Preview a fresh account using its clearance and iMessage setting. This is not a live member session and never exposes private data or changes an account.'));
  const frame=el('iframe','bc-personnel-preview-frame');frame.title='Isolated member experience preview';frame.referrerPolicy='no-referrer';
- const url=new URL('blackcell-member-preview.html',location.href);url.searchParams.set('personnel','1');
+ const url=new URL('blackcell-member-preview.html?v=20261220-omega490',location.href);url.searchParams.set('personnel','1');
  if(personnelPreviewLevel){const level=Number(personnelPreviewLevel.level);if(Number.isInteger(level)&&level>=0&&level<=6){url.searchParams.set('level',String(level));url.searchParams.set('chat',personnelPreviewLevel.chat?'1':'0')}personnelPreviewLevel=null}
- frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.origin!==location.origin||!frame.contentWindow.location.pathname.endsWith('/blackcell-member-preview.html'))return;for(const evt of ['pointerdown','keydown','touchstart','wheel'])frame.contentDocument.addEventListener(evt,()=>{if(window.parent!==window&&location.pathname.endsWith('/blackcell-administration-app.html'))window.parent.postMessage({type:'blackcell-admin-app-activity'},location.origin)},{passive:true})}catch(_){}});
+ frame.addEventListener('load',()=>{try{if(frame.contentWindow.location.origin!==location.origin||!frame.contentWindow.location.pathname.endsWith('/blackcell-member-preview.html?v=20261220-omega490'))return;for(const evt of ['pointerdown','keydown','touchstart','wheel'])frame.contentDocument.addEventListener(evt,()=>{if(window.parent!==window&&location.pathname.endsWith('/blackcell-administration-app.html?v=20261220-omega490'))window.parent.postMessage({type:'blackcell-admin-app-activity'},location.origin)},{passive:true})}catch(_){}});
  frame.src=url.href;root.append(frame);content.append(root);
 }
 window.addEventListener('blackcell-personnel-tab',event=>{const tab=event.detail;if(activeModal==='users'&&!modal.hidden&&['profiles','presence','preview','accounts','roles','access'].includes(tab)){activeTab=tab;render()}});
@@ -889,7 +889,7 @@ function users(){
         const textReceipt='Blackcell Employee: '+name.value.trim()+
           '\nUsername: '+uniqueUser.value+'\nAccess Code (4 digits): '+accessCode.value+
           '\nSecurity Code (12 digits): '+securityCode.value+
-          '\nEmployee activation: https://blackcellcorp.com/employee.html';
+          '\nEmployee activation: https://blackcellcorp.com/employee.html?v=20261220-omega490';
         const pre=el('pre','',textReceipt);
         pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px';
         const copyReceipt=action('COPY CREDENTIALS',()=>{
@@ -1248,7 +1248,7 @@ function settings(){
     const shell=corporatePanel('Corporate Divisions','Direct links to connected BLACKCELL applications. Access continues to require each application’s own permissions.');
     for(const item of systems.filter(x=>['nexus','maf','corporate'].includes(x.id))){
       const link=el('a','btn outline','OPEN '+item.name.toUpperCase()+'  ↗');
-      link.href=item.href||'dashboard.html';
+      link.href=item.href||'dashboard.html?v=20261220-omega490';
       link.rel='noopener noreferrer';link.target='_blank';
       shell.append(row(item.name,item.desc,link));
     }
@@ -1418,7 +1418,7 @@ function corporateSystems(){
     const shell=corporatePanel(activeTab==='monitoring'?'Manual System Diagnostics':'Connected Infrastructure',
       'Manual infrastructure checks now have their own secured full-page workspace.');
     const link=el('a','btn primary full','OPEN DEDICATED DIAGNOSTICS PAGE ↗');
-    link.href='corporate-diagnostics.html';shell.append(link);
+    link.href='corporate-diagnostics.html?v=20261220-omega490';shell.append(link);
     shell.append(note('Run the individual website, database, authentication, Edge Function, and storage checks there. External services without authenticated health endpoints remain unmonitored.'));
     return;
   }
@@ -1431,10 +1431,10 @@ function corporateSystems(){
   q.addEventListener('input',()=>{searchTerm=q.value;systemResults(list)});
   systemResults(list);
   const link=el('a','btn primary full','OPEN SYSTEM DIAGNOSTICS ↗');
-  link.href='corporate-diagnostics.html';
+  link.href='corporate-diagnostics.html?v=20261220-omega490';
   shell.append(link);
 }
-function division(){let nexus=activeModal==='nexus',name=names[activeModal];let b=block('Division Overview');b.append(p(nexus?'Private management operations, records, communications and financial systems.':'Photo collections, review workflows, album organization, and AI-related projects.'));let g=grid();(nexus?[['Records','Profiles and activity'],['Communications','Messaging and analysis'],['Financial','Budget and transactions'],['System Health','Not connected']]:[['Uniforms','Photo library and albums'],['Collections','Inmate and media collections'],['Gunner AI','Separate AI project'],['System Health','Not connected']]).forEach(x=>{let c=card(x[0],x[1]);g.append(c)});b.append(g);content.append(b);let a=el('a','btn primary full',`Open ${name} Website ↗`);a.href=nexus?'https://www.blackcellcorp.com':'blackcell-os.html';a.target='_blank';a.rel='noopener noreferrer';content.append(a,note('This opens the independent website. Existing authentication, permissions, and policies still apply. Corporate preview access does not sign you in.'));}
+function division(){let nexus=activeModal==='nexus',name=names[activeModal];let b=block('Division Overview');b.append(p(nexus?'Private management operations, records, communications and financial systems.':'Photo collections, review workflows, album organization, and AI-related projects.'));let g=grid();(nexus?[['Records','Profiles and activity'],['Communications','Messaging and analysis'],['Financial','Budget and transactions'],['System Health','Not connected']]:[['Uniforms','Photo library and albums'],['Collections','Inmate and media collections'],['Gunner AI','Separate AI project'],['System Health','Not connected']]).forEach(x=>{let c=card(x[0],x[1]);g.append(c)});b.append(g);content.append(b);let a=el('a','btn primary full',`Open ${name} Website ↗`);a.href=nexus?'https://www.blackcellcorp.com':'blackcell-os.html?v=20261220-omega490';a.target='_blank';a.rel='noopener noreferrer';content.append(a,note('This opens the independent website. Existing authentication, permissions, and policies still apply. Corporate preview access does not sign you in.'));}
 
 function notifications(){
   const shell=corporatePanel('Recent Administrative Notifications',
@@ -1489,7 +1489,7 @@ function signout(){
         await client.rpc('corp_end_session');
         await client.auth.signOut({scope:'local'});
       }
-      location.replace('login.html');
+      location.replace('login.html?v=20261220-omega490');
     }catch(err){corpStatus(feedback,'Sign out failed. You may need to close this browser: '+String(err.message||err),true);leave.disabled=false;}
   },false,true);
   shell.append(leave);

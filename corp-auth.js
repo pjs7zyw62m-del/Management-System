@@ -30,6 +30,6 @@ const {data:member,error:memberError}=await s.from('corp_access_members').select
 if(memberError)return {ok:false,reason:'verification-error'};
 if(!member)return {ok:false,reason:'not-approved'};
 if(member.role==='employee'&&member.access_scope==='ledger_only'&&!allowLedgerOnly)
- return {ok:false,reason:'ledger-only',redirect:'private-photo-ledger.html'};
+ return {ok:false,reason:'ledger-only',redirect:'private-photo-ledger.html?v=20261220-omega490'};
 return {ok:true,user:data.user,member};
 }

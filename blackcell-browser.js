@@ -48,7 +48,7 @@ export function mountBrowser(host,record,external,activity,options={}){
   busy=true;reconnect.disabled=true;diagnostic(opened?'session-renew':'session-connect');
   if(!frame)show('Connecting securely with your BLACKCELL account…');
   try{
-   const client=options.client||(await import('./corp-auth.js?v=20261114-transport-classification')).corporateClient();
+   const client=options.client||(await import('./corp-auth.js?v=20261220-omega490')).corporateClient();
    const {data,error}=await client.auth.getSession();
    if(disposed)return;
    if(error||!data?.session?.access_token)throw Error('Your BLACKCELL session has ended. Sign in again.');

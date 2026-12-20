@@ -1,5 +1,5 @@
 import {mountGroupRooms} from './private-photo-ledger-groups.js?v=20261128-live-group8-upload&osLinks=20261215-1';
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261112-access2';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
 import {isBunnyPath,uploadBunnyPhoto,transferBunnyLibraryPhoto,readBunnyPhoto,cleanupUnpostedBunny,deleteRedlinePhotoFile} from './private-photo-ledger-bunny.js?v=20261127-server-transfer1';
 
 const db=corporateClient();
@@ -70,7 +70,7 @@ function participantName(id){
  return m?.display_name||(id===state.room?.owner_id?'Corporate Owner':'Selected Employee');
 }
 function roomLink(room){
- const u=new URL('private-photo-ledger.html',location.href);
+ const u=new URL('private-photo-ledger.html?v=20261220-omega490',location.href);
  u.searchParams.set('room',room.id);
  u.searchParams.delete('v');
  return u.href;
@@ -170,10 +170,10 @@ function updateLedgerNavigation(){
  }
  $('backLink').hidden=scoped;
  $('ledgerSignOut').hidden=state.isOwner;
- $('ledgerBrand').href=scoped?'private-photo-ledger.html':
-  state.isOwner?'dashboard.html':'blackcell-os.html';
+ $('ledgerBrand').href=scoped?'private-photo-ledger.html?v=20261220-omega490':
+  state.isOwner?'dashboard.html?v=20261220-omega490':'blackcell-os.html?v=20261220-omega490';
  if(!scoped){
-  $('backLink').href=state.isOwner?'dashboard.html':'blackcell-os.html';
+  $('backLink').href=state.isOwner?'dashboard.html?v=20261220-omega490':'blackcell-os.html?v=20261220-omega490';
   $('backLink').textContent=state.isOwner?'RETURN TO ADMINISTRATION ↗':'RETURN TO BLACKCELL OS ↗';
  }
 }
@@ -1715,7 +1715,7 @@ function openRedlinePhotoChooser(){
    const roomId=state.room?.id,uid=state.user?.id;
    void (async()=>{
     try{
-     const {browseRedlinePhotos}=await import('./blackcell-private-media.js?v=20261211-redline-quick-browse1');
+     const {browseRedlinePhotos}=await import('./blackcell-private-media.js?v=20261220-omega490');
      const allowed=()=>redlinePhotoEligible()&&state.room?.id===roomId&&state.user?.id===uid;
      if(!allowed())return;
      await browseRedlinePhotos({
@@ -2079,7 +2079,7 @@ function wireEvents(){
  $('ledgerScopeToggle').addEventListener('click',()=>void toggleLedgerScope());
  $('ledgerSignOut').addEventListener('click',async()=>{
   try{await db.auth.signOut({scope:'local'})}catch(_){}
-  location.replace('employee.html');
+  location.replace('employee.html?v=20261220-omega490');
  });
  $('ownerUploadShare').addEventListener('click',()=>void copyLink());
  $('uploadAccessAction').addEventListener('click',()=>{

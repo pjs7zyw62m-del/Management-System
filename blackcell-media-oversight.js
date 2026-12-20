@@ -1,4 +1,4 @@
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261109-clearance5';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
 const $=id=>document.getElementById(id);
 const make=(tag,className='',value='')=>{
  const node=document.createElement(tag);if(className)node.className=className;
@@ -187,7 +187,7 @@ async function transferSelected(){
 $('transferPhoto').addEventListener('click',()=>void transferSelected());
 $('copyShareLink').addEventListener('click',async()=>{
  if(!selectedFile||!owner||!selectedUser||!$('viewDialog').open)return;
- const url=new URL('blackcell-photo-permission.html',location.href);
+ const url=new URL('blackcell-photo-permission.html?v=20261220-omega490',location.href);
  url.searchParams.set('id',selectedFile.id);url.searchParams.set('recipient',owner);
  try{await navigator.clipboard.writeText(url.href);$('transferStatus').textContent='Permission link copied. Send it to the photograph’s owner.'}
  catch(_){$('transferStatus').textContent='Share this permission link: '+url.href}

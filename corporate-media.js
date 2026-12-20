@@ -1,4 +1,4 @@
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261109-staff1';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
 const client=corporateClient();
 const $=id=>document.getElementById(id);
 const storage=client.storage.from('corp-chat-media');

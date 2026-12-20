@@ -1,4 +1,4 @@
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261114-transport-classification';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
 const q=id=>document.getElementById(id),params=new URLSearchParams(location.search),id=params.get('id'),recipient=params.get('recipient');
 let client,uid;
 async function request(action){

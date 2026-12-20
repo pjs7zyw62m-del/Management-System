@@ -8,9 +8,9 @@ export function setup(client,ui){
   {id:'corporate',name:'BLACKCELL Corporate Portal',group:'applications',provider:'Website / Supabase',
    icon:'▤',scope:'Administration website + authenticated owner gateway',
    desc:'Checks dashboard HTML, the Administration JavaScript and a verified corporate database RPC.',
-   url:'dashboard.html',check:async()=>{
-    await staticPage('dashboard.html','BLACKCELL CORPORATION');
-    await staticPage('admin.js','BLACKCELL_ADMIN_READY');
+   url:'dashboard.html?v=20261220-omega490',check:async()=>{
+    await staticPage('dashboard.html?v=20261220-omega490','BLACKCELL CORPORATION');
+    await staticPage('admin.js?v=20261220-omega490','BLACKCELL_ADMIN_READY');
     const {data,error}=await client.rpc('corp_code_status');
     if(error||data?.ok!==true||data?.verified!==true)throw Error('Owner gateway database verification failed.');
     return {label:'SITE + OWNER GATEWAY VERIFIED',detail:'Corporate dashboard HTML and Administration code loaded; owner gateway RPC passed. This does not test every feature.'};
@@ -18,9 +18,9 @@ export function setup(client,ui){
   {id:'uniform',name:'BLACKCELL Uniform Dominion',group:'applications',provider:'Uniform collections / Supabase',
    icon:'◇',scope:'Landing page, collection code and catalog API',
    desc:'Checks the native Dominion module and existing approved-media catalog API.',
-   url:'blackcell-os.html',check:async()=>{
-    await staticPage('blackcell-os.html','BLACKCELL OS');
-    await staticPage('blackcell-global-uniform-dashboard.js','mountGlobalUniform');
+   url:'blackcell-os.html?v=20261220-omega490',check:async()=>{
+    await staticPage('blackcell-os.html?v=20261220-omega490','BLACKCELL OS');
+    await staticPage('blackcell-global-uniform-dashboard.js?v=20261220-omega490','mountGlobalUniform');
     const {error}=await client.from('corp_social_assets').select('id',{count:'exact',head:true});
     if(error)throw Error('Uniform catalog query did not pass: '+(error.message||'Access denied'));
     return {label:'SITE + CATALOG API VERIFIED',detail:'Uniforms page and application code loaded; Supabase catalog API responded. This does not verify every Bunny image or gallery feature.'};
@@ -34,9 +34,9 @@ export function setup(client,ui){
     return {label:'DATABASE CONNECTION VERIFIED',detail:'The NEXUS profiles table responded to an authorized database request. The separate NEXUS app frontend, save flows and independent sign-in were not checked.'};
    }},
   {id:'network',name:'BLACKCELL Network',group:'applications',provider:'Corporate social platform',
-   icon:'◎',scope:'Public application asset delivery',desc:'Checks the Network page and its JavaScript assets; does not verify messaging or media.',url:'corporate-network.html',check:async()=>{
-    await staticPage('corporate-network.html','BLACKCELL');
-    await staticPage('corporate-network.js','corporate');
+   icon:'◎',scope:'Public application asset delivery',desc:'Checks the Network page and its JavaScript assets; does not verify messaging or media.',url:'corporate-network.html?v=20261220-omega490',check:async()=>{
+    await staticPage('corporate-network.html?v=20261220-omega490','BLACKCELL');
+    await staticPage('corporate-network.js?v=20261220-omega490','corporate');
     return {label:'APPLICATION ASSETS VERIFIED',detail:'The Network page and JavaScript responded. User features were not exercised.'};
    }},
   {id:'hosting',name:'Website Delivery',group:'infrastructure',provider:'BLACKCELL domain / HTTPS',
@@ -85,7 +85,7 @@ export function setup(client,ui){
   });
  add(left,runAll,exportBtn);
  const diag=document.createElement('a');
- diag.className='btn';diag.href='corporate-diagnostics.html';diag.textContent='ALL DIAGNOSTICS ↗';
+ diag.className='btn';diag.href='corporate-diagnostics.html?v=20261220-omega490';diag.textContent='ALL DIAGNOSTICS ↗';
  right.append(diag);add(toolbarNode,left,right);
  const filter=E('div','sys-filters');filter.setAttribute('aria-label','Filter systems');
  const groups=[['all','All systems'],['applications','Applications'],['infrastructure','Infrastructure'],['ai','AI services'],['communications','Communications']];

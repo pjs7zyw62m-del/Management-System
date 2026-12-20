@@ -1,4 +1,4 @@
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261114-transport-classification';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm';
 const $=id=>document.getElementById(id);
 const status=$('communityLoginStatus'),form=$('communitySignIn'),passwordForm=$('communitySetPassword');

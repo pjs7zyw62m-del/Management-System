@@ -1,4 +1,4 @@
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261109-clearance5';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const dt=value=>{const date=new Date(value);return Number.isFinite(date.getTime())?date.toLocaleString():'Unknown time'};

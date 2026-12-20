@@ -210,10 +210,10 @@ const GUNNER_CHAT_CSS=` /* Uniform Dominion // private Gunner communications. Sc
  @media(max-width:850px){.gunner-chat{height:clamp(300px,56dvh,650px)}.gunner-chat-log{padding:12px;gap:12px}.gunner-chat-turn{max-width:94%}.gunner-chat-bubble{padding:10px 12px}.gunner-chat-head{padding:10px 12px}}
 `;
 function mountGunnerConversation({E,button,textBlock,workspace,status,journal,current,stop,schedule,onClose=null,draft=null}){
-   const shell=E('section',null,'gunner-chat'),head=E('div',null,'gunner-chat-head'),identity=E('div',null,'gunner-chat-identity'),connection=E('small','Connecting…'),log=E('div',null,'gunner-chat-log'),composer=E('form',null,'gunner-chat-compose'),inputrow=E('div',null,'gunner-chat-inputrow'),question=E('textarea'),options=E('div',null,'gunner-chat-options'),remember=E('input'),label=E('label'),count=E('small','0 / 1000'),send=button('Send',()=>{},true),refresh=button('Refresh',()=>{forceBottom=true;void run(false)});
+   const shell=E('section',null,'gunner-chat'),head=E('div',null,'gunner-chat-head'),identity=E('div',null,'gunner-chat-identity'),connection=E('small','Connecting…'),log=E('div',null,'gunner-chat-log'),composer=E('form',null,'gunner-chat-compose'),inputrow=E('div',null,'gunner-chat-inputrow'),question=E('textarea'),options=E('div',null,'gunner-chat-options'),remember=E('input'),label=E('label'),count=E('small','0 / 20000'),send=button('Send',()=>{},true),refresh=button('Refresh',()=>{forceBottom=true;void run(false)});
    identity.append(E('strong','Gunner Thompson'),connection);head.append(E('div','GT','gunner-chat-avatar'),identity,refresh);if(onClose){const close=button('×',onClose);close.classList.add('gunner-chat-close');close.setAttribute('aria-label','Close Gunner private chat');head.append(close)}
    log.setAttribute('role','log');log.setAttribute('aria-label','Private conversation with Gunner');log.setAttribute('aria-live','polite');log.dataset.follow='1';
-   question.rows=2;question.maxLength=1000;question.inputMode='text';question.autocapitalize='sentences';question.spellcheck=true;question.setAttribute('autocorrect','on');question.setAttribute('enterkeyhint','enter');question.placeholder='Message Gunner…';question.setAttribute('aria-label','Message Gunner');remember.type='checkbox';remember.setAttribute('role','switch');label.append(remember,document.createTextNode('Propose memory for review'));options.append(label,count);send.classList.add('gunner-chat-send');send.type='submit';send.onclick=null;const dictate=button('🎙',()=>toggleDictation());dictate.classList.add('gunner-chat-dictate');dictate.title='Voice to text';dictate.setAttribute('aria-label','Start voice to text');dictate.setAttribute('aria-pressed','false');const voiceStatus=E('small',null,'gunner-chat-voice-status');voiceStatus.setAttribute('role','status');inputrow.append(question,dictate,send);composer.append(inputrow,options,voiceStatus);shell.append(head,log,composer);workspace.replaceChildren(shell);
+   question.rows=2;question.maxLength=20000;question.inputMode='text';question.autocapitalize='sentences';question.spellcheck=true;question.setAttribute('autocorrect','on');question.setAttribute('enterkeyhint','enter');question.placeholder='Message Gunner…';question.setAttribute('aria-label','Message Gunner');remember.type='checkbox';remember.setAttribute('role','switch');label.append(remember,document.createTextNode('Propose memory for review'));options.append(label,count);send.classList.add('gunner-chat-send');send.type='submit';send.onclick=null;const dictate=button('🎙',()=>toggleDictation());dictate.classList.add('gunner-chat-dictate');dictate.title='Voice to text';dictate.setAttribute('aria-label','Start voice to text');dictate.setAttribute('aria-pressed','false');const voiceStatus=E('small',null,'gunner-chat-voice-status');voiceStatus.setAttribute('role','status');inputrow.append(question,dictate,send);composer.append(inputrow,options,voiceStatus);shell.append(head,log,composer);workspace.replaceChildren(shell);
    if(draft){question.value=draft.text||'';remember.checked=draft.remember===true}let sending=false,busy=false,ready=false,records=[],forceBottom=true,following=true,pageOffset=0,scrollFrame=0;
    const PAGE_SIZE=10,rendered=new Map(),stream=E('div',null,'gunner-chat-stream'),history=E('div',null,'gunner-chat-history'),historyLabel=E('small','Recent conversations'),older=button('Older',()=>changePage(1)),newer=button('Newer',()=>changePage(-1)),latest=button('Latest ↓',()=>{pageOffset=0;forceBottom=true;setFollowing(true);draw()});history.append(historyLabel,older,newer,latest);shell.insertBefore(history,log);log.append(stream);
    // Session groups only organize this view. The gateway owns all stored jobs.
@@ -257,20 +257,24 @@ function mountGunnerConversation({E,button,textBlock,workspace,status,journal,cu
    let snapshot=null;
    function paintMeter(){
     if(!admin())return;
-    const s=snapshot||{},model=s.active_model??s.model;
-    const recent=personalRecords(),last=recent.find(r=>typeof r.model==='string'&&r.model.trim())?.model;
-    const name=typeof model==='string'&&model.trim()?model:last?last+' (last)':'Dolphin 3 · 8B (baseline)';
-    const used=s.context_used??s.context?.used,limit=s.context_limit??s.context?.limit;
-    const raw=s.context_percent??s.context?.percent??(Number.isFinite(used)&&Number.isFinite(limit)&&limit>0?100*used/limit:null);
+    const s=snapshot||{};
+    const model=s.active_model??s.model;
+    const name=typeof model==='string'&&model.trim()
+      ?model:'Model status unverified';
+    const used=s.context_used??s.context?.used;
+    const limit=s.context_limit??s.context?.limit;
+    const raw=s.context_percent??s.context?.percent??
+      (Number.isFinite(used)&&Number.isFinite(limit)&&limit>0
+        ?100*used/limit:null);
     const live=Number.isFinite(raw)&&raw>=0&&raw<=100;
-    const tokens=Math.ceil((recent.reduce((n,r)=>n+(r.question||'').length+(r.answer||'').length,0)+question.value.length)/4);
-    const ref=Number.isFinite(limit)&&limit>0?limit:4096;
-    const pct=live?raw:100*tokens/ref;
-    const label=live?'CTX '+Math.round(pct)+'%':'THREAD ≈'+Math.round(pct)+'% of '+ref;
-    meter.textContent='MODEL: '+name+' · '+label;
-    meter.style.setProperty('--fill',Math.min(100,pct)+'%');
-    meter.style.setProperty('--signal',pct>=85?'#ef4457':pct>=60?'#eead58':'#59bd9c');
-    meter.title=meter.textContent+' · '+(live?'Server context at '+s.captured_at:'Estimated from loaded text at 4 characters per token. Reference only, actual engine context unknown.');
+    const pct=live?raw:0;
+    meter.textContent='MODEL: '+name+' · '+
+      (live?'CTX '+Math.round(pct)+'%':'CTX unavailable')+
+      ' · INPUT '+question.value.length+'/'+question.maxLength;
+    meter.style.setProperty('--fill',pct+'%');
+    meter.style.setProperty('--signal',!live?'#888888':
+      pct>=85?'#ef4457':pct>=60?'#eead58':'#59bd9c');
+    meter.title='Server context and message capacity are separate.';
    }
    let pollTimer;
    async function updateMeter(){
@@ -837,7 +841,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
  let gunnerEntryTab='chat';
  function localGunnerPage(){
   const hero=E('section',null,'vostek-hero'),nav=E('div',null,'vostek-actions'),workspace=E('section'),status=E('p','Connecting to private Gunner…');status.setAttribute('role','status');
-  hero.append(E('div','BLACKCELL / GUNNER THOMPSON','vostek-kicker'),E('h2','Gunner Executive Intelligence'),E('p','Private Dolphin 3.0 · Ollama · Owner-reviewed learning. No paid model fallback.'),nav);page.append(hero,status,workspace);
+  hero.append(E('div','BLACKCELL / GUNNER THOMPSON','vostek-kicker'),E('h2','Gunner Executive Intelligence'),E('p','Private Qwen3 8B · Ollama · Owner-reviewed learning. No paid model fallback.'),nav);page.append(hero,status,workspace);
   let tab='chat',epoch=0,timer=null,rows=[],busy=false,ready=false;
   const current=(e=epoch)=>alive()&&active==='executive'&&hero.isConnected&&e===epoch;
   function button(label,fn,primary=false){const b=E('button',label,'vostek-action'+(primary?' primary':''));b.type='button';b.onclick=fn;return b}
@@ -855,7 +859,7 @@ export function createVostekWorkspace({shadow,alive,userId='',getIntakeCount=()=
   function personalChat(){const e=epoch;mountGunnerConversation({E,button,textBlock,workspace,status,journal,current:()=>current(e),stop,schedule:fn=>{timer=setTimeout(fn,1500)}})}
   function conversation(){
    const e=epoch,composer=panel(tab==='briefing'?'Executive briefing':'Personal conversation'),question=E('textarea'),remember=E('input'),label=E('label'),actions=E('div',null,'vostek-actions'),history=panel('Conversation history'),select=E('select'),out=E('section'),send=button('Send to Gunner',()=>void run(true),true),refresh=button('Refresh history',()=>void run(false));
-   question.rows=4;question.maxLength=1000;question.placeholder=tab==='briefing'?'Ask Gunner to review VOSTEK and recommend priorities…':'Ask Gunner anything…';question.setAttribute('aria-label','Message for Gunner');question.style.cssText='width:100%;box-sizing:border-box;padding:12px;background:#101216;color:#edf0f5;border:1px solid #41454d;border-radius:10px;font:inherit;resize:vertical';
+   question.rows=4;question.maxLength=20000;question.placeholder=tab==='briefing'?'Ask Gunner to review VOSTEK and recommend priorities…':'Ask Gunner anything…';question.setAttribute('aria-label','Message for Gunner');question.style.cssText='width:100%;box-sizing:border-box;padding:12px;background:#101216;color:#edf0f5;border:1px solid #41454d;border-radius:10px;font:inherit;resize:vertical';
    remember.type='checkbox';remember.style.cssText='width:16px!important;height:16px!important;min-width:16px;margin:0!important;flex:none';label.style.cssText='display:flex;align-items:center;gap:10px;margin:12px 0';label.append(remember,document.createTextNode('Propose durable preferences for owner review'));actions.append(send,refresh);composer.append(question,label,actions);select.setAttribute('aria-label','Saved conversation');history.append(select,out);workspace.replaceChildren(composer,history);
    const hasPending=()=>rows.some(x=>['queued','running'].includes(x.state));function controls(){send.disabled=busy||!ready||hasPending();refresh.disabled=busy}
    function draw(){if(!current(e))return;out.replaceChildren();const row=rows.find(x=>x.id===select.value);if(!row){out.append(E('p','No saved conversations in this view.'));return}const user=panel('DIRECTOR'),reply=panel('GUNNER THOMPSON');user.append(textBlock(row.question));reply.append(E('small',new Date(row.created).toLocaleString()+' · '+row.state));if(['queued','running'].includes(row.state)){const waiting=E('p','◌  Gunner is thinking…');waiting.setAttribute('role','status');reply.append(waiting)}else reply.append(textBlock(row.answer||row.error||'No response'));if(row.mode==='legacy')reply.append(E('small','Archived response from an earlier runtime. Claims may be inaccurate; compare with original evidence.'));reply.append(E('small','Memory: '+(row.memory_status||'Not yet reported')));out.append(user,reply);if(row.mode==='briefing'||row.mode==='legacy')out.append(evidenceCard(row))}

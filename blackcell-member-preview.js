@@ -1,5 +1,5 @@
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261114-transport-classification';
-import {mountStore} from './blackcell-app-store.js?v=20261128-uniform-category2';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
+import {mountStore} from './blackcell-app-store.js?v=20261220-omega490';
 const $=id=>document.getElementById(id),db=corporateClient(),frame=$('preview');
 let owner=null,verified=false,checking=false,rules=[],metadata=[],styles='',channel='',frameReady=false;
 const notice=s=>$('notice').textContent=s;
@@ -21,7 +21,7 @@ async function readCatalog(){
  if(!rules.some(a=>a.id==='card')){const blocked=Array.isArray(result.data.networkBlocked)&&result.data.networkBlocked.includes('card');rules.push({id:'card',allowed:!blocked,enabled:!blocked,minLevel:1,core:true})}
 }
 async function readAssets(){
- const response=await fetch('blackcell-os.html',{cache:'no-store'});if(!response.ok)throw Error('OS metadata unavailable.');
+ const response=await fetch('blackcell-os.html?v=20261220-omega490',{cache:'no-store'});if(!response.ok)throw Error('OS metadata unavailable.');
  const doc=new DOMParser().parseFromString(await response.text(),'text/html');
  metadata=Array.from(doc.querySelectorAll('button.app[data-app]')).map(t=>({id:t.dataset.app,title:t.dataset.title,sub:t.dataset.sub,desc:t.dataset.desc,optional:t.dataset.optional==='true',svg:t.querySelector('svg')?.outerHTML||''})).filter(a=>/^[a-z]{1,40}$/.test(a.id));
  const artwork=await fetch('blackcell-mail-icon.svg?v=20261128-1',{cache:'no-store'});
