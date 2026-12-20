@@ -1,45 +1,45 @@
 {
-  "checkedAt": "2026-12-19T09:10:39.486750+00:00",
+  "checkedAt": "2026-12-20T09:20:31.868255+00:00",
   "theaters": {
     "ukraine": {
       "status": "Unchanging",
       "url": "https://www.cfr.org/global-conflict-tracker/conflict/conflict-ukraine",
-      "checkedAt": "2026-12-19T09:10:39.027260+00:00"
+      "checkedAt": "2026-12-20T09:20:31.007744+00:00"
     },
     "israel-palestine": {
       "status": "Worsening",
       "url": "https://www.cfr.org/global-conflict-tracker/conflict/israeli-palestinian-conflict",
-      "checkedAt": "2026-12-19T09:10:38.984731+00:00"
+      "checkedAt": "2026-12-20T09:20:31.034779+00:00"
     },
     "sudan": {
       "status": "Worsening",
       "url": "https://www.cfr.org/global-conflict-tracker/conflict/power-struggle-sudan",
-      "checkedAt": "2026-12-19T09:10:38.872750+00:00"
+      "checkedAt": "2026-12-20T09:20:31.269234+00:00"
     },
     "myanmar": {
       "status": "Unchanging",
       "url": "https://www.cfr.org/global-conflict-tracker/conflict/rohingya-crisis-myanmar",
-      "checkedAt": "2026-12-19T09:10:39.161533+00:00"
+      "checkedAt": "2026-12-20T09:20:31.302118+00:00"
     },
     "drc": {
       "status": "Worsening",
       "url": "https://www.cfr.org/global-conflict-tracker/conflict/violence-democratic-republic-congo",
-      "checkedAt": "2026-12-19T09:10:39.156405+00:00"
+      "checkedAt": "2026-12-20T09:20:31.397991+00:00"
     },
     "armenia": {
       "status": "Improving",
       "url": "https://www.cfr.org/global-conflict-tracker/conflict/nagorno-karabakh-conflict",
-      "checkedAt": "2026-12-19T09:10:39.272055+00:00"
+      "checkedAt": "2026-12-20T09:20:31.811544+00:00"
     },
     "haiti": {
       "status": "Worsening",
       "url": "https://www.cfr.org/global-conflict-tracker/conflict/instability-haiti",
-      "checkedAt": "2026-12-19T09:10:39.486277+00:00"
+      "checkedAt": "2026-12-20T09:20:31.836913+00:00"
     },
     "yemen": {
       "status": "Worsening",
       "url": "https://www.cfr.org/global-conflict-tracker/conflict/war-yemen",
-      "checkedAt": "2026-12-19T09:10:39.388637+00:00"
+      "checkedAt": "2026-12-20T09:20:31.867854+00:00"
     }
   },
   "failed": []
