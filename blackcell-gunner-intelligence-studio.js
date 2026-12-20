@@ -1,8 +1,7 @@
 /* VOSTEK 4.0 — owner-only visual evidence and verified annotation workspace.
  * No automatic archive moves, deletes, training, or model promotion.
  * Existing VOSTEK APIs remain the source of truth. */
-import {createRegistryWorkspace} from './blackcell-vostek-registry.js?v=20261218-registry1';
-const BUILD='4.3.1 · Global Taxonomy & Multi-Cue Intelligence';
+const BUILD='4.3.0 · Multi-Cue Intelligence';
 const UNIFORM='https://api.blackcellcorp.com/uniform-ai/v1';
 const GUNNER='https://api.blackcellcorp.com/gunner-local/v1';
 const VISION='https://api.blackcellcorp.com/gunner-vision/v1';
@@ -116,10 +115,8 @@ export async function rankedComparisonReceipt(raw,p,countries,categories,branche
    let bytes;try{bytes=Uint8Array.from(atob(w.rgb),ch=>ch.charCodeAt(0));if(bytes.length!==27648||await rgbDigest(bytes)!==w.sha256)return null}catch{return null}
    swatch={width:96,height:96,source:w.source,sha256:w.sha256,rgb:w.rgb};
   }
-  let registry=null;
-  if(c.registry!=null){const d=c.registry;if(!/^registry-[a-f0-9]{64}$/.test(d.id||'')||!Number.isInteger(d.revision)||d.revision<1||!Array.isArray(d.anchors)||d.anchors.length>32||d.anchors.some(x=>typeof x!=='string'||x.length>160))return null;registry={id:d.id,revision:d.revision,anchors:[...d.anchors]}}
   const label=studioCandidate(c.label,countries,categories,branches,styles);
-  out.push({label,score:c.score,name:[label.country,label.branch==='Unassigned'?'':label.branch,label.pattern].filter(Boolean).join(' / ')||'Unknown reference',swatch,...(registry?{registry}:{})});
+  out.push({label,score:c.score,name:[label.country,label.branch==='Unassigned'?'':label.branch,label.pattern].filter(Boolean).join(' / ')||'Unknown reference',swatch});
  }
  return {schema:raw.schema,review_only:true,calibrated:false,candidates:out};
 }
@@ -378,7 +375,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
   if(!confirm('Archive the current comparison and cue observations as review-only evidence? This does not approve a classification or modify training.'))return;
   const id=entry.archiveId||(entry.archiveId='vostek43-'+crypto.randomUUID()),hash=selectedHash;
   const payload={schema:'vostek-multicue-evidence-v1',photoHash:hash,photoId:selected.id,regionId:r.id,region:Object.fromEntries(['x','y','w','h'].map(k=>[k,r[k]])),subject:entry.subject,subjectBox:entry.box,
-   comparison:{schema:ranked.schema,review_only:true,calibrated:false,candidates:ranked.candidates.map(c=>({label:c.label,score:c.score,swatchHash:c.swatch?.sha256||null,...(c.registry?{registry:c.registry}:{})}))},
+   comparison:{schema:ranked.schema,review_only:true,calibrated:false,candidates:ranked.candidates.map(c=>({label:c.label,score:c.score,swatchHash:c.swatch?.sha256||null}))},
    cueReceipt:entry.receipt,reviewedCues:clone(entry.checks),review_only:true,calibrated:false};
   saving=true;drawRegions();try{
    const saved=await journal.save('comparison',id,0,payload);
@@ -416,7 +413,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
   if(regions.length&&active<0){const o=E('option','Select garment region');o.value='-1';selector.append(o)}
   selector.value=String(active);selector.disabled=!regions.length||!!network||saving;
   selector.addEventListener('change',()=>{const i=Number(selector.value);if(!activeSession()||network||saving||!Number.isInteger(i)||!regions[i])return;active=i;sampleFocus=-1;drawRegions()});
-  controls.append(E('span','Pipeline 4.3.1','gsi-disamb-chip'),E('span','Calibration: not validated','gsi-disamb-chip'),selector,B('Back to inspection',()=>setDisambiguation(false)));header.append(heading,controls);disambiguation.append(header);
+  controls.append(E('span','Pipeline 4.3.0','gsi-disamb-chip'),E('span','Calibration: not validated','gsi-disamb-chip'),selector,B('Back to inspection',()=>setDisambiguation(false)));header.append(heading,controls);disambiguation.append(header);
   const section=(title)=>{const s=E('section',null,'gsi-disamb-section');s.append(E('h3',title));disambiguation.append(s);return s};
   const macro=section('STAGE 1: MACRO TEXTILE SIMILARITY');macro.dataset.ambiguous=String(ambiguous);
   const grid=E('div',null,'gsi-disamb-macro'),swatch=E('div',null,'gsi-disamb-swatch'),crop=r?exactScanCrop(r):null;
@@ -467,8 +464,6 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
    }
   }
   anchors.append(matrix);
-  if(ranked.some(c=>c.registry)){const definitions=E('div',null,'gsi-disamb-final');for(const c of ranked){const d=E('div',null,'gsi-disamb-notes');d.append(E('strong',c.name+' · registered anchors (unscored)'),E('span',c.registry?'Registry revision '+c.registry.revision:'No saved definition'));for(const a of c.registry?.anchors||[])d.append(E('span',a));definitions.append(d)}anchors.append(definitions)}
-
   const notes=E('div',null,'gsi-disamb-notes');notes.append(E('strong','Current region evidence notes'),E('span',r?.label?.notes||'No recorded observations.'));anchors.append(notes);
   const anchorActions=E('div',null,'gsi-disamb-foot'),scanCues=B('Scan independent cues',()=>void askCues(r),'gsi-primary');
   scanCues.disabled=!r||r.state==='rejected'||!cueSubject(r)||!bitmap||!!network||saving||!!chatNetwork||!!visionPending;
@@ -749,8 +744,7 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
   })
  }
  async function refreshPending(){await chatRun(async(signal,valid)=>{chatMessage('Connecting to private Gunner…');if(visionPending)await waitVision(signal,valid);else await recoverChat(signal,valid)})}
- const prev=B('Previous',()=>{const i=rows.findIndex(r=>r.id===selected?.id);if(i>0)void openPhoto(rows[i-1])}),next=B('Next',()=>{const i=rows.findIndex(r=>r.id===selected?.id);if(i>=0&&i+1<rows.length)void openPhoto(rows[i+1])}),queueToggle=B('Queue',()=>{if(!disambiguation.hidden)setDisambiguation(false);main.dataset.queue=main.dataset.queue==='hidden'?'shown':'hidden';requestAnimationFrame(renderCanvas)}),photoFocus=B('Photo',()=>{if(!disambiguation.hidden)setDisambiguation(false);main.dataset.focus=main.dataset.focus==='photo'?'all':'photo';requestAnimationFrame(renderCanvas)}),chatFocus=B('Chat',()=>{if(!disambiguation.hidden)setDisambiguation(false);main.dataset.focus=main.dataset.focus==='chat'?'all':'chat';requestAnimationFrame(renderCanvas)}),closeBtn=B('Close',()=>close());const overview=B('All stages',()=>{if(!disambiguation.hidden)setDisambiguation(false);const enabled=pipeline.dataset.overview!=='true';pipeline.dataset.overview=String(enabled);overview.setAttribute('aria-pressed',String(enabled));requestAnimationFrame(renderCanvas)});const registry=createRegistryWorkspace({shadow,allowed:activeSession,request:(action,data,signal)=>api(UNIFORM,action,data,signal),countries,branches,styles,getSample:include=>{const r=regions[active];if(!activeSession()||!selected||!r||r.state!=='approved'||!scoreGate(r))return null;return {hash:selectedHash,name:plain(selected.name,150),label:r.label,...(include?{crop:cropPixels(r)}:{})}}});const registryToggle=B('Taxonomy registry',()=>registry.open());
- const disambiguationToggle=B('Global disambiguation',()=>setDisambiguation(disambiguation.hidden));disambiguationToggle.setAttribute('aria-pressed','false');topActions.append(registryToggle,disambiguationToggle,overview,queueToggle,photoFocus,chatFocus,closeBtn);top.append(brand,topActions);
+ const prev=B('Previous',()=>{const i=rows.findIndex(r=>r.id===selected?.id);if(i>0)void openPhoto(rows[i-1])}),next=B('Next',()=>{const i=rows.findIndex(r=>r.id===selected?.id);if(i>=0&&i+1<rows.length)void openPhoto(rows[i+1])}),queueToggle=B('Queue',()=>{if(!disambiguation.hidden)setDisambiguation(false);main.dataset.queue=main.dataset.queue==='hidden'?'shown':'hidden';requestAnimationFrame(renderCanvas)}),photoFocus=B('Photo',()=>{if(!disambiguation.hidden)setDisambiguation(false);main.dataset.focus=main.dataset.focus==='photo'?'all':'photo';requestAnimationFrame(renderCanvas)}),chatFocus=B('Chat',()=>{if(!disambiguation.hidden)setDisambiguation(false);main.dataset.focus=main.dataset.focus==='chat'?'all':'chat';requestAnimationFrame(renderCanvas)}),closeBtn=B('Close',()=>close());const overview=B('All stages',()=>{if(!disambiguation.hidden)setDisambiguation(false);const enabled=pipeline.dataset.overview!=='true';pipeline.dataset.overview=String(enabled);overview.setAttribute('aria-pressed',String(enabled));requestAnimationFrame(renderCanvas)});const disambiguationToggle=B('Global disambiguation',()=>setDisambiguation(disambiguation.hidden));disambiguationToggle.setAttribute('aria-pressed','false');topActions.append(disambiguationToggle,overview,queueToggle,photoFocus,chatFocus,closeBtn);top.append(brand,topActions);
  const detectBtn=B('Legacy box proposals',()=>void analyze()),visionBtn=B('Analyze photograph',()=>void ask(true,true),'gsi-primary'),drawBtn=B('Draw garment box',()=>{if(inspectionStage===0)selectInspection(2);brushMode='';brushPoint=null;cursorPreview.hidden=true;drawing=!drawing;drawBtn.setAttribute('aria-pressed',String(drawing));drawInspection();msg(drawing?'Drag a box around garment fabric only.':'Select an existing region.')}),undoBtn=B('Undo draft',()=>{const h=history.pop();if(h){regions=h.regions;active=h.active;renderCanvas();drawRegions()}}),compareBtn=B('Compare selected',()=>void compareRegion(active)),allApprove=B('Complete photo review',()=>void completePhoto(),'gsi-primary');const pageText=E('small','0 / 0','gsi-muted'),qprev=B('‹',()=>{page--;drawQueue()}),qnext=B('›',()=>{page++;drawQueue()});queueFoot.append(qprev,pageText,qnext);toolbar.append(prev,next,E('span',null,'gsi-spacer'),visionBtn,allApprove);
  const minus=B('−',()=>{zoom=Math.max(.5,zoom-.25);renderCanvas()}),plus=B('+',()=>{zoom=Math.min(4,zoom+.25);renderCanvas()}),fit=B('Fit',()=>{zoom=1;renderCanvas()});canvasTools.append(drawBtn,undoBtn,compareBtn,E('span',null,'gsi-spacer'),minus,plus,fit);
  let drawing=false,start=null,pointer=null;
@@ -776,9 +770,9 @@ export function createGunnerIntelligenceStudio({shadow,alive,allowed,archiveRead
  canvas.addEventListener('pointercancel',()=>{brushPoint=null;cursorPreview.hidden=true;brushPointer=null;lastBrush=null;draft=null;start=null;pointer=null;renderCanvas()});
  search.addEventListener('input',()=>{page=0;drawQueue()});prompt.addEventListener('input',updateControls);compose.addEventListener('submit',e=>{e.preventDefault();if(!send.disabled)void ask()});prompt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!send.disabled)void ask()}});
  const resize=new ResizeObserver(()=>{if(activeSession())renderCanvas()});resize.observe(canwrap);
- function close(){if(saving&&alive()){msg('Wait for the review receipt before closing.');return false}if(activeSession()&&regions.some(r=>r.state==='draft')&&!confirm('Close studio and discard unapproved in-memory drafts? Saved reviews remain.'))return false;registry.close(true);epoch++;opening++;chatEpoch++;chatNetwork?.abort();chatNetwork=null;chatLive='';network?.abort();network=null;bitmap?.close?.();bitmap=null;selected=null;selectedHash='';regions=[];active=-1;turns=[];history=[];resetInspection();setDisambiguation(false);releaseThumbs();if(dialog.open)dialog.close();visible(false);updateControls();return true}
+ function close(){if(saving&&alive()){msg('Wait for the review receipt before closing.');return false}if(activeSession()&&regions.some(r=>r.state==='draft')&&!confirm('Close studio and discard unapproved in-memory drafts? Saved reviews remain.'))return false;epoch++;opening++;chatEpoch++;chatNetwork?.abort();chatNetwork=null;chatLive='';network?.abort();network=null;bitmap?.close?.();bitmap=null;selected=null;selectedHash='';regions=[];active=-1;turns=[];history=[];resetInspection();setDisambiguation(false);releaseThumbs();if(dialog.open)dialog.close();visible(false);updateControls();return true}
  dialog.addEventListener('cancel',e=>{e.preventDefault();close()});dialog.addEventListener('close',()=>visible(false));
  async function open(){if(disposed||!alive()||!allowed()||dialog.open)return;try{dialog.showModal();visible(true);const ticket=++opening;empty.hidden=false;canvas.hidden=true;empty.textContent='Select a photograph to begin.';drawLog();drawQueue();drawRegions();void refreshPending();await reloadJournal();if(!activeSession()||ticket!==opening)return;if(rows.length)await openPhoto(rows[0]);}catch(e){msg(String(e?.message||e),true)}}
  drawInspection();updateControls();
- return {open,close,dispose(){registry.dispose();disposed=true;epoch++;opening++;chatEpoch++;chatNetwork?.abort();network?.abort();bitmap?.close?.();releaseThumbs();resize.disconnect();if(dialog.open)dialog.close();visible(false);dialog.remove()}};
+ return {open,close,dispose(){disposed=true;epoch++;opening++;chatEpoch++;chatNetwork?.abort();network?.abort();bitmap?.close?.();releaseThumbs();resize.disconnect();if(dialog.open)dialog.close();visible(false);dialog.remove()}};
 }

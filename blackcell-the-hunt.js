@@ -5,7 +5,7 @@ import {planGunnerProduction} from "./blackcell-gunner-production.js?v=20261117-
 import {createMissions} from "./blackcell-gunner-command.js?v=20261117-hunt-v1";
 import {chooseHuntGoal,makeDiscoveryChain,makeCollectorRank,makeLivingAtlas,recommendPhotoPace,HUNT_MODES,getHuntSourceQuery} from "./blackcell-the-hunt-engine.js?v=20261117-scout-r1";
 import {mountMilitaryGunner} from "./military-gunner.js?v=20261220-local-488";
-import {normalizeHuntSession,makeHuntBrief,suggestHuntWorlds,nextHuntStep,HUNT_RESUME_SECTIONS} from "./blackcell-the-hunt-retention.js?v=20261215-intelligence-retired";
+import {normalizeHuntSession,makeHuntBrief,suggestHuntWorlds,nextHuntStep,HUNT_RESUME_SECTIONS} from "./blackcell-the-hunt-retention.js?v=20261117-hunt3-r1";
 const client=corporateClient();
 const $=id=>document.getElementById(id);
 const num=v=>Math.max(0,Math.round(Number(v)||0));

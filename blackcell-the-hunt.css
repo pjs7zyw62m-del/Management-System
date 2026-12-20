@@ -48,7 +48,7 @@
 @media(max-width:410px){.atlas-worlds{grid-template-columns:1fr}.rank-main>strong{font-size:52px}.rank-main{gap:12px}}
 
 
-/* Source Scout / original Dolphin briefing */
+/* Source Scout / local Gunner briefing */
 .scout-panel{padding:22px 24px}
 .scout-controls{display:flex;gap:12px;align-items:end}.scout-search{display:grid;gap:8px;min-width:0;flex:1}
 .scout-search span{color:#aeb5c0;font-size:10px;font-weight:750;letter-spacing:.035em}

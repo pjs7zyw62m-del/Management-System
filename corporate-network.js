@@ -15,14 +15,13 @@ import {createProfileWorlds} from './corporate-profile-worlds.js?v=20261117-para
 // Pilot only: the private manifest must exist and authorization must pass; otherwise use original playback.
 window.BLACKCELL_ENABLE_RENDER_PLAYBACK=true;
 const client=corporateClient(),bucket=client.storage.from('corp-social-media');
-const retiredDominionProfile=new URLSearchParams(location.search).get('theme')==='uniform-dominion';
 const worldVideoPreviews=createWorldVideoPreviews(client);
 const $=id=>document.getElementById(id);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const allowedTypes=new Set(['image/jpeg','image/png','image/webp','image/gif','image/heic','video/mp4','video/webm','video/quicktime','video/x-m4v']);
 const state={
  user:null,member:null,profiles:[],posts:[],assets:[],streamVideos:[],likes:[],comments:[],follows:[],
- assetUrls:new Map(),posterUrls:new Map(),view:'videos',profileUserId:null,profileTab:'posts',
+ assetUrls:new Map(),posterUrls:new Map(),view:'profile',profileUserId:null,profileTab:'posts',
  attached:[],openComments:new Set(),busy:false,sort:'newest',deepPost:null,
  chatPeers:[],signedAt:0,profilePreview:false,profileFeedMode:'for-you',profileFeedLimit:12,profileFeedRefreshing:false,profilePostFilter:'all',profilePostGrid:false,profileFriendsMode:'following',profileFriendsQuery:''
 };
@@ -146,8 +145,7 @@ function setupLibraryMenu(){
 }
 
 function switchView(view,{who=null,tab=null,keepPost=false,pulseWho=null}={}){
- // Legacy Profile, Pulse and social directory are retired; retain media routes only.
- if(!['videos','photos'].includes(view))view='videos';
+ if(view==='feed'||!fields.includes(view+'View'))view='profile';
  if(!keepPost)state.deepPost=null;
  if(Date.now()-state.signedAt>25*60*1000){
   state.assetUrls.clear();void loadSigned().then(renderAll).catch(()=>{});
@@ -184,7 +182,6 @@ function switchView(view,{who=null,tab=null,keepPost=false,pulseWho=null}={}){
  if(view==='videos')renderVideos();
  if(view==='photos'){photos.render();void storageStatus.refresh()}
  const params=new URLSearchParams();
-
  if(view==='profile'){
   params.set('view','profile');
   if(state.profileUserId!==state.user.id)params.set('user',state.profileUserId);
@@ -195,7 +192,9 @@ function switchView(view,{who=null,tab=null,keepPost=false,pulseWho=null}={}){
  history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():''));
  window.scrollTo({top:0,behavior:'smooth'});
 }
-function openProfile(){toast('Corporate profiles are retired.')}
+function openProfile(uid,tab=uid===state.user?.id?'worldfeed':'posts'){
+ switchView('profile',{who:uid,tab});
+}
 async function loadAll({show=true}={}){
  const [pr,po,as,fo,stream]=await Promise.all([
   client.from('corp_social_profiles').select('*').order('display_name',{ascending:true}).limit(500),
@@ -270,7 +269,9 @@ async function loadSigned(){
  await Promise.all(Array.from({length:Math.min(3,Math.ceil(covers.length/25))},signCovers));
 }
 function renderAll(){
- // Retired social chrome is not rendered.
+ renderMini();renderSuggestions();
+ if(state.view==='profile')renderProfile();
+ if(state.view==='pulse')renderPulse();
 
  if(state.view==='discover')renderDirectory();
  if(state.view==='videos')renderVideos();
@@ -1920,7 +1921,6 @@ async function publish(...args){
  try{return await bcLiveOriginal_publish.apply(this,args)}finally{release?.()}
 }
 async function bcLiveOriginal_publish(){
- if(state.view!=='profile'&&state.view!=='pulse')return;
  if(state.busy)return;
  const publishedFromProfile=state.view==='profile'
   &&state.profileUserId===state.user?.id&&state.profileTab==='posts';
@@ -1999,7 +1999,6 @@ function openMedia(a){
  document.body.append(link);link.click();link.remove();
 }
 function openEdit(){
- if(state.view!=='profile')return;
  const p=myProfile();if(!p)return;
  $('editHeadline').value=p.headline||'';
  $('editBio').value=p.bio||'';
@@ -2016,7 +2015,6 @@ async function saveProfile(...args){
  try{return await profileSavePromise}finally{profileSavePromise=null;release?.()}
 }
 async function bcLiveOriginal_saveProfile(){
- if(state.view!=='profile')return false;
  const p=myProfile();if(!p||state.busy)return false;
  state.busy=true;
  const b=$('saveProfile');b.disabled=true;b.textContent='SAVING…';
@@ -2266,9 +2264,9 @@ async function boot(){
   }
   if(!verified)throw Error('Your corporate account must be active and authorized to enter the network.');
   await loadAll({show:false});
-  await dedupe.load();
+  await Promise.all([loadPulsePersonal(),dedupe.load()]);
   await personalization.load();
-
+  await profileWorlds.load().catch(()=>{});
   await setupPrivateLedgerDoor();
   if(auth.member.role==='owner'||auth.member.can_chat===true){
    const {data}=await client.rpc('corp_chat_peers');
@@ -2301,9 +2299,36 @@ async function boot(){
    document.body.append(chatScript);
   }
   const params=new URLSearchParams(location.search);
-  // No social deep links are opened or fetched after retirement.
-  switchView(params.get('view')==='photos'?'photos':'videos');
-
+  if(params.get('theme')==='uniform-dominion'&&params.get('view')==='profile')document.documentElement.dataset.udProfileTheme='1';
+  const uid=params.get('user');
+  const post=params.get('post');
+  if(post&&UUID.test(post)){
+   state.deepPost=post;
+   if(!state.posts.some(p=>p.id===post)){
+    const {data}=await client.from('corp_social_posts').select('*').eq('id',post).maybeSingle();
+    if(data){
+     state.posts.unshift(data);
+     const {data:more}=await client.from('corp_social_assets').select('*').eq('post_id',post);
+     for(const a of more||[])if(!state.assets.some(x=>x.id===a.id))state.assets.unshift(a);
+     await loadSigned();
+    }
+   }
+  }
+  if(params.get('view')==='pulse'){
+   const ref=String(params.get('media')||'').split(':');let target=null;
+   if(['asset','stream'].includes(ref[0])&&UUID.test(ref[1]||'')){
+    const t={kind:ref[0],id:ref[1]};target=pulseFindMedia(t);
+    if(!target){const {data}=await client.from(t.kind==='stream'?'corp_stream_videos':'corp_social_assets').select('*').eq('id',t.id).maybeSingle();if(data){if(t.kind==='stream')state.streamVideos.push({...data,kind:'video',purpose:'post',bunny_stream:true,video_poster_path:data.poster_path});else state.assets.push(data);target=pulseFindMedia(t);if(target)await loadSigned()}}
+   }
+   switchView('pulse',{pulseWho:target?.owner_id||(uid&&UUID.test(uid)&&profile(uid)?uid:null)});
+   if(target){const u=new URL(location.href);u.searchParams.set('media',ref.join(':'));history.replaceState(null,'',u);const timeline=$('pulseView').querySelector('.bc-pulse-timeline');if(timeline){const prev=timeline.querySelector('#library-media-'+target.id);if(prev)prev.remove();timeline.prepend(renderLibraryActivity(target));}}
+  }
+  else if(state.deepPost)switchView('profile',{who:state.user.id,tab:'worldfeed',keepPost:true});
+  else if(uid&&UUID.test(uid)&&profile(uid))switchView('profile',{who:uid});
+  else if(params.get('view')==='profile')switchView('profile',{who:state.user.id});
+  else if(['discover','videos','photos'].includes(params.get('view')))switchView(params.get('view'));
+  else switchView('profile',{who:state.user.id,tab:'worldfeed',keepPost:!!state.deepPost});
+  renderMini();renderSuggestions();
  }catch(e){
   $('gateText').textContent=fail(e);
   $('gateBack').hidden=false;
@@ -2328,4 +2353,4 @@ const visualDiscovery=createVisualDiscovery({
 const photos=setupBlackcellPhotos({client,bucket,state,toast,mediaUrl,uploadAsset,refresh,profile,openProfile,
  ensureSigned:loadSigned,switchView,personalization,rediscovery,dedupe});
 const storageStatus=setupBlackcellStorageStatus({client,bucket,state});
-if(retiredDominionProfile){if(window.parent===window)location.replace('blackcell-os.html');else location.replace('about:blank')}else void boot();
+void boot();
