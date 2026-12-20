@@ -1,13 +1,13 @@
 # BLACKCELL AI Core — Phase 1 (safe self-hosted foundation)
 
-**Status: staging code only. NOT connected to the production website, not a trained model, and not currently serving video.** No paid server or GPU is provisioned by this project. Existing production Uniform Intelligence and Gunner are unchanged until an explicit, verified migration.
+**Status: staging code only. NOT connected to the production website, not a trained model, and not currently serving video.** No paid server or GPU is provisioned by this project. This separate pilot does not change production Uniform Intelligence or the independently deployed local Gunner service.
 
 ## Purpose
 
 BLACKCELL OS gets a private, CPU-light inference gateway on its OS Core server. Expensive **GPU model inference is separate**, on a dedicated private GPU host connected by WireGuard or an equivalent private tunnel. Bunny remains the storage and delivery layer. Supabase remains the identity and metadata layer.
 
 - **Uniform Intelligence:** use Qwen/Qwen3-VL-8B-Instruct (Apache 2.0) on a private GPU through an OpenAI-compatible vLLM API. The pilot returns **unverified suggestions only**. It does not alter assets, classifications, publication state or permissions.
-- **Gunner Thompson:** preserve the existing Gunner Dolphin 3.0 personality, original memories and separate service. This gateway offers a *generic* private chat endpoint for future controlled migration. The associated staged Gunner bridge update adds only aggregate vector/fingerprint coverage, never media pixels or write permissions.
+- **Gunner Thompson:** the production Gunner service uses BLACKCELL's authenticated local gateway, Qwen3 8B and owner-scoped persistent memory. Its compatibility bridge routes requests only to that local gateway, with no external inference fallback. This separate AI Core pilot does not replace Gunner or grant access to private media or write permissions.
 - **Video Studio:** Wan2.2 TI2V-5B is a candidate, but needs its own GPU job worker, generation safety checks and Bunny output authorization. `/v1/video` intentionally returns 503 until implemented and evaluated. No Seedance 2.5 weights are included.
 - **Developer assistant:** future separate role-based tool worker; an LLM endpoint alone cannot make live changes. GitHub/server write actions require scoped service tokens, audit logs and human approval for destructive/publishing operations.
 
@@ -29,7 +29,7 @@ For container staging only: `cp .env.example .env`, **replace** all placeholder 
 
 Model hosts:
 - Vision: `Qwen/Qwen3-VL-8B-Instruct` via a compatible vLLM (check upstream compatibility and pinned release before deployment).
-- Text: separately approved self-hosted text model; do not replace original Gunner without a behavioral/memory regression test.
+- Text: separately approved self-hosted text model; changes to production Gunner require behavioral and memory regression tests.
 - Video: separately isolated Wan2.2-compatible worker; *not* included in this gateway.
 
 Reference documentation:
