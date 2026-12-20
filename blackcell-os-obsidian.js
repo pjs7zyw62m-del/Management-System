@@ -56,7 +56,7 @@ function paint(node,id){
  art.innerHTML='<svg viewBox="0 0 24 24"><path d="'+line+'"/><path stroke="#f0647c" d="'+accent+'"/></svg>';
  node.dataset.ink='';node.append(art);
 }
-export function mountObsidian(shell,identity,ownerView=()=>false){
+export function mountObsidian(shell,identity,ownerView=()=>false,viewer=()=>null){
  const style=document.createElement('style');style.textContent=css;document.head.append(style);
  const hud=document.createElement('aside');
  hud.className='bc-brain';
@@ -114,7 +114,7 @@ export function mountObsidian(shell,identity,ownerView=()=>false){
  const desktop=()=>(innerWidth>620||document.documentElement.classList.contains('bc-os-tablet'))&&!document.documentElement.matches('.bc-os-phone')&&shell.classList.contains('bc-macos-desktop');
  const valid=s=>s&&session===s&&desktop()&&identity()?.uid===s.uid;
  function reset(){
-  closeCore();
+  closeCore();mapOnly.remove();
   session=null;controller?.abort();chat?.dispose();chat=null;hud.remove();lastCheck=0;
   state.textContent='Checking Gunner…';showRam();showCPU();hud.title='';
   indicator(link,'Gunner status unavailable',false);
@@ -123,7 +123,7 @@ export function mountObsidian(shell,identity,ownerView=()=>false){
   if(!valid(s))throw Error('Workspace locked');
   const {data,error}=await s.client.auth.getSession(),auth=data?.session;
   if(error||!auth?.access_token||auth.user?.id!==s.uid||!valid(s))throw Error('Verify corporate access');
-  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(action==='infrastructure_status'?10000:60000)]);
+  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(action==='infrastructure_status'||action.startsWith('neural_')?10000:60000)]);
   const response=await fetch('https://api.blackcellcorp.com/gunner-local/v1',{method:'POST',headers:{Authorization:'Bearer '+auth.access_token,'Content-Type':'application/json'},body:JSON.stringify({...extra,action}),cache:'no-store',redirect:'error',signal});
   const result=await response.json();
   if(!valid(s)||!response.ok||result?.ok!==true||result.provider!=='Ollama / Mem0 local pilot')throw Error('Gunner unavailable');
@@ -159,24 +159,26 @@ export function mountObsidian(shell,identity,ownerView=()=>false){
  const core=document.createElement('button');
  core.type='button';
  core.innerHTML='<svg aria-hidden="true" style="vertical-align:middle;margin-right:8px" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff7588" stroke-width="1.6"><path d="M12 5C10 1 5 3 5 7Q1 8 3 12Q1 16 5 17C5 22 11 22 12 19C13 22 19 22 19 17Q23 16 21 12Q23 8 19 7C19 3 14 1 12 5V19M5 7L9 10 6 15M19 7L15 10 18 15M9 10H15"/></svg>Gunner Neural Core';
- core.title='Open the interactive 3D brain simulation';
+ core.title='Open Neural Core';
  core.style.cssText='border-color:#ee657766;color:#ffb8c0;background:#aa22352b';
  hud.append(core);
- let panel=null;
+ let panel=null,checkPanel=()=>true,cleanup=()=>{};
  function closeCore(){
   if(!panel)return;
   const old=panel;panel=null;
-  old.close();old.remove();
+  cleanup();cleanup=()=>{};old.close();old.remove();
  }
  core.onclick=async()=>{
   const s=session;
-  if(!valid(s)||panel)return;
+  const guest=viewer();
+  const allowed=()=>s?valid(s):!!guest&&guest===viewer()&&desktop();
+  if(!allowed()||panel)return;
   const win=document.createElement('dialog');
-  win.setAttribute('aria-label','Gunner Neural Core simulation');
+  win.setAttribute('aria-label','Gunner Neural Core');
   win.style.cssText='position:fixed;inset:0;margin:auto;width:96vw;height:92dvh;max-width:96vw;max-height:92dvh;background:#0c1014;color:white;border:1px solid #555964;border-radius:14px;padding:0;overflow:hidden;box-shadow:0 18px 90px #000c';
   const bar=document.createElement('div');
   bar.style.cssText='height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:600 13px system-ui';
-  bar.textContent='Gunner Neural Core · Simulation';
+  bar.textContent='Gunner Neural Core';
   const close=document.createElement('button');
   close.type='button';close.textContent='Close ×';
   close.style.cssText='cursor:pointer;border:1px solid #ffffff35;border-radius:7px;background:#292c33;color:white;padding:6px 12px';
@@ -186,22 +188,66 @@ export function mountObsidian(shell,identity,ownerView=()=>false){
   content.style.cssText='height:calc(100% - 44px);color:#ddd';
   content.textContent='Loading neural map…';
   bar.append(close);win.append(bar,content);shell.append(win);
-  panel=win;win.showModal();
+  panel=win;checkPanel=allowed;win.showModal();
   try{
-   const {default:html}=await import('./blackcell-gunner-core.js?v=1');
+   const {default:html}=await import('./blackcell-gunner-core.js?v=runtime11');
    if(panel!==win)return;
-   if(!valid(s)){closeCore();return}
+   if(!allowed()){closeCore();return}
    const view=document.createElement('iframe');
-   view.title='Interactive neural map · simulated telemetry';
+   view.title='Interactive neural map · Gunner diagnostics';
    view.setAttribute('sandbox','allow-scripts');
    view.referrerPolicy='no-referrer';
    view.style.cssText='display:block;width:100%;height:100%;border:0';
+   const {port1,port2}=new MessageChannel();
+   let busy=false,timer,lastPoll=0;
+   const current=()=>panel===win&&allowed();
+   cleanup=()=>{clearInterval(timer);port1.close();port2.close()};
+   async function deliver({action,revision,config,id}){
+    if(!current()||!s||!valid(s))return;
+    if(!['neural_status','neural_save','summary','neural_preview','neural_prune'].includes(action))return;
+    if(busy){if(action!=='neural_status')port1.postMessage({action,result:null});return}
+    busy=true;
+    let result=null;
+    try{
+     let args={};
+     if(action==='neural_prune'){
+      if(typeof id!=='string'||!confirm('Permanently remove expired transient Mem0 cache item '+id+'?'))return;
+      args={id,confirm:'expire-one'};
+     }
+     if(action==='neural_save')args={revision,config};
+     if(action==='summary'){
+      const r=await request(s,'integration_read',{connector:'vostek'});
+      const v=r.evidence;
+      if(v)result={captured_at:v.captured_at,learned_classes:v.learned_classes,days:v.days?.slice(0,1)};
+     }else result=(await request(s,action,args)).neural;
+    }catch{}finally{
+     busy=false;
+     if(current())port1.postMessage({action,result});
+    }
+   }
+   view.onload=()=>{
+    if(!current())return;
+    view.contentWindow.postMessage('gunner-link','*',[port2]);
+    if(!s){port1.postMessage({action:'viewer'});return}
+    port1.onmessage=event=>deliver(event.data||{});
+    const poll=()=>{
+     if(!current()){if(panel===win)closeCore();return}
+     if(!document.hidden&&!busy&&Date.now()-lastPoll>4500){
+      lastPoll=Date.now();deliver({action:'neural_status'});
+     }
+    };
+    timer=setInterval(poll,1000);poll();
+   };
    view.srcdoc=html;
    content.replaceChildren(view);
   }catch{
    if(panel===win)content.textContent='Neural map unavailable. Close and reopen to retry.';
   }
  };
+ const mapOnly=document.createElement('button');
+ mapOnly.type='button';mapOnly.textContent='Gunner Neural Core · View map';
+ mapOnly.style.cssText='position:absolute;left:14px;top:132px;pointer-events:auto;z-index:4;background:#18181fe8;border:1px solid #ac4f66;border-radius:12px;color:white;padding:14px;cursor:pointer';
+ mapOnly.onclick=()=>core.click();
  const host=document.createElement('div');host.attachShadow({mode:'open'});shell.append(host);
  // Home rebuilds its nodes inside an animation frame. Reconcile those
  // mutations before paint, including redraws during a menu or app launch.
@@ -222,7 +268,7 @@ export function mountObsidian(shell,identity,ownerView=()=>false){
    observer.disconnect();resize.disconnect();layer=next;
    if(layer){observer.observe(layer,{childList:true});resize.observe(layer)}
   }
-  if(!enabled||!layer||layer.hidden||shell.hidden){icons.remove();if(session||hud.isConnected)reset();return}
+  if(!enabled||!layer||layer.hidden||shell.hidden){icons.remove();if(session||hud.isConnected||mapOnly.isConnected||panel)reset();return}
   const status=shell.querySelector('.topright .status');
   if(status&&!icons.isConnected)status.append(icons);
   for(const button of shell.querySelectorAll('.dock button'))paint(button,button.dataset.open||button.id);
@@ -265,6 +311,13 @@ export function mountObsidian(shell,identity,ownerView=()=>false){
    b.style.left=Math.max(0,layer.clientWidth-94-col*92)+'px';b.style.top=(6+row*step)+'px';
   });
   const account=identity();
+  if(viewer()&&!account){
+   if(session)reset();
+   hud.remove();
+   if(mapOnly.parentNode!==layer)layer.append(mapOnly);
+   return;
+  }
+  if(mapOnly.isConnected){closeCore();mapOnly.remove()}
   if(!account&&ownerView()){
    if(session)reset();
    if(hud.parentNode!==layer)layer.append(hud);
@@ -302,8 +355,9 @@ export function mountObsidian(shell,identity,ownerView=()=>false){
  document.addEventListener('visibilitychange',schedule);
  addEventListener('pagehide',reset);
  setInterval(()=>{
+  if(panel&&!checkPanel())closeCore();
   const next=identity();
-  if((session?.uid||null)!==(next?.uid||null)||(!next&&hud.isConnected!==!!ownerView()))schedule();
+  if((!!viewer()!==mapOnly.isConnected)|| (session?.uid||null)!==(next?.uid||null)||(!next&&hud.isConnected!==!!ownerView()))schedule();
  },1000);
  setInterval(schedule,30000);
  if(desktop()&&navigator.getBattery)navigator.getBattery().then(b=>{

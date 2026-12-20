@@ -2094,6 +2094,6 @@ async function refreshCloudDesktop(){if(preview||!active||leaving||!storeProfile
 window.addEventListener('focus',()=>void refreshCloudDesktop().catch(()=>{}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshCloudDesktop().catch(()=>{})});
 
 // Keep desktop enhancements optional during rolling upgrades.
-import('./blackcell-os-obsidian.js?v=8').then(({mountObsidian})=>{
- obsidianDesktop=mountObsidian($('desktop'),()=>contextAllowed()&&trainingAccess('globaluniform')&&storeProfile&&client&&!appProtected('globaluniform')&&!appProtected('gunner')?{uid:storeProfile,client}:null,()=>!!(contextAllowed()&&trainingAccess('globaluniform')&&storeProfile&&client));
+import('./blackcell-os-obsidian.js?v=runtime11').then(({mountObsidian})=>{
+ obsidianDesktop=mountObsidian($('desktop'),()=>contextAllowed()&&trainingAccess('globaluniform')&&storeProfile&&client&&!appProtected('globaluniform')&&!appProtected('gunner')?{uid:storeProfile,client}:null,()=>!!(contextAllowed()&&trainingAccess('globaluniform')&&storeProfile&&client),()=>contextAllowed()&&!owner&&storeLevel>0&&!appProtected('gunner')&&!appProtected('globaluniform')?storeProfile:null);
 }).catch(()=>console.warn('Desktop enhancements unavailable'));
