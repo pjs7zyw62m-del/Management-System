@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const isApproval=Boolean($('bcQrApprove'));
 const isEmployee=Boolean($('employeeLogin'));
 let client;
-function auth(){return client||(client=import(isEmployee?'./corp-auth.js?v=20261220-omega490':'./corp-auth.js?v=20261220-omega490').then(m=>m.corporateClient()))}
+function auth(){return client||(client=import(isEmployee?'./corp-auth.js?v=20261112-ledger-access1':'./corp-auth.js?v=20261109-clearance5').then(m=>m.corporateClient()))}
 async function api(body,accessToken){
  const cfg=window.BLACKCELL_CORP_CONFIG;if(!cfg?.url||!cfg?.publishableKey)throw Error('QR login is unavailable.');
  const response=await fetch(cfg.url.replace(/\/$/,'')+'/functions/v1/blackcell-qr-login',{method:'POST',headers:{'Content-Type':'application/json',apikey:cfg.publishableKey,...(accessToken?{Authorization:'Bearer '+accessToken}:{})},body:JSON.stringify(body),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
@@ -67,7 +67,7 @@ if(isApproval){
    if(id!==epoch||!dialog.open){void api({action:'cancel',id:r.id,poll:r.poll}).catch(()=>{});return}
    if(!r.id||!r.poll||!r.scan||!r.code)throw Error('Invalid sign-in response.');
    request=r;
-   const u=new URL('qr-approve.html?v=20261220-omega490',location.href);u.hash=r.id+'.'+r.scan;
+   const u=new URL('qr-approve.html',location.href);u.hash=r.id+'.'+r.scan;
    const qr=qrcode(0,'M');qr.addData(u.href,'Byte');qr.make();$('bcQrImage').innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});
    optical('waiting','Awaiting phone approval');
    set('bcQrNumber',r.code);set('bcQrStatus','Scan with your phone and approve using the number below.');

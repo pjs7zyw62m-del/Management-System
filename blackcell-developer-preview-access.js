@@ -1,5 +1,5 @@
 /* Read-only bridge for the standalone owner test lab. No live room actions. */
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261114-transport-classification';
 import {isBunnyPath,readBunnyPhoto} from './private-photo-ledger-bunny.js?v=20261121-redline-bunny1';
 const db=corporateClient(),app=document.getElementById('developerPreviewApp'),status=document.getElementById('developerPreviewStatus'),picker=document.getElementById('developerPreviewRoom');
 let uid=null,authorized=false,rooms=[],room=null,epoch=0,checking=false;

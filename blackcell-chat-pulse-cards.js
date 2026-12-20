@@ -23,7 +23,7 @@ const make=(tag,cls='',value='')=>{const n=document.createElement(tag);if(cls)n.
 const button=(label,fn,cls='')=>{const b=make('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const paid=a=>a.paid_content===true||a.is_paid===true||['movie','movies','series','tv','tv show','tv shows','tv series','tv_show','documentary','documentaries','film','films','episode','episodes','television','television series'].includes(String(a.video_category||'').toLowerCase().trim());
 const eligible=a=>a&&a.review_status==='approved'&&a.adult_restricted===false&&['post','library'].includes(a.purpose)&&['photo','video'].includes(a.kind)&&!paid(a);
-function original(ref){const u=new URL('corporate-network.html?v=20261220-omega490',location.href);if(ref.kind==='post')u.searchParams.set('post',ref.id);else{u.searchParams.set('view','pulse');u.searchParams.set('media',ref.kind+':'+ref.id)}return u.href}
+function original(ref){const u=new URL('corporate-network.html',location.href);if(ref.kind==='post')u.searchParams.set('post',ref.id);else{u.searchParams.set('view','pulse');u.searchParams.set('media',ref.kind+':'+ref.id)}return u.href}
 export function createChatPulseCards(client,alive){
  const bucket=client.storage.from('corp-social-media'),cards=new Set(),previews=createWorldVideoPreviews(client);let active=null;
  async function resolve(ref,depth=0,seen=new Set()){

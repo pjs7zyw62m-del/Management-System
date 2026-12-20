@@ -28,7 +28,7 @@ test('dedicated registry stays owner-gated, explicit and separate from photo rev
  assert.match(s,/existing trained model will be invalidated/);assert.match(studio,/r\.state!=='approved'\|\|!scoreGate\(r\)/);
  assert.doesNotMatch(s,/PostgreSQL|pgvector|1,482|24,190/);
  assert.match(s,/calibration still required/);
- assert.match(read('blackcell-global-uniform-dashboard.js'),/blackcell-gunner-intelligence-studio\.js\?v=20261220-omega490/);
+ assert.match(read('blackcell-global-uniform-dashboard.js'),/blackcell-gunner-intelligence-studio\.js\?v=20261218-registry1/);
 });
 
 import {createRegistryWorkspace} from '../blackcell-vostek-registry.js';

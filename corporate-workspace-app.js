@@ -67,12 +67,12 @@ export async function initWorkspace(client){
  const ui={root,E,add,button,panel,info,metrics,date,rpc,download,status,timeout,toolbar,section};
  const map={
    costs:'corporate-workspace-costs.js',
-   diagnostics:'corporate-workspace-diagnostics.js?v=20261220-omega490',
+   diagnostics:'corporate-workspace-diagnostics.js',
    security:'corporate-workspace-security.js',
    activity:'corporate-workspace-activity.js',
    backups:'corporate-workspace-backups.js',
    content:'corporate-workspace-content.js',
-   systems:'corporate-workspace-systems.js?v=20261220-omega490'
+   systems:'corporate-workspace-systems.js'
  };
  const path=map[document.body.dataset.workspace];
  if(!path){root.append(panel('Unavailable workspace','Return to Administration.'));return}

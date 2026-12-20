@@ -23,9 +23,9 @@ async function init(){
  button.addEventListener('click',async()=>{
   if(busy||!token)return;busy=true;button.disabled=true;status.textContent='Verifying securely…';
   try{
-   const {corporateClient}=await import('./corp-auth.js?v=20261220-omega490');
+   const {corporateClient}=await import('./corp-auth.js?v=20261114-transport-classification');
    if(await exchangeInvitation(corporateClient(),token)){
-    token=null;location.replace('employee.html?v=20261220-omega490');return;
+    token=null;location.replace('employee.html');return;
    }
    token=null;status.textContent='This invitation is invalid, expired or has already been used. Request a fresh activation link.';recover.hidden=false;
   }catch(_){status.textContent='Verification could not be completed. Try again or request a fresh activation link.';button.disabled=false;recover.hidden=false}

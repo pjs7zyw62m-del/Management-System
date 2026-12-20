@@ -1,5 +1,5 @@
-import {placePhotoTransfer} from './blackcell-photo-transfer.js?v=20261220-omega490';
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
+import {placePhotoTransfer} from './blackcell-photo-transfer.js?v=1';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261109-staff1';
 import {isWorldMedia,createOmegaMediaReader} from './blackcell-omega-media.js?v=20261118-branded-media1';
 const client=corporateClient(),storage=client.storage.from('corp-social-media');
 // Authenticated media stays in private Supabase or Bunny storage; this page only gives it a branded viewer address.

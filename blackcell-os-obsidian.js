@@ -150,7 +150,7 @@ export function mountObsidian(shell,identity,ownerView=()=>false,viewer=()=>null
  hud.querySelector('button').onclick=async()=>{
   const s=session;if(!valid(s))return;
   try{
-   const {createGunnerPrivateChat}=await import('./blackcell-vostek.js?v=20261220-omega490');
+   const {createGunnerPrivateChat}=await import('./blackcell-vostek.js?v=20261219-threads2');
    if(!valid(s))return;
    chat??=createGunnerPrivateChat({shadow:host.shadowRoot,allowed:()=>valid(s),journal:{isAdmin:()=>valid(s),localGunner:(action,extra)=>request(s,action,extra)}});
    chat.open();

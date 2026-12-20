@@ -1,4 +1,4 @@
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261117-os-perf1';
 
 const gate=document.getElementById('opGate');
 const gateMessage=document.getElementById('opGateMessage');
@@ -20,7 +20,7 @@ async function signOut(){
   deny('Ending your corporate verification session…');
   try{await client?.rpc('corp_end_session')}catch(_){}
   try{await client?.auth.signOut({scope:'local'})}catch(_){}
-  if(embedded)notify('blackcell-admin-workspace-signed-out');else location.replace('login.html?v=20261220-omega490');
+  if(embedded)notify('blackcell-admin-workspace-signed-out');else location.replace('login.html');
 }
 function isDefiniteRejection(response){
   // A denied/expired credential is different from a disconnected network.
@@ -71,7 +71,7 @@ try{
   if(status.error||status.data?.ok!==true||status.data?.verified!==true)
     throw new Error('Verified corporate security codes are required. Return to secure sign-in.');
   window.BLACKCELL_CORPORATE_ADMIN_API=Object.freeze({client});
-  const {initWorkspace}=await import(document.body.dataset.workspace==='diagnostics'?'./corporate-workspace-app.js?v=20261220-omega490':document.body.dataset.workspace==='security'?'./corporate-workspace-app.js?v=20261220-omega490':document.body.dataset.workspace==='systems'?'./corporate-workspace-app.js?v=20261220-omega490':'./corporate-workspace-app.js?v=20261220-omega490');
+  const {initWorkspace}=await import(document.body.dataset.workspace==='diagnostics'?'./corporate-workspace-app.js?v=20261127-sitewide-core2':document.body.dataset.workspace==='security'?'./corporate-workspace-app.js?v=20261114-soc-lockdown-readiness':document.body.dataset.workspace==='systems'?'./corporate-workspace-app.js?v=20261114-systems-panel':'./corporate-workspace-app.js?v=20261113-costs1');
   if(typeof initWorkspace!=='function')throw new Error('Workspace initialization is unavailable.');
   await initWorkspace(client);
   gate.hidden=true;app.hidden=false;

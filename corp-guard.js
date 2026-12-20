@@ -1,4 +1,4 @@
-import { corporateClient, corporateAuthorize } from './corp-auth.js?v=20261220-omega490';
+import { corporateClient, corporateAuthorize } from './corp-auth.js?v=20261109-clearance5';
 
 const lock = document.getElementById('corp-lock');
 const message = document.getElementById('corp-lock-msg');
@@ -10,7 +10,7 @@ let lastActivity = Date.now();
 let lastTouch = Date.now();
 let touching = false;
 let exiting = false;
-let embeddedApp=false;try{embeddedApp=window.parent!==window&&new URLSearchParams(location.search).get('osApp')==='administration'&&window.parent.location.origin===location.origin&&window.parent.location.pathname.endsWith('/blackcell-os.html?v=20261220-omega490')&&window.parent.document.getElementById('bcOsAdministrationFrame')?.contentWindow===window}catch(_){}
+let embeddedApp=false;try{embeddedApp=window.parent!==window&&new URLSearchParams(location.search).get('osApp')==='administration'&&window.parent.location.origin===location.origin&&window.parent.location.pathname.endsWith('/blackcell-os.html')&&window.parent.document.getElementById('bcOsAdministrationFrame')?.contentWindow===window}catch(_){}
 function notifyOS(type){if(embeddedApp)window.parent.postMessage({type},location.origin)}
 
 function locked(text) {
@@ -26,7 +26,7 @@ async function leave(reason = 'Corporate session ended.') {
   locked(reason);
   try { await client?.rpc('corp_end_session'); } catch (_) {}
   try { await client?.auth.signOut({ scope:'local' }); } catch (_) {}
-  if(embeddedApp){notifyOS('blackcell-admin-app-signed-out');window.top.location.replace('login.html?v=20261220-omega490')}else location.replace('login.html?v=20261220-omega490');
+  if(embeddedApp){notifyOS('blackcell-admin-app-signed-out');window.top.location.replace('login.html')}else location.replace('login.html');
 }
 
 function expiredLocally() {
@@ -126,7 +126,7 @@ try {
         const valid=[...document.querySelectorAll('iframe')].some(frame=>{
           try{
             const url=new URL(frame.src,location.href);
-            return url.origin===location.origin&&url.pathname.endsWith('/corporate-chat.html?v=20261220-omega490')&&
+            return url.origin===location.origin&&url.pathname.endsWith('/corporate-chat.html')&&
               frame.contentWindow===event.source;
           }catch(_){return false;}
         });
@@ -136,7 +136,7 @@ try {
       // A new version query forces browsers/CDNs to fetch the repaired file.
       window.BLACKCELL_ADMIN_READY=false;
       const script=document.createElement('script');
-      script.src='admin.js?v=20261220-omega490';
+      script.src='admin.js?v=20261128-personnel1';
       script.defer=true;
       const showAdminLoadError=()=>{
         if(document.getElementById('adminControlsReload'))return;
@@ -158,7 +158,7 @@ try {
       });
       document.body.append(script);
       const dockScript=document.createElement('script');
-      dockScript.src='corporate-chat-dock.js?v=20261220-omega490';
+      dockScript.src='corporate-chat-dock.js?v=20261214-no-legacy-orb1';
       dockScript.addEventListener('error',()=>{
         // Keep all ordinary Administration controls working even if chat fails.
       });

@@ -157,7 +157,7 @@
       frame.title=title.textContent+' · Blackcell private conversation';
       frame.setAttribute('allow','clipboard-read; clipboard-write');
       frame.setAttribute('loading','eager');
-      const url=new URL('corporate-chat.html?v=20261220-omega490',location.href);
+      const url=new URL('corporate-chat.html',location.href);
       // A new iframe URL makes Safari reload the latest responsive media CSS.
       url.searchParams.set('ui','adaptive-media-20261109-v3');
       url.searchParams.set('embed','1');

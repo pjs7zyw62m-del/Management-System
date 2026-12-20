@@ -3,9 +3,9 @@
  * Private Bunny originals with authenticated delivery; pending uploads visible to their uploader.
  * Shared visibility remains subject to existing review policy.
  */
-import {authorizeUniformHub,corporate} from './uniform-hub-auth.js?v=20261220-omega490';
+import {authorizeUniformHub,corporate} from './uniform-hub-auth.js?v=20261112-access2';
 import {createPrivateDrive,PRIVATE_FILE_LIMIT} from './blackcell-private-drive.js?v=20261117-parallel-read1';
-import {uploadPrivateFile,mediaType,privateUploadError} from './blackcell-private-media.js?v=20261220-omega490';
+import {uploadPrivateFile,mediaType,privateUploadError} from './blackcell-private-media.js?v=8-transfer';
 
 import {installWorldPlayer} from './blackcell-world-player.js?v=2';
 import {isWorldVideo,worldVideoTitle,createWorldVideoPreviews,createWorldVideoPoster,saveWorldVideoPoster} from './blackcell-world-video-catalog.js?v=20261117-watch-posters-r2';
@@ -558,7 +558,7 @@ function startPortraitRotation(){
  portraitTimer=setInterval(()=>{if(!rotationVisible()||portraitsPaused)return;const now=Date.now();for(const state of portraitStates){if(state.due<=now)nextPortrait(state)}},1000);
 }
 function categoryEntry(id){
- return new URL(worldPages[id]||'blackcell-os.html?v=20261220-omega490',location.href);
+ return new URL(worldPages[id]||'blackcell-os.html',location.href);
 }
 /* Installation is an OS-host operation, never a file download to the user's device. */
 const worldInstallLabels={};
@@ -727,7 +727,7 @@ async function boot(){
  authorized=await authorizeUniformHub();
  if(!authorized)return;
  if(!worldId){startPortraitRotation();queryWorldOS();}
- $('mfPortal').href=authorized.member.role==='owner'?'dashboard.html?v=20261220-omega490':'employee.html?v=20261220-omega490';
+ $('mfPortal').href=authorized.member.role==='owner'?'dashboard.html':'employee.html';
  uploadState.user=authorized.user;
  $('mfAiOption').hidden=true;$('mfDirectOption').hidden=!owner();
  await Promise.all([loadApproved(),worldAlgorithm.load()]);

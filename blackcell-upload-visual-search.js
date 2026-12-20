@@ -1,5 +1,5 @@
 /* BLACKCELL Upload Queue — consent-based reverse image search. */
-import {corporateClient} from './corp-auth.js?v=20261220-omega490';
+import {corporateClient} from './corp-auth.js?v=20261114-transport-classification';
 const client=corporateClient(),$=id=>document.getElementById(id);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let dialog,photo,selected,caption,status,go,engines,resultBody,resultsHead,bingLink;

@@ -4,7 +4,7 @@
 if(window.__bcSiteDeviceTestLoaded)return;window.__bcSiteDeviceTestLoaded=true;
 const KEY='bc.device-test.session.v1',PREFIX='bc.device-test.report.v1.',MAX=20*60*1000;
 const core=new URL('blackcell-device-diagnostics.js?v=20261211-2',document.currentScript.src).href;
-const root=new URL('device-diagnostics/index.html?v=20261220-omega490',core).href;
+const root=new URL('device-diagnostics/index.html',core).href;
 const read=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&typeof s.id==='string'&&Number.isFinite(s.until)&&s.until>Date.now()&&s.until-Date.now()<=MAX?s:null}catch{return null}};
 const diagPage=location.pathname.includes('/device-diagnostics/');
 let active=null,record=null,reportKey=null,clock=null,panel=null,frameObs=null,frameResize=null,frameListeners=[],frames=new WeakSet(),frameStats=[],running=false,stopping=false;
@@ -16,7 +16,7 @@ function scan(){
   if(frames.has(f))continue;frames.add(f);
   const visit=()=>{
    if(!active)return;
-   try{const doc=f.contentDocument;if(doc?.head&&doc.location.origin===location.origin){if(!doc.defaultView.__bcSiteDeviceTestLoaded){const s=doc.createElement('script');s.src=new URL('blackcell-site-device-test.js?v=20261220-omega490',core).href;doc.head.append(s)}return}}catch{}
+   try{const doc=f.contentDocument;if(doc?.head&&doc.location.origin===location.origin){if(!doc.defaultView.__bcSiteDeviceTestLoaded){const s=doc.createElement('script');s.src=new URL('blackcell-site-device-test.js?v=20261211-1',core).href;doc.head.append(s)}return}}catch{}
    // Cross-origin stream: observe only host frame geometry, not its document or URL.
    if(f.title==='BLACKCELL private browser display'){
     frameResize?.observe(f);measureFrame(f);

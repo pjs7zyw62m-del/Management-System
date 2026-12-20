@@ -102,8 +102,8 @@
     }finally{clearTimeout(abort)}
   };
   const tasks={
-    web:async()=>{await checkStatic('dashboard.html?v=20261220-omega490','BLACKCELL CORPORATION');return 'Website HTML and HTTPS request succeeded.'},
-    assets:async()=>{await checkStatic('admin.js?v=20261220-omega490','BLACKCELL_ADMIN_READY');return 'Administration JavaScript was delivered and validated.'},
+    web:async()=>{await checkStatic('dashboard.html','BLACKCELL CORPORATION');return 'Website HTML and HTTPS request succeeded.'},
+    assets:async()=>{await checkStatic('admin.js','BLACKCELL_ADMIN_READY');return 'Administration JavaScript was delivered and validated.'},
     auth:async(client)=>{
       const {data,error}=await hardTimeout(client.auth.getUser());
       if(error||!data?.user?.id)throw new Error('auth_failed');

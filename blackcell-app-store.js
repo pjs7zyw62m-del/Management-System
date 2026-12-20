@@ -44,7 +44,7 @@ export function mountStore(host,api){
    if(!app.url)return Promise.resolve({app,status:'internal'});
    let url;try{url=new URL(app.url,location.href)}catch{return Promise.resolve({app,status:'invalid route'})}
    if(url.origin!==location.origin)return Promise.resolve({app,status:'external route'});
-   if(url.pathname.endsWith('/blackcell-os.html?v=20261220-omega490'))return Promise.resolve({app,status:'internal'});
+   if(url.pathname.endsWith('/blackcell-os.html'))return Promise.resolve({app,status:'internal'});
    if(!probe.has(url.pathname)){
     probe.set(url.pathname,(async()=>{
      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);

@@ -1,13 +1,13 @@
 /* BLACKCELL OMEGA / LIVE. Uses existing verified RLS catalog and protected media.
  * All intelligence desks and missions are read-only rules, not autonomous AI.
  * No paid model calls, background scraping, video synthesis, or publication. */
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261117-os-perf1';
 import {WORLDS,eligibleOmegaAsset,assetWorld,getWorld,buildWorldDesk,makeChannel,
  proposeMissions,safeCaseTitle,evidenceSummary} from './blackcell-omega-core.js?v=20261117-o1';
 import {buildBehavioralAffinity} from './blackcell-adaptive-ranker.js?v=20261117-aggressive-r1';
 import {planGunnerProduction} from './blackcell-gunner-production.js?v=20261117-pulse-r1';
 import {createOmegaMediaReader,isWorldMedia} from './blackcell-omega-media.js?v=20261117-bunnyfix-r1';
-import {mountOmegaUnified} from './blackcell-omega-unified.js?v=20261220-omega490';
+import {mountOmegaUnified} from './blackcell-omega-unified.js?v=20261117-unified-r1';
 const $=id=>document.getElementById(id);
 const client=corporateClient(),bucket=client.storage.from('corp-social-media'),bunny=createOmegaMediaReader(client);
 const e=(tag,cls='',value=null)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==null)n.textContent=String(value);return n};
@@ -241,7 +241,7 @@ async function playVideo(){
   return;
  }
  if(button.textContent.startsWith("OPEN")){
-  const u=new URL("corporate-network.html?v=20261220-omega490",location.href);
+  const u=new URL("corporate-network.html",location.href);
   u.searchParams.set("view","videos");u.searchParams.set("video",a.id);
   window.open(u.href,"_blank","noopener");return;
  }

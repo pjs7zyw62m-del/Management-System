@@ -5,12 +5,12 @@ import {mountBlackcellConnect} from './blackcell-connect.js?v=turn1-history1';
 import {createFloatingMessageSound} from './blackcell-floating-message-sound.js?v=2';
 import {mountChatVoice,VOICE_BODY} from './blackcell-chat-voice.js?v=1';
 import {mountPopoutActions} from './corporate-chat-popout-actions.js?v=20261128-attached-reactions2&osLinks=20261215-1';
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
-import {setupCorporateMedia} from './corporate-chat-media.js?v=20261220-omega490';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261112-access2';
+import {setupCorporateMedia} from './corporate-chat-media.js?v=20261128-camera1';
 import {setupCorporateChatLive} from './corporate-chat-live.js?v=20261128-unread1';
 import {installAndroidChatCaretGuard} from './corporate-chat-android-caret.js?v=20261122-return-keyboard10';
 import {createChatTubeCards,parseTubeReference} from './blackcell-chat-tube-cards.js?v=1';
-import {createChatPulseCards,parsePulseShare} from './blackcell-chat-pulse-cards.js?v=20261220-omega490';
+import {createChatPulseCards,parsePulseShare} from './blackcell-chat-pulse-cards.js?v=1';
 const client=corporateClient(),$=id=>document.getElementById(id);
 const embedParams=new URLSearchParams(location.search);
 const popoutId=embedParams.get('popout')==='1'?embedParams.get('peer'):null;
@@ -131,7 +131,7 @@ async function endChatAccess(reason){
  // This embedded app must never revoke the OS-wide auth token. The parent
  // BLACKCELL OS and Employee portal enforce the server authorization/idle
  // policy independently. Chat is locked locally on confirmed expiry.
- $('returnLink').href='blackcell-os.html?v=20261220-omega490';$('returnLink').textContent='RETURN TO BLACKCELL OS';
+ $('returnLink').href='blackcell-os.html';$('returnLink').textContent='RETURN TO BLACKCELL OS';
 }
 function pauseChatForNetwork(){
  if(sessionEnded||!employeeSession)return;
@@ -517,7 +517,7 @@ async function deleteSentMessage(m){
    if(window.parent!==window&&osChat){window.parent.postMessage({type:embedParams.get('phoneBubble')==='1'?'blackcell-chat-popout-park':'blackcell-chat-popout-close'},location.origin);return}
    if($('messageInput').value.trim()&&!confirm('Close this conversation? Your unsent draft may be lost.'))return;
    window.close();
-   if(!window.closed)location.assign('corporate-chat.html?v=20261220-omega490');
+   if(!window.closed)location.assign('corporate-chat.html?v=20261115-contact-axis1');
   });
   const camera=document.createElement('button');camera.type='button';camera.id='popoutCamera';camera.className='bc-pop-nav bc-pop-camera';camera.hidden=true;camera.title='BLACKCELL Connect video call';camera.setAttribute('aria-label','BLACKCELL Connect video call');camera.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6.5" width="12" height="11" rx="2.8" stroke="currentColor" stroke-width="1.7"/><path d="m15 10 4.6-2.8a.9.9 0 0 1 1.4.8v8a.9.9 0 0 1-1.4.8L15 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';camera.addEventListener('click',()=>{closeInfoMenu();requestConnect('video');});
   const info=document.createElement('button');info.type='button';info.id='popoutInfo';info.className='bc-pop-nav bc-pop-profile';info.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="6" r="1.5" fill="currentColor"/><path d="M12 10v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';info.hidden=true;info.setAttribute('aria-label','Contact options');info.setAttribute('aria-expanded','false');info.setAttribute('aria-controls','popoutInfoMenu');
@@ -606,7 +606,7 @@ function showInboxStartupProblem(message,{retry=false,link=null}={}){
  if($('retryContacts'))$('retryContacts').hidden=!retry;
  if(link){
   $('returnLink').href=link;
-  $('returnLink').textContent=link==='dashboard.html?v=20261220-omega490'?'ADMINISTRATION':'EMPLOYEE ACCESS';
+  $('returnLink').textContent=link==='dashboard.html'?'ADMINISTRATION':'EMPLOYEE ACCESS';
  }
  status(note);
  if(popout){const box=$('messages');box.replaceChildren(text('p','empty',note));if(retry){const retryButton=text('button','bc-pop-retry','Retry conversation');retryButton.type='button';retryButton.onclick=()=>window.BLACKCELL_CHAT_RETRY?.();box.append(retryButton)}}
@@ -639,40 +639,40 @@ async function boot(){
   const session=await withInboxDeadline(client.auth.getSession());
   if(session.error)throw session.error;
   const member=await withInboxDeadline(corporateAuthorize(client,{classifyTransport:true}));
-  if(!member.ok&&member.reason==='ledger-only'){location.replace('private-photo-ledger.html?v=20261220-omega490');return}
+  if(!member.ok&&member.reason==='ledger-only'){location.replace('private-photo-ledger.html');return}
   if(!member.ok){
    if(member.reason==='verification-error')throw Error('BLACKCELL authentication service could not be reached.');
    if(member.reason==='signed-out'){
-    showInboxStartupProblem('This browser is not signed in to BLACKCELL. Open Employee Access to sign in; your saved messages have not been deleted.',{link:'employee.html?v=20261220-omega490'});return;
+    showInboxStartupProblem('This browser is not signed in to BLACKCELL. Open Employee Access to sign in; your saved messages have not been deleted.',{link:'employee.html'});return;
    }
-   showInboxStartupProblem('This account is not authorized for BLACKCELL iMessage. Return to your access portal.',{link:'employee.html?v=20261220-omega490'});return;
+   showInboxStartupProblem('This account is not authorized for BLACKCELL iMessage. Return to your access portal.',{link:'employee.html'});return;
   }
   self=member.user.id;
   const m=member.member;
   if(m.role==='owner'){
-   $('returnLink').href='dashboard.html?v=20261220-omega490';$('returnLink').textContent='ADMINISTRATION';
+   $('returnLink').href='dashboard.html';$('returnLink').textContent='ADMINISTRATION';
    const {data,error}=await withInboxDeadline(client.rpc('corp_code_status'));
    if(error)throw error;
    if(data?.ok!==true||data?.verified!==true){
-    showInboxStartupProblem('Level 7 security verification is required. Return to Administration and verify your session.',{link:'dashboard.html?v=20261220-omega490'});return;
+    showInboxStartupProblem('Level 7 security verification is required. Return to Administration and verify your session.',{link:'dashboard.html'});return;
    }
   }else if(m.role==='employee'){
    if(m.can_chat!==true){
-    showInboxStartupProblem('Chat is not enabled for this employee account.',{link:'employee.html?v=20261220-omega490'});return;
+    showInboxStartupProblem('Chat is not enabled for this employee account.',{link:'employee.html'});return;
    }
    const {data:employeeStatus,error:employeeError}=await withInboxDeadline(client.rpc('corp_employee_code_status'));
    if(employeeError)throw employeeError;
    if(employeeStatus?.ok!==true||employeeStatus?.verified!==true){
-    showInboxStartupProblem('BLACKCELL employee authorization needs verification. Return to Employee Access; your messages are still stored.',{link:'employee.html?v=20261220-omega490'});return;
+    showInboxStartupProblem('BLACKCELL employee authorization needs verification. Return to Employee Access; your messages are still stored.',{link:'employee.html'});return;
    }
    employeeSession=true;lastActivity=Date.now();lastTouch=Date.now();
   }else{
-   showInboxStartupProblem('This account cannot access BLACKCELL iMessage.',{link:'employee.html?v=20261220-omega490'});return;
+   showInboxStartupProblem('This account cannot access BLACKCELL iMessage.',{link:'employee.html'});return;
   }
   const {data,error}=await withInboxDeadline(client.rpc('corp_chat_peers'));
   if(error)throw error;
   if(data?.ok!==true||!Array.isArray(data.peers)){
-   showInboxStartupProblem('The secure contact service did not authorize this session. Return to BLACKCELL Access to verify it.',{link:m.role==='owner'?'dashboard.html?v=20261220-omega490':'employee.html?v=20261220-omega490'});return;
+   showInboxStartupProblem('The secure contact service did not authorize this session. Return to BLACKCELL Access to verify it.',{link:m.role==='owner'?'dashboard.html':'employee.html'});return;
   }
   contacts=data.peers;ready=true;inboxPins=readInboxPins();
    if(popout){const selected=contacts.find(x=>x.user_id===popoutId);if(!selected){ready=false;status('This conversation is no longer authorized.');$('messages').replaceChildren(text('p','empty','Conversation unavailable.'));return;}choose(popoutId);}
@@ -1056,7 +1056,7 @@ async function verifyChatScope(){
    .select('access_scope').eq('user_id',self).single();
   if(!error&&data?.access_scope==='ledger_only'){
    ready=false;
-   location.replace('private-photo-ledger.html?v=20261220-omega490');
+   location.replace('private-photo-ledger.html');
   }
  }catch(_){}
  finally{chatScopeChecking=false}

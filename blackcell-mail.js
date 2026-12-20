@@ -1,4 +1,4 @@
-import {corporateClient} from './corp-auth.js?v=20261220-omega490';
+import {corporateClient} from './corp-auth.js?v=20261114-transport-classification';
 const client=corporateClient(),$=id=>document.getElementById(id);
 const folders=[['inbox','Inbox','▣'],['sent','Sent','↗'],['drafts','Drafts','▤'],['starred','Starred','☆'],['archive','Archive','▱'],['trash','Trash','⌫']];
 let folder='inbox',offset=0,query='',items=[],counts={},members=[],selected=null,draftId=null,busy=false,authorized=false,loadSerial=0,dirty=false;

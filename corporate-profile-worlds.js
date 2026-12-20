@@ -163,7 +163,7 @@ export function createProfileWorlds({client,state,previews,title,render,toast,re
    if((data.review_status!=='approved'||data.adult_restricted===true)&&data.owner_id!==account)throw Error('Media is not available for transfer.');
    a=data;
   }
-  const [m,drive]=await Promise.all([import('./blackcell-private-media.js?v=20261220-omega490'),import('./blackcell-private-drive.js?v=20261117-parallel-read1')]);
+  const [m,drive]=await Promise.all([import('./blackcell-private-media.js?v=15-cloud-thumbnails'),import('./blackcell-private-drive.js?v=20261117-parallel-read1')]);
   let blob;
   if(a.kind==='video'&&a.source_provider==='world-bunny-v1'){
    if(typeof readVideo!=='function')throw Error('Private video transfer unavailable.');
@@ -322,7 +322,7 @@ export function createProfileWorlds({client,state,previews,title,render,toast,re
   function appendCard(a,target,unsorted){
    const label=unsorted?'Unsorted':mediaWorld(a);
     const card=make('article','bc-pw-card'),frame=make('div','bc-pw-frame');const placeholder=make('span','bc-pw-placeholder',a.kind==='video'?'▶':'Loading photograph…');const img=make('img');img.hidden=true;img.alt=a.caption||label+' media';img.loading='lazy';frame.append(placeholder,img);
-    const open=button('',()=>{if(a.kind==='photo')showPhoto(img,a);else{const u=new URL('corporate-network.html?v=20261220-omega490',location.href);u.searchParams.set('view','videos');u.searchParams.set('video',a.id);location.assign(u.href)}},'bc-pw-media');open.append(frame);
+    const open=button('',()=>{if(a.kind==='photo')showPhoto(img,a);else{const u=new URL('corporate-network.html',location.href);u.searchParams.set('view','videos');u.searchParams.set('video',a.id);location.assign(u.href)}},'bc-pw-media');open.append(frame);
     card.append(open,make('strong','',a.kind==='video'?title(a):a.caption||label+' photograph'),make('small','',label+' · '+(a.review_status==='pending'?'Private · pending review':unsorted?'Awaiting World assignment':a.kind==='video'?'BLACKCELL TUBE':'WORLD PHOTO')));target.append(card);
     bindFeedPhoto(open,a);if(a.kind==='photo')mountPhoto(a,img,gen);else if(a.source_provider==='world-bunny-v1')previews.mount(a,img);
   }

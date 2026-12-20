@@ -1,4 +1,4 @@
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261109-clearance5';
 
 const stage=document.getElementById('stageWindow');
 const loginPanel=document.getElementById('loginPanel');
@@ -40,7 +40,7 @@ window.BLACKCELL_LOGIN_BOOTED=true;
 const LOGIN_DEADLINE_MS=35000;
 function navigateAuthorizedWorkspace(path){
   const url=new URL(path,location.href);
-  if(url.pathname.endsWith('/blackcell-os.html?v=20261220-omega490'))url.searchParams.set('bc_os_release','20261125-mobile-startup-refresh6');
+  if(url.pathname.endsWith('/blackcell-os.html'))url.searchParams.set('bc_os_release','20261125-mobile-startup-refresh6');
   try{
     if(window.parent!==window&&window.parent===window.top&&window.parent.location.origin===location.origin&&window.parent.document.getElementById('bcGlassLoginFrame')===window.frameElement){
       window.top.location.replace(url.href);return;
@@ -84,7 +84,7 @@ function handleAuthorizedRole(member){
     message(status,'Employee account recognized. Opening your secure workspace…');
     // The employee page enforces account activation and
     // activation checks; no access is granted by this redirect.
-    navigateAuthorizedWorkspace('employee.html?v=20261220-omega490');
+    navigateAuthorizedWorkspace('employee.html');
     return true;
   }
   if(member?.role==='owner'&&Number(member?.clearance_level)===7){
@@ -289,7 +289,7 @@ function displayLaunch(){
   security.value='';
   const navigate=()=>{
     // Presentation hint only; the OS independently verifies authorization.
-    navigateAuthorizedWorkspace('blackcell-destination.html?v=20261220-omega490');
+    navigateAuthorizedWorkspace('blackcell-destination.html');
   };
   if(window.bcAccessApproval?.run){
     try{Promise.resolve(window.bcAccessApproval.run(navigate)).catch(navigate)}catch{navigate()}
@@ -321,7 +321,7 @@ async function initialState(epoch){
     message(status,'Unable to verify the security session. Please try again.');
     return;
   }
-  if(data.verified===true){gatewayState('verified','Session verified');navigateAuthorizedWorkspace('blackcell-destination.html?v=20261220-omega490');return;}
+  if(data.verified===true){gatewayState('verified','Session verified');navigateAuthorizedWorkspace('blackcell-destination.html');return;}
   if(data.expired===true){
     await client.auth.signOut({scope:'local'});
     if(current())message(status,'Signed out after 60 minutes of inactivity. Please sign in again.');
@@ -521,7 +521,7 @@ document.getElementById('reset').addEventListener('click',async()=>{
   if(!email){message(status,'Enter your email address first.');return;}
   try{
     await client?.auth.resetPasswordForEmail(email,{
-      redirectTo:new URL(selectedPortal==='employee'?'employee.html?v=20261220-omega490':'login.html?portal=admin',location.href).href
+      redirectTo:new URL(selectedPortal==='employee'?'employee.html':'login.html?portal=admin',location.href).href
     });
     message(status,'If this email has an account, password reset instructions were requested.');
   }catch(_){message(status,'Password reset is unavailable.');}

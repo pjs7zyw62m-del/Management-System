@@ -5,9 +5,9 @@ const isEmbedded=window.top!==window.self;
 if(window.BLACKCELL_LIVE_UPDATE||(isEmbedded&&!/\/blackcell-os(?:\.html)?\/?$/.test(location.pathname)))return;
 if(isEmbedded){try{if(window.parent.location.origin!==location.origin)return}catch(_){return}}
 // Track verified website visits once per visible browser tab, not per OS application.
-if(!isEmbedded&&!location.pathname.endsWith('/login.html?v=20261220-omega490')){
+if(!isEmbedded&&!location.pathname.endsWith('/login.html')){
  const presenceScript=document.createElement('script');
- presenceScript.src='blackcell-site-presence.js?v=20261220-omega490';
+ presenceScript.src='blackcell-site-presence.js?v=20261122-visit-return2';
  presenceScript.async=true;document.head.appendChild(presenceScript);
 }
 const testMode=document.currentScript?.dataset.test==='true'&&/\/site-update-test(?:-v2)?\.html$/.test(location.pathname), KEY='bc.live-update.v1';
@@ -256,6 +256,6 @@ if(testMode){
 (()=>{try{
  if(window.__bcSiteDeviceTestLoaded||window.__bcSiteDeviceTestRequested)return;
  const key='bc.device-test.session.v1';
- const load=()=>{try{const s=JSON.parse(localStorage.getItem(key));if(!s||s.until<=Date.now()||s.until-Date.now()>20*60*1000||window.__bcSiteDeviceTestRequested)return;window.__bcSiteDeviceTestRequested=true;const tag=document.createElement('script');tag.src=new URL('/blackcell-site-device-test.js?v=20261220-omega490',location.origin).href;tag.onerror=()=>{window.__bcSiteDeviceTestRequested=false};(document.head||document.documentElement).append(tag)}catch{}};
+ const load=()=>{try{const s=JSON.parse(localStorage.getItem(key));if(!s||s.until<=Date.now()||s.until-Date.now()>20*60*1000||window.__bcSiteDeviceTestRequested)return;window.__bcSiteDeviceTestRequested=true;const tag=document.createElement('script');tag.src=new URL('/blackcell-site-device-test.js?v=20261211-2',location.origin).href;tag.onerror=()=>{window.__bcSiteDeviceTestRequested=false};(document.head||document.documentElement).append(tag)}catch{}};
  window.addEventListener('storage',e=>{if(e.key===key)load()});load();
 }catch{}})();

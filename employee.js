@@ -1,5 +1,5 @@
 import qrcode from './vendor/blackcell-qrcode.js';
-import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261220-omega490';
+import {corporateClient,corporateAuthorize} from './corp-auth.js?v=20261112-ledger-access1';
 
 const recoveryHint=new URLSearchParams(location.hash.replace(/^#/,'' )).get('type')==='recovery';
 const employeeCardRequested=new URLSearchParams(location.search).get('card')==='1';
@@ -17,7 +17,7 @@ function syncEmployeeMessenger(permitted){
  if(!employeeDockLoading){
   employeeDockLoading=true;
   const script=document.createElement('script');
-  script.src='corporate-chat-dock.js?v=20261220-omega490';
+  script.src='corporate-chat-dock.js?v=20261214-no-legacy-orb1';
   script.addEventListener('error',()=>employeeDockLoading=false);
   document.body.append(script);
  }else window.dispatchEvent(new Event('blackcell-resume-imessage'));
@@ -31,7 +31,7 @@ function renderEmployeeQr(member){
  for(const key of ['credentialEmployeeId','credentialFrontId']){$(key).textContent=id;$(key).title=id;}
  try{
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(member.user_id||''))throw new Error('Missing employee identifier');
-  const url=new URL('corporate-network.html?v=20261220-omega490',location.href);
+  const url=new URL('corporate-network.html',location.href);
   url.searchParams.set('user',member.user_id);
   const qr=qrcode(0,'M');
   qr.addData(url.href,'Byte');qr.make();
@@ -93,7 +93,7 @@ async function expireSession(){
  logoutRunning=true;
  if(verified)try{await client.rpc('corp_employee_end_session')}catch(_){}
  try{await client.auth.signOut({scope:'local'})}catch(_){}
- location.replace('employee.html?v=20261220-omega490');
+ location.replace('employee.html');
 }
 function noteActivity(){
  if(!verified||logoutRunning)return;
@@ -137,7 +137,7 @@ async function load(reveal=false){
   const result=await corporateAuthorize(client,{allowLedgerOnly:true});
   if(!result.ok){verified=false;showPanel('employeeLogin');return;}
   const member=result.member;
-  if(member.role==='owner'){location.replace('login.html?v=20261220-omega490');return;}
+  if(member.role==='owner'){location.replace('login.html');return;}
   if(member.role!=='employee'){
    showPanel('employeeLogin');
    showError('loginError','This account is not authorized for Employee Access.');
@@ -152,11 +152,11 @@ async function load(reveal=false){
   // No redirect occurs until corporateAuthorize and employee code status pass.
   const {data,error}=await client.rpc('corp_employee_code_status');
   if(!error&&data?.ok===true&&data.verified===true&&(member.access_scope==='ledger_only'||Number(member.clearance_level)===0)){
-   location.replace('blackcell-destination.html?v=20261220-omega490');
+   location.replace('blackcell-destination.html');
    return;
   }
   if(!error&&data?.ok===true&&data.verified===true&&!employeeCardRequested){
-   location.replace('blackcell-destination.html?v=20261220-omega490');
+   location.replace('blackcell-destination.html');
    return;
   }
   showPanel('employeeHome');
@@ -225,7 +225,7 @@ $('bcRecoveryForm').addEventListener('submit',async e=>{
  for(const id of ['bcRecoverySubmit','bcRecoveryCancel','recoverAccessButton','resetPasswordButton'])$(id).disabled=true;
  button.textContent='SENDING SECURE LINK…';
  try{
-  const {error}=await client.auth.resetPasswordForEmail(address,{redirectTo:'https://blackcellcorp.com/employee.html?v=20261220-omega490'});
+  const {error}=await client.auth.resetPasswordForEmail(address,{redirectTo:'https://blackcellcorp.com/employee.html'});
   if(error){showError('recoveryFeedback','Unable to request the link right now. Please try again shortly.');return;}
   showError('recoveryFeedback',mode==='activation'?'If this email has an eligible Blackcell account, a secure link has been requested. Check your inbox to complete account setup.':'If this email has an eligible Blackcell account, a secure link has been requested. Check your inbox to set a new password.');
  }catch(_){showError('recoveryFeedback','Unable to request the link. Check your connection and try again.');}
@@ -290,7 +290,7 @@ window.addEventListener('message',event=>{
  const valid=Array.from(document.querySelectorAll('iframe')).some(frame=>{
   try{
    const url=new URL(frame.src,location.href);
-   return url.origin===location.origin&&url.pathname.endsWith('/corporate-chat.html?v=20261220-omega490')
+   return url.origin===location.origin&&url.pathname.endsWith('/corporate-chat.html')
      &&frame.contentWindow===event.source;
   }catch(_){return false}
  });
@@ -306,7 +306,7 @@ async function checkLedgerOnlyStatus(){
   const {data,error}=await client.from('corp_access_members')
    .select('access_scope').eq('user_id',(await client.auth.getUser()).data?.user?.id).maybeSingle();
   if(!error&&data?.access_scope==='ledger_only')
-   location.replace('blackcell-destination.html?v=20261220-omega490');
+   location.replace('blackcell-destination.html');
  }catch(_){}
  finally{ledgerScopeChecking=false}
 }

@@ -1,5 +1,5 @@
 import {createPrivateDrive} from './blackcell-private-drive.js?v=20261211-private-library-recovery1';
-import {mediaType,createPrivateViewer,PRIVATE_FILE_LIMIT,uploadPrivateFile,privateUploadError} from './blackcell-private-media.js?v=20261220-omega490';
+import {mediaType,createPrivateViewer,PRIVATE_FILE_LIMIT,uploadPrivateFile,privateUploadError} from './blackcell-private-media.js?v=20261211-library-recovery1';
 const MARK='.blackcell-folder',LIMIT=PRIVATE_FILE_LIMIT;
 // Photos owns this reserved library; Files is the independent general drive.
 export const filesPathAllowed=parts=>Array.isArray(parts)&&parts[0]!=='Photos';

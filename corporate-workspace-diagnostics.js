@@ -65,11 +65,11 @@ export function setup(client,u){
  const site=E('section','panel');site.id='sitewide-inventory';
  site.append(E('h2','','CORE · Website-wide maintenance'),E('p','','Inspect public entry pages, authentication, applications, direct CSS/JavaScript references and database tables. This inventory is read-only unless you explicitly choose a cleanup.'));
  const pages=[
-  ['FRONT END','Public entrance','index.html?v=20261220-omega490'],['FRONT END','Secure login','login.html?v=20261220-omega490'],
-  ['WORKSPACE','BLACKCELL OS','blackcell-os.html?v=20261220-omega490'],['WORKSPACE','Administration','blackcell-administration-app.html?v=20261220-omega490'],['WORKSPACE','Administration web','dashboard.html?v=20261220-omega490'],
-  ['APPLICATIONS','REDLINE','private-photo-ledger.html?v=20261220-omega490'],['APPLICATIONS','iMessage','corporate-chat.html?v=20261220-omega490'],['APPLICATIONS','Network','corporate-network.html?v=20261220-omega490'],
-  ['APPLICATIONS','Community','blackcell-community.html?v=20261220-omega490'],['APPLICATIONS','Calendar','blackcell-calendar.html?v=20261220-omega490'],['APPLICATIONS','Gunner AI','blackcell-gunner.html?v=20261220-omega490'],['APPLICATIONS','Creative Studio','blackcell-creative-studio.html?v=20261220-omega490'],['APPLICATIONS','Media Oversight','blackcell-media-oversight.html?v=20261220-omega490'],
-  ['BACK END','Systems','corporate-systems.html?v=20261220-omega490'],['BACK END','Security','corporate-security-checks.html?v=20261220-omega490'],['BACK END','Diagnostics','corporate-diagnostics.html?v=20261220-omega490'],['BACK END','Activity','corporate-activity-logs.html?v=20261220-omega490'],['BACK END','Backups','corporate-backups.html?v=20261220-omega490'],['BACK END','Finance','corporate-costs-revenue.html?v=20261220-omega490']
+  ['FRONT END','Public entrance','index.html'],['FRONT END','Secure login','login.html'],
+  ['WORKSPACE','BLACKCELL OS','blackcell-os.html'],['WORKSPACE','Administration','blackcell-administration-app.html'],['WORKSPACE','Administration web','dashboard.html'],
+  ['APPLICATIONS','REDLINE','private-photo-ledger.html'],['APPLICATIONS','iMessage','corporate-chat.html'],['APPLICATIONS','Network','corporate-network.html'],
+  ['APPLICATIONS','Community','blackcell-community.html'],['APPLICATIONS','Calendar','blackcell-calendar.html'],['APPLICATIONS','Gunner AI','blackcell-gunner.html'],['APPLICATIONS','Creative Studio','blackcell-creative-studio.html'],['APPLICATIONS','Media Oversight','blackcell-media-oversight.html'],
+  ['BACK END','Systems','corporate-systems.html'],['BACK END','Security','corporate-security-checks.html'],['BACK END','Diagnostics','corporate-diagnostics.html'],['BACK END','Activity','corporate-activity-logs.html'],['BACK END','Backups','corporate-backups.html'],['BACK END','Finance','corporate-costs-revenue.html']
  ];
  const siteMetrics=E('div','metrics'),siteCounts={};
  for(const [key,label,description] of [
@@ -168,9 +168,9 @@ export function setup(client,u){
  };
  const registry=[
    ['web','◇','Corporate Website','GitHub Pages / HTTPS','Confirm the published Administration HTML is available.',
-     ()=>staticFile('dashboard.html?v=20261220-omega490','BLACKCELL CORPORATION')],
+     ()=>staticFile('dashboard.html','BLACKCELL CORPORATION')],
    ['assets','▧','Administration Application','Static JS delivery','Retrieve and verify the Administration JavaScript.',
-     ()=>staticFile('admin.js?v=20261220-omega490','BLACKCELL_ADMIN_READY')],
+     ()=>staticFile('admin.js','BLACKCELL_ADMIN_READY')],
    ['auth','♙','Corporate Identity','Supabase Authentication','Confirm your authenticated owner identity.',
      async()=>{const {data,error}=await client.auth.getUser();if(error||!data?.user?.id)throw Error('Identity verification failed.')}],
    ['database','▥','Corporate Database','Supabase PostgreSQL','Confirm an authorized response from the owner-verification RPC.',

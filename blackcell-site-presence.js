@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  if (window.top !== window.self || window.BLACKCELL_SITE_PRESENCE) return;
- if (location.pathname.endsWith('/login.html?v=20261220-omega490')) return;
+ if (location.pathname.endsWith('/login.html')) return;
  window.BLACKCELL_SITE_PRESENCE = true;
 
  const randomId=()=>globalThis.crypto?.randomUUID?.() || null;
@@ -42,7 +42,7 @@
    if(booting||authorized)return;
    booting=true;
    try{
-     const {corporateClient,corporateAuthorize}=await import('./corp-auth.js?v=20261220-omega490');
+     const {corporateClient,corporateAuthorize}=await import('./corp-auth.js?v=20261109-clearance5');
      client=corporateClient();
      const result=await corporateAuthorize(client,{allowLedgerOnly:true});
      if(!result.ok)return;

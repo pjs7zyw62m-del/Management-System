@@ -1,6 +1,6 @@
-import {placePhotoTransfer} from './blackcell-photo-transfer.js?v=20261220-omega490';
-import {corporateClient,corporateAuthorize} from "./corp-auth.js?v=20261220-omega490";
-import {mountMilitaryGunner} from "./military-gunner.js?v=20261220-omega490";
+import {placePhotoTransfer} from './blackcell-photo-transfer.js?v=1';
+import {corporateClient,corporateAuthorize} from "./corp-auth.js?v=20261112-access2";
+import {mountMilitaryGunner} from "./military-gunner.js?v=20261110-fast4";
 import {createUsaPhotoOfDay} from "./usa-photo-of-day.js?v=20261111-daily-showcase7";
 const $=id=>{
  const element=document.getElementById(id);
