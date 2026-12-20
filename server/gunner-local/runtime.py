@@ -20,7 +20,7 @@ PERSONA=Path(__file__).with_name("persona.txt").read_text()
 # Phase 1: authenticated access boundary. Only implemented operations are granted.
 # This is a logical AI principal, not an independent login or a bearer credential.
 ACCESS_IDENTITY={"principal":"blackcell.gunner","name":"Gunner Thompson","role":"Executive Intelligence Assistant","reports_to":"Director","principal_type":"AI service (owner-delegated)"}
-ACCESS_POLICY_VERSION="gunner-access-v2.3c-browser-policy1-corp1-admin1-context1-memory1-math1-visual1-auto1-scan1"
+ACCESS_POLICY_VERSION="gunner-access-v2.3c-browser-policy1-corp1-admin1-context1-memory1-math1-visual1-auto1-scan1-genesis1"
 ACCESS_RULES=(
     ("identity.read","available","Verified Director session"),
     ("integrity.evaluate","available","Owner-only scoring, evidence and paired tests. Integrity help / Reasoning help"),
@@ -32,6 +32,7 @@ ACCESS_RULES=(
     ("vostek.uniform.scan.read","available","Owner-scoped archived scan proposals and reviewed comparison evidence"),
     ("chat.history","available","Existing owner-scoped local conversations"),
     ("learning.review","available","Owner-reviewed notes, corrections, topic links, journal and evaluation. Learning help for commands"),
+    ("genesis.acquire","owner_delegated","Explicit local teacher and authorized imports; review before memory promotion. Genesis help."),
     ("internet.search","not_connected","No search connector"),
     ("internet.browse","not_connected","No browser connector"),
     ("internet.report","not_connected","No research report connector"),
@@ -50,7 +51,7 @@ ACCESS_DISPATCH=frozenset(("vostek.uniform.scan.read","vostek.uniform.detect","v
 
 ACCESS_DISPATCH=ACCESS_DISPATCH.union(("collection.write","research.schedule"))
 
-ACCESS_DISPATCH=ACCESS_DISPATCH.union(('learning.review',))
+ACCESS_DISPATCH=ACCESS_DISPATCH.union(("learning.review","genesis.acquire"))
 
 ACCESS_DISPATCH=ACCESS_DISPATCH.union(("integrity.evaluate",))
 
@@ -63,7 +64,7 @@ def access_rules():
     return tuple((k,"owner_delegated",scopes[k]) if k in scopes else (k,v,scope) for k,v,scope in ACCESS_RULES)
 
 # Policy can only restrict existing delegated operations, never grant new capabilities.
-POLICY_CONTROLS=frozenset(k for k,v,_ in ACCESS_RULES if k.startswith("internet.") or k in ("vostek.summary","vostek.uniform.compare","vostek.uniform.detect"))
+POLICY_CONTROLS=frozenset(k for k,v,_ in ACCESS_RULES if k.startswith("internet.") or k in ("vostek.summary","vostek.uniform.compare","vostek.uniform.detect","genesis.acquire"))
 
 def access_manifest():
     return {"version":ACCESS_POLICY_VERSION,"identity":dict(ACCESS_IDENTITY),"authentication":"verified Level 7 Director request; no separate service credential issued","capabilities":[{"key":k,"state":v,"scope":scope} for k,v,scope in access_rules()]}
@@ -683,7 +684,7 @@ def archive_recall(jobs,owner,query):
     with closing(jobs.connect()) as db:
         rows=matching_rows(db,"jobs",owner,terms)
     termset=set(terms)
-    rows=[r for r in rows if termset.intersection(recall_terms(r["question"])) and memory_request(r["question"]) is None and not learning_core.command(r["question"]) and not integrity_core.command(r["question"]) and not reasoning_core.command(r["question"])]
+    rows=[r for r in rows if termset.intersection(recall_terms(r["question"])) and memory_request(r["question"]) is None and not learning_core.command(r["question"]) and not integrity_core.command(r["question"]) and not reasoning_core.command(r["question"]) and not genesis_core.command(r["question"])]
     rows.sort(key=lambda r:(len(termset.intersection(recall_terms(r["question"]))),r["created"]),reverse=True)
     lines=["Director, here are matching saved records for your request. These are archived, not fresh operational evidence."]
     current=jobs.intel.context(owner,query)
@@ -805,6 +806,7 @@ def pdf_summary(result,chat=post):
     return "\n".join(lines)
 
 import learning_core
+import genesis_core
 import identity_authority
 import knowledge_authority
 import statistical_integrity
@@ -817,6 +819,7 @@ class Jobs:
         self.path=path
         self.learning=Learning(path)
         self.intel=learning_core.Core(self.connect)
+        self.genesis=genesis_core.Core(self.connect)
         self.access=AccessGateway(path)
         self.uniform_scans=ScanStore(path)
         self.memory_lock=RLock()
@@ -870,6 +873,9 @@ class Jobs:
     def start(self,owner,question,evidence,remember=False,mode="chat"):
         if isinstance(question,str) and (learning_core.command(question) or integrity_core.command(question) or reasoning_core.command(question)) and learning_core.sensitive(question):
             raise ValueError("Sensitive content excluded from learning")
+        if genesis_core.command(question):
+            if mode!="chat":raise ValueError("GENESIS requires chat mode")
+            genesis_core.safe_text(question,1000)
         if mode not in ("chat","briefing"):raise ValueError("Invalid conversation mode")
         if not isinstance(question,str) or not 1<=len(question.strip())<=1000: raise ValueError("Enter 1–1000 characters")
         with closing(self.connect()) as db,db:
@@ -931,7 +937,16 @@ class Jobs:
                 text=""
             self.update_progress(job["owner"],job["id"],text,stage)
         try:
-            prior=[r for r in prior if not learning_core.command(r["question"])]
+            prior=[r for r in prior if not learning_core.command(r["question"]) and not genesis_core.command(r["question"])]
+            genesis=genesis_core.command(job["question"]) if job["mode"]=="chat" else None
+            if genesis:
+                try:
+                    answer=self.access.invoke(job["owner"],"genesis.acquire",lambda:self.genesis.execute(self,job,genesis,lambda body:chat(OLLAMA+"/api/chat",body,timeout=180),guard))
+                except ValueError as exc:
+                    answer="Director, GENESIS request not completed: "+str(exc)
+                with closing(self.connect()) as db,db:
+                    db.execute("UPDATE jobs SET state='completed',answer=?,memory_status='GENESIS command',progress='',partial_answer='' WHERE owner=? AND id=?",(answer[:MAX_ANSWER_CHARS],job["owner"],job["id"]))
+                return True
             prior=[r for r in prior if not reasoning_core.command(r["question"])]
             reasoning=reasoning_core.command(job["question"]) if job["mode"]=="chat" else None
             if reasoning:
@@ -1216,9 +1231,9 @@ def serve():
                 elif action=="start":
                     question=body.get("question")
                     if not isinstance(question,str) or not 1<=len(question.strip())<=1000:raise ValueError("Enter 1–1000 characters")
-                    if not (body.get("mode") in (None,"chat") and (infrastructure_question(question) or memory_request(question) is not None or scan_query(question) or calculate(question) is not None)):memory_guard()
+                    if not (body.get("mode") in (None,"chat") and (genesis_core.command(question) or infrastructure_question(question) or memory_request(question) is not None or scan_query(question) or calculate(question) is not None)):memory_guard()
                     mode=body.get("mode")
-                    if mode is None:mode="briefing" if BRIEFING_CUE.search(question) else "chat"
+                    if mode is None:mode="briefing" if BRIEFING_CUE.search(question) and not genesis_core.command(question) else "chat"
                     if mode not in ("chat","briefing"):raise ValueError("Unknown mode")
                     evidence=jobs.access.invoke(owner,"vostek.summary",lambda:snapshot(header[7:])) if mode=="briefing" else {}
                     data={"job":jobs.start(owner,question,evidence,body.get("remember") is True,mode)}
