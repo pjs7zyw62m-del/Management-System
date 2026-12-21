@@ -1,16 +1,16 @@
 {
-  "version": "26.0.10",
-  "period": "2026-10",
-  "source": "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_10.csv",
-  "updatedAt": "2026-12-14T04:33:06.734316+00:00",
-  "checkedAt": "2026-12-20T09:20:28.494814+00:00",
+  "version": "26.0.11",
+  "period": "2026-11",
+  "source": "https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_11.csv",
+  "updatedAt": "2026-12-21T10:30:45.278891+00:00",
+  "checkedAt": "2026-12-21T10:30:45.278891+00:00",
   "countryCount": 48,
-  "eventCount": 2418,
+  "eventCount": 2211,
   "countries": [
     {
       "country": "Afghanistan",
       "region": "Asia",
-      "events": 19
+      "events": 12
     },
     {
       "country": "Bangladesh",
@@ -20,27 +20,22 @@
     {
       "country": "Brazil",
       "region": "Americas",
-      "events": 40
+      "events": 28
     },
     {
       "country": "Burkina Faso",
       "region": "Africa",
-      "events": 35
+      "events": 59
     },
     {
       "country": "Burundi",
       "region": "Africa",
-      "events": 4
+      "events": 1
     },
     {
       "country": "Cameroon",
       "region": "Africa",
-      "events": 16
-    },
-    {
-      "country": "Canada",
-      "region": "Americas",
-      "events": 1
+      "events": 12
     },
     {
       "country": "Central African Republic",
@@ -50,72 +45,72 @@
     {
       "country": "Chad",
       "region": "Africa",
-      "events": 6
+      "events": 3
     },
     {
       "country": "Colombia",
       "region": "Americas",
-      "events": 258
+      "events": 274
     },
     {
       "country": "DR Congo (Zaire)",
       "region": "Africa",
-      "events": 74
+      "events": 110
     },
     {
       "country": "Ecuador",
       "region": "Americas",
-      "events": 65
+      "events": 49
     },
     {
       "country": "Eritrea",
       "region": "Africa",
-      "events": 2
+      "events": 14
     },
     {
       "country": "Ethiopia",
       "region": "Africa",
-      "events": 231
+      "events": 117
     },
     {
       "country": "Ghana",
       "region": "Africa",
-      "events": 2
-    },
-    {
-      "country": "Guatemala",
-      "region": "Americas",
       "events": 1
     },
     {
       "country": "Haiti",
       "region": "Americas",
-      "events": 12
+      "events": 17
+    },
+    {
+      "country": "Honduras",
+      "region": "Americas",
+      "events": 2
     },
     {
       "country": "India",
       "region": "Asia",
-      "events": 19
+      "events": 8
     },
     {
       "country": "Indonesia",
       "region": "Asia",
-      "events": 5
+      "events": 2
     },
     {
       "country": "Iran",
       "region": "Middle East",
-      "events": 17
+      "events": 10
     },
     {
       "country": "Iraq",
       "region": "Middle East",
-      "events": 4
+      "events": 2
     },
     {
       "country": "Israel",
       "region": "Middle East",
-      "events": 107
+      "events": 95
     },
     {
       "country": "Jordan",
@@ -125,107 +120,112 @@
     {
       "country": "Kenya",
       "region": "Africa",
-      "events": 4
+      "events": 7
+    },
+    {
+      "country": "Kuwait",
+      "region": "Middle East",
+      "events": 1
     },
     {
       "country": "Lebanon",
       "region": "Middle East",
-      "events": 5
+      "events": 4
+    },
+    {
+      "country": "Libya",
+      "region": "Africa",
+      "events": 1
     },
     {
       "country": "Mali",
       "region": "Africa",
-      "events": 85
+      "events": 102
     },
     {
       "country": "Mexico",
       "region": "Americas",
-      "events": 242
+      "events": 195
     },
     {
       "country": "Mozambique",
       "region": "Africa",
-      "events": 7
+      "events": 15
     },
     {
       "country": "Myanmar (Burma)",
       "region": "Asia",
-      "events": 48
+      "events": 53
     },
     {
       "country": "Niger",
       "region": "Africa",
-      "events": 6
+      "events": 14
     },
     {
       "country": "Nigeria",
       "region": "Africa",
-      "events": 146
+      "events": 128
+    },
+    {
+      "country": "Oman",
+      "region": "Middle East",
+      "events": 1
     },
     {
       "country": "Pakistan",
       "region": "Asia",
-      "events": 170
+      "events": 176
     },
     {
       "country": "Papua New Guinea",
       "region": "Asia",
-      "events": 1
+      "events": 2
     },
     {
       "country": "Philippines",
       "region": "Asia",
-      "events": 4
+      "events": 2
     },
     {
       "country": "Russia (Soviet Union)",
       "region": "Europe",
-      "events": 12
+      "events": 11
     },
     {
       "country": "Saudi Arabia",
       "region": "Middle East",
-      "events": 11
-    },
-    {
-      "country": "Serbia (Yugoslavia)",
-      "region": "Europe",
-      "events": 1
+      "events": 4
     },
     {
       "country": "Somalia",
       "region": "Africa",
-      "events": 20
+      "events": 30
     },
     {
       "country": "South Africa",
       "region": "Africa",
-      "events": 29
+      "events": 31
     },
     {
       "country": "South Sudan",
       "region": "Africa",
-      "events": 3
+      "events": 5
     },
     {
       "country": "Sudan",
       "region": "Africa",
-      "events": 66
-    },
-    {
-      "country": "Sweden",
-      "region": "Europe",
-      "events": 2
+      "events": 78
     },
     {
       "country": "Syria",
       "region": "Middle East",
-      "events": 95
+      "events": 73
     },
     {
       "country": "Thailand",
       "region": "Asia",
-      "events": 3
+      "events": 1
     },
     {
       "country": "Uganda",
@@ -235,39 +235,39 @@
     {
       "country": "Ukraine",
       "region": "Europe",
-      "events": 257
+      "events": 226
     },
     {
       "country": "Venezuela",
       "region": "Americas",
-      "events": 8
+      "events": 4
     },
     {
       "country": "Yemen (North Yemen)",
       "region": "Middle East",
-      "events": 262
+      "events": 218
     }
   ],
   "regions": [
     {
       "region": "Africa",
-      "events": 742
+      "events": 734
     },
     {
       "region": "Americas",
-      "events": 627
+      "events": 569
     },
     {
       "region": "Asia",
-      "events": 275
+      "events": 262
     },
     {
       "region": "Europe",
-      "events": 272
+      "events": 237
     },
     {
       "region": "Middle East",
-      "events": 502
+      "events": 409
     }
   ]
 }
