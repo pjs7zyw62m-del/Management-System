@@ -555,7 +555,7 @@ function closeTitanWorkspace(){titanRequest=(titanRequest||0)+1;titanWorkspace?.
 async function openTitanWorkspace(){
  if(!titanEligible())return;
  const request=++titanRequest;
- const mod=await import('./blackcell-titan.js?v=20261220-titan1');
+ const mod=await import('https://titan.blackcellcorp.com/blackcell-titan.js');
  if(request!==titanRequest||!titanEligible())return;
  if(!titanWorkspace)titanWorkspace=mod.createTitanWorkspace({rpc:async(name,args)=>await client.rpc(name,args),eligible:titanEligible});
  titanWorkspace.open();
