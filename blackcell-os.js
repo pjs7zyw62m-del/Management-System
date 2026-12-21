@@ -197,11 +197,11 @@ async function finishBoot(){
  bootComplete=true;$('gate').hidden=true;if(!workspaceLock?.isLocked())$('desktop').hidden=false;applyAppLayout();window.dispatchEvent(new Event('blackcell:desktop-ready'));return true;
 }
 function setupWorkspaceLock(){if(workspaceLock)return;workspaceLock=createWorkspaceLock({host:$('desktop'),preview,account:()=>({id:storeProfile,name:$('memberName').textContent,initials:$('initials').textContent}),usable:()=>!leaving&&(active||preview),verify:async secret=>{const verified=await verifyWorkspacePassword(client,storeProfile,secret);if(!verified.ok)return verified;const result=await corporateAuthorize(client,{allowLedgerOnly:true});if(!result.ok||result.user.id!==storeProfile||!memberAllowed(result.member)||(!owner&&result.member.access_scope==='ledger_only'))return {ok:false,message:'Corporate session has expired. Sign Out and authenticate again.'};const {data,error}=await client.rpc(owner?'corp_code_status':'corp_employee_code_status');if(error||data?.ok!==true||data?.verified!==true)return {ok:false,message:'Corporate security verification expired. Sign Out and authenticate again.'};return {ok:true}},onLock:()=>{finishGenieTransitions();phoneNavigation.dismiss();obsidianDesktop?.reset();if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('lock');closeAppPasswordPrompt();hideProtectedWindows();const parked=$('osParkedChatRail');if(parked){parked.hidden=true;parked.replaceChildren();parked.dataset.phoneLane='false';window.dispatchEvent(new Event('blackcell:phone-chat-lane-change'));}securityNotifications?.pause();chatUnreadMonitor?.reset();connectController?.stop();closeRecycleBin();finishAppRearrange();cancelAppHold();closeAppContext();closeMenu();dockReveal(false);saveWorkspace();for(const r of windows.values()){if(r.frame)pauseFrameMedia(r.frame);for(const media of r.el.querySelectorAll('video,audio'))try{media.pause()}catch(_){}}},onUnlock:()=>{obsidianDesktop?.schedule();if(!preview)window.BLACKCELL_SYSTEM_SOUNDS?.play('unlock');syncParkedChatBubbles();last=Date.now();if(bootComplete)$('desktop').hidden=false;applyAppLayout();void activity();void recheck();void securityNotifications?.refresh();void chatUnreadMonitor?.refresh()},onSignOut:()=>void signOut()});}
-function lockWorkspace(mode='lock'){if(!workspaceLock||workspaceLock.isLocked())return;workspaceLock.lock(mode);}
+function lockWorkspace(mode='lock'){closeTitanWorkspace();if(!workspaceLock||workspaceLock.isLocked())return;workspaceLock.lock(mode);}
 
 // Explicit user-confirmed restart is separate from the conservative automatic update policy.
 let manualRestartInProgress=false,manualRestartSnapshotFrozen=false;
-async function forceRestartWorkspace(d){
+async function forceRestartWorkspace(d){closeTitanWorkspace();
  if(manualRestartInProgress||(!active&&!preview)||leaving||workspaceLock?.isLocked())return;
  manualRestartInProgress=true;
  const confirmButton=d.querySelector('.bc-restart-confirm'),cancelButton=d.querySelector('.bc-restart-cancel'),description=d.querySelector('#bcRestartDesc');
@@ -533,10 +533,10 @@ function formatDesktopClock(date,format){
 }
 function clock(){const now=new Date(),original=$('clock'),desktopClock=$('bcDesktopClock');if(original)original.textContent=now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});if(desktopClock){desktopClock.textContent=formatDesktopClock(now,desktopPrefs.desktopClockFormat);desktopClock.dateTime=now.toISOString();}}
 clock();setInterval(clock,1000);
-function blocked(message){obsidianDesktop?.reset();closeAppPasswordPrompt();stopRecovery();recoveryAttempts=0;recoveryAccount=null;recoveryLast=null;$('gateRetry').hidden=true;closeRecycleBin();finishAppRearrange();cancelAppHold();closeAppContext();stopBootProgress();workspaceLock?.dismiss();$('gate').dataset.state='blocked';stopStorageWidget();securityNotifications?.dispose();securityNotifications=null;chatUnreadMonitor?.reset();connectController?.stop();clearWorkspace();active=false;closeAll(true);$('desktop').hidden=true;$('gate').hidden=false;$('gateMessage').textContent=message;$('gateLink').hidden=false;hostMessage('blackcell-os-blocked');}
+function blocked(message){closeTitanWorkspace();obsidianDesktop?.reset();closeAppPasswordPrompt();stopRecovery();recoveryAttempts=0;recoveryAccount=null;recoveryLast=null;$('gateRetry').hidden=true;closeRecycleBin();finishAppRearrange();cancelAppHold();closeAppContext();stopBootProgress();workspaceLock?.dismiss();$('gate').dataset.state='blocked';stopStorageWidget();securityNotifications?.dispose();securityNotifications=null;chatUnreadMonitor?.reset();connectController?.stop();clearWorkspace();active=false;closeAll(true);$('desktop').hidden=true;$('gate').hidden=false;$('gateMessage').textContent=message;$('gateLink').hidden=false;hostMessage('blackcell-os-blocked');}
 /* Fail closed on uncertain connectivity without revoking credentials or
    deleting the saved workspace. Explicit expiry still uses blocked/signOut. */
-function pauseVerification(message){
+function pauseVerification(message){closeTitanWorkspace();
  if(leaving)return;
  if($('gate').dataset.state==='paused'){if(recoveryTimer===null)scheduleRecovery(recoveryDelay(recoveryAttempts));return}
  if(active&&storeProfile){recoveryAccount=storeProfile;recoveryLast=last;saveWorkspace()}
@@ -548,6 +548,19 @@ function pauseVerification(message){
 }
 const windows=new Map();let layer=25,selectedWindow=null;
 const MAX_BC_SPACES=6;let bcSpaces=[{id:'1',name:'Desktop 1'}],bcSpace='1';
+// Permanent restricted TITAN workspace. Never stored in ordinary desktop preferences.
+var titanWorkspace,titanRequest=0;
+const titanEligible=()=>!preview&&active&&owner&&!leaving&&!workspaceLock?.isLocked();
+function closeTitanWorkspace(){titanRequest=(titanRequest||0)+1;titanWorkspace?.close()}
+async function openTitanWorkspace(){
+ if(!titanEligible())return;
+ const request=++titanRequest;
+ const mod=await import('./blackcell-titan.js?v=20261220-titan1');
+ if(request!==titanRequest||!titanEligible())return;
+ if(!titanWorkspace)titanWorkspace=mod.createTitanWorkspace({rpc:async(name,args)=>await client.rpc(name,args),eligible:titanEligible});
+ titanWorkspace.open();
+}
+
 const spaceKey=()=> 'bc.os.spaces.v1:'+String(storeProfile||'preview');
 const spaceValid=id=>bcSpaces.some(x=>x.id===String(id));
 function spaceNotify(){window.dispatchEvent(new CustomEvent('blackcell:spaces-updated',{detail:{active:bcSpace}}))}
@@ -573,7 +586,7 @@ function spaceVisibility(){
  selectedWindow=[...windows.values()].filter(r=>!r.el.hidden&&!r.suspended).sort((a,b)=>(Number(b.el.style.zIndex)||0)-(Number(a.el.style.zIndex)||0))[0]||null;
  updateActiveAppMenu();syncStoreUpdateHold();syncChatVisibility();syncFullscreenShell();spaceNotify();
 }
-function spaceSwitch(id){
+function spaceSwitch(id){closeTitanWorkspace();
  id=String(id);if(!spaceValid(id)||id===bcSpace)return false;
  for(const r of windows.values())if(!r.chatPopout&&r.spaceId===bcSpace)r.spaceShown=!r.el.hidden&&!r.suspended;
  bcSpace=id;spaceVisibility();spaceSave();saveWorkspace();return true;
@@ -1173,6 +1186,8 @@ function menu(name,trigger){
   menuAction('New Desktop',()=>{const id=spaceAdd();if(id)spaceSwitch(id)});
   menuAction('Next Desktop',()=>{const n=bcSpaces.findIndex(x=>x.id===bcSpace);spaceSwitch(bcSpaces[(n+1)%bcSpaces.length].id)},{disabled:bcSpaces.length<2});
   for(const sp of bcSpaces)menuAction((sp.id===bcSpace?'✓  ':'')+sp.name,()=>spaceSwitch(sp.id));
+  if(titanEligible()){menuDivider();menuAction('BLACKCELL CORPORATION TITAN',()=>openTitanWorkspace());}
+
   const open=[...windows.values()].filter(r=>!r.chatPopout&&(preview||installedApp(r.id))||r.chatPopout&&(preview||installedApp('chat')));
   if(open.length){menuDivider();for(const record of open)menuAction((record===activeWindow?'✓  ':'')+(record.title||'Window')+(record.suspended?' · Resume':''),()=>showApp(record.id))}
  }else if(name==='help'){
@@ -2054,7 +2069,7 @@ window.addEventListener('resize',()=>{cancelAppHold();closeAppContext()},{passiv
 for(const button of document.querySelectorAll('[data-app]')){button.addEventListener('click',()=>showApp(button.dataset.app));bindAppContext(button)}
 for(const button of document.querySelectorAll('[data-open]'))button.addEventListener('click',()=>showApp(button.dataset.open));
 $('showDesktop').addEventListener('click',showDesktop);$('osTouchHome')?.addEventListener('click',()=>{closeMenu();showDesktop();if(desktopPrefs.dockAutoHide)dockReveal(true)});$('bcStorageManage')?.addEventListener('click',()=>openAppOrStore('settings','storage'));
-async function signOut(force=false){if(preview){clearWorkspace();location.assign('login.html');return}if(leaving)return;if(!force&&windows.size&&!confirm('Sign out and close your open applications? Finish uploads, playback and unsaved work first.'))return;leaving=true;active=false;osNoticeHistory=[];wallpaperManager?.dispose();blocked('Ending your corporate session…');try{await client.rpc(owner?'corp_end_session':'corp_employee_end_session')}catch(_){}try{const result=await client.auth.signOut({scope:'local'});if(!result?.error)workspaceLock?.clear()}catch(_){}if(embeddedAdmin)window.top.location.replace('login.html');else location.replace('login.html')}
+async function signOut(force=false){closeTitanWorkspace();if(preview){clearWorkspace();location.assign('login.html');return}if(leaving)return;if(!force&&windows.size&&!confirm('Sign out and close your open applications? Finish uploads, playback and unsaved work first.'))return;leaving=true;active=false;osNoticeHistory=[];wallpaperManager?.dispose();blocked('Ending your corporate session…');try{await client.rpc(owner?'corp_end_session':'corp_employee_end_session')}catch(_){}try{const result=await client.auth.signOut({scope:'local'});if(!result?.error)workspaceLock?.clear()}catch(_){}if(embeddedAdmin)window.top.location.replace('login.html');else location.replace('login.html')}
 $('signOut').addEventListener('click',()=>void signOut());$('osLockButton')?.addEventListener('click',()=>lockWorkspace());document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='l'&&(active||preview)){e.preventDefault();lockWorkspace()}});
 $('adminReturn').addEventListener('click',e=>{e.preventDefault();returnAdmin()});
 function memberAllowed(m){return !!m&&(m.role==='owner'&&Number(m.clearance_level)===7||m.role==='employee'&&!!m.password_activated_at)}
