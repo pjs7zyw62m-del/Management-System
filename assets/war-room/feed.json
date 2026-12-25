@@ -1,22 +1,22 @@
 {
-  "updatedAt": "2026-12-24T21:37:50.712141+00:00",
+  "updatedAt": "2026-12-25T01:54:37.660215+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
   "sources": [
+    "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/europe/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/middle-east/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml",
-    "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml",
-    "https://news.un.org/feed/subscribe/en/news/region/americas/feed/rss.xml"
+    "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml"
   ],
   "reports": [
     {
-      "title": "Making Christmas miracles possible in Ukraine’s frontline communities",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169063",
+      "title": "UN rights chief ‘appalled’ by US plan to deport Somali refugees",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169073",
       "published": "2026-12-24T12:00:00+00:00"
     },
     {
-      "title": "UN rights chief ‘appalled’ by US plan to deport Somali refugees",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169073",
+      "title": "Making Christmas miracles possible in Ukraine’s frontline communities",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169063",
       "published": "2026-12-24T12:00:00+00:00"
     },
     {
@@ -30,9 +30,24 @@
       "published": "2026-12-24T12:00:00+00:00"
     },
     {
+      "title": "World News in Brief: Deadly attacks in Ukraine, civilians killed in Afghanistan airstrike, Haiti appeal, record West Bank settler attacks",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169066",
+      "published": "2026-12-23T12:00:00+00:00"
+    },
+    {
       "title": "Sudan: 380,000 people now displaced by the escalation amid ‘colossal’ needs",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169061",
       "published": "2026-12-23T12:00:00+00:00"
+    },
+    {
+      "title": "World News in Brief: UN aid reaches 95 million people in 2026,Yemen displacement could double, DR Congo Ebola response disrupted",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169058",
+      "published": "2026-12-22T12:00:00+00:00"
+    },
+    {
+      "title": "Childhood goes underground in Ukraine as fifth Christmas of full-scale war nears",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169054",
+      "published": "2026-12-22T12:00:00+00:00"
     },
     {
       "title": "Worsening conditions in Gaza, West Bank require $4.6 billion in aid: UN",
@@ -85,11 +100,6 @@
       "published": "2026-12-16T12:00:00+00:00"
     },
     {
-      "title": "Haiti: Over 30,000 displaced in two weeks as violence grips the capital",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169018",
-      "published": "2026-12-16T12:00:00+00:00"
-    },
-    {
       "title": "Occupied Ukraine: Russia used schools to erode children’s identity, UN inquiry finds",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169007",
       "published": "2026-12-15T12:00:00+00:00"
@@ -103,11 +113,6 @@
       "title": "Escalating violence in Sudan’s Blue Nile displaces thousands",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168997",
       "published": "2026-12-14T12:00:00+00:00"
-    },
-    {
-      "title": "Treating malnutrition, one child at a time in central Haiti",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168986",
-      "published": "2026-12-13T12:00:00+00:00"
     },
     {
       "title": "Bringing war-torn Gaza’s historic Firas Market back to life",
@@ -215,11 +220,6 @@
       "published": "2026-12-01T12:00:00+00:00"
     },
     {
-      "title": "Record 1.5 million displaced in Haiti, UN migration agency reports",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168907",
-      "published": "2026-12-01T12:00:00+00:00"
-    },
-    {
       "title": "Ukraine: Thousands of homes at risk of confiscation in occupied regions",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168897",
       "published": "2026-11-30T12:00:00+00:00"
@@ -275,11 +275,6 @@
       "published": "2026-11-21T12:00:00+00:00"
     },
     {
-      "title": "Homes abandoned, harvests failing: Haiti’s farmers rebuild amid violence, hunger and El Niño",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168834",
-      "published": "2026-11-21T12:00:00+00:00"
-    },
-    {
       "title": "Shattered playgrounds and freezing classrooms: Inside Ukraine’s deadliest year for children",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168847",
       "published": "2026-11-20T12:00:00+00:00"
@@ -310,11 +305,6 @@
       "published": "2026-11-17T12:00:00+00:00"
     },
     {
-      "title": "Haiti: ‘Atrocious abuses’ continue as UN warns anti-gang operations must priortise civilian protection",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168823",
-      "published": "2026-11-17T12:00:00+00:00"
-    },
-    {
       "title": "At his final ASEAN Summit, Guterres upholds cooperation and action on Myanmar",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168809",
       "published": "2026-11-16T12:00:00+00:00"
@@ -323,11 +313,6 @@
       "title": "First Person: Managing risk on Ukraine’s frontline",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168807",
       "published": "2026-11-15T12:00:00+00:00"
-    },
-    {
-      "title": "Haiti: More than 1,000 killed between July and September, UN report reveals",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168789",
-      "published": "2026-11-12T12:00:00+00:00"
     },
     {
       "title": "Security Council LIVE: Strikes on Ukraine’s power grid, as peace talks loom",
@@ -360,11 +345,6 @@
       "published": "2026-10-26T12:00:00+00:00"
     },
     {
-      "title": "Haiti: Elections on hold as gangs adapt to security crackdown, Security Council hears",
-      "url": "https://news.un.org/feed/view/en/story/2026/10/1168626",
-      "published": "2026-10-19T12:00:00+00:00"
-    },
-    {
       "title": "Ukraine: Civilian casualty rates among ‘deadliest’ in years, as energy attacks intensify",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168614",
       "published": "2026-10-16T12:00:00+00:00"
@@ -373,16 +353,6 @@
       "title": "Ukraine: Critical health supplies destroyed in ongoing Russian attacks",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168603",
       "published": "2026-10-15T12:00:00+00:00"
-    },
-    {
-      "title": "Haiti sanctions renewed: Starving the gangs of bullets",
-      "url": "https://news.un.org/feed/view/en/story/2026/10/1168598",
-      "published": "2026-10-14T12:00:00+00:00"
-    },
-    {
-      "title": "Colombia: UN independent experts call for Ecopetrol to provide reparations to victims of armed conflict",
-      "url": "https://news.un.org/feed/view/en/story/2026/10/1168597",
-      "published": "2026-10-14T12:00:00+00:00"
     },
     {
       "title": "Security Council LIVE: Cycle of escalating attacks on civilians in Ukraine ‘must end now’",
@@ -423,16 +393,6 @@
       "title": "Ukraine war ‘a human rights catastrophe’ that must end, says Türk",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168513",
       "published": "2026-10-02T12:00:00+00:00"
-    },
-    {
-      "title": "Haiti at ‘watershed moment’, Prime Minister tells UN, urging full backing for security force",
-      "url": "https://news.un.org/feed/view/en/story/2026/09/1168453",
-      "published": "2026-09-25T12:00:00+00:00"
-    },
-    {
-      "title": "Haitians can’t wait to return home and vote in elections says Prime Minister",
-      "url": "https://news.un.org/feed/view/en/story/2026/09/1168429",
-      "published": "2026-09-24T12:00:00+00:00"
     }
   ]
 }
