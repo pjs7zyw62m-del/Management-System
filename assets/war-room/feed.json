@@ -1,12 +1,17 @@
 {
-  "updatedAt": "2026-12-25T16:39:26.693868+00:00",
+  "updatedAt": "2026-12-25T21:39:25.731988+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
   "sources": [
     "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/europe/feed/rss.xml",
-    "https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml"
+    "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml"
   ],
   "reports": [
+    {
+      "title": "Christmas in Gaza: Wishes of peace and justice for all",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169074",
+      "published": "2026-12-25T12:00:00+00:00"
+    },
     {
       "title": "Yemen: Women forced into roadside births amid funding cuts",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169056",
@@ -78,11 +83,6 @@
       "published": "2026-12-18T12:00:00+00:00"
     },
     {
-      "title": "South Sudan: UN peacekeeping chief presses for aid access as $1.9 billion appeal launches",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169023",
-      "published": "2026-12-17T12:00:00+00:00"
-    },
-    {
       "title": "Ukraine: War and cold forced nearly 4 million to flee",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169012",
       "published": "2026-12-16T12:00:00+00:00"
@@ -98,18 +98,8 @@
       "published": "2026-12-14T12:00:00+00:00"
     },
     {
-      "title": "Escalating violence in Sudan’s Blue Nile displaces thousands",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168997",
-      "published": "2026-12-14T12:00:00+00:00"
-    },
-    {
-      "title": "DR Congo: Ebola cases top 13,000 as fighting hampers response",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168991",
-      "published": "2026-12-11T12:00:00+00:00"
-    },
-    {
-      "title": "South Sudan: Record 8.7 million face severe hunger as famine risk looms in five counties",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168980",
+      "title": "Myanmar: Families turn to opium cultivation as poverty and displacement deepen",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168973",
       "published": "2026-12-10T12:00:00+00:00"
     },
     {
@@ -118,59 +108,24 @@
       "published": "2026-12-09T12:00:00+00:00"
     },
     {
-      "title": "Humanitarian truce needed in DRC to contain Ebola, WHO warns",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168970",
-      "published": "2026-12-09T12:00:00+00:00"
-    },
-    {
-      "title": "Security Council LIVE: Continued fighting in DR Congo impacts Ebola response",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168966",
-      "published": "2026-12-09T12:00:00+00:00"
-    },
-    {
       "title": "Drone strikes force children underground as Ukraine enters ‘deadliest winter’",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168957",
       "published": "2026-12-08T12:00:00+00:00"
     },
     {
-      "title": "Somalia: Children’s lives on the line as humanitarian funding plummets, UN warns",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168963",
-      "published": "2026-12-08T12:00:00+00:00"
-    },
-    {
-      "title": "Ebola patients treated under gunfire as violence threatens DR Congo response",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168959",
-      "published": "2026-12-08T12:00:00+00:00"
-    },
-    {
-      "title": "DR Congo: UN Commission calls for urgent action to protect civilians amid renewed violence",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168945",
+      "title": "Live: Myanmar crisis in the spotlight",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168947",
       "published": "2026-12-07T12:00:00+00:00"
     },
     {
-      "title": "Deadly fighting derails Ebola response in DR Congo",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168941",
-      "published": "2026-12-06T12:00:00+00:00"
-    },
-    {
-      "title": "UN condemns drone strike on humanitarian guesthouse in Sudan",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1168923",
-      "published": "2026-12-03T12:00:00+00:00"
+      "title": "Myanmar: UNICEF urges greater protection for children as violence ramps up",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168915",
+      "published": "2026-12-02T12:00:00+00:00"
     },
     {
       "title": "Ukraine: Thousands of homes at risk of confiscation in occupied regions",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168897",
       "published": "2026-11-30T12:00:00+00:00"
-    },
-    {
-      "title": "DR Congo: Peacekeepers step up civilian protection amid fighting in Ituri",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168883",
-      "published": "2026-11-26T12:00:00+00:00"
-    },
-    {
-      "title": "DR Congo: Concern for trapped Ebola workers as violence against women and girls deepens",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168865",
-      "published": "2026-11-24T12:00:00+00:00"
     },
     {
       "title": "Security Council LIVE: Winter attacks on Ukraine's power grid and Black Sea shipping threaten lives and global food supplies",
@@ -181,6 +136,21 @@
       "title": "Shattered playgrounds and freezing classrooms: Inside Ukraine’s deadliest year for children",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168847",
       "published": "2026-11-20T12:00:00+00:00"
+    },
+    {
+      "title": "‘You will not be alone’: General Assembly President tells Rohingya refugees after genocide ruling",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168853",
+      "published": "2026-11-20T12:00:00+00:00"
+    },
+    {
+      "title": "World’s top court finds Myanmar guilty of genocide against Rohingya",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168836",
+      "published": "2026-11-19T12:00:00+00:00"
+    },
+    {
+      "title": "At his final ASEAN Summit, Guterres upholds cooperation and action on Myanmar",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168809",
+      "published": "2026-11-16T12:00:00+00:00"
     },
     {
       "title": "First Person: Managing risk on Ukraine’s frontline",
@@ -208,6 +178,11 @@
       "published": "2026-10-30T12:00:00+00:00"
     },
     {
+      "title": "Myanmar’s illicit economy fuels escalating violence, with civilians bearing the brunt",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168705",
+      "published": "2026-10-29T12:00:00+00:00"
+    },
+    {
       "title": "Ukraine: Investigators find Russia committed war crimes by targeting civilians",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168670",
       "published": "2026-10-26T12:00:00+00:00"
@@ -228,6 +203,16 @@
       "published": "2026-10-09T12:00:00+00:00"
     },
     {
+      "title": "Afghanistan: Women face fresh dress code arrests amid record refugee returns",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168551",
+      "published": "2026-10-08T12:00:00+00:00"
+    },
+    {
+      "title": "Myanmar: Poverty deepens as families face multiple shocks with limited resources",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168550",
+      "published": "2026-10-08T12:00:00+00:00"
+    },
+    {
       "title": "Ukraine: UN condemns latest attacks and calls for civilian protection",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168548",
       "published": "2026-10-07T12:00:00+00:00"
@@ -240,6 +225,11 @@
     {
       "title": "Testing and monitoring underway in suspected Russia plague death",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168533",
+      "published": "2026-10-06T12:00:00+00:00"
+    },
+    {
+      "title": "In Islamabad, Guterres calls for end to US-Iran conflict",
+      "url": "https://news.un.org/feed/view/en/story/2026/10/1168532",
       "published": "2026-10-06T12:00:00+00:00"
     },
     {
