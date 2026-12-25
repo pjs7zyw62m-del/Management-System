@@ -58,7 +58,7 @@ function createClient(base,apiKey,options={}){
 
 const ZONE="https://la.storage.bunnycdn.com/blackcell-media-vault/blackcell-os-private-v1/";
 const CHUNK=4194304,MAX=268435456,UNIFORM_VIDEO_MAX=10*1024*1024*1024,TABLE="bc_os_private_objects";
-const origins=new Set(["https://blackcellcorp.com","https://www.blackcellcorp.com","https://pjs7zyw62m-del.github.io"]);
+const origins=new Set(["https://blackcellcorp.com","https://www.blackcellcorp.com","https://preview.blackcellcorp.com","https://pjs7zyw62m-del.github.io"]);
 const uuid=(x)=>typeof x==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 function pathValid(x){return typeof x==="string"&&x.length<=4000&&x.split("/").length<=51&&x.split("/").every(s=>s.length>0&&s.length<=255&&s!=="."&&s!==".."&&s!==".blackcell-folder"&&!/[\x00-\x1f\x7f\\]/.test(s))}
 const hex=(v)=>Array.from(v,x=>x.toString(16).padStart(2,"0")).join("");
@@ -89,6 +89,7 @@ export default {async fetch(req,env){
   if(me)return fail("Corporate membership lookup failed (HTTP "+(me.status??"unknown")+(me.code?", "+me.code:"")+").",502);if(!m)return fail("Corporate access denied.",403);
   const owner=m.role==="owner"&&Number(m.clearance_level)===7,employee=m.role==="employee"&&!!m.password_activated_at&&m.access_scope!=="ledger_only";
   if(!owner&&!employee)return fail("Corporate access denied.",403);
+  if(origin==="https://preview.blackcellcorp.com"&&!owner)return fail("Owner preview only.",403);
   const ver=await client.rpc(owner?"corp_code_status":"corp_employee_code_status");if(ver.error)return fail("Corporate verification lookup failed (HTTP "+(ver.error.status??"unknown")+").",502);if(ver.data?.ok!==true||ver.data?.verified!==true)return fail("Verify corporate access.",403);
   const action=new URL(req.url).searchParams.get("action");
   const bunny=async(method,id,index,body)=>{
