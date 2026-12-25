@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pth
+*.pt
+*.sqlite*
+*.db
+*.tmp
+private/
+data/
+checkpoints/
+candidates/
+reference_gallery/
+*.json
+.env*
