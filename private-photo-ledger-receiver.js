@@ -854,6 +854,8 @@
   const combined=!popupMode&&!document.body.classList.contains('bc-ledger-mobile')&&window.innerWidth>=420&&(!handheld||window.innerWidth>=720)
    &&Boolean(hasRoom&&timeline&&roomBody);
   workspace.hidden=!combined;
+  // GitHub-only test: desktop WebOS grid (no changes to live server).
+  document.body.classList.toggle('bc-redline-webos-layout', Boolean(combined&&window.innerWidth>=1121&&!document.body.classList.contains('bc-ledger-mobile')));
   document.body.classList.toggle('rr-imessage-mode',combined);
   document.body.classList.remove('rr-split-active','rr-is-split-resizing');
   if(combined){
@@ -893,7 +895,15 @@
     if(nav.parentNode!==appleSidebar)appleSidebar.append(nav);
     placeStats(appleFinance);
     if(chatPanel.parentNode!==appleRight)appleRight.append(chatPanel);
-    if(appleTimer.parentNode!==appleRight)appleRight.prepend(appleTimer);
+    if(appleTimer.parentNode!==appleSidebar)appleSidebar.prepend(appleTimer);
+    // Layout only: retain the original authenticated chat, photo, timer and payment handlers.
+    if(document.body.classList.contains('bc-redline-webos-layout')){
+     if(appleSidebar.nextElementSibling!==appleRight)appleSidebar.after(appleRight);
+     if(appleRight.nextElementSibling!==photos)appleRight.after(photos);
+    }else{
+     if(appleSidebar.nextElementSibling!==photos)appleSidebar.after(photos);
+     if(divider.nextElementSibling!==appleRight)divider.after(appleRight);
+    }
     // Header-only Pause Sending, immediately next to REDLINE Settings.
     // The button keeps its original authenticated handler and room state.
     const pause=document.querySelector('#redlineReceiverSendingPause')?.closest('.rr-receiver-photo-pause');

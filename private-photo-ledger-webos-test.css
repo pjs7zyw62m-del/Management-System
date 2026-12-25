@@ -1,0 +1,104 @@
+/* BLACKCELL REDLINE — GitHub-only WebOS layout diagnostic, 2026-12-22.
+   Visual presentation only. Original authenticated controls stay authoritative.
+   Desktop layout intentionally requires >=1121px to match design's responsive fallback. */
+@media (min-width:1121px) {
+ body.bc-redline-webos-layout {
+  --rd-webos-red:#e11d48;
+  background:#07080a!important;
+  color:#f3f4f6;
+ }
+ body.bc-redline-webos-layout #redlineReceiverLiveWorkspace {
+  display:grid!important;
+  grid-template-columns:280px minmax(0,1fr) 390px!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  gap:12px!important;
+  padding:12px!important;
+  background:#07080a!important;
+  min-height:0!important;
+ }
+ body.bc-redline-webos-layout #redlineReceiverLiveWorkspace>#rrAppleSidebar {
+  grid-column:1!important;
+  grid-row:1!important;
+  width:auto!important;
+  min-width:0!important;
+  overflow-y:auto!important;
+  background:#0e1014!important;
+  border:1px solid #30343b!important;
+  border-radius:10px!important;
+  padding:12px!important;
+ }
+ body.bc-redline-webos-layout #redlineReceiverLiveWorkspace>#rrAppleRight {
+  grid-column:2!important;
+  grid-row:1!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  background:#0e1014!important;
+  border:1px solid #30343b!important;
+  border-radius:10px!important;
+  padding:10px!important;
+ }
+ body.bc-redline-webos-layout #redlineReceiverLiveWorkspace>#redlineReceiverIncomingPhotos {
+  grid-column:3!important;
+  grid-row:1!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  background:#0e1014!important;
+  border:1px solid #30343b!important;
+  border-radius:10px!important;
+  padding:12px!important;
+ }
+ body.bc-redline-webos-layout #redlineReceiverLiveWorkspace>:not(#rrAppleSidebar,#rrAppleRight,#redlineReceiverIncomingPhotos) {
+  display:none!important;
+ }
+ body.bc-redline-webos-layout #rrAppleSidebar #rrAppleTimerMount {
+  background:#13161c!important;
+  border:1px solid #30343b!important;
+  border-radius:10px!important;
+  padding:12px!important;
+  margin-bottom:10px!important;
+ }
+ body.bc-redline-webos-layout #rrAppleSidebar #rrAppleFinance {
+  background:transparent!important;
+ }
+ body.bc-redline-webos-layout #rrAppleSidebar #rrAppleFinance .rr-stats {
+  display:flex!important;
+  flex-direction:column!important;
+  gap:8px!important;
+  width:100%!important;
+ }
+ body.bc-redline-webos-layout #rrAppleSidebar #rrAppleFinance .rr-stat {
+  min-width:0!important;
+  width:100%!important;
+  padding:12px!important;
+  background:#13161c!important;
+  border:1px solid #30343b!important;
+  border-radius:9px!important;
+ }
+ body.bc-redline-webos-layout #rrAppleRight #redlineReceiverChat {
+  min-height:0!important;
+  flex:1 1 0!important;
+  width:100%!important;
+  background:#0e1014!important;
+  border:1px solid #30343b!important;
+  border-radius:9px!important;
+ }
+ body.bc-redline-webos-layout :is(.rr-pay-full,.rr-pay-partial):not(:disabled) {
+  background:#e11d48!important;
+  border-color:#e11d48!important;
+  color:#fff!important;
+ }
+ body.bc-redline-webos-layout :is(button,input,textarea,select):focus-visible {
+  outline:2px solid #f43f5e!important;
+  outline-offset:2px;
+ }
+}
+@media (min-width:1121px) and (max-width:1350px) {
+ body.bc-redline-webos-layout #redlineReceiverLiveWorkspace {
+  grid-template-columns:230px minmax(0,1fr) 320px!important;
+ }
+}
