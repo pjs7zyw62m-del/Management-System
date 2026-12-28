@@ -1,10 +1,11 @@
 {
-  "updatedAt": "2026-12-28T01:16:26.225776+00:00",
+  "updatedAt": "2026-12-28T08:21:30.018742+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
   "sources": [
     "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/europe/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/middle-east/feed/rss.xml",
+    "https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/americas/feed/rss.xml"
   ],
@@ -105,6 +106,11 @@
       "published": "2026-12-17T12:00:00+00:00"
     },
     {
+      "title": "South Sudan: UN peacekeeping chief presses for aid access as $1.9 billion appeal launches",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169023",
+      "published": "2026-12-17T12:00:00+00:00"
+    },
+    {
       "title": "Ukraine: War and cold forced nearly 4 million to flee",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169012",
       "published": "2026-12-16T12:00:00+00:00"
@@ -130,6 +136,11 @@
       "published": "2026-12-14T12:00:00+00:00"
     },
     {
+      "title": "Escalating violence in Sudan’s Blue Nile displaces thousands",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168997",
+      "published": "2026-12-14T12:00:00+00:00"
+    },
+    {
       "title": "Treating malnutrition, one child at a time in central Haiti",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168986",
       "published": "2026-12-13T12:00:00+00:00"
@@ -138,6 +149,16 @@
       "title": "Bringing war-torn Gaza’s historic Firas Market back to life",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168987",
       "published": "2026-12-12T12:00:00+00:00"
+    },
+    {
+      "title": "DR Congo: Ebola cases top 13,000 as fighting hampers response",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168991",
+      "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
+      "title": "South Sudan: Record 8.7 million face severe hunger as famine risk looms in five counties",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168980",
+      "published": "2026-12-10T12:00:00+00:00"
     },
     {
       "title": "Myanmar: Families turn to opium cultivation as poverty and displacement deepen",
@@ -150,8 +171,28 @@
       "published": "2026-12-09T12:00:00+00:00"
     },
     {
+      "title": "Humanitarian truce needed in DRC to contain Ebola, WHO warns",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168970",
+      "published": "2026-12-09T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: Continued fighting in DR Congo impacts Ebola response",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168966",
+      "published": "2026-12-09T12:00:00+00:00"
+    },
+    {
       "title": "Drone strikes force children underground as Ukraine enters ‘deadliest winter’",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168957",
+      "published": "2026-12-08T12:00:00+00:00"
+    },
+    {
+      "title": "Somalia: Children’s lives on the line as humanitarian funding plummets, UN warns",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168963",
+      "published": "2026-12-08T12:00:00+00:00"
+    },
+    {
+      "title": "Ebola patients treated under gunfire as violence threatens DR Congo response",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168959",
       "published": "2026-12-08T12:00:00+00:00"
     },
     {
@@ -160,9 +201,19 @@
       "published": "2026-12-07T12:00:00+00:00"
     },
     {
+      "title": "DR Congo: UN Commission calls for urgent action to protect civilians amid renewed violence",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168945",
+      "published": "2026-12-07T12:00:00+00:00"
+    },
+    {
       "title": "Live: Myanmar crisis in the spotlight",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168947",
       "published": "2026-12-07T12:00:00+00:00"
+    },
+    {
+      "title": "Deadly fighting derails Ebola response in DR Congo",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168941",
+      "published": "2026-12-06T12:00:00+00:00"
     },
     {
       "title": "Gaza: Suspected meningitis cases quadruple",
@@ -177,6 +228,11 @@
     {
       "title": "Gaza floods claim child’s life as UN raises alarm over killing of Palestinian grandfather in West Bank",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168928",
+      "published": "2026-12-03T12:00:00+00:00"
+    },
+    {
+      "title": "UN condemns drone strike on humanitarian guesthouse in Sudan",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168923",
       "published": "2026-12-03T12:00:00+00:00"
     },
     {
@@ -213,6 +269,11 @@
       "title": "UN relief chief ‘outraged’ by killing of two MSF workers in Gaza clinic strike",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168896",
       "published": "2026-11-29T12:00:00+00:00"
+    },
+    {
+      "title": "DR Congo: Peacekeepers step up civilian protection amid fighting in Ituri",
+      "url": "https://news.un.org/feed/view/en/story/2026/11/1168883",
+      "published": "2026-11-26T12:00:00+00:00"
     },
     {
       "title": "Türk warns of widening risk of atrocity crimes against Palestinians",
