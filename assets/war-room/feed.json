@@ -1,8 +1,7 @@
 {
-  "updatedAt": "2026-12-28T08:21:30.018742+00:00",
+  "updatedAt": "2026-12-28T11:26:32.993322+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
   "sources": [
-    "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/europe/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/middle-east/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml",
@@ -31,13 +30,13 @@
       "published": "2026-12-25T12:00:00+00:00"
     },
     {
-      "title": "UN rights chief ‘appalled’ by US plan to deport Somali refugees",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169073",
+      "title": "Making Christmas miracles possible in Ukraine’s frontline communities",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169063",
       "published": "2026-12-24T12:00:00+00:00"
     },
     {
-      "title": "Making Christmas miracles possible in Ukraine’s frontline communities",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169063",
+      "title": "UN rights chief ‘appalled’ by US plan to deport Somali refugees",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169073",
       "published": "2026-12-24T12:00:00+00:00"
     },
     {
@@ -51,24 +50,9 @@
       "published": "2026-12-24T12:00:00+00:00"
     },
     {
-      "title": "World News in Brief: Deadly attacks in Ukraine, civilians killed in Afghanistan airstrike, Haiti appeal, record West Bank settler attacks",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169066",
-      "published": "2026-12-23T12:00:00+00:00"
-    },
-    {
       "title": "Sudan: 380,000 people now displaced by the escalation amid ‘colossal’ needs",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169061",
       "published": "2026-12-23T12:00:00+00:00"
-    },
-    {
-      "title": "World News in Brief: UN aid reaches 95 million people in 2026,Yemen displacement could double, DR Congo Ebola response disrupted",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169058",
-      "published": "2026-12-22T12:00:00+00:00"
-    },
-    {
-      "title": "Childhood goes underground in Ukraine as fifth Christmas of full-scale war nears",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169054",
-      "published": "2026-12-22T12:00:00+00:00"
     },
     {
       "title": "Worsening conditions in Gaza, West Bank require $4.6 billion in aid: UN",
