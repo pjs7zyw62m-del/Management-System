@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T19:28:15.689681+00:00",
+  "updatedAt": "2026-12-29T02:37:36.029167+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
   "sources": [
     "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
@@ -10,6 +10,11 @@
     "https://news.un.org/feed/subscribe/en/news/region/americas/feed/rss.xml"
   ],
   "reports": [
+    {
+      "title": "Afghanistan faces deepening humanitarian crisis in 2027",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169082",
+      "published": "2026-12-28T12:00:00+00:00"
+    },
     {
       "title": "UN envoy urges stronger protection for children caught in armed conflict",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169079",
