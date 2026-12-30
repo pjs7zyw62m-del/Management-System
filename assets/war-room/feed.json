@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T11:57:10.706567+00:00",
+  "updatedAt": "2026-12-30T19:39:30.310001+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
   "sources": [
     "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
@@ -10,6 +10,16 @@
     "https://news.un.org/feed/subscribe/en/news/region/americas/feed/rss.xml"
   ],
   "reports": [
+    {
+      "title": "Ebola outbreak surpasses 14,000 cases and 7,000 deaths in DR Congo",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169090",
+      "published": "2026-12-30T12:00:00+00:00"
+    },
+    {
+      "title": "World News in Brief: More people displaced in Yemen, ‘dire’ conditions in rain-hit Gaza, WHO reports funding crisis",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169087",
+      "published": "2026-12-29T12:00:00+00:00"
+    },
     {
       "title": "Sudan: WFP reaches fewer people as funding falls short",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169086",
@@ -79,16 +89,6 @@
       "title": "Sudan: 380,000 people now displaced by the escalation amid ‘colossal’ needs",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169061",
       "published": "2026-12-23T12:00:00+00:00"
-    },
-    {
-      "title": "World News in Brief: UN aid reaches 95 million people in 2026,Yemen displacement could double, DR Congo Ebola response disrupted",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169058",
-      "published": "2026-12-22T12:00:00+00:00"
-    },
-    {
-      "title": "Childhood goes underground in Ukraine as fifth Christmas of full-scale war nears",
-      "url": "https://news.un.org/feed/view/en/story/2026/12/1169054",
-      "published": "2026-12-22T12:00:00+00:00"
     },
     {
       "title": "Worsening conditions in Gaza, West Bank require $4.6 billion in aid: UN",
@@ -291,11 +291,6 @@
       "published": "2026-11-29T12:00:00+00:00"
     },
     {
-      "title": "DR Congo: Peacekeepers step up civilian protection amid fighting in Ituri",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168883",
-      "published": "2026-11-26T12:00:00+00:00"
-    },
-    {
       "title": "Türk warns of widening risk of atrocity crimes against Palestinians",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168879",
       "published": "2026-11-25T12:00:00+00:00"
@@ -321,11 +316,6 @@
       "published": "2026-11-23T12:00:00+00:00"
     },
     {
-      "title": "‘We escaped with only our lives’: Fighting to give birth in war-torn Yemen",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168851",
-      "published": "2026-11-21T12:00:00+00:00"
-    },
-    {
       "title": "Homes abandoned, harvests failing: Haiti’s farmers rebuild amid violence, hunger and El Niño",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168834",
       "published": "2026-11-21T12:00:00+00:00"
@@ -333,11 +323,6 @@
     {
       "title": "Shattered playgrounds and freezing classrooms: Inside Ukraine’s deadliest year for children",
       "url": "https://news.un.org/feed/view/en/story/2026/11/1168847",
-      "published": "2026-11-20T12:00:00+00:00"
-    },
-    {
-      "title": "West Bank: Record settler attacks mar olive harvest as UN urges Israel to protect farmers",
-      "url": "https://news.un.org/feed/view/en/story/2026/11/1168849",
       "published": "2026-11-20T12:00:00+00:00"
     },
     {
@@ -454,16 +439,6 @@
       "title": "Testing and monitoring underway in suspected Russia plague death",
       "url": "https://news.un.org/feed/view/en/story/2026/10/1168533",
       "published": "2026-10-06T12:00:00+00:00"
-    },
-    {
-      "title": "In Islamabad, Guterres calls for end to US-Iran conflict",
-      "url": "https://news.un.org/feed/view/en/story/2026/10/1168532",
-      "published": "2026-10-06T12:00:00+00:00"
-    },
-    {
-      "title": "Ukraine war ‘a human rights catastrophe’ that must end, says Türk",
-      "url": "https://news.un.org/feed/view/en/story/2026/10/1168513",
-      "published": "2026-10-02T12:00:00+00:00"
     }
   ]
 }
