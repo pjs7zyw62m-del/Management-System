@@ -1,12 +1,19 @@
 {
-  "updatedAt": "2027-01-02T07:16:15.708880+00:00",
+  "updatedAt": "2027-01-02T10:19:51.184063+00:00",
   "source": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
   "sources": [
+    "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/middle-east/feed/rss.xml",
+    "https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml",
     "https://news.un.org/feed/subscribe/en/news/region/americas/feed/rss.xml"
   ],
   "reports": [
+    {
+      "title": "World News in Brief: Escalating violence in Sudan’s Gedaref state, ‘Gruesome killings’ in Mozambique, UN peacekeepers in Lebanon begin withdrawal",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169098",
+      "published": "2026-12-31T12:00:00+00:00"
+    },
     {
       "title": "Gaza and West Bank: Palestinians still facing death and violence",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169096",
@@ -18,8 +25,23 @@
       "published": "2026-12-31T12:00:00+00:00"
     },
     {
+      "title": "Refugee and migrant deaths at sea rise despite fewer crossings",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169092",
+      "published": "2026-12-31T12:00:00+00:00"
+    },
+    {
+      "title": "Ebola outbreak surpasses 14,000 cases and 7,000 deaths in DR Congo",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169090",
+      "published": "2026-12-30T12:00:00+00:00"
+    },
+    {
       "title": "World News in Brief: More people displaced in Yemen, ‘dire’ conditions in rain-hit Gaza, WHO reports funding crisis",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169087",
+      "published": "2026-12-29T12:00:00+00:00"
+    },
+    {
+      "title": "Sudan: WFP reaches fewer people as funding falls short",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169086",
       "published": "2026-12-29T12:00:00+00:00"
     },
     {
@@ -31,6 +53,21 @@
       "title": "Afghanistan faces deepening humanitarian crisis in 2027",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169082",
       "published": "2026-12-28T12:00:00+00:00"
+    },
+    {
+      "title": "UN envoy urges stronger protection for children caught in armed conflict",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169079",
+      "published": "2026-12-28T12:00:00+00:00"
+    },
+    {
+      "title": "Escalating violence forces thousands to flee in Sudan",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169076",
+      "published": "2026-12-27T12:00:00+00:00"
+    },
+    {
+      "title": "‘My baby cries day and night’: Mothers go hungry as famine threatens South Sudan",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169072",
+      "published": "2026-12-27T12:00:00+00:00"
     },
     {
       "title": "Christmas in Gaza: Wishes of peace and justice for all",
@@ -48,9 +85,44 @@
       "published": "2026-12-24T12:00:00+00:00"
     },
     {
+      "title": "Making Christmas miracles possible in Ukraine’s frontline communities",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169063",
+      "published": "2026-12-24T12:00:00+00:00"
+    },
+    {
+      "title": "WHO supports national emergency medical teams in conflict-ravaged Yemen",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169071",
+      "published": "2026-12-24T12:00:00+00:00"
+    },
+    {
+      "title": "War-torn Sudan launches polio vaccine drive in 12 states",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169070",
+      "published": "2026-12-24T12:00:00+00:00"
+    },
+    {
+      "title": "Sudan: 380,000 people now displaced by the escalation amid ‘colossal’ needs",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169061",
+      "published": "2026-12-23T12:00:00+00:00"
+    },
+    {
       "title": "Worsening conditions in Gaza, West Bank require $4.6 billion in aid: UN",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169046",
       "published": "2026-12-22T12:00:00+00:00"
+    },
+    {
+      "title": "Famine projected in three areas of South Sudan by March",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169040",
+      "published": "2026-12-21T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: Drones, displacement and a widening war in Sudan",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169038",
+      "published": "2026-12-21T12:00:00+00:00"
+    },
+    {
+      "title": "‘We need peace to stop Ebola’: WHO chief warns of violence in DR Congo",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169037",
+      "published": "2026-12-20T12:00:00+00:00"
     },
     {
       "title": "Newborn dies from extreme cold as storms batter displacement sites in Gaza",
@@ -68,6 +140,11 @@
       "published": "2026-12-17T12:00:00+00:00"
     },
     {
+      "title": "South Sudan: UN peacekeeping chief presses for aid access as $1.9 billion appeal launches",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1169023",
+      "published": "2026-12-17T12:00:00+00:00"
+    },
+    {
       "title": "Four Nepalese peacekeepers killed after Israeli military strikes UN position in the Golan",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169017",
       "published": "2026-12-16T12:00:00+00:00"
@@ -76,6 +153,11 @@
       "title": "Haiti: Over 30,000 displaced in two weeks as violence grips the capital",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1169018",
       "published": "2026-12-16T12:00:00+00:00"
+    },
+    {
+      "title": "Escalating violence in Sudan’s Blue Nile displaces thousands",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168997",
+      "published": "2026-12-14T12:00:00+00:00"
     },
     {
       "title": "Treating malnutrition, one child at a time in central Haiti",
@@ -88,9 +170,39 @@
       "published": "2026-12-12T12:00:00+00:00"
     },
     {
+      "title": "DR Congo: Ebola cases top 13,000 as fighting hampers response",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168991",
+      "published": "2026-12-11T12:00:00+00:00"
+    },
+    {
+      "title": "South Sudan: Record 8.7 million face severe hunger as famine risk looms in five counties",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168980",
+      "published": "2026-12-10T12:00:00+00:00"
+    },
+    {
       "title": "Myanmar: Families turn to opium cultivation as poverty and displacement deepen",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168973",
       "published": "2026-12-10T12:00:00+00:00"
+    },
+    {
+      "title": "Humanitarian truce needed in DRC to contain Ebola, WHO warns",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168970",
+      "published": "2026-12-09T12:00:00+00:00"
+    },
+    {
+      "title": "Security Council LIVE: Continued fighting in DR Congo impacts Ebola response",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168966",
+      "published": "2026-12-09T12:00:00+00:00"
+    },
+    {
+      "title": "Somalia: Children’s lives on the line as humanitarian funding plummets, UN warns",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168963",
+      "published": "2026-12-08T12:00:00+00:00"
+    },
+    {
+      "title": "Ebola patients treated under gunfire as violence threatens DR Congo response",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168959",
+      "published": "2026-12-08T12:00:00+00:00"
     },
     {
       "title": "Lebanon: Two years after conflict, return is not recovery for displaced families",
@@ -98,9 +210,19 @@
       "published": "2026-12-07T12:00:00+00:00"
     },
     {
+      "title": "DR Congo: UN Commission calls for urgent action to protect civilians amid renewed violence",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168945",
+      "published": "2026-12-07T12:00:00+00:00"
+    },
+    {
       "title": "Live: Myanmar crisis in the spotlight",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168947",
       "published": "2026-12-07T12:00:00+00:00"
+    },
+    {
+      "title": "Deadly fighting derails Ebola response in DR Congo",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168941",
+      "published": "2026-12-06T12:00:00+00:00"
     },
     {
       "title": "Gaza: Suspected meningitis cases quadruple",
@@ -115,6 +237,11 @@
     {
       "title": "Gaza floods claim child’s life as UN raises alarm over killing of Palestinian grandfather in West Bank",
       "url": "https://news.un.org/feed/view/en/story/2026/12/1168928",
+      "published": "2026-12-03T12:00:00+00:00"
+    },
+    {
+      "title": "UN condemns drone strike on humanitarian guesthouse in Sudan",
+      "url": "https://news.un.org/feed/view/en/story/2026/12/1168923",
       "published": "2026-12-03T12:00:00+00:00"
     },
     {
